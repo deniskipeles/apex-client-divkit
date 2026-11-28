@@ -67,17 +67,24 @@ android {
   // * prod — ships only `demo/<id>/workspace.bin` (AES-256-GCM, key injected at build time)
   //          and refuses plaintext, so a release APK cannot be edited on device.
   flavorDimensions += "channel"
+  // Dev-only authoring gateway (`DevWorkspaceTools`, `WorkspaceUpdate.endpoint`). Empty means
+  // "no override": the dev dialog falls back to the emulator host alias and the update path
+  // falls through to the manifest. Prod ships "" so a release APK cannot be repointed at an
+  // authoring server.
+  val devGatewayUrl = (project.findProperty("apexGatewayUrl") as String?).orEmpty()
   productFlavors {
     create("dev") {
       dimension = "channel"
       versionNameSuffix = "-dev"
       buildConfigField("String", "WORKSPACE_MODE", "\"dev\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"\"")
+      buildConfigField("String", "GATEWAY_URL", "\"$devGatewayUrl\"")
     }
     create("prod") {
       dimension = "channel"
       buildConfigField("String", "WORKSPACE_MODE", "\"prod\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"${workspaceKey()}\"")
+      buildConfigField("String", "GATEWAY_URL", "\"\"")
     }
   }
 
