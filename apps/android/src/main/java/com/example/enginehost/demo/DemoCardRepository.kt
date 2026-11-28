@@ -142,14 +142,26 @@ object DemoCardRepository {
     }
 
     /**
-     * The bundle backing [spec]: a dev runtime import wins, then whatever this build ships.
+     * Bundle applied from the authoring gateway, when one is pinned to this device.
+     *
+     * Without this the update only moved the workspace *manifest* (title, version chip) while
+     * every card kept rendering from the APK — the cards are what an update exists to change.
+     */
+    private fun updated(spec: TenantWorkspaceSpec): WorkspaceBundle? {
+        val dir = engine.db.currentAndroidContext?.invoke()?.filesDir ?: return null
+        return engine.workspace.WorkspaceUpdate.updatedBundle(spec.tenantId, dir)
+    }
+
+    /**
+     * The bundle backing [spec]: an applied update wins, then a dev runtime import, then
+     * whatever this build ships.
      *
      * A production APK carries no plaintext `demo/` resources at all — the workspace arrives as
      * an encrypted bundle — so reading cards from the classpath alone renders an empty document
      * (a blank screen) on every prod build.
      */
     private fun bundleFor(spec: TenantWorkspaceSpec): WorkspaceBundle? =
-        imported(spec) ?: engine.workspace.WorkspaceRepository.packagedBundle(spec.tenantId)
+        updated(spec) ?: imported(spec) ?: engine.workspace.WorkspaceRepository.packagedBundle(spec.tenantId)
 
     /** Fills `${placeholder}` tokens; bundle documents are stored verbatim. */
     private fun localized(element: JsonElement, values: Map<String, String>): JsonElement =

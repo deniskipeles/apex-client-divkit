@@ -48,6 +48,10 @@
       "create": "public",
       "update": "public",
       "delete": "public"
+    },
+    "lookup": {
+      "field": "barcode",
+      "secondary_field": "sku"
     }
   },
   "seed": [

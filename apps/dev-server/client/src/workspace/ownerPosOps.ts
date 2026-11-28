@@ -105,47 +105,6 @@ export async function dispatchOwnerPosOperation(
   const handler = (registry as unknown as Record<string, (payload: Record<string, unknown>) => Promise<unknown>>)[operation]
 
   switch (operation) {
-    case 'pos.scan_resolve': {
-      const result = (await handler(args)) as { ok: boolean; sku?: string; name?: string; price?: string; reason?: string }
-      return {
-        data: result,
-        updates: {
-          'owner.last_scan': asText(args.raw),
-          'owner.last_scan_visible': true,
-          'owner.last_scan_can_undo': false,
-          'owner.scan_error_visible': !result.ok,
-          'owner.scan_error_msg': result.reason ?? '',
-          ...(result.ok ? { 'owner.highlighted_product_id': result.sku ?? '' } : {}),
-        },
-      }
-    }
-    case 'pos.add_by_sku': {
-      const orderId = asText(args.order_id) || ensureDraftOrder(db)
-      await handler({ ...args, order_id: orderId })
-      return { updates: cartUpdates(db, orderId) }
-    }
-    case 'pos.set_qty':
-    case 'pos.remove_line': {
-      const result = await handler(args)
-      const lineId = asText(args.line_id)
-      const line = db.query('order_lines', { where: { id: lineId }, limit: 1 })[0]
-      const orderId = asText(line?.order_id) || ensureDraftOrder(db)
-      return { data: result, updates: cartUpdates(db, orderId) }
-    }
-    case 'pos.checkout':
-    case 'pos.regenerate_qr': {
-      const orderId = asText(args.order_id) || ensureDraftOrder(db)
-      const result = (await handler({ ...args, order_id: orderId })) as {
-        chunks: string[]
-        checksum: string
-        short_id: string
-      }
-      return { data: result, updates: { ...cartUpdates(db, orderId), ...qrUpdates(result) } }
-    }
-    case 'pos.qr_step': {
-      const index = Math.max(0, asNumber(variables['owner.qr_index']) + asNumber(args.delta))
-      return { updates: { 'owner.qr_index': index } }
-    }
     case 'cust.scan_append': {
       const result = (await handler(args)) as {
         accepted: boolean

@@ -10,7 +10,9 @@ import {
   weighted,
 } from '@divkitframework/jsonbuilder'
 import {
+  type Div,
   type DivAction,
+  dbOp,
   bodyText,
   bottomSheet,
   chip,
@@ -19,13 +21,17 @@ import {
   disclosure,
   displayText,
   divider,
+  emptyState,
   fab,
+  filterChip,
   formModal,
   inlineBanner,
   deleteAction,
   jsonList,
   labelText,
+  metricPill,
   opAction,
+  panel,
   photoPicker,
   progressBar,
   progressRing,
@@ -33,15 +39,18 @@ import {
   qrSequenceViewer,
   scanProgressChips,
   segmented,
+  setExprAction,
   statusChip,
   stepper,
   setVarAction,
   setVars,
   stickyFooter,
+  stockChip,
   textField,
   titleText,
   toastBlock,
   upsertAction,
+  visibilityOf,
 } from './blocks.ts'
 import { TOKENS } from './tokens.ts'
 import { customerVariables, ownerVariables, productFormVariables } from './variables.ts'
@@ -72,7 +81,7 @@ export function buildOwnerPosCard() {
                 messageVar: 'owner.toast_msg',
                 severityVar: 'owner.toast_severity',
                 actionLabelVar: 'owner.toast_action',
-                onAction: [opAction('owner_toast_act', 'pos.toast_action')],
+                onAction: [...setVars('pos_toast_dismiss', { 'owner.toast_visible': false })],
               }),
               new DivGallery({
                 orientation: 'vertical',
@@ -80,6 +89,27 @@ export function buildOwnerPosCard() {
                 height: weighted(1),
                 paddings: { left: 20, right: 20, top: 16, bottom: 20 },
                 items: [
+                  new DivContainer({
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    alignment_vertical: 'center',
+                    margins: { bottom: 16 },
+                    items: [
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: weighted(1),
+                        items: [
+                          displayText('Point of Sale'),
+                          labelText(
+                            "@{owner.cart_count == 0 ? 'Scan a product to start a sale' : owner.cart_count + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}",
+                          ),
+                        ],
+                      }),
+                      metricPill(
+                        "owner.cart_count + (owner.cart_count == 1 ? ' item' : ' items')",
+                      ),
+                    ],
+                  }),
                   inlineBanner({
                     id: 'pending_qr_banner',
                     visibleIf: 'owner.pending_qr_visible',
@@ -88,9 +118,8 @@ export function buildOwnerPosCard() {
                     primaryAction: {
                       label: 'Reopen QR',
                       onTap: [
-                        opAction('reopen_qr', 'pos.regenerate_qr', {
-                          order_id: '@{owner.pending_qr_order_id}',
-                        }),
+                        packOrder('reopen_qr_pack', 'owner.pending_qr_order_id'),
+                        { log_id: 'reopen_qr_nav', url: 'nav://push?id=owner_qr_sequence' },
                       ],
                     },
                   }),
@@ -101,7 +130,14 @@ export function buildOwnerPosCard() {
                     messageExpr: '@{owner.draft_resumed_msg}',
                     primaryAction: {
                       label: 'Start new',
-                      onTap: [opAction('discard_draft', 'pos.discard_draft')],
+                      onTap: [
+                        ...setVars('discard_draft', {
+                          'owner.cart_id': '',
+                          'owner.cart_count': 0,
+                          'owner.cart_total': '$0.00',
+                          'owner.draft_resumed_visible': false,
+                        }),
+                      ],
                     },
                   }),
                   new DivContainer({
@@ -115,6 +151,73 @@ export function buildOwnerPosCard() {
                       ]),
                     ],
                   }),
+                  new DivContainer({
+                    visibility: visibilityOf("@{owner.cart_count == 0 ? 'visible' : 'gone'}"),
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    margins: { top: 12 },
+                    paddings: { left: 14, right: 8, top: 10, bottom: 10 },
+                    background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                    border: {
+                      corner_radius: TOKENS.radius.card,
+                      stroke: { color: TOKENS.color.line, width: 1 },
+                    },
+                    alignment_vertical: 'center',
+                    items: [
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: weighted(1),
+                        items: [
+                          new DivText({
+                            text: 'Cart is empty',
+                            font_size: 15,
+                            font_weight: 'bold',
+                            text_color: TOKENS.color.ink,
+                          }),
+                          labelText('Scan or key in a code'),
+                        ],
+                      }),
+                      new DivContainer({
+                        height: fixed(48),
+                        paddings: { left: 14, right: 14 },
+                        border: { corner_radius: TOKENS.radius.button },
+                        background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
+                        content_alignment_horizontal: 'center',
+                        content_alignment_vertical: 'center',
+                        actions: [
+                          {
+                            log_id: 'pos_enter_code',
+                            url: 'sheet://present?card_id=owner_pos_add_sheet',
+                          },
+                        ],
+                        items: [
+                          new DivText({
+                            text: 'Enter code',
+                            font_size: 14,
+                            font_weight: 'bold',
+                            text_color: TOKENS.color.accent,
+                          }),
+                        ],
+                      }),
+                      new DivContainer({
+                        height: fixed(48),
+                        paddings: { left: 12, right: 4 },
+                        content_alignment_vertical: 'center',
+                        actions: [
+                          loadInventory('pos_browse_load'),
+                          { log_id: 'pos_browse_catalog', url: 'nav://push?id=owner_inventory' },
+                        ],
+                        items: [
+                          new DivText({
+                            text: 'Browse',
+                            font_size: 14,
+                            font_weight: 'medium',
+                            text_color: TOKENS.color.accent,
+                          }),
+                        ],
+                      }),
+                    ],
+                  }),
                   cameraViewfinder({
                     id: 'pos_viewfinder',
                     modeVar: 'owner.mode',
@@ -124,10 +227,10 @@ export function buildOwnerPosCard() {
                       "@{owner.mode == 'qr' ? 'Center the QR code' : owner.mode == 'ocr' ? 'Align the product label' : 'Center the barcode'}",
                     unavailableCopy: 'Camera unavailable on this device — enter the code manually',
                     manualAction: [
-                      { log_id: 'pos_manual_code', url: 'sheet://present?card_id=owner_scan_sheet' },
+                      { log_id: 'pos_manual_code', url: 'sheet://present?card_id=owner_pos_add_sheet' },
                     ],
-                    onScanOp: 'pos.scan_resolve',
-                    onScanArgs: { raw: '$scan.raw', mode: '@{owner.mode}' },
+                    onScanOp: 'lookup.resolve',
+                    onScanArgs: { collection: 'inventory', value: '$scan.raw' },
                   }),
                   new DivContainer({
                     visibility: expression(
@@ -143,7 +246,8 @@ export function buildOwnerPosCard() {
                       jsonList(
                         'owner.ocr_candidates',
                         chip('$item.name', [
-                          opAction('ocr_pick', 'pos.add_by_sku', { sku: '$item.sku', qty: 1 }),
+                          ensureDraftOrder('ocr_pick_draft'),
+                          appendCartLine('ocr_pick_line', '$item.sku', '$item.name', '$item.price'),
                         ]),
                         8,
                       ),
@@ -172,10 +276,15 @@ export function buildOwnerPosCard() {
                         height: fixed(48),
                         paddings: { left: 12, right: 4 },
                         content_alignment_vertical: 'center',
-                        actions: [opAction('undo_scan', 'pos.undo_last')],
+                        actions: [
+                          ...setVars('dismiss_scan', {
+                            'owner.last_scan_visible': false,
+                            'owner.scan_error_visible': false,
+                          }),
+                        ],
                         items: [
                           new DivText({
-                            text: 'Undo',
+                            text: 'Dismiss',
                             font_size: 16,
                             font_weight: 'bold',
                             text_color: TOKENS.color.accent,
@@ -217,16 +326,22 @@ export function buildOwnerPosCard() {
                               items: [
                                 bodyText('$item.name'),
                                 new DivText({
-                                  text: '$item.unit_price_display',
+                                  text: expression(moneyExpr('item.unit_price')),
                                   font_size: 13,
                                   text_color: TOKENS.color.muted,
                                   font_feature_settings: 'tnum',
                                 }),
                               ],
                             }),
-                            stepper('item.qty', 'item.line_id'),
+                            stepper({
+                              valueExpr: 'item.quantity',
+                              minus: [
+                                setCartQty('qty_minus', '$item.id', 'item.quantity * 1 - 1'),
+                              ],
+                              plus: [setCartQty('qty_plus', '$item.id', 'item.quantity * 1 + 1')],
+                            }),
                             new DivText({
-                              text: '$item.line_total_display',
+                              text: expression("'$' + item.line_total_display"),
                               font_size: 22,
                               line_height: 28,
                               font_weight: 'bold',
@@ -241,11 +356,7 @@ export function buildOwnerPosCard() {
                               height: fixed(48),
                               content_alignment_horizontal: 'center',
                               content_alignment_vertical: 'center',
-                              actions: [
-                                opAction('remove_line', 'pos.remove_line', {
-                                  line_id: '$item.line_id',
-                                }),
-                              ],
+                              actions: [removeCartLine('remove_line', '$item.id')],
                               items: [
                                 new DivText({
                                   text: '⋯',
@@ -258,26 +369,24 @@ export function buildOwnerPosCard() {
                         }),
                         12,
                       ),
+                      new DivContainer({
+                        width: matchParent(),
+                        margins: { top: 16 },
+                        items: [
+                          stickyFooter({
+                            summaryExpr: CART_SUMMARY,
+                            actionLabel: 'Checkout',
+                            enabledIf: 'owner.cart_count > 0',
+                            onTap: [
+                              { log_id: 'open_checkout', url: 'sheet://present?card_id=owner_checkout_sheet' },
+                            ],
+                          }),
+                        ],
+                      }),
                     ],
                   }),
                 ],
               }),
-              stickyFooter({
-                summaryExpr: '@{owner.cart_footer_summary}',
-                actionLabel: 'Checkout',
-                enabledIf: 'owner.cart_count > 0',
-                onTap: [{ log_id: 'open_checkout', url: 'sheet://present?card_id=owner_checkout_sheet' }],
-              }),
-              bottomTabs('owner.tab', [
-                { id: 'pos', label: 'POS', icon: 'pos', card: 'owner_pos' },
-                {
-                  id: 'inventory',
-                  label: 'Inventory',
-                  icon: 'inventory',
-                  card: 'owner_inventory',
-                  actions: [loadInventory()],
-                },
-              ]),
             ],
           }),
         },
@@ -296,7 +405,11 @@ export function buildOwnerCheckoutSheet() {
         {
           state_id: 0,
           div: bottomSheet('owner_checkout_sheet', 'Confirm order', [
-            jsonList(
+            new DivContainer({
+              visibility: expression("@{owner.cart_count > 0 ? 'visible' : 'gone'}"),
+              width: matchParent(),
+              items: [
+                jsonList(
               'owner.cart_lines',
               new DivContainer({
                 orientation: 'horizontal',
@@ -305,16 +418,32 @@ export function buildOwnerCheckoutSheet() {
                 alignment_vertical: 'center',
                 items: [
                   new DivText({
-                    text: '$item.name_and_qty',
+                    text: '$item.item_name',
                     width: weighted(1),
                     font_size: 16,
                     text_color: TOKENS.color.ink,
                   }),
-                  titleText('$item.line_total_display', TOKENS.color.ink, true),
+                  new DivText({
+                    text: '\u00d7',
+                    font_size: 13,
+                    text_color: TOKENS.color.muted,
+                    margins: { right: 4 },
+                  }),
+                  new DivText({
+                    text: '$item.quantity',
+                    font_size: 13,
+                    font_feature_settings: 'tnum',
+                    text_color: TOKENS.color.muted,
+                    width: fixed(28),
+                    margins: { right: 12 },
+                  }),
+                  titleText(expression("@{'$' + item.line_total_display}"), TOKENS.color.ink, true),
                 ],
               }),
               8,
-            ),
+                ),
+              ],
+            }),
             divider(),
             new DivContainer({
               orientation: 'horizontal',
@@ -329,7 +458,7 @@ export function buildOwnerCheckoutSheet() {
                   font_weight: 'bold',
                   text_color: TOKENS.color.ink,
                 }),
-                titleText('@{owner.cart_total}', TOKENS.color.ink, true),
+                titleText(expression("@{'$' + owner.cart_total}"), TOKENS.color.ink, true),
               ],
             }),
             new DivContainer({
@@ -352,10 +481,16 @@ export function buildOwnerCheckoutSheet() {
                   content_alignment_horizontal: 'center',
                   content_alignment_vertical: 'center',
                   actions: [
-                    opAction('checkout_qr', 'pos.checkout', {
-                      order_id: '@{owner.cart_id}',
-                      chunk_bytes: 500,
+                    commitOrder('checkout_commit'),
+                    packOrder('checkout_pack'),
+                    setVarAction('checkout_qr_index', 'owner.qr_index', 1),
+                    setExprAction('checkout_qr_label', 'owner.qr_order_label', "'Order #' + owner.qr_order_id"),
+                    ...setVars('checkout_clear_cart', {
+                      'owner.cart_id': '',
+                      'owner.cart_count': 0,
+                      'owner.cart_total': '$0.00',
                     }),
+                    { log_id: 'checkout_dismiss', url: 'sheet://dismiss' },
                     { log_id: 'open_qr_sequence', url: 'nav://push?id=owner_qr_sequence' },
                   ],
                   items: [
@@ -377,6 +512,29 @@ export function buildOwnerCheckoutSheet() {
   )
 }
 
+/** Renders the visible chunk as a real QR through the terminal's code generator. */
+const showChunkQrAction = (logId: string): DivAction =>
+  ({
+    log_id: logId,
+    url: 'tools://code-generate/generate',
+    payload: {
+      operation: 'generate',
+      options: {
+        content: expression('getArrayString(owner.qr_chunks, owner.qr_index - 1)'),
+        format: 'qr',
+        width: '512',
+        height: '512',
+        margin: '2',
+        ec_level: 'M',
+      },
+      output: {
+        uri: 'user.code_image_uri',
+        status: 'user.code_status',
+        content: 'user.code_content',
+      },
+    },
+  }) as DivAction
+
 export function buildOwnerQrSequenceCard() {
   return divCard(
     {},
@@ -391,133 +549,197 @@ export function buildOwnerQrSequenceCard() {
             width: matchParent(),
             height: matchParent(),
             background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
-            paddings: { left: 20, right: 20, top: 16, bottom: 24 },
             items: [
-              new DivContainer({
-                orientation: 'horizontal',
-                width: matchParent(),
-                height: fixed(56),
-                alignment_vertical: 'center',
-                items: [
-                  new DivContainer({
-                    width: fixed(48),
-                    height: fixed(48),
-                    content_alignment_horizontal: 'center',
-                    content_alignment_vertical: 'center',
-                    actions: [
-                      opAction('qr_back', 'pos.leave_qr', { order_id: '@{owner.cart_id}' }),
-                      { log_id: 'qr_back_nav', url: 'nav://pop' },
-                    ],
-                    items: [
-                      new DivText({ text: '←', font_size: 22, text_color: TOKENS.color.ink }),
-                    ],
-                  }),
-                  titleText('@{owner.qr_order_label}'),
-                ],
+              toastBlock({
+                visibleVar: 'owner.toast_visible',
+                messageVar: 'owner.toast_msg',
+                severityVar: 'owner.toast_severity',
+                actionLabelVar: 'owner.toast_action',
+                onAction: setVars('qr_toast_dismiss', { 'owner.toast_visible': false }),
               }),
               new DivContainer({
                 orientation: 'vertical',
                 width: matchParent(),
-                background: [new DivSolidBackground({ color: TOKENS.color.surface })],
-                border: { corner_radius: TOKENS.radius.card },
-                paddings: { left: 24, right: 24, top: 24, bottom: 24 },
-                margins: { top: 12 },
-                content_alignment_horizontal: 'center',
+                height: weighted(1),
                 items: [
-                  qrSequenceViewer({
-                    chunksVar: 'owner.qr_chunks',
-                    indexVar: 'owner.qr_index',
-                    autoVar: 'owner.qr_auto',
-                    autoMs: 3000,
-                  }),
-                  new DivText({
-                    text: expression('@{owner.qr_progress_label}'),
-                    font_size: 16,
-                    font_weight: 'bold',
-                    text_color: TOKENS.color.ink,
-                    text_alignment_horizontal: 'center',
-                    margins: { top: 16, bottom: 8 },
-                  }),
-                  progressBar('owner.qr_index', 'owner.qr_total'),
-                  new DivContainer({
-                    orientation: 'horizontal',
+                  new DivGallery({
+                    orientation: 'vertical',
                     width: matchParent(),
-                    margins: { top: 20 },
-                    alignment_vertical: 'center',
+                    height: matchParent(),
+                    paddings: { left: 20, right: 20, top: 16, bottom: 96 },
                     items: [
                       new DivContainer({
-                        height: fixed(48),
-                        paddings: { left: 12, right: 12 },
-                        content_alignment_vertical: 'center',
-                        actions: [opAction('qr_prev', 'pos.qr_step', { delta: -1 })],
-                        items: [bodyText('Prev', TOKENS.color.muted)],
-                      }),
-                      new DivContainer({
-                        width: weighted(1),
-                        height: fixed(48),
-                        border: { corner_radius: TOKENS.radius.pill },
-                        background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
-                        content_alignment_horizontal: 'center',
-                        content_alignment_vertical: 'center',
-                        actions: [setVarAction('toggle_auto', 'owner.qr_auto', '@{!owner.qr_auto}')],
+                        orientation: 'horizontal',
+                        width: matchParent(),
+                        alignment_vertical: 'center',
                         items: [
-                          new DivText({
-                            text: expression(
-                              "@{owner.qr_auto ? 'Auto-advance on' : 'Auto-advance paused'}",
-                            ),
-                            font_size: 13,
-                            font_weight: 'medium',
-                            text_color: TOKENS.color.accent,
-                            text_alignment_horizontal: 'center',
+                          new DivContainer({
+                            orientation: 'vertical',
+                            width: weighted(1),
+                            items: [
+                              displayText('QR handoff'),
+                              labelText(
+                                "@{owner.qr_order_label == '' ? 'One code per chunk' : owner.qr_order_label}",
+                              ),
+                            ],
+                          }),
+                          new DivContainer({
+                            visibility: visibilityOf("@{owner.qr_total > 0 ? 'visible' : 'gone'}"),
+                            items: [metricPill("owner.qr_index + ' / ' + owner.qr_total")],
                           }),
                         ],
                       }),
                       new DivContainer({
-                        height: fixed(48),
-                        paddings: { left: 12, right: 12 },
-                        content_alignment_vertical: 'center',
-                        actions: [opAction('qr_next', 'pos.qr_step', { delta: 1 })],
-                        items: [bodyText('Next', TOKENS.color.accent)],
+                        visibility: visibilityOf("@{owner.qr_total == 0 ? 'visible' : 'gone'}"),
+                        width: matchParent(),
+                        items: [
+                          emptyState({
+                            title: 'No handoff QR yet',
+                            messageExpr:
+                              "'Charge an order in Point of Sale and its QR appears here. The customer terminal scans each chunk in turn.'",
+                            actionLabel: 'Go to Point of Sale',
+                            actions: [
+                              setVarAction('qr_empty_to_pos', 'owner.tab', 'pos'),
+                              { log_id: 'qr_empty_to_pos_nav', url: 'nav://replace?id=owner_pos' },
+                            ],
+                          }),
+                        ],
+                      }),
+                      new DivContainer({
+                        visibility: visibilityOf("@{owner.qr_total > 0 ? 'visible' : 'gone'}"),
+                        orientation: 'vertical',
+                        width: matchParent(),
+                        margins: { top: 16 },
+                        items: [
+                          panel([
+                            labelText('@{owner.qr_progress_label}', TOKENS.color.ink),
+                            new DivContainer({
+                              orientation: 'vertical',
+                              width: matchParent(),
+                              height: fixed(280),
+                              margins: { top: 12 },
+                              border: { corner_radius: TOKENS.radius.card },
+                              background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                              content_alignment_horizontal: 'center',
+                              content_alignment_vertical: 'center',
+                              items: [
+                                new DivImage({
+                                  image_url: expression('@{user.code_image_uri}'),
+                                  visibility: visibilityOf(
+                                    "@{user.code_image_uri != '' ? 'visible' : 'gone'}",
+                                  ),
+                                  width: fixed(248),
+                                  height: fixed(248),
+                                }),
+                                new DivContainer({
+                                  visibility: visibilityOf(
+                                    "@{user.code_image_uri == '' ? 'visible' : 'gone'}",
+                                  ),
+                                  orientation: 'vertical',
+                                  width: fixed(248),
+                                  content_alignment_horizontal: 'center',
+                                  items: [
+                                    new DivText({
+                                      text: 'QR not rendered yet',
+                                      font_size: 16,
+                                      font_weight: 'bold',
+                                      text_color: TOKENS.color.ink,
+                                      text_alignment_horizontal: 'center',
+                                    }),
+                                    labelText(
+                                      'Tap “Show this chunk” to encode the code below',
+                                      TOKENS.color.muted,
+                                    ),
+                                  ],
+                                }),
+                              ],
+                            }),
+                            new DivContainer({
+                              width: matchParent(),
+                              margins: { top: 12 },
+                              items: [
+                                qrSequenceViewer({
+                                  chunksVar: 'owner.qr_chunks',
+                                  indexVar: 'owner.qr_index',
+                                  countVar: 'owner.qr_total',
+                                  autoMs: 0,
+                                  prev: [
+                                    setExprAction(
+                                      'qr_prev',
+                                      'owner.qr_index',
+                                      'max(1, owner.qr_index - 1)',
+                                    ),
+                                    showChunkQrAction('qr_prev_encode'),
+                                  ],
+                                  next: [
+                                    setExprAction(
+                                      'qr_next',
+                                      'owner.qr_index',
+                                      'min(owner.qr_total, owner.qr_index + 1)',
+                                    ),
+                                    showChunkQrAction('qr_next_encode'),
+                                  ],
+                                }),
+                              ],
+                            }),
+                            new DivContainer({
+                              width: matchParent(),
+                              height: fixed(TOKENS.touch.primary),
+                              margins: { top: 12 },
+                              border: { corner_radius: TOKENS.radius.button },
+                              background: [new DivSolidBackground({ color: TOKENS.color.accent })],
+                              content_alignment_horizontal: 'center',
+                              content_alignment_vertical: 'center',
+                              actions: [showChunkQrAction('qr_show_chunk')],
+                              items: [
+                                new DivText({
+                                  text: 'Show this chunk',
+                                  font_size: 16,
+                                  font_weight: 'bold',
+                                  text_color: TOKENS.color.surface,
+                                  text_alignment_horizontal: 'center',
+                                }),
+                              ],
+                            }),
+                          ]),
+                          new DivContainer({
+                            orientation: 'horizontal',
+                            width: matchParent(),
+                            margins: { top: 12 },
+                            items: [
+                              new DivContainer({
+                                width: weighted(1),
+                                height: fixed(48),
+                                content_alignment_vertical: 'center',
+                                actions: [{ log_id: 'qr_done', url: 'nav://replace?id=owner_pos' }],
+                                items: [bodyText('Back to Point of Sale', TOKENS.color.accent)],
+                              }),
+                              new DivContainer({
+                                height: fixed(48),
+                                content_alignment_vertical: 'center',
+                                actions: [showChunkQrAction('qr_show_chunk_alt')],
+                                items: [bodyText('Re-encode', TOKENS.color.muted)],
+                              }),
+                            ],
+                          }),
+                          disclosure('Advanced', [
+                            new DivText({
+                              text: expression(
+                                "@{'Chunk ' + owner.qr_index + ' · ' + getArrayString(owner.qr_chunks, owner.qr_index - 1)}",
+                              ),
+                              font_size: 12,
+                              line_height: 16,
+                              font_family: 'monospace',
+                              text_color: TOKENS.color.muted,
+                              margins: { top: 8 },
+                            }),
+                          ]),
+                        ],
                       }),
                     ],
                   }),
                 ],
               }),
-              new DivText({
-                text: 'Customer scans each chunk in order. Auto-advances every 3 seconds.',
-                font_size: 13,
-                line_height: 18,
-                text_color: TOKENS.color.muted,
-                text_alignment_horizontal: 'center',
-                margins: { top: 16, bottom: 20 },
-              }),
-              disclosure('Advanced', [
-                new DivContainer({
-                  orientation: 'horizontal',
-                  width: matchParent(),
-                  items: [
-                    new DivContainer({
-                      height: fixed(48),
-                      paddings: { right: 20 },
-                      content_alignment_vertical: 'center',
-                      actions: [
-                        opAction('regen_qr', 'pos.regenerate_qr', { order_id: '@{owner.cart_id}' }),
-                      ],
-                      items: [bodyText('Regenerate QR', TOKENS.color.accent)],
-                    }),
-                    new DivContainer({
-                      height: fixed(48),
-                      content_alignment_vertical: 'center',
-                      actions: [
-                        opAction('copy_qr_payload', 'pos.copy_qr_payload', {
-                          order_id: '@{owner.cart_id}',
-                        }),
-                      ],
-                      items: [bodyText('Copy payload', TOKENS.color.muted)],
-                    }),
-                  ],
-                }),
-              ]),
             ],
           }),
         },
@@ -525,6 +747,95 @@ export function buildOwnerQrSequenceCard() {
     },
   )
 }
+
+/**
+ * Cart actions compose the general engine ops: the order row carries the roll-ups and the
+ * projected child list (see the `orders` collection's `aggregates` + `canonical` blocks), so
+ * every write publishes the whole cart state and the card never recomputes a total itself.
+ */
+const CART_SUMMARY =
+  "@{owner.cart_count + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}"
+
+const CART_OUTPUT = {
+  lines_json: 'owner.cart_lines',
+  item_count: 'owner.cart_count',
+  total_display: 'owner.cart_total',
+  status: 'owner.cart_status',
+}
+
+const ensureDraftOrder = (logId: string): DivAction =>
+  dbOp(logId, 'db.upsert', {
+    collection: 'orders',
+    id: '@{owner.cart_id}',
+    data: {
+      status: 'draft',
+      shop_name: '@{owner.shop_name}',
+      shop_terminal: '@{owner.shop_terminal}',
+    },
+    output: { id: 'owner.cart_id', status: 'owner.cart_status' },
+  })
+
+const appendCartLine = (logId: string, sku: string, name: string, price: string): DivAction =>
+  dbOp(logId, 'db.append_child', {
+    collection: 'order_lines',
+    parent_id: '@{owner.cart_id}',
+    data: {
+      sku: expression(sku),
+      item_name: expression(name),
+      unit_price: expression(price),
+      quantity: 1,
+    },
+    output: CART_OUTPUT,
+  })
+
+const setCartQty = (logId: string, lineId: string, qtyExpr: string): DivAction =>
+  dbOp(logId, 'db.set_child_qty', {
+    collection: 'order_lines',
+    id: expression(lineId),
+    quantity: expression(qtyExpr),
+    output: CART_OUTPUT,
+  })
+
+const removeCartLine = (logId: string, lineId: string): DivAction =>
+  dbOp(logId, 'db.remove_child', {
+    collection: 'order_lines',
+    id: expression(lineId),
+    output: CART_OUTPUT,
+  })
+
+/** Resolves a scanned or typed code against the collection's declared lookup rule. */
+const findProduct = (logId: string, codeExpr: string): DivAction =>
+  queryAction(logId, 'inventory', {
+    filter: {
+      $or: [{ barcode: expression(codeExpr) }, { sku: expression(codeExpr) }],
+    },
+    limit: 5,
+    listVar: 'owner.scan_matches',
+    countVar: 'owner.scan_count',
+  })
+
+const commitOrder = (logId: string): DivAction =>
+  dbOp(logId, 'db.commit', { collection: 'orders', id: '@{owner.cart_id}', output: CART_OUTPUT })
+
+/** Packs the committed order; the schema decides payload fields, chunks and where they persist. */
+const packOrder = (logId: string, idExpr = 'owner.cart_id'): DivAction =>
+  dbOp(logId, 'doc.pack', {
+    collection: 'orders',
+    id: expression(idExpr),
+    chunk_bytes: 500,
+    output: {
+      id: 'owner.qr_order_id',
+      chunk_count: 'owner.qr_total',
+      checksum: 'owner.qr_checksum',
+      payload_json: 'owner.qr_payload',
+      chunks_json: 'owner.qr_chunks',
+    },
+  })
+
+const moneyExpr = (field: string) =>
+  `'$' + ${field} + (${field} * 1 == round(${field} * 1) ? '.00' : ${field} * 10 == round(${field} * 10) ? '0' : '')`
+
+const PRICE_EXPR = moneyExpr('item.price')
 
 export function buildOwnerInventoryCard() {
   return divCard(
@@ -557,9 +868,36 @@ export function buildOwnerInventoryCard() {
                     orientation: 'vertical',
                     width: matchParent(),
                     height: matchParent(),
-                    paddings: { left: 20, right: 20, top: 16, bottom: 88 },
+                    paddings: { left: 20, right: 20, top: 16, bottom: 96 },
                     items: [
-                      displayText('Inventory'),
+                      new DivContainer({
+                        orientation: 'horizontal',
+                        width: matchParent(),
+                        alignment_vertical: 'center',
+                        items: [
+                          new DivContainer({
+                            orientation: 'vertical',
+                            width: weighted(1),
+                            items: [
+                              displayText('Inventory'),
+                              labelText('Tap to edit · filter to narrow'),
+                            ],
+                          }),
+                          metricPill(
+                            "owner.inv_count + (owner.inv_count == 1 ? ' product' : ' products')",
+                          ),
+                          new DivContainer({
+                            height: fixed(44),
+                            margins: { left: 4 },
+                            paddings: { left: 8, right: 8 },
+                            content_alignment_vertical: 'center',
+                            actions: [
+                              { log_id: 'inv_to_pos', url: 'nav://replace?id=owner_pos' },
+                            ],
+                            items: [bodyText('POS', TOKENS.color.accent)],
+                          }),
+                        ],
+                      }),
                       new DivContainer({
                         width: matchParent(),
                         margins: { top: 16, bottom: 12 },
@@ -579,35 +917,91 @@ export function buildOwnerInventoryCard() {
                         ],
                       }),
                       new DivContainer({
-                        visibility: expression("@{owner.inv_count == 0 ? 'visible' : 'gone'}"),
-                        orientation: 'vertical',
+                        orientation: 'horizontal',
                         width: matchParent(),
-                        paddings: { top: 48, bottom: 48, left: 20, right: 20 },
-                        content_alignment_horizontal: 'center',
+                        item_spacing: 8,
+                        margins: { bottom: 16 },
                         items: [
-                          titleText('No products yet'),
-                          new DivText({
-                            text: 'Add the first one to start scanning',
-                            font_size: 16,
-                            text_color: TOKENS.color.muted,
-                            text_alignment_horizontal: 'center',
-                            margins: { top: 8, bottom: 20 },
+                          filterChip({
+                            label: 'All',
+                            value: 'All',
+                            selectedVar: 'owner.inv_category',
+                            actions: [
+                              setVarAction('inv_chip_all', 'owner.inv_category', 'All'),
+                              loadInventory('inv_chip_all_load'),
+                            ],
+                          }),
+                          filterChip({
+                            label: 'Low stock',
+                            value: 'Low stock',
+                            selectedVar: 'owner.inv_category',
+                            actions: [
+                              setVarAction('inv_chip_low', 'owner.inv_category', 'Low stock'),
+                              loadInventory('inv_chip_low_load', { $lte: 5 }),
+                            ],
+                          }),
+                          filterChip({
+                            label: 'Out of stock',
+                            value: 'Out of stock',
+                            selectedVar: 'owner.inv_category',
+                            actions: [
+                              setVarAction('inv_chip_out', 'owner.inv_category', 'Out of stock'),
+                              loadInventory('inv_chip_out_load', { $lte: 0 }),
+                            ],
                           }),
                           new DivContainer({
-                            height: fixed(48),
-                            paddings: { left: 20, right: 20 },
-                            border: { corner_radius: TOKENS.radius.button },
-                            background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
+                            width: weighted(1),
+                            items: [],
+                          }),
+                          new DivContainer({
+                            height: fixed(40),
+                            paddings: { left: 14, right: 14 },
+                            border: { corner_radius: TOKENS.radius.pill },
+                            background: [new DivSolidBackground({ color: TOKENS.color.accent })],
                             content_alignment_horizontal: 'center',
                             content_alignment_vertical: 'center',
-                            actions: openProductForm('empty_add_prod'),
+                            actions: openProductForm('list_add_prod'),
                             items: [
                               new DivText({
-                                text: 'Add product',
-                                font_size: 16,
+                                text: '+ Add',
+                                font_size: 13,
                                 font_weight: 'bold',
-                                text_color: TOKENS.color.accent,
+                                text_color: TOKENS.color.surface,
                               }),
+                            ],
+                          }),
+                        ],
+                      }),
+                      new DivContainer({
+                        visibility: visibilityOf(
+                          "@{owner.inv_count == 0 && owner.inv_query == '' && owner.inv_category == 'All' ? 'visible' : 'gone'}",
+                        ),
+                        width: matchParent(),
+                        items: [
+                          emptyState({
+                            title: 'No products yet',
+                            messageExpr:
+                              "'Add the first product and its barcode becomes scannable at the till.'",
+                            actionLabel: 'Add product',
+                            actions: openProductForm('empty_add_prod'),
+                          }),
+                        ],
+                      }),
+                      new DivContainer({
+                        visibility: visibilityOf(
+                          "@{owner.inv_count == 0 && (owner.inv_query != '' || owner.inv_category != 'All') ? 'visible' : 'gone'}",
+                        ),
+                        width: matchParent(),
+                        items: [
+                          emptyState({
+                            title: 'No matches',
+                            messageExpr:
+                              "owner.inv_query == '' ? 'Nothing in this filter. Pick another one, or add a product.' : 'Nothing matches “' + owner.inv_query + '”.'",
+                            actionLabel: 'Show all products',
+                            actions: [
+                              setVarAction('inv_clear_query', 'owner.inv_query', ''),
+                              setVarAction('inv_clear_chip', 'owner.inv_category', 'All'),
+                              loadInventory('inv_clear_load'),
                             ],
                           }),
                         ],
@@ -617,46 +1011,62 @@ export function buildOwnerInventoryCard() {
                         new DivContainer({
                           orientation: 'horizontal',
                           width: matchParent(),
-                          height: fixed(76),
-                          paddings: { left: 16, right: 16, top: 10, bottom: 10 },
+                          height: fixed(84),
+                          paddings: { left: 12, right: 14, top: 12, bottom: 12 },
                           background: [new DivSolidBackground({ color: TOKENS.color.surface })],
-                          border: { corner_radius: TOKENS.radius.card },
+                          border: {
+                            corner_radius: TOKENS.radius.card,
+                            stroke: { color: TOKENS.color.line, width: 1 },
+                          },
                           alignment_vertical: 'center',
                           actions: openProductForm('edit_prod', true),
                           items: [
-                            new DivImage({
-                              image_url: '$item.photo_url',
+                            new DivContainer({
                               width: fixed(48),
                               height: fixed(48),
                               border: { corner_radius: TOKENS.radius.photo },
-                              placeholder_color: TOKENS.color.line,
-                              margins: { right: 14 },
+                              background: [
+                                new DivSolidBackground({ color: TOKENS.color.accentTint }),
+                              ],
+                              content_alignment_horizontal: 'center',
+                              content_alignment_vertical: 'center',
+                              items: [
+                                new DivImage({
+                                  image_url: expression('@{item.photo_url}'),
+                                  visibility: visibilityOf(
+                                    "@{item.photo_url != '' ? 'visible' : 'gone'}",
+                                  ),
+                                  width: fixed(48),
+                                  height: fixed(48),
+                                  border: { corner_radius: TOKENS.radius.photo },
+                                  placeholder_color: TOKENS.color.line,
+                                }),
+                                new DivText({
+                                  text: expression('@{getArrayString(item.name, 0)}'),
+                                  visibility: visibilityOf(
+                                    "@{item.photo_url == '' ? 'visible' : 'gone'}",
+                                  ),
+                                  font_size: 20,
+                                  font_weight: 'bold',
+                                  text_color: TOKENS.color.accent,
+                                }),
+                              ],
                             }),
                             new DivContainer({
                               orientation: 'vertical',
                               width: weighted(1),
+                              margins: { left: 12 },
                               items: [
                                 bodyText('$item.name'),
-                                labelText('$item.sku'),
-                                new DivContainer({
-                                  orientation: 'horizontal',
-                                  alignment_vertical: 'center',
-                                  items: [
-                                    labelText(expression("$item.barcode != '' ? $item.barcode : $item.code")),
-                                    new DivContainer({
-                                      visibility: expression(
-                                        "@{$item.barcode == '' && $item.code == '' ? 'visible' : 'gone'}",
-                                      ),
-                                      paddings: { left: 8 },
-                                      actions: [
-                                        {
-                                          log_id: 'row_map_code',
-                                          url: 'sheet://present?card_id=owner_scan_sheet',
-                                        },
-                                      ],
-                                      items: [labelText('Map', TOKENS.color.accent)],
-                                    }),
-                                  ],
+                                new DivText({
+                                  text: expression(
+                                    "@{item.sku + (item.code == '' ? '' : '  ·  ' + item.code)}",
+                                  ),
+                                  font_size: 13,
+                                  line_height: 18,
+                                  text_color: TOKENS.color.muted,
+                                  font_feature_settings: 'tnum',
+                                  max_lines: 1,
                                 }),
                               ],
                             }),
@@ -664,45 +1074,26 @@ export function buildOwnerInventoryCard() {
                               orientation: 'vertical',
                               alignment_horizontal: 'end',
                               items: [
-                                titleText(
-                                  expression(
-                                    "'$' + $item.price + ($item.price * 1 == round($item.price * 1) ? '.00' : $item.price * 10 == round($item.price * 10) ? '0' : '')",
-                                  ),
-                                  TOKENS.color.ink,
-                                  true,
-                                ),
-                                statusChip(
-                                  expression(
-                                    "$item.stock == 0 ? 'Out of stock' : $item.stock + ' in stock'",
-                                  ),
-                                  'warning',
-                                ),
+                                new DivText({
+                                  text: expression(PRICE_EXPR),
+                                  font_size: 20,
+                                  line_height: 26,
+                                  font_weight: 'bold',
+                                  text_color: TOKENS.color.ink,
+                                  font_feature_settings: 'tnum',
+                                }),
+                                stockChip('item.stock'),
                               ],
                             }),
                           ],
                         }),
-                        12,
+                        10,
                         '',
                       ),
                     ],
                   }),
-                  fab({
-                    icon: 'add',
-                    accessibilityLabel: 'Add product',
-                    onTap: openProductForm('fab_add_prod'),
-                  }),
                 ],
               }),
-              bottomTabs('owner.tab', [
-                { id: 'pos', label: 'POS', icon: 'pos', card: 'owner_pos' },
-                {
-                  id: 'inventory',
-                  label: 'Inventory',
-                  icon: 'inventory',
-                  card: 'owner_inventory',
-                  actions: [loadInventory()],
-                },
-              ]),
             ],
           }),
         },
@@ -738,7 +1129,7 @@ export function buildProductModalCard() {
                   barcode: '@{product.code}',
                   description: '@{product.description}',
                   photo_url: '@{product.photo_url}',
-                  stock: '@{product.is_edit ? product.stock : 0}',
+                  stock: '@{product.stock == \'\' ? 0 : product.stock}',
                 },
                 { id: '@{product.id}', output: { errors_json: 'product.errors_json' } },
               ),
@@ -749,9 +1140,9 @@ export function buildProductModalCard() {
               new DivContainer({
                 orientation: 'vertical',
                 width: matchParent(),
-                paddings: { left: 20, right: 20, top: 20, bottom: 32 },
+                paddings: { left: 20, right: 20, top: 16, bottom: 24 },
                 items: [
-                  new DivContainer({ margins: { bottom: 24 }, items: [photoPicker('product.photo_url')] }),
+                  new DivContainer({ margins: { bottom: 16 }, items: [photoPicker('product.photo_url')] }),
                   textField({
                     id: 'field_name',
                     label: 'Name',
@@ -769,6 +1160,14 @@ export function buildProductModalCard() {
                     valueVar: 'product.price',
                     hint: '0.00',
                     errorExpr: 'product.errors.price',
+                  }),
+                  textField({
+                    id: 'field_stock',
+                    label: 'Stock on hand',
+                    kind: 'numeric',
+                    valueVar: 'product.stock',
+                    hint: '0',
+                    errorExpr: 'product.errors.stock',
                   }),
                   textField({
                     id: 'field_code',
@@ -857,9 +1256,13 @@ export function buildScanSheetCard() {
                 cutWindowShape: 'rect',
                 hintExpr: 'Center the barcode',
                 unavailableCopy: 'Camera unavailable on this device — enter the code manually',
-                onScanOp: 'inventory.scan_resolve',
-                onScanArgs: { raw: '$scan.raw' },
-              }),
+                onScanOp: 'lookup.resolve',
+              onScanArgs: {
+                collection: 'inventory',
+                value: '$scan.raw',
+                output: { sku: 'product.sku', name: 'product.name', price: 'product.price' },
+              },
+            }),
               new DivContainer({
                 margins: { top: 20 },
                 width: matchParent(),
@@ -886,6 +1289,128 @@ export function buildScanSheetCard() {
             ],
             0.9,
           ),
+        },
+      ],
+    },
+  )
+}
+
+/**
+ * POS "Add item" sheet: resolve a typed or scanned code against the inventory lookup rule, show
+ * what was found, then append it to the open order. Both the resolve and the append are general
+ * engine operations - the card names the collection and the fields it wants back.
+ */
+export function buildOwnerPosAddSheet() {
+  return divCard(
+    {},
+    {
+      log_id: 'owner_pos_add_sheet',
+      variables: ownerVariables(),
+      states: [
+        {
+          state_id: 0,
+          div: bottomSheet('owner_pos_add_sheet', 'Add item', [
+            cameraViewfinder({
+              id: 'add_sheet_viewfinder',
+              cutWindowShape: 'rect',
+              hintExpr: 'Center the barcode',
+              unavailableCopy: 'Camera unavailable on this device — type the code below',
+              onScanOp: 'lookup.resolve',
+              onScanArgs: { collection: 'inventory', value: '$scan.raw' },
+            }),
+            new DivContainer({
+              margins: { top: 20 },
+              width: matchParent(),
+              items: [
+                textField({
+                  id: 'add_sheet_code',
+                  label: 'Barcode or SKU',
+                  kind: 'text',
+                  valueVar: 'owner.scan_code',
+                  hint: '0123456789012',
+                  onBlurOp: [findProduct('add_sheet_find_blur', 'owner.scan_code')],
+                  trailingAction: {
+                    label: 'Find',
+                    onTap: [findProduct('add_sheet_find', 'owner.scan_code')],
+                  },
+                }),
+              ],
+            }),
+            new DivContainer({
+              visibility: visibilityOf("@{owner.scan_count > 0 ? 'visible' : 'gone'}"),
+              width: matchParent(),
+              margins: { top: 16 },
+              items: [
+                labelText('Tap a match to add it'),
+                jsonList(
+                  'owner.scan_matches',
+                  new DivContainer({
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    paddings: { left: 16, right: 16, top: 14, bottom: 14 },
+                    background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                    border: { corner_radius: TOKENS.radius.card },
+                    alignment_vertical: 'center',
+                    actions: [
+                      ensureDraftOrder('add_sheet_draft'),
+                      appendCartLine('add_sheet_line', '$item.sku', '$item.name', '$item.price'),
+                      setExprAction(
+                        'add_sheet_toast_msg',
+                        'owner.toast_msg',
+                        "'Added ' + $item.name",
+                      ),
+                      ...setVars('add_sheet_after_add', {
+                        'owner.toast_visible': true,
+                        'owner.toast_severity': 'success',
+                        'owner.toast_action': 'Dismiss',
+                        'owner.scan_code': '',
+                      }),
+                      { log_id: 'add_sheet_close', url: 'nav://pop' },
+                    ],
+                    items: [
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: weighted(1),
+                        items: [
+                          bodyText('$item.name'),
+                          labelText(expression(`${PRICE_EXPR} + ' \u00b7 ' + item.stock + ' in stock'`)),
+                        ],
+                      }),
+                      new DivText({
+                        text: 'Add',
+                        font_size: 14,
+                        font_weight: 'bold',
+                        text_color: TOKENS.color.accent,
+                      }),
+                    ],
+                  }),
+                  8,
+                ),
+              ],
+            }),
+            new DivContainer({
+              visibility: visibilityOf(
+                "@{owner.scan_count == 0 && owner.scan_code != '' ? 'visible' : 'gone'}",
+              ),
+              width: matchParent(),
+              margins: { top: 12 },
+              items: [
+                inlineBanner({
+                  id: 'add_sheet_miss',
+                  visibleIf: "owner.scan_count == 0 && owner.scan_code != ''",
+                  severity: 'warning',
+                  messageExpr:
+                    "@{'No product matches ' + owner.scan_code + '. Map the code to a product first.'}",
+                  primaryAction: {
+                    label: 'Map to product',
+                    onTap: [
+                      { log_id: 'add_sheet_open_map', url: 'nav://push?id=map_barcode_picker' },
+                    ],
+                  },
+                }),
+              ],
+            }),
+          ]),
         },
       ],
     },
@@ -1202,7 +1727,7 @@ export function buildCustomerScanCard() {
                           font_size: 16,
                           text_color: TOKENS.color.ink,
                         }),
-                        titleText('$item.line_total_display', TOKENS.color.ink, true),
+                        titleText(expression("@{'$' + item.line_total_display}"), TOKENS.color.ink, true),
                       ],
                     }),
                     4,
@@ -1308,16 +1833,22 @@ export function buildCustomerScanCard() {
 }
 
 /** Browse is a plain collection query: the card decides table, filter and target vars. */
-const loadInventory = (logId = 'load_inventory'): DivAction =>
+const inventorySearch = () => [
+  { name: { $contains: '@{owner.inv_query}' } },
+  { sku: { $contains: '@{owner.inv_query}' } },
+  { barcode: { $contains: '@{owner.inv_query}' } },
+  { code: { $contains: '@{owner.inv_query}' } },
+]
+
+/** Inventory list query; `stock` narrows to a stock window for the filter chips. */
+const loadInventory = (
+  logId = 'load_inventory',
+  stock?: Record<string, number>,
+): DivAction =>
   queryAction(logId, 'inventory', {
-    filter: {
-      $or: [
-        { name: { $contains: '@{owner.inv_query}' } },
-        { sku: { $contains: '@{owner.inv_query}' } },
-        { barcode: { $contains: '@{owner.inv_query}' } },
-        { code: { $contains: '@{owner.inv_query}' } },
-      ],
-    },
+    filter: stock
+      ? { $and: [{ $or: inventorySearch() }, { stock }] }
+      : { $or: inventorySearch() },
     orderBy: 'name',
     limit: 100,
     listVar: 'owner.inv_items',
@@ -1493,9 +2024,10 @@ export function buildMapBarcodePickerCard() {
                 height: fixed(56),
                 content_alignment_vertical: 'center',
                 actions: [
-                  opAction('map_barcode_item', 'pos.map_barcode', {
-                    raw: expression('owner.scanned_code'),
-                    sku: expression('item.sku'),
+                  dbOp('map_barcode_item', 'db.update', {
+                    collection: 'inventory',
+                    id: expression('item.id'),
+                    data: { code: expression('owner.scanned_code'), barcode: expression('owner.scanned_code') },
                   }),
                   { log_id: 'pop_after_map', url: 'nav://pop' },
                 ],

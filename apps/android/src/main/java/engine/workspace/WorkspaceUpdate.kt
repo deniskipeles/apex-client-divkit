@@ -45,8 +45,23 @@ object WorkspaceUpdate {
 
     fun clear(id: String, filesDir: File): Boolean {
         val dir = File(directory(filesDir), id)
+        forget(id)
         return dir.exists() && dir.deleteRecursively()
     }
+
+    /**
+     * Memoised applied bundles. The card layer asks for this once per card document (and per
+     * `user.*` declaration), so without a memo one rendered screen re-decodes ~400 KB a dozen
+     * times. Keyed on the file's size+mtime, which changes on every [store].
+     */
+    private val bundleCache = HashMap<String, Triple<Long, Long, WorkspaceBundle>>()
+
+    private fun forget(id: String) {
+        synchronized(bundleCache) { bundleCache.keys.removeAll { it.startsWith("$id:") } }
+    }
+
+    private fun cacheKey(id: String, source: File, key: ByteArray?): String =
+        "$id:${source.path}:${key?.contentHashCode() ?: 0}"
 
     /** The applied update for [id], decrypted in prod, or null when none was applied. */
     fun updatedBundle(
@@ -57,17 +72,27 @@ object WorkspaceUpdate {
         if (filesDir == null) return null
         val dir = File(directory(filesDir), id)
         if (!dir.isDirectory) return null
-        return runCatching {
-            val encrypted = File(dir, ENCRYPTED).takeIf { it.isFile }
-            if (encrypted != null) {
+        val source = File(dir, ENCRYPTED).takeIf { it.isFile }
+            ?: File(dir, PLAINTEXT).takeIf { it.isFile }
+            ?: return null
+        val cacheKey = cacheKey(id, source, key)
+        val stamp = source.length() to source.lastModified()
+        synchronized(bundleCache) {
+            bundleCache[cacheKey]?.let { (size, modified, bundle) ->
+                if (size == stamp.first && modified == stamp.second) return bundle
+            }
+        }
+        val bundle = runCatching {
+            if (source.name == ENCRYPTED) {
                 val keyBytes = key ?: return null
-                val plain = WorkspaceCipher.decrypt(encrypted.readBytes(), keyBytes)
+                val plain = WorkspaceCipher.decrypt(source.readBytes(), keyBytes)
                 WorkspaceBundleCodec.decodeAny(plain.toString(Charsets.UTF_8)).copy(origin = "update")
             } else {
-                val text = File(dir, PLAINTEXT).takeIf { it.isFile }?.readText() ?: return null
-                WorkspaceBundleCodec.decodeAny(text).copy(origin = "update")
+                WorkspaceBundleCodec.decodeAny(source.readText()).copy(origin = "update")
             }
-        }.getOrNull()?.takeIf { it.id == id }
+        }.getOrNull()?.takeIf { it.id == id } ?: return null
+        synchronized(bundleCache) { bundleCache[cacheKey] = Triple(stamp.first, stamp.second, bundle) }
+        return bundle
     }
 
     /**
@@ -150,6 +175,7 @@ object WorkspaceUpdate {
     ): Outcome {
         val previous = appliedVersion(id, filesDir)
         val dir = File(directory(filesDir), id)
+        forget(id)
         if (dir.exists()) dir.deleteRecursively()
         dir.mkdirs()
         if (encrypted) File(dir, ENCRYPTED).writeBytes(raw) else File(dir, PLAINTEXT).writeBytes(raw)

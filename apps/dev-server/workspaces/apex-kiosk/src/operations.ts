@@ -193,60 +193,6 @@ export function createOperationRegistry(db: Storage, existing: ExistingOps) {
   }
 
   return {
-    'pos.scan_resolve': async (args: { raw: string; mode: 'barcode' | 'qr' | 'ocr' }) => {
-      const hit = await db.findProductByBarcodeOrSku(args.raw.trim())
-      if (!hit) return { ok: false, reason: 'Unknown barcode — tap Map to product to assign it.' }
-      if (hit.stock <= 0) return { ok: false, reason: 'Oversell blocked — only 0 left. Reduce quantity.' }
-      return { ok: true, sku: hit.sku, name: hit.name, price: hit.price }
-    },
-
-    'pos.map_barcode': async (args: { raw: string; sku: string }) => {
-      await db.setProductBarcode(args.sku, args.raw.trim())
-      return { ok: true }
-    },
-
-    'pos.add_by_sku': (args: { order_id: string; sku: string; qty?: number }) =>
-      existing.addLine(args.order_id, args.sku, args.qty ?? 1),
-
-    'pos.set_qty': (args: { line_id: string; qty: number }) =>
-      existing.setLineQty(args.line_id, args.qty),
-
-    'pos.remove_line': (args: { line_id: string }) => existing.removeLine(args.line_id),
-
-    'pos.checkout': async (args: { order_id: string; chunk_bytes?: number }) => {
-      const header = await existing.recomputeOrderHeader(args.order_id)
-      const { payloadJson, checksum, chunks } = buildDeterministicQrChunks(
-        {
-          id: header.id,
-          short_id: shortOrderLabel(header.id),
-          shop_name: header.shopName,
-          shop_terminal: header.shopTerminal,
-          items: header.items,
-          total_cents: header.totalCents,
-          created_at: header.createdAt,
-        },
-        args.chunk_bytes ?? 500,
-      )
-      await existing.markSubmittedCustomerOrder(header.id, checksum)
-      return { ok: true, chunks, checksum, short_id: shortOrderLabel(header.id), payload_json: payloadJson }
-    },
-
-    'pos.regenerate_qr': async (args: { order_id: string; chunk_bytes?: number }) => {
-      const header = await existing.recomputeOrderHeader(args.order_id)
-      return buildDeterministicQrChunks(
-        {
-          id: header.id,
-          short_id: shortOrderLabel(header.id),
-          shop_name: header.shopName,
-          shop_terminal: header.shopTerminal,
-          items: header.items,
-          total_cents: header.totalCents,
-          created_at: header.createdAt,
-        },
-        args.chunk_bytes ?? 500,
-      )
-    },
-
     'cust.scan_append': async (args: { chunk_string: string }) => {
       const m = /^AX1\|(\d+)\|(\d+)\|([A-Z0-9]+)\|(.*)$/.exec(args.chunk_string)
       if (!m) return { accepted: false, reason: 'Unrecognized QR format — ask the owner to reopen the QR.' }

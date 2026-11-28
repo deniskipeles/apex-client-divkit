@@ -12,9 +12,15 @@
           "hint": "Center the barcode",
           "unavailable_copy": "Camera unavailable on this device — enter the code manually",
           "mode_var": "",
-          "on_scan_op": "inventory.scan_resolve",
+          "on_scan_op": "lookup.resolve",
           "on_scan_args": {
-            "raw": "$scan.raw"
+            "collection": "inventory",
+            "value": "$scan.raw",
+            "output": {
+              "sku": "product.sku",
+              "name": "product.name",
+              "price": "product.price"
+            }
           }
         }
       },
@@ -52,6 +58,7 @@
                   "type": "fixed",
                   "value": 52
                 },
+                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -131,7 +138,7 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
             },
             "orientation": "vertical",
             "width": {

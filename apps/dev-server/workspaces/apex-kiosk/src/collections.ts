@@ -25,6 +25,8 @@ export const inventory = {
       update: 'public',
       delete: 'public',
     },
+    // A scan may carry either the printed barcode or the SKU; the lookup resolves both.
+    lookup: { field: 'barcode', secondary_field: 'sku' },
   },
   seed: [
     { sku: 'LAT-01', name: 'Latte', price: 4.5, code: '0123456789012', barcode: '0123456789012', stock: 24, photo_url: '' },
@@ -84,8 +86,14 @@ export const orders = {
       {
         target: 'order_lines',
         foreign_field: 'order_id',
-        outputs: { item_count: 'count()', line_count: 'count()', total: 'round2(sum(unit_price * quantity))' },
+        outputs: {
+          item_count: 'sum(quantity)',
+          line_count: 'count()',
+          total: 'round2(sum(unit_price * quantity))',
+        },
         editable_status: ['draft'],
+        require_non_empty: true,
+        commit_status: 'submitted',
       },
     ],
     canonical: {

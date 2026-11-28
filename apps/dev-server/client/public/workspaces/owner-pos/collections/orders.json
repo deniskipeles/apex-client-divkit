@@ -50,13 +50,15 @@
         "target": "order_lines",
         "foreign_field": "order_id",
         "outputs": {
-          "item_count": "count()",
+          "item_count": "sum(quantity)",
           "line_count": "count()",
           "total": "round2(sum(unit_price * quantity))"
         },
         "editable_status": [
           "draft"
-        ]
+        ],
+        "require_non_empty": true,
+        "commit_status": "submitted"
       }
     ],
     "canonical": {

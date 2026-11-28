@@ -29,7 +29,7 @@
    "subtitle": "Owner POS, inventory and customer handoff · v1.5 live",
    "accent": "#6D4AFF",
    "terminal": "POS-001",
-   "cardCount": 12,
+   "cardCount": 13,
    "collectionCount": 4,
    "android": true
   },

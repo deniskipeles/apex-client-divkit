@@ -60,7 +60,7 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
             }
           },
           {
@@ -94,6 +94,7 @@
                   "type": "fixed",
                   "value": 52
                 },
+                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -137,7 +138,7 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
             },
             "orientation": "vertical",
             "width": {
@@ -175,6 +176,7 @@
                   "type": "fixed",
                   "value": 52
                 },
+                "item_spacing": 0,
                 "items": [
                   {
                     "type": "text",
@@ -227,7 +229,89 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
+            },
+            "orientation": "vertical",
+            "width": {
+              "type": "match_parent"
+            }
+          },
+          {
+            "type": "container",
+            "items": [
+              {
+                "type": "text",
+                "font_size": 13,
+                "font_weight": "medium",
+                "line_height": 18,
+                "text": "Stock on hand",
+                "text_color": "#111319"
+              },
+              {
+                "type": "container",
+                "alignment_vertical": "center",
+                "background": [
+                  {
+                    "type": "solid",
+                    "color": "#FFFFFF"
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "@{product.errors.stock != '' ? '#C81E1E' : '#E6E8EF'}",
+                    "width": 1
+                  }
+                },
+                "height": {
+                  "type": "fixed",
+                  "value": 52
+                },
+                "item_spacing": 0,
+                "items": [
+                  {
+                    "type": "input",
+                    "font_size": 16,
+                    "hint_color": "#5B6070",
+                    "hint_text": "0",
+                    "id": "field_stock",
+                    "keyboard_type": "number",
+                    "max_visible_lines": 1,
+                    "text_color": "#111319",
+                    "text_variable": "product.stock",
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    }
+                  }
+                ],
+                "margins": {
+                  "top": 6
+                },
+                "orientation": "horizontal",
+                "paddings": {
+                  "left": 14,
+                  "right": 14,
+                  "top": 8,
+                  "bottom": 8
+                },
+                "width": {
+                  "type": "match_parent"
+                }
+              },
+              {
+                "type": "text",
+                "font_size": 13,
+                "margins": {
+                  "top": 4
+                },
+                "text": "@{product.errors.stock}",
+                "text_color": "#C81E1E",
+                "visibility": "@{product.errors.stock != '' ? 'visible' : 'gone'}"
+              }
+            ],
+            "margins": {
+              "bottom": 16
             },
             "orientation": "vertical",
             "width": {
@@ -265,6 +349,7 @@
                   "type": "fixed",
                   "value": 52
                 },
+                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -347,7 +432,7 @@
                     ],
                     "width": {
                       "type": "fixed",
-                      "value": 52
+                      "value": 46
                     }
                   }
                 ],
@@ -385,7 +470,7 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
             },
             "orientation": "vertical",
             "width": {
@@ -488,6 +573,7 @@
                   "type": "fixed",
                   "value": 52
                 },
+                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -531,7 +617,7 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
             },
             "orientation": "vertical",
             "width": {
@@ -569,6 +655,7 @@
                   "type": "fixed",
                   "value": 52
                 },
+                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -610,7 +697,7 @@
               }
             ],
             "margins": {
-              "bottom": 24
+              "bottom": 16
             },
             "orientation": "vertical",
             "width": {
@@ -652,8 +739,8 @@
         "paddings": {
           "left": 20,
           "right": 20,
-          "top": 20,
-          "bottom": 32
+          "top": 16,
+          "bottom": 24
         },
         "width": {
           "type": "match_parent"
@@ -676,7 +763,7 @@
               "barcode": "@{product.code}",
               "description": "@{product.description}",
               "photo_url": "@{product.photo_url}",
-              "stock": "@{product.is_edit ? product.stock : 0}"
+              "stock": "@{product.stock == '' ? 0 : product.stock}"
             },
             "id": "@{product.id}",
             "output": {
