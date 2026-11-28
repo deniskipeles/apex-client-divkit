@@ -52,6 +52,13 @@
       "subtitle": ""
     },
     {
+      "file": "owner_pos_add_sheet",
+      "label": "owner pos add sheet",
+      "icon": "pos",
+      "accent_color": "#6D4AFF",
+      "subtitle": ""
+    },
+    {
       "file": "customer_shop",
       "label": "customer shop",
       "icon": "pos",

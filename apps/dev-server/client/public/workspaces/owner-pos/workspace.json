@@ -53,6 +53,7 @@
       "owner_qr_sequence",
       "product_modal",
       "owner_scan_sheet",
+      "owner_pos_add_sheet",
       "customer_shop",
       "customer_history",
       "customer_scan",

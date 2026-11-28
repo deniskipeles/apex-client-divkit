@@ -17,6 +17,8 @@ import { TOKENS } from './tokens.ts'
 const expression = (body: string) => rawExpression(body.trim().startsWith('@{') ? body : `@{${body}}`)
 
 export type Div = any
+/** `visibility` argument for a condition; jsonbuilder wants DivVisibility, cards carry strings. */
+export const visibilityOf = (exprBody: string): any => expression(exprBody)
 export type DivAction = IDivAction
 
 export const opAction = (
@@ -34,6 +36,13 @@ export const setVarAction = (logId: string, name: string, value: any): DivAction
   log_id: logId,
   url: `div-action://set_variable?name=${encodeURIComponent(name)}&value=${encodeURIComponent(String(value))}`,
 })
+
+/** A general engine operation. The card supplies the collection, fields and output map. */
+export const dbOp = (
+  logId: string,
+  op: string,
+  payload: Record<string, unknown>,
+): DivAction => ({ log_id: logId, url: `local-db://op/${op}`, payload }) as DivAction
 
 /**
  * General local-db query. Rows land in `listVar` (a `json_list` reads them), the row count in
@@ -273,7 +282,7 @@ export function cameraViewfinder(props: {
   unavailableCopy: string
   manualAction?: DivAction[]
   onScanOp: string
-  onScanArgs?: Record<string, string>
+  onScanArgs?: Record<string, unknown>
 }): Div {
   return {
     id: props.id,
@@ -291,16 +300,20 @@ export function cameraViewfinder(props: {
 export function qrSequenceViewer(props: {
   chunksVar: string
   indexVar: string
+  countVar: string
   autoMs: number
-  autoVar: string
+  prev: DivAction[]
+  next: DivAction[]
 }): Div {
   return {
     type: 'qr_controls',
     custom_props: {
       index: expression(props.indexVar),
-      count: expression(props.autoVar),
+      count: expression(props.countVar),
       chunks_var: props.chunksVar,
       auto_ms: props.autoMs,
+      prev: { actions: props.prev },
+      next: { actions: props.next },
     },
   }
 }
@@ -391,7 +404,7 @@ export function textField(props: {
   return new DivContainer({
     orientation: 'vertical',
     width: matchParent(),
-    margins: { bottom: TOKENS.space.group },
+    margins: { bottom: 16 },
     items: [
       ...(props.label ? [labelText(props.label, TOKENS.color.ink)] : []),
       new DivContainer({
@@ -399,6 +412,7 @@ export function textField(props: {
         width: matchParent(),
         height: fixed(52),
         margins: { top: 6 },
+        item_spacing: 0,
         paddings: { left: 14, right: props.kind === 'code' ? 4 : 14, top: 8, bottom: 8 },
         background: [new DivSolidBackground({ color: TOKENS.color.surface })],
         border: {
@@ -447,7 +461,7 @@ export function textField(props: {
           ...(props.kind === 'code' && props.onScanTap
             ? [
                 new DivContainer({
-                  width: fixed(52),
+                  width: fixed(46),
                   height: fixed(48),
                   border: { corner_radius: 10 },
                   background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
@@ -696,7 +710,11 @@ export function statusChip(label: string, severity: 'warning' | 'danger' | strin
   })
 }
 
-export function stepper(valueExpr: string, lineIdExpr: string): Div {
+export function stepper(props: {
+  valueExpr: string
+  minus: DivAction[]
+  plus: DivAction[]
+}): Div {
   return new DivContainer({
     orientation: 'horizontal',
     width: wrapContent(),
@@ -708,18 +726,208 @@ export function stepper(valueExpr: string, lineIdExpr: string): Div {
         height: fixed(40),
         content_alignment_horizontal: 'center',
         content_alignment_vertical: 'center',
-        actions: [opAction('qty_minus', 'pos.set_qty', { line_id: expression(lineIdExpr), qty: expression(`${valueExpr} - 1`) })],
+        actions: props.minus,
         items: [new DivText({ text: '−', font_size: 20, text_color: TOKENS.color.ink })],
       }),
-      new DivText({ text: expression(valueExpr), font_size: 16, font_weight: 'bold', text_color: TOKENS.color.ink }),
+      new DivText({ text: expression(props.valueExpr), font_size: 16, font_weight: 'bold', text_color: TOKENS.color.ink }),
       new DivContainer({
         width: fixed(40),
         height: fixed(40),
         content_alignment_horizontal: 'center',
         content_alignment_vertical: 'center',
-        actions: [opAction('qty_plus', 'pos.set_qty', { line_id: expression(lineIdExpr), qty: expression(`${valueExpr} + 1`) })],
+        actions: props.plus,
         items: [new DivText({ text: '+', font_size: 20, text_color: TOKENS.color.ink })],
       }),
     ],
+  })
+}
+
+/** `set_variable` whose value is an expression body, e.g. `max(1, owner.qr_index - 1)`. */
+export const setExprAction = (logId: string, name: string, exprBody: string): DivAction =>
+  ({
+    log_id: logId,
+    type: 'set_variable',
+    variable_name: name,
+    value: { type: 'string', value: expression(exprBody) },
+  }) as unknown as DivAction
+
+/** Read-only metric pill, e.g. "12 products". Body is an expression, not a literal. */
+export function metricPill(exprBody: string): Div {
+  return new DivContainer({
+    paddings: { left: 10, right: 10, top: 4, bottom: 4 },
+    border: { corner_radius: TOKENS.radius.pill },
+    background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
+    content_alignment_horizontal: 'center',
+    content_alignment_vertical: 'center',
+    items: [
+      new DivText({
+        text: expression(exprBody),
+        font_size: 13,
+        line_height: 18,
+        font_weight: 'medium',
+        text_color: TOKENS.color.accent,
+      }),
+    ],
+  })
+}
+
+/**
+ * Stock badge for a json_list row. Colours and copy follow the count, so a row never shows a
+ * warning tint for healthy stock. Pass a bare field reference (`item.stock`) inside a row.
+ */
+export function stockChip(stockExpr: string, lowAt = 5): Div {
+  const out = `${stockExpr} == 0`
+  const low = `${stockExpr} > 0 && ${stockExpr} <= ${lowAt}`
+  return new DivContainer({
+    paddings: { left: 8, right: 8, top: 2, bottom: 2 },
+    border: { corner_radius: TOKENS.radius.pill },
+    background: [
+      new DivSolidBackground({
+        color: expression(
+          `@{${out} ? '${TOKENS.color.dangerTint}' : ${low} ? '${TOKENS.color.warningTint}' : '${TOKENS.color.successTint}'}`,
+        ),
+      }),
+    ],
+    items: [
+      new DivText({
+        text: expression(`@{${out} ? 'Out of stock' : ${stockExpr} + ' in stock'}`),
+        font_size: 11,
+        line_height: 16,
+        font_weight: 'bold',
+        text_color: expression(
+          `@{${out} ? '${TOKENS.color.danger}' : ${low} ? '${TOKENS.color.warning}' : '${TOKENS.color.success}'}`,
+        ),
+      }),
+    ],
+  })
+}
+
+/** Toggle-style chip that paints itself from the variable it stands for. */
+export function filterChip(props: {
+  label: string
+  value: string
+  selectedVar: string
+  actions: DivAction[]
+}): Div {
+  const selected = `${props.selectedVar} == '${props.value}'`
+  return new DivContainer({
+    height: fixed(40),
+    paddings: { left: 14, right: 14 },
+    border: {
+      corner_radius: TOKENS.radius.pill,
+      stroke: {
+        color: expression(
+          `@{${selected} ? '${TOKENS.color.accent}' : '${TOKENS.color.line}'}`,
+        ),
+        width: 1,
+      },
+    },
+    background: [
+      new DivSolidBackground({
+        color: expression(
+          `@{${selected} ? '${TOKENS.color.accent}' : '${TOKENS.color.surface}'}`,
+        ),
+      }),
+    ],
+    content_alignment_horizontal: 'center',
+    content_alignment_vertical: 'center',
+    actions: props.actions,
+    items: [
+      new DivText({
+        text: props.label,
+        font_size: 13,
+        line_height: 18,
+        font_weight: 'medium',
+        text_color: expression(
+          `@{${selected} ? '${TOKENS.color.surface}' : '${TOKENS.color.ink}'}`,
+        ),
+      }),
+    ],
+  })
+}
+
+/** Centred, self-explaining empty state with one primary and one quiet action. */
+export function emptyState(props: {
+  title: string
+  messageExpr: string
+  actionLabel?: string
+  actions?: DivAction[]
+  quietLabel?: string
+  quietActions?: DivAction[]
+}): Div {
+  return new DivContainer({
+    orientation: 'vertical',
+    width: matchParent(),
+    paddings: { left: 8, right: 8, top: 40, bottom: 32 },
+    content_alignment_horizontal: 'center',
+    items: [
+      titleText(props.title),
+      new DivText({
+        text: expression(props.messageExpr),
+        font_size: 16,
+        line_height: 22,
+        text_color: TOKENS.color.muted,
+        text_alignment_horizontal: 'center',
+        margins: { top: 8 },
+      }),
+      ...(props.actionLabel && props.actions
+        ? [
+            new DivContainer({
+              height: fixed(TOKENS.touch.primary),
+              margins: { top: 20 },
+              paddings: { left: 24, right: 24 },
+              border: { corner_radius: TOKENS.radius.button },
+              background: [new DivSolidBackground({ color: TOKENS.color.accent })],
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: props.actions,
+              items: [
+                new DivText({
+                  text: props.actionLabel,
+                  font_size: 16,
+                  font_weight: 'bold',
+                  text_color: TOKENS.color.surface,
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
+            }),
+          ]
+        : []),
+      ...(props.quietLabel && props.quietActions
+        ? [
+            new DivContainer({
+              height: fixed(48),
+              margins: { top: 4 },
+              paddings: { left: 16, right: 16 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: props.quietActions,
+              items: [
+                new DivText({
+                  text: props.quietLabel,
+                  font_size: 14,
+                  font_weight: 'medium',
+                  text_color: TOKENS.color.accent,
+                }),
+              ],
+            }),
+          ]
+        : []),
+    ],
+  })
+}
+
+/** Surface card the workspace uses for every grouped block. */
+export function panel(children: Div[], padding = 16): Div {
+  return new DivContainer({
+    orientation: 'vertical',
+    width: matchParent(),
+    paddings: { left: padding, right: padding, top: padding, bottom: padding },
+    background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+    border: {
+      corner_radius: TOKENS.radius.card,
+      stroke: { color: TOKENS.color.line, width: 1 },
+    },
+    items: children,
   })
 }

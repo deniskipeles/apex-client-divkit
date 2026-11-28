@@ -24,7 +24,15 @@
           "actions": [
             {
               "log_id": "map_barcode_item",
-              "url": "local-db://op/pos.map_barcode?raw=%40%7Bowner.scanned_code%7D&sku=%40%7Bitem.sku%7D"
+              "url": "local-db://op/db.update",
+              "payload": {
+                "collection": "inventory",
+                "id": "@{item.id}",
+                "data": {
+                  "code": "@{owner.scanned_code}",
+                  "barcode": "@{owner.scanned_code}"
+                }
+              }
             },
             {
               "log_id": "pop_after_map",

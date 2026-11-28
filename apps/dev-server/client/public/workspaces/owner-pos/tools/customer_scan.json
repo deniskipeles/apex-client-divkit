@@ -207,7 +207,7 @@
                 "font_size": 22,
                 "font_weight": "bold",
                 "line_height": 28,
-                "text": "@{item.line_total_display}",
+                "text": "@{'$' + item.line_total_display}",
                 "text_color": "#111319"
               }
             ],

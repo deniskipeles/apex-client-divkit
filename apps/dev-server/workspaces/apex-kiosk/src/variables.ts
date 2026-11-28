@@ -47,6 +47,21 @@ export const ownerVariables = () => [
   new StringVariable({ name: 'owner.toast_msg', value: '' }),
   new StringVariable({ name: 'owner.toast_action', value: '' }),
   new StringVariable({ name: 'owner.toast_severity', value: 'info' }),
+  new StringVariable({ name: 'owner.shop_name', value: 'APEX Market' }),
+  new StringVariable({ name: 'owner.shop_terminal', value: 'Register' }),
+  new StringVariable({ name: 'owner.cart_status', value: '' }),
+  new StringVariable({ name: 'owner.scan_code', value: '' }),
+  new BooleanVariable({ name: 'owner.scan_ok', value: false }),
+  new StringVariable({ name: 'owner.scan_sku', value: '' }),
+  new StringVariable({ name: 'owner.scan_name', value: '' }),
+  new StringVariable({ name: 'owner.scan_price', value: '' }),
+  new StringVariable({ name: 'owner.scan_stock', value: '' }),
+  new StringVariable({ name: 'owner.scan_reason', value: '' }),
+  new ArrayVariable({ name: 'owner.scan_matches', value: [] }),
+  new NumberVariable({ name: 'owner.scan_count', value: 0 }),
+  new StringVariable({ name: 'owner.qr_order_id', value: '' }),
+  new StringVariable({ name: 'owner.qr_checksum', value: '' }),
+  new StringVariable({ name: 'owner.qr_payload', value: '' }),
 ]
 
 export const productFormVariables = () => [
