@@ -22,6 +22,7 @@ import {
   displayText,
   divider,
   emptyState,
+  expression,
   fab,
   filterChip,
   formModal,
@@ -54,12 +55,6 @@ import {
 } from './blocks.ts'
 import { TOKENS } from './tokens.ts'
 import { customerVariables, ownerVariables, productFormVariables } from './variables.ts'
-
-/**
- * DivKit expressions travel as plain `@{...}` strings: every renderer (Android, iOS, preview)
- * evaluates that form, while an expression *object* is only understood by some of them.
- */
-const expression = (body: string) => (body.trim().startsWith('@{') ? body : `@{${body}}`)
 
 export function buildOwnerPosCard() {
   return divCard(

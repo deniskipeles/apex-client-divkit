@@ -295,7 +295,15 @@ private fun RenderDivNode(
     /** Nearest declared fill, so light-theme text is only darkened on a surface that was lightened. */
     surfaceHex: String? = null
 ) {
-    val type = node["type"]?.jsonPrimitive?.contentOrNull ?: "container"
+    val declaredType = node["type"]?.jsonPrimitive?.contentOrNull ?: "container"
+    // DivKit's DivCustom shape is `type: "custom"` plus `custom_type`. Resolving the name here
+    // keeps one dispatch table for both spellings while the authored cards carry only the
+    // DivKit-valid one.
+    val type = if (declaredType == "custom") {
+        node["custom_type"]?.jsonPrimitive?.contentOrNull ?: declaredType
+    } else {
+        declaredType
+    }
     // DivKit's `visibility` is an expression: `gone` removes the node from the layout, which is
     // how a card hides an empty QR preview or disables a control without inventing a fake state.
     val visibility = node["visibility"]?.jsonPrimitive?.contentOrNull
@@ -582,15 +590,17 @@ private fun RenderDivNode(
         }
 
         "button" -> {
-            val rawText = node["text"]?.jsonPrimitive?.contentOrNull ?: "Action"
+            val props = engine.ui.SduiLayoutBlocks.props(node)
+            val rawText = props["text"]?.jsonPrimitive?.contentOrNull ?: "Action"
             val resolvedText = evalExpr(rawText, variables, rowContext)
-            val rawSubtitle = node["subtitle"]?.jsonPrimitive?.contentOrNull
+            val rawSubtitle = props["subtitle"]?.jsonPrimitive?.contentOrNull
             val resolvedSubtitle = rawSubtitle?.let { evalExpr(it, variables, rowContext) }
-            val btnBgHex = node["background_color"]?.jsonPrimitive?.contentOrNull ?: "#2563EB"
-            val btnTextHex = node["text_color"]?.jsonPrimitive?.contentOrNull ?: "#FFFFFF"
-            val radius = node["corner_radius"]?.jsonPrimitive?.intOrNull ?: 10
-            val iconName = node["icon"]?.jsonPrimitive?.contentOrNull
-            val actions = extractActions(node)
+            val btnBgHex = props["background_color"]?.jsonPrimitive?.contentOrNull ?: "#2563EB"
+            val btnTextHex = props["text_color"]?.jsonPrimitive?.contentOrNull ?: "#FFFFFF"
+            val radius = props["corner_radius"]?.jsonPrimitive?.intOrNull ?: 10
+            val iconName = props["icon"]?.jsonPrimitive?.contentOrNull
+                ?: node["icon"]?.jsonPrimitive?.contentOrNull
+            val actions = extractActions(props).ifEmpty { extractActions(node) }
             val logId = node["id"]?.jsonPrimitive?.contentOrNull
                 ?: node["action"]?.jsonObject?.get("log_id")?.jsonPrimitive?.contentOrNull
                 ?: resolvedText.lowercase().replace(Regex("[^a-z0-9]+"), "_")
@@ -617,8 +627,8 @@ private fun RenderDivNode(
                     }
                     .testTag("div_btn_$logId")
             ) {
-                val textAlignment = node["text_alignment_horizontal"]
-                    ?.jsonPrimitive?.contentOrNull
+                val textAlignment = (props["text_alignment_horizontal"]
+                    ?: node["text_alignment_horizontal"])?.jsonPrimitive?.contentOrNull
                 val alignStart = textAlignment == "left" || textAlignment == "start"
                 Row(
                     modifier = Modifier

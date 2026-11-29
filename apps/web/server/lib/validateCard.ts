@@ -1,10 +1,3 @@
-import Ajv2020 from 'ajv/dist/2020.js'
-import subsetSchema from '../../../../packages/divkit-subset/schema.json'
-
-// The subset schema declares `$schema: draft/2020-12`, which the default Ajv (draft-07) cannot compile.
-const ajv = new Ajv2020({ strict: false, allErrors: true })
-const validateComponent = ajv.compile(subsetSchema)
-
 export interface CardValidation {
   ok: boolean
   errors: string[]
@@ -16,9 +9,12 @@ interface DivKitCard {
 }
 
 /**
- * Validates a DivKit card against the permitted component subset
- * (packages/divkit-subset/schema.json). Each `card.states[].div` is a component tree;
- * a component type outside the subset is rejected before it can reach the renderer.
+ * Validates the DivKit envelope a tenant publishes: the card root, its log id and one or more
+ * states, each carrying a component tree.
+ *
+ * Component types are DivKit's own. The server does not police them: DivKit renders the standard
+ * nodes and routes `type: "custom"` blocks to the host's factories, so an unknown `custom_type`
+ * degrades to nothing on device rather than rejecting the publish.
  */
 export function validateCard(divkit: unknown): CardValidation {
   const errors: string[] = []
@@ -41,10 +37,6 @@ export function validateCard(divkit: unknown): CardValidation {
   card.states.forEach((state, index) => {
     if (typeof state?.div !== 'object' || state.div === null) {
       errors.push(`card.states[${index}].div is required`)
-      return
-    }
-    if (!validateComponent(state.div)) {
-      errors.push(`card.states[${index}].div: ${ajv.errorsText(validateComponent.errors)}`)
     }
   })
 

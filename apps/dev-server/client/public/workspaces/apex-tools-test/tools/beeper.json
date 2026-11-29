@@ -7,31 +7,34 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "text": "Back",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "#16233A",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "fixed",
-            "value": 80
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back"
@@ -106,7 +109,8 @@
           "id": "metric_status"
         },
         {
-          "type": "inline_banner",
+          "type": "custom",
+          "custom_type": "inline_banner",
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
@@ -124,213 +128,231 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Tone 1600Hz",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://device.beeper/tone",
-                  "payload": {
-                    "options": {
-                      "frequency_hz": "1600",
-                      "duration_ms": "80"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "subtitle": "tools://device.beeper/tone",
-              "id": "tool_beeper_tone_plays",
-              "content_description": "beeper tone"
-            },
-            {
-              "type": "button",
-              "text": "Beep",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://device.beeper/beep",
-                  "payload": {
-                    "options": {
-                      "frequency_hz": "2200",
-                      "duration_ms": "60"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Tone 1600Hz",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://device.beeper/beep",
-              "id": "tool_beeper_beep_alias",
-              "content_description": "beeper beep"
-            },
-            {
-              "type": "button",
-              "text": "Chime",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://device.beeper/chime",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://device.beeper/tone",
+                    "payload": {
+                      "options": {
+                        "frequency_hz": "1600",
+                        "duration_ms": "80"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://device.beeper/chime",
-              "id": "tool_beeper_chime_sequence",
-              "content_description": "beeper chime"
+                ],
+                "subtitle": "tools://device.beeper/tone",
+                "content_description": "beeper tone"
+              },
+              "id": "tool_beeper_tone_plays"
             },
             {
-              "type": "button",
-              "text": "Play",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://device.beeper/play",
-                  "payload": {
-                    "options": {
-                      "frequency_hz": "900"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Beep",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://device.beeper/play",
-              "id": "tool_beeper_play_alias",
-              "content_description": "beeper play"
-            },
-            {
-              "type": "button",
-              "text": "Stop",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://device.beeper/stop",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://device.beeper/beep",
+                    "payload": {
+                      "options": {
+                        "frequency_hz": "2200",
+                        "duration_ms": "60"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://device.beeper/stop",
-              "id": "tool_beeper_stop_stops",
-              "content_description": "beeper stop"
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://device.beeper/beep",
+                "content_description": "beeper beep"
+              },
+              "id": "tool_beeper_beep_alias"
             },
             {
-              "type": "button",
-              "text": "Status",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://device.beeper/status",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Chime",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://device.beeper/chime",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://device.beeper/chime",
+                "content_description": "beeper chime"
               },
-              "subtitle": "tools://device.beeper/status",
-              "id": "tool_beeper_status_reports",
-              "content_description": "beeper status"
+              "id": "tool_beeper_chime_sequence"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Play",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://device.beeper/play",
+                    "payload": {
+                      "options": {
+                        "frequency_hz": "900"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://device.beeper/play",
+                "content_description": "beeper play"
+              },
+              "id": "tool_beeper_play_alias"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Stop",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://device.beeper/stop",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://device.beeper/stop",
+                "content_description": "beeper stop"
+              },
+              "id": "tool_beeper_stop_stops"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Status",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://device.beeper/status",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://device.beeper/status",
+                "content_description": "beeper status"
+              },
+              "id": "tool_beeper_status_reports"
             }
           ],
           "orientation": "vertical",
@@ -342,30 +364,33 @@
           }
         },
         {
-          "type": "button",
-          "text": "Back to tools",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#0B1120",
-          "background_color": "transparent",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "match_parent"
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back_footer"

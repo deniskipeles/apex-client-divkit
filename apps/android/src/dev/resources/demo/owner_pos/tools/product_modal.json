@@ -1,6 +1,7 @@
 {
   "id": "product_form_modal",
-  "type": "form_modal",
+  "type": "custom",
+  "custom_type": "form_modal",
   "custom_props": {
     "visible": true,
     "title": "@{product.is_edit ? 'Edit product' : 'New product'}",

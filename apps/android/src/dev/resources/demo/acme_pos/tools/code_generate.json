@@ -104,14 +104,8 @@
                     "type": "container",
                     "items": [
                         {
-                            "type": "button",
+                            "type": "custom",
                             "id": "tool_code-generate_generate",
-                            "text": "Generate Order QR",
-                            "subtitle": "tools://code-generate/generate (QR_CODE)",
-                            "icon": "qr_code",
-                            "background_color": "#D97706",
-                            "text_color": "#FFFFFF",
-                            "corner_radius": 10,
                             "action": {
                                 "log_id": "exec_tool_code-generate_generate",
                                 "url": "tools://code-generate/generate",
@@ -132,6 +126,15 @@
                                         "code_id": "user.code_id"
                                     }
                                 }
+                            },
+                            "custom_type": "button",
+                            "custom_props": {
+                                "text": "Generate Order QR",
+                                "subtitle": "tools://code-generate/generate (QR_CODE)",
+                                "icon": "qr_code",
+                                "background_color": "#D97706",
+                                "text_color": "#FFFFFF",
+                                "corner_radius": 10
                             }
                         }
                     ]
@@ -140,14 +143,8 @@
                     "type": "container",
                     "items": [
                         {
-                            "type": "button",
+                            "type": "custom",
                             "id": "tool_code-generate_barcode",
-                            "text": "Generate SKU Barcode",
-                            "subtitle": "tools://code-generate/barcode (EAN_13)",
-                            "icon": "barcode",
-                            "background_color": "#B45309",
-                            "text_color": "#FFFFFF",
-                            "corner_radius": 10,
                             "action": {
                                 "log_id": "exec_tool_code-generate_barcode",
                                 "url": "tools://code-generate/barcode",
@@ -167,6 +164,15 @@
                                         "code_id": "user.code_id"
                                     }
                                 }
+                            },
+                            "custom_type": "button",
+                            "custom_props": {
+                                "text": "Generate SKU Barcode",
+                                "subtitle": "tools://code-generate/barcode (EAN_13)",
+                                "icon": "barcode",
+                                "background_color": "#B45309",
+                                "text_color": "#FFFFFF",
+                                "corner_radius": 10
                             }
                         }
                     ]
@@ -185,14 +191,8 @@
                     "type": "container",
                     "items": [
                         {
-                            "type": "button",
+                            "type": "custom",
                             "id": "tool_code-generate_table_qr",
-                            "text": "Generate Table QR",
-                            "subtitle": "APEX://table/T12 • ec_level H",
-                            "icon": "qr_code",
-                            "background_color": "#92400E",
-                            "text_color": "#FFFFFF",
-                            "corner_radius": 10,
                             "action": {
                                 "log_id": "exec_tool_code-generate_table_qr",
                                 "url": "tools://code-generate/generate",
@@ -212,6 +212,15 @@
                                         "code_id": "user.code_id"
                                     }
                                 }
+                            },
+                            "custom_type": "button",
+                            "custom_props": {
+                                "text": "Generate Table QR",
+                                "subtitle": "APEX://table/T12 • ec_level H",
+                                "icon": "qr_code",
+                                "background_color": "#92400E",
+                                "text_color": "#FFFFFF",
+                                "corner_radius": 10
                             }
                         }
                     ]
@@ -220,14 +229,8 @@
                     "type": "container",
                     "items": [
                         {
-                            "type": "button",
+                            "type": "custom",
                             "id": "tool_code-generate_receipt_barcode",
-                            "text": "Receipt Barcode",
-                            "subtitle": "CODE_128 • 600×180",
-                            "icon": "barcode",
-                            "background_color": "#78350F",
-                            "text_color": "#FFFFFF",
-                            "corner_radius": 10,
                             "action": {
                                 "log_id": "exec_tool_code-generate_receipt_barcode",
                                 "url": "tools://code-generate/barcode",
@@ -247,6 +250,15 @@
                                         "code_id": "user.code_id"
                                     }
                                 }
+                            },
+                            "custom_type": "button",
+                            "custom_props": {
+                                "text": "Receipt Barcode",
+                                "subtitle": "CODE_128 • 600×180",
+                                "icon": "barcode",
+                                "background_color": "#78350F",
+                                "text_color": "#FFFFFF",
+                                "corner_radius": 10
                             }
                         }
                     ]

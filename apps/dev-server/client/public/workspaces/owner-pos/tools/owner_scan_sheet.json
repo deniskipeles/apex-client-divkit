@@ -1,13 +1,15 @@
 {
   "id": "owner_scan_sheet",
-  "type": "bottom_sheet",
+  "type": "custom",
+  "custom_type": "bottom_sheet",
   "custom_props": {
     "visible": true,
     "title": "Scan code",
     "body": [
       {
         "id": "sheet_viewfinder",
-        "type": "camera_viewfinder",
+        "type": "custom",
+        "custom_type": "camera_viewfinder",
         "custom_props": {
           "hint": "Center the barcode",
           "unavailable_copy": "Camera unavailable on this device — enter the code manually",

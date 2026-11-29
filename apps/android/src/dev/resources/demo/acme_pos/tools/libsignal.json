@@ -107,15 +107,7 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Establish",
-     "icon": "lock",
-     "background_color": "#7C3AED",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 14,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_create_session",
       "url": "tools://libsignal/create_session",
@@ -132,18 +124,21 @@
        }
       }
      },
-     "id": "tool_libsignal_create_session"
+     "id": "tool_libsignal_create_session",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Establish",
+      "icon": "lock",
+      "background_color": "#7C3AED",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 14,
+      "font_weight": "bold",
+      "weight": 1
+     }
     },
     {
-     "type": "button",
-     "text": "Encrypt",
-     "icon": "e2ee",
-     "background_color": "#6D28D9",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 14,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_encrypt",
       "url": "tools://libsignal/encrypt",
@@ -158,7 +153,18 @@
        }
       }
      },
-     "id": "tool_libsignal_encrypt"
+     "id": "tool_libsignal_encrypt",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Encrypt",
+      "icon": "e2ee",
+      "background_color": "#6D28D9",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 14,
+      "font_weight": "bold",
+      "weight": 1
+     }
     }
    ],
    "orientation": "horizontal"
@@ -168,15 +174,7 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Decrypt",
-     "icon": "shield",
-     "background_color": "#5B21B6",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 14,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_decrypt",
       "url": "tools://libsignal/decrypt",
@@ -190,18 +188,21 @@
        }
       }
      },
-     "id": "tool_libsignal_decrypt"
+     "id": "tool_libsignal_decrypt",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Decrypt",
+      "icon": "shield",
+      "background_color": "#5B21B6",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 14,
+      "font_weight": "bold",
+      "weight": 1
+     }
     },
     {
-     "type": "button",
-     "text": "Verify identity",
-     "icon": "verified",
-     "background_color": "#4C1D95",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 13,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_verify_identity",
       "url": "tools://libsignal/verify_identity",
@@ -215,7 +216,18 @@
        }
       }
      },
-     "id": "tool_libsignal_verify_identity"
+     "id": "tool_libsignal_verify_identity",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Verify identity",
+      "icon": "verified",
+      "background_color": "#4C1D95",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 13,
+      "font_weight": "bold",
+      "weight": 1
+     }
     }
    ],
    "orientation": "horizontal"
@@ -285,15 +297,7 @@
    "text_color": "@{if(user.engine_error == '', '#64748B', '#F87171')}"
   },
   {
-   "type": "button",
-   "text": "Tamper test",
-   "icon": "warning",
-   "background_color": "#7F1D1D",
-   "text_color": "#FFFFFF",
-   "corner_radius": 12,
-   "font_size": 14,
-   "font_weight": "bold",
-   "weight": 1,
+   "type": "custom",
    "action": {
     "log_id": "exec_tool_libsignal_tamper_decrypt",
     "url": "tools://libsignal/decrypt",
@@ -308,18 +312,21 @@
      "tamper": "1"
     }
    },
-   "id": "tool_libsignal_tamper"
+   "id": "tool_libsignal_tamper",
+   "custom_type": "button",
+   "custom_props": {
+    "text": "Tamper test",
+    "icon": "warning",
+    "background_color": "#7F1D1D",
+    "text_color": "#FFFFFF",
+    "corner_radius": 12,
+    "font_size": 14,
+    "font_weight": "bold",
+    "weight": 1
+   }
   },
   {
-   "type": "button",
-   "text": "Reset session",
-   "icon": "refresh",
-   "background_color": "#334155",
-   "text_color": "#F8FAFC",
-   "corner_radius": 12,
-   "font_size": 12,
-   "font_weight": "bold",
-   "weight": 1,
+   "type": "custom",
    "action": {
     "log_id": "exec_tool_libsignal_reset_session",
     "url": "tools://libsignal/reset_session",
@@ -336,7 +343,18 @@
      }
     }
    },
-   "id": "tool_libsignal_reset_session"
+   "id": "tool_libsignal_reset_session",
+   "custom_type": "button",
+   "custom_props": {
+    "text": "Reset session",
+    "icon": "refresh",
+    "background_color": "#334155",
+    "text_color": "#F8FAFC",
+    "corner_radius": 12,
+    "font_size": 12,
+    "font_weight": "bold",
+    "weight": 1
+   }
   }
  ],
  "orientation": "vertical",

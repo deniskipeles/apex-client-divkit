@@ -5,10 +5,12 @@ import { button, chart, jsonList } from '../../../workspaces/core/kit/index.ts'
 // The kit is what generates the workspaces, so a prop the renderer does not read
 // is not a style problem: the card silently loses its data binding.
 describe('kit builders emit what the Android renderer reads', () => {
-  it('jsonList keeps data_var at the node root and builds a row card from keys', () => {
+  it('jsonList is a DivCustom block carrying data_var and a row card built from keys', () => {
     const node = jsonList({ dataVar: 'user.samples_json', titleKey: 'name', subtitleKey: 'note' })
-    expect(node).toMatchObject({ type: 'json_list', data_var: 'user.samples_json', empty_text: 'No records' })
-    const rowCard = node.row_card as Record<string, unknown>
+    expect(node).toMatchObject({ type: 'custom', custom_type: 'json_list' })
+    const props = node.custom_props as Record<string, unknown>
+    expect(props).toMatchObject({ data_var: 'user.samples_json', empty_text: 'No records' })
+    const rowCard = props.row_card as Record<string, unknown>
     const texts = (rowCard.items as Array<Record<string, unknown>>).map((item) => item.text)
     expect(texts).toEqual(['@{item.name}', '@{item.note}'])
   })
@@ -22,7 +24,8 @@ describe('kit builders emit what the Android renderer reads', () => {
 
   it('button carries a subtitle instead of dropping it', () => {
     const node = button({ text: 'Run', subtitle: 'tools://net/ping', actions: [] })
-    expect(node.subtitle).toBe('tools://net/ping')
+    expect(node).toMatchObject({ type: 'custom', custom_type: 'button' })
+    expect((node.custom_props as Record<string, unknown>).subtitle).toBe('tools://net/ping')
   })
 
   it('the validator rejects an expression where the renderer expects a variable name', () => {

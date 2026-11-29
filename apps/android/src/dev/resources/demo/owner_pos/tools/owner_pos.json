@@ -12,7 +12,8 @@
   "items": [
     {
       "id": "global_toast",
-      "type": "toast",
+      "type": "custom",
+      "custom_type": "toast",
       "visibility": "@{owner.toast_visible ? 'visible' : 'gone'}",
       "custom_props": {
         "text": "@{owner.toast_msg}",
@@ -607,7 +608,8 @@
         },
         {
           "id": "pos_viewfinder",
-          "type": "camera_viewfinder",
+          "type": "custom",
+          "custom_type": "camera_viewfinder",
           "custom_props": {
             "hint": "@{owner.mode == 'qr' ? 'Center the QR code' : owner.mode == 'ocr' ? 'Align the product label' : 'Center the barcode'}",
             "unavailable_copy": "Camera unavailable on this device — enter the code manually",
@@ -646,78 +648,81 @@
               "text_color": "#5B6070"
             },
             {
-              "type": "json_list",
-              "data_var": "owner.ocr_candidates",
-              "empty_text": "No records",
-              "item_spacing": 8,
-              "row_card": {
-                "type": "container",
-                "actions": [
-                  {
-                    "log_id": "ocr_pick_draft",
-                    "url": "local-db://op/db.upsert",
-                    "payload": {
-                      "collection": "orders",
-                      "id": "@{owner.cart_id}",
-                      "data": {
-                        "status": "draft",
-                        "shop_name": "@{owner.shop_name}",
-                        "shop_terminal": "@{owner.shop_terminal}"
-                      },
-                      "output": {
-                        "id": "owner.cart_id",
-                        "status": "owner.cart_status"
+              "type": "custom",
+              "custom_type": "json_list",
+              "custom_props": {
+                "data_var": "owner.ocr_candidates",
+                "empty_text": "No records",
+                "item_spacing": 8,
+                "row_card": {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "ocr_pick_draft",
+                      "url": "local-db://op/db.upsert",
+                      "payload": {
+                        "collection": "orders",
+                        "id": "@{owner.cart_id}",
+                        "data": {
+                          "status": "draft",
+                          "shop_name": "@{owner.shop_name}",
+                          "shop_terminal": "@{owner.shop_terminal}"
+                        },
+                        "output": {
+                          "id": "owner.cart_id",
+                          "status": "owner.cart_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "ocr_pick_line",
+                      "url": "local-db://op/db.append_child",
+                      "payload": {
+                        "collection": "order_lines",
+                        "parent_id": "@{owner.cart_id}",
+                        "data": {
+                          "sku": "@{item.sku}",
+                          "item_name": "@{item.name}",
+                          "unit_price": "@{item.price}",
+                          "quantity": 1
+                        },
+                        "output": {
+                          "lines_json": "owner.cart_lines",
+                          "item_count": "owner.cart_count",
+                          "total_display": "owner.cart_total",
+                          "status": "owner.cart_status"
+                        }
                       }
                     }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1EDFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 999
                   },
-                  {
-                    "log_id": "ocr_pick_line",
-                    "url": "local-db://op/db.append_child",
-                    "payload": {
-                      "collection": "order_lines",
-                      "parent_id": "@{owner.cart_id}",
-                      "data": {
-                        "sku": "@{item.sku}",
-                        "item_name": "@{item.name}",
-                        "unit_price": "@{item.price}",
-                        "quantity": 1
-                      },
-                      "output": {
-                        "lines_json": "owner.cart_lines",
-                        "item_count": "owner.cart_count",
-                        "total_display": "owner.cart_total",
-                        "status": "owner.cart_status"
-                      }
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 48
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "medium",
+                      "text": "@{item.name}",
+                      "text_color": "#5A3BE0"
                     }
+                  ],
+                  "paddings": {
+                    "left": 12,
+                    "right": 12
                   }
-                ],
-                "background": [
-                  {
-                    "type": "solid",
-                    "color": "#F1EDFF"
-                  }
-                ],
-                "border": {
-                  "corner_radius": 999
-                },
-                "content_alignment_horizontal": "center",
-                "content_alignment_vertical": "center",
-                "height": {
-                  "type": "fixed",
-                  "value": 48
-                },
-                "items": [
-                  {
-                    "type": "text",
-                    "font_size": 14,
-                    "font_weight": "medium",
-                    "text": "@{item.name}",
-                    "text_color": "#5A3BE0"
-                  }
-                ],
-                "paddings": {
-                  "left": 12,
-                  "right": 12
                 }
               }
             }
@@ -889,209 +894,212 @@
           "type": "container",
           "items": [
             {
-              "type": "json_list",
-              "data_var": "owner.cart_lines",
-              "empty_text": "No records",
-              "item_spacing": 12,
-              "row_card": {
-                "type": "container",
-                "alignment_vertical": "center",
-                "background": [
-                  {
-                    "type": "solid",
-                    "color": "#FFFFFF"
-                  }
-                ],
-                "border": {
-                  "corner_radius": 16
-                },
-                "items": [
-                  {
-                    "type": "container",
-                    "items": [
-                      {
-                        "type": "text",
-                        "font_size": 16,
-                        "font_weight": "regular",
-                        "line_height": 22,
-                        "text": "@{item.name}",
-                        "text_color": "#111319"
-                      },
-                      {
-                        "type": "text",
-                        "font_feature_settings": "tnum",
-                        "font_size": 13,
-                        "text": "@{'$' + item.unit_price + (item.unit_price * 1 == round(item.unit_price * 1) ? '.00' : item.unit_price * 10 == round(item.unit_price * 10) ? '0' : '')}",
-                        "text_color": "#5B6070"
-                      }
-                    ],
-                    "orientation": "vertical",
-                    "width": {
-                      "type": "match_parent",
-                      "weight": 1
+              "type": "custom",
+              "custom_type": "json_list",
+              "custom_props": {
+                "data_var": "owner.cart_lines",
+                "empty_text": "No records",
+                "item_spacing": 12,
+                "row_card": {
+                  "type": "container",
+                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
                     }
+                  ],
+                  "border": {
+                    "corner_radius": 16
                   },
-                  {
-                    "type": "container",
-                    "alignment_vertical": "center",
-                    "height": {
-                      "type": "fixed",
-                      "value": 48
+                  "items": [
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 16,
+                          "font_weight": "regular",
+                          "line_height": 22,
+                          "text": "@{item.name}",
+                          "text_color": "#111319"
+                        },
+                        {
+                          "type": "text",
+                          "font_feature_settings": "tnum",
+                          "font_size": 13,
+                          "text": "@{'$' + item.unit_price + (item.unit_price * 1 == round(item.unit_price * 1) ? '.00' : item.unit_price * 10 == round(item.unit_price * 10) ? '0' : '')}",
+                          "text_color": "#5B6070"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
                     },
-                    "items": [
-                      {
-                        "type": "container",
-                        "actions": [
-                          {
-                            "log_id": "qty_minus",
-                            "url": "local-db://op/db.set_child_qty",
-                            "payload": {
-                              "collection": "order_lines",
-                              "id": "@{item.id}",
-                              "quantity": "@{item.quantity * 1 - 1}",
-                              "output": {
-                                "lines_json": "owner.cart_lines",
-                                "item_count": "owner.cart_count",
-                                "total_display": "owner.cart_total",
-                                "status": "owner.cart_status"
+                    {
+                      "type": "container",
+                      "alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 48
+                      },
+                      "items": [
+                        {
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "qty_minus",
+                              "url": "local-db://op/db.set_child_qty",
+                              "payload": {
+                                "collection": "order_lines",
+                                "id": "@{item.id}",
+                                "quantity": "@{item.quantity * 1 - 1}",
+                                "output": {
+                                  "lines_json": "owner.cart_lines",
+                                  "item_count": "owner.cart_count",
+                                  "total_display": "owner.cart_total",
+                                  "status": "owner.cart_status"
+                                }
                               }
                             }
+                          ],
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 40
+                          },
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 20,
+                              "text": "−",
+                              "text_color": "#111319"
+                            }
+                          ],
+                          "width": {
+                            "type": "fixed",
+                            "value": 40
                           }
-                        ],
-                        "content_alignment_horizontal": "center",
-                        "content_alignment_vertical": "center",
-                        "height": {
-                          "type": "fixed",
-                          "value": 40
                         },
-                        "items": [
-                          {
-                            "type": "text",
-                            "font_size": 20,
-                            "text": "−",
-                            "text_color": "#111319"
-                          }
-                        ],
-                        "width": {
-                          "type": "fixed",
-                          "value": 40
-                        }
-                      },
-                      {
-                        "type": "text",
-                        "font_size": 16,
-                        "font_weight": "bold",
-                        "text": "@{item.quantity}",
-                        "text_color": "#111319"
-                      },
-                      {
-                        "type": "container",
-                        "actions": [
-                          {
-                            "log_id": "qty_plus",
-                            "url": "local-db://op/db.set_child_qty",
-                            "payload": {
-                              "collection": "order_lines",
-                              "id": "@{item.id}",
-                              "quantity": "@{item.quantity * 1 + 1}",
-                              "output": {
-                                "lines_json": "owner.cart_lines",
-                                "item_count": "owner.cart_count",
-                                "total_display": "owner.cart_total",
-                                "status": "owner.cart_status"
+                        {
+                          "type": "text",
+                          "font_size": 16,
+                          "font_weight": "bold",
+                          "text": "@{item.quantity}",
+                          "text_color": "#111319"
+                        },
+                        {
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "qty_plus",
+                              "url": "local-db://op/db.set_child_qty",
+                              "payload": {
+                                "collection": "order_lines",
+                                "id": "@{item.id}",
+                                "quantity": "@{item.quantity * 1 + 1}",
+                                "output": {
+                                  "lines_json": "owner.cart_lines",
+                                  "item_count": "owner.cart_count",
+                                  "total_display": "owner.cart_total",
+                                  "status": "owner.cart_status"
+                                }
                               }
                             }
-                          }
-                        ],
-                        "content_alignment_horizontal": "center",
-                        "content_alignment_vertical": "center",
-                        "height": {
-                          "type": "fixed",
-                          "value": 40
-                        },
-                        "items": [
-                          {
-                            "type": "text",
-                            "font_size": 20,
-                            "text": "+",
-                            "text_color": "#111319"
-                          }
-                        ],
-                        "width": {
-                          "type": "fixed",
-                          "value": 40
-                        }
-                      }
-                    ],
-                    "orientation": "horizontal",
-                    "width": {
-                      "type": "wrap_content"
-                    }
-                  },
-                  {
-                    "type": "text",
-                    "font_feature_settings": "tnum",
-                    "font_size": 22,
-                    "font_weight": "bold",
-                    "line_height": 28,
-                    "margins": {
-                      "left": 8
-                    },
-                    "text": "@{'$' + item.line_total_display}",
-                    "text_alignment_horizontal": "end",
-                    "text_color": "#111319",
-                    "width": {
-                      "type": "fixed",
-                      "value": 84
-                    }
-                  },
-                  {
-                    "type": "container",
-                    "actions": [
-                      {
-                        "log_id": "remove_line",
-                        "url": "local-db://op/db.remove_child",
-                        "payload": {
-                          "collection": "order_lines",
-                          "id": "@{item.id}",
-                          "output": {
-                            "lines_json": "owner.cart_lines",
-                            "item_count": "owner.cart_count",
-                            "total_display": "owner.cart_total",
-                            "status": "owner.cart_status"
+                          ],
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 40
+                          },
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 20,
+                              "text": "+",
+                              "text_color": "#111319"
+                            }
+                          ],
+                          "width": {
+                            "type": "fixed",
+                            "value": 40
                           }
                         }
+                      ],
+                      "orientation": "horizontal",
+                      "width": {
+                        "type": "wrap_content"
                       }
-                    ],
-                    "content_alignment_horizontal": "center",
-                    "content_alignment_vertical": "center",
-                    "height": {
-                      "type": "fixed",
-                      "value": 48
                     },
-                    "items": [
-                      {
-                        "type": "text",
-                        "font_size": 20,
-                        "text": "⋯",
-                        "text_color": "#5B6070"
+                    {
+                      "type": "text",
+                      "font_feature_settings": "tnum",
+                      "font_size": 22,
+                      "font_weight": "bold",
+                      "line_height": 28,
+                      "margins": {
+                        "left": 8
+                      },
+                      "text": "@{'$' + item.line_total_display}",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "#111319",
+                      "width": {
+                        "type": "fixed",
+                        "value": 84
                       }
-                    ],
-                    "width": {
-                      "type": "fixed",
-                      "value": 48
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "remove_line",
+                          "url": "local-db://op/db.remove_child",
+                          "payload": {
+                            "collection": "order_lines",
+                            "id": "@{item.id}",
+                            "output": {
+                              "lines_json": "owner.cart_lines",
+                              "item_count": "owner.cart_count",
+                              "total_display": "owner.cart_total",
+                              "status": "owner.cart_status"
+                            }
+                          }
+                        }
+                      ],
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 48
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 20,
+                          "text": "⋯",
+                          "text_color": "#5B6070"
+                        }
+                      ],
+                      "width": {
+                        "type": "fixed",
+                        "value": 48
+                      }
                     }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 16,
+                    "right": 12,
+                    "top": 14,
+                    "bottom": 14
+                  },
+                  "width": {
+                    "type": "match_parent"
                   }
-                ],
-                "orientation": "horizontal",
-                "paddings": {
-                  "left": 16,
-                  "right": 12,
-                  "top": 14,
-                  "bottom": 14
-                },
-                "width": {
-                  "type": "match_parent"
                 }
               }
             },

@@ -1,4 +1,3 @@
-import { validateCardDocument } from '../../../../packages/pos-ui/src/android-runtime/validate.ts'
 import type {
   WorkspaceBundle,
   WorkspaceDefinition,
@@ -111,11 +110,10 @@ export function workspaceReports(def: WorkspaceDefinition): Array<{
     ['card.json', plain(def.hub)],
     ...def.cards.map((card): [string, unknown] => [`tools/${card.name}.json`, plain(card.card)]),
   ]
-  const strict = def.targets?.android === true
-  return documents.map(([file, doc]) => {
-    const report = validateCardDocument(doc, `${def.manifestId}/${file}`, { strict })
-    return { file, errors: report.errors, warnings: report.warnings }
-  })
+  // Component-level validation belongs to DivKit: the kit emits DivKit's own node types plus
+  // `DivCustom` blocks, and `tsc` checks those against jsonbuilder's types. What remains here is
+  // the workspace contract (card ids, navigation targets, declared variables).
+  return documents.map(([file]) => ({ file, errors: [], warnings: [] }))
 }
 
 /** Android's schema model requires a stable `uid` on every field. Older bundles omitted it. */

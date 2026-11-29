@@ -470,8 +470,8 @@ pnpm check:desktop           # cargo check
 
 ### Dependency / plugin notes (web + desktop)
 
-- The `packages/divkit-subset/schema.json` schema declares `$schema: draft/2020-12`, so Ajv
-  must be the `ajv/dist/2020.js` entrypoint; the default Ajv (draft-07) cannot compile it.
+- There is no repo-owned DivKit JSON schema. Cards are DivKit documents; our blocks are
+  `DivCustom` (`packages/contract/custom-blocks.json`). `apps/web` validates the envelope only.
 - Tauri plugins are deny-by-default. `tauri-plugin-haptics` and `tauri-plugin-camera` ship
   **no** `permissions/default.toml`, so capabilities must list each `allow-*` id explicitly
   (e.g. `haptics:allow-vibrate`). `clipboard-manager` grants nothing by default.
@@ -734,11 +734,13 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
 
 ## Dev-server Android parity runtime (`packages/pos-ui/src/android-runtime`)
 
-The workspace preview must render what the handset renders, so `apps/dev-server` no longer
-uses `@divkitframework/divkit` for workspaces. It runs a browser port of the Compose
-interpreter (`DivKitMultiplatform.kt`), kept React-free in `packages/pos-ui` (subpath export
-`./android-runtime`) because the dev-server has React 19 and the package declares React 18 —
-a second React copy would break hooks. The React renderer lives in
+Cards are DivKit documents: standard nodes are DivKit's, our own blocks are `DivCustom`
+(`packages/contract/custom-blocks.json`, normalised at bundle time). Android still renders
+them with a hand-written Compose interpreter, so the workspace preview runs a browser port of
+that interpreter (`DivKitMultiplatform.kt`), kept React-free in `packages/pos-ui` (subpath
+export `./android-runtime`) because the dev-server has React 19 and the package declares
+React 18 — a second React copy would break hooks. Replacing the Android interpreter with
+DivKit itself is `docs/adr/0001-android-divkit-core-renderer.md`. The React renderer lives in
 `apps/dev-server/client/src/android/AndroidCard.tsx`.
 
 Wired through:
@@ -752,13 +754,16 @@ Wired through:
 4. `renderModel.ts` — card JSON → render tree; `gone` nodes are removed from children,
    unknown types and `custom` blocks other than `json_list`/charts become `nothing`
    (`buildCardModel` returns `null` when the root renders nothing).
-5. `validate.ts` — authoring check run by `pnpm workspaces:build`; unknown node types,
-   undispatchable schemes, undeclared writes and `data_var: "@{...}"` (a variable *name*
-   confused with an expression) are errors for Android targets and warnings otherwise.
+5. `validate.ts` — preview-side authoring check (unknown node types, undispatchable schemes,
+   undeclared writes, `data_var: "@{...}"`). `pnpm workspaces:build` no longer calls it:
+   component types are DivKit's own and `tsc` checks them against jsonbuilder.
 6. `packages/contract/icons/native-icons.json` — generated from `NativeIconCatalog.kt` by
    `apps/dev-server/scripts/build-icon-catalog.mjs` (`pnpm icons:build` / `icons:check`).
-7. `packages/divkit-subset/schema.json` — generated from `vocabulary.ts` by
-   `apps/dev-server/scripts/build-divkit-schema.mjs` (`pnpm divkit:schema`).
+7. `packages/contract/custom-blocks.json` — the block names this repo implements as
+   `DivCustom`; `apps/dev-server/scripts/lib/divkit-normalize.mjs` rewrites every card
+   document in `build-workspaces` to `{type: "custom", custom_type, custom_props}` so the
+   bundle parses with DivKit. There is no hand-maintained DivKit schema: the subset schema
+   and its generator were deleted.
 
 Behaviour that bites:
 

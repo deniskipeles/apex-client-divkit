@@ -133,9 +133,7 @@ packages/contract/                          # Shared contract (no executable cod
   tools.json                                # Capability ids + aliases (source of truth)
   fixtures/canonical/v1/                    # Byte-exact canonical JSON fixtures
   docs/                                     # canonical-json, envelope, sync-batch, schema, variables, tools, api-surface
-
-packages/divkit-subset/
-  schema.json                               # Permitted DivKit component subset
+  custom-blocks.json                        # DivCustom block names every host implements
 ```
 
 ## Workspace packages: dev and production channels

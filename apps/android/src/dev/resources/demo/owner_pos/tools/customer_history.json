@@ -51,74 +51,77 @@
               }
             },
             {
-              "type": "json_list",
-              "data_var": "cust.history",
-              "empty_text": "No records",
-              "item_spacing": 12,
-              "row_card": {
-                "type": "container",
-                "actions": [
-                  {
-                    "log_id": "open_hist_detail",
-                    "url": "local-db://op/cust.open_history_detail?id=%24item.id"
-                  }
-                ],
-                "alignment_vertical": "center",
-                "background": [
-                  {
-                    "type": "solid",
-                    "color": "#FFFFFF"
-                  }
-                ],
-                "border": {
-                  "corner_radius": 16
-                },
-                "items": [
-                  {
-                    "type": "container",
-                    "items": [
-                      {
-                        "type": "text",
-                        "font_size": 16,
-                        "font_weight": "regular",
-                        "line_height": 22,
-                        "text": "@{item.short_id}",
-                        "text_color": "#111319"
-                      },
-                      {
-                        "type": "text",
-                        "font_size": 13,
-                        "font_weight": "medium",
-                        "line_height": 18,
-                        "text": "@{item.meta_line}",
-                        "text_color": "#5B6070"
-                      }
-                    ],
-                    "orientation": "vertical",
-                    "width": {
-                      "type": "match_parent",
-                      "weight": 1
+              "type": "custom",
+              "custom_type": "json_list",
+              "custom_props": {
+                "data_var": "cust.history",
+                "empty_text": "No records",
+                "item_spacing": 12,
+                "row_card": {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "open_hist_detail",
+                      "url": "local-db://op/cust.open_history_detail?id=%24item.id"
                     }
+                  ],
+                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 16
                   },
-                  {
-                    "type": "text",
-                    "font_feature_settings": "tnum",
-                    "font_size": 22,
-                    "font_weight": "bold",
-                    "line_height": 28,
-                    "text": "@{item.total}",
-                    "text_color": "#111319"
+                  "items": [
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 16,
+                          "font_weight": "regular",
+                          "line_height": 22,
+                          "text": "@{item.short_id}",
+                          "text_color": "#111319"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "medium",
+                          "line_height": 18,
+                          "text": "@{item.meta_line}",
+                          "text_color": "#5B6070"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_feature_settings": "tnum",
+                      "font_size": 22,
+                      "font_weight": "bold",
+                      "line_height": 28,
+                      "text": "@{item.total}",
+                      "text_color": "#111319"
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 16,
+                    "right": 16,
+                    "top": 14,
+                    "bottom": 14
+                  },
+                  "width": {
+                    "type": "match_parent"
                   }
-                ],
-                "orientation": "horizontal",
-                "paddings": {
-                  "left": 16,
-                  "right": 16,
-                  "top": 14,
-                  "bottom": 14
-                },
-                "width": {
-                  "type": "match_parent"
                 }
               }
             }
@@ -135,7 +138,8 @@
           }
         },
         {
-          "type": "fab",
+          "type": "custom",
+          "custom_type": "fab",
           "custom_props": {
             "label": "Scan order",
             "icon": "qr_code_scanner",
@@ -153,7 +157,8 @@
       }
     },
     {
-      "type": "bottom_tabs",
+      "type": "custom",
+      "custom_type": "bottom_tabs",
       "custom_props": {
         "active_value": "@{cust.tab}",
         "items": [

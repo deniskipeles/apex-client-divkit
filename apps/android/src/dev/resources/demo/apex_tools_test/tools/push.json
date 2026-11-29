@@ -7,31 +7,34 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "text": "Back",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "#16233A",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "fixed",
-            "value": 80
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back"
@@ -106,7 +109,8 @@
           "id": "metric_status"
         },
         {
-          "type": "inline_banner",
+          "type": "custom",
+          "custom_type": "inline_banner",
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
@@ -124,110 +128,119 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Send alert",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.push/send_alert",
-                  "payload": {
-                    "options": {
-                      "title": "Order ready",
-                      "message": "Order #1042 is ready"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "subtitle": "tools://network.push/send_alert",
-              "id": "tool_push_send_alert_posts",
-              "content_description": "push send_alert"
-            },
-            {
-              "type": "button",
-              "text": "Notify",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.push/notify",
-                  "payload": {
-                    "options": {
-                      "title": "Shift",
-                      "message": "Handover due"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Send alert",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://network.push/notify",
-              "id": "tool_push_notify_posts",
-              "content_description": "push notify"
-            },
-            {
-              "type": "button",
-              "text": "Send",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.push/send",
-                  "payload": {
-                    "options": {
-                      "title": "Stock",
-                      "message": "Coffee low"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.push/send_alert",
+                    "payload": {
+                      "options": {
+                        "title": "Order ready",
+                        "message": "Order #1042 is ready"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://network.push/send",
-              "id": "tool_push_send_posts",
-              "content_description": "push send"
+                ],
+                "subtitle": "tools://network.push/send_alert",
+                "content_description": "push send_alert"
+              },
+              "id": "tool_push_send_alert_posts"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Notify",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.push/notify",
+                    "payload": {
+                      "options": {
+                        "title": "Shift",
+                        "message": "Handover due"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://network.push/notify",
+                "content_description": "push notify"
+              },
+              "id": "tool_push_notify_posts"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Send",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.push/send",
+                    "payload": {
+                      "options": {
+                        "title": "Stock",
+                        "message": "Coffee low"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://network.push/send",
+                "content_description": "push send"
+              },
+              "id": "tool_push_send_posts"
             }
           ],
           "orientation": "vertical",
@@ -239,30 +252,33 @@
           }
         },
         {
-          "type": "button",
-          "text": "Back to tools",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#0B1120",
-          "background_color": "transparent",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "match_parent"
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back_footer"

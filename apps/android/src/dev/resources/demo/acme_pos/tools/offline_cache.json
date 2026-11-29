@@ -30,14 +30,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_offline-cache_cache",
-              "text": "Cache Card",
-              "subtitle": "tools://offline-cache/cache",
-              "icon": "cloud",
-              "background_color": "#57534E",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_offline-cache_cache",
                 "url": "tools://offline-cache/cache",
@@ -53,6 +47,15 @@
                     "cached_pages": "user.offline_cached_pages"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Cache Card",
+                "subtitle": "tools://offline-cache/cache",
+                "icon": "cloud",
+                "background_color": "#57534E",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -61,14 +64,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_offline-cache_get_stats",
-              "text": "Cache Stats",
-              "subtitle": "tools://offline-cache/get_stats",
-              "icon": "stock",
-              "background_color": "#44403C",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_offline-cache_get_stats",
                 "url": "tools://offline-cache/get_stats",
@@ -82,6 +79,15 @@
                     "cached_pages": "user.offline_cached_pages"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Cache Stats",
+                "subtitle": "tools://offline-cache/get_stats",
+                "icon": "stock",
+                "background_color": "#44403C",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]

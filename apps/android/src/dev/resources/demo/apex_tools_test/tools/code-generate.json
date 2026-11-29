@@ -7,31 +7,34 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "text": "Back",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "#16233A",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "fixed",
-            "value": 80
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back"
@@ -106,7 +109,8 @@
           "id": "metric_status"
         },
         {
-          "type": "inline_banner",
+          "type": "custom",
+          "custom_type": "inline_banner",
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
@@ -124,223 +128,241 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "QR",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://code-generate/generate",
-                  "payload": {
-                    "options": {
-                      "content": "apexpos://order/1042",
-                      "format": "qr"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "subtitle": "tools://code-generate/generate",
-              "id": "tool_code-generate_qr_renders",
-              "content_description": "code-generate generate"
-            },
-            {
-              "type": "button",
-              "text": "EAN-13",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://code-generate/barcode",
-                  "payload": {
-                    "options": {
-                      "content": "9780201633610",
-                      "format": "EAN_13",
-                      "width": "400",
-                      "height": "160"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "QR",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://code-generate/barcode",
-              "id": "tool_code-generate_ean13_renders",
-              "content_description": "code-generate barcode"
-            },
-            {
-              "type": "button",
-              "text": "Code 128",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://code-generate/barcode",
-                  "payload": {
-                    "options": {
-                      "content": "APEX-1042",
-                      "format": "CODE_128"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://code-generate/generate",
+                    "payload": {
+                      "options": {
+                        "content": "apexpos://order/1042",
+                        "format": "qr"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://code-generate/barcode",
-              "id": "tool_code-generate_code128_renders",
-              "content_description": "code-generate barcode"
+                ],
+                "subtitle": "tools://code-generate/generate",
+                "content_description": "code-generate generate"
+              },
+              "id": "tool_code-generate_qr_renders"
             },
             {
-              "type": "button",
-              "text": "QR alias",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://code-generate/qr",
-                  "payload": {
-                    "options": {
-                      "content": "APEX-QR-77"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "EAN-13",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://code-generate/qr",
-              "id": "tool_code-generate_qr_alias_renders",
-              "content_description": "code-generate qr"
-            },
-            {
-              "type": "button",
-              "text": "Render",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://code-generate/render",
-                  "payload": {
-                    "options": {
-                      "content": "APEX-77",
-                      "format": "qr"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://code-generate/barcode",
+                    "payload": {
+                      "options": {
+                        "content": "9780201633610",
+                        "format": "EAN_13",
+                        "width": "400",
+                        "height": "160"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://code-generate/render",
-              "id": "tool_code-generate_render_alias",
-              "content_description": "code-generate render"
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://code-generate/barcode",
+                "content_description": "code-generate barcode"
+              },
+              "id": "tool_code-generate_ean13_renders"
             },
             {
-              "type": "button",
-              "text": "No content",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://code-generate/generate",
-                  "payload": {
-                    "options": {
-                      "format": "qr"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Code 128",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://code-generate/barcode",
+                    "payload": {
+                      "options": {
+                        "content": "APEX-1042",
+                        "format": "CODE_128"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://code-generate/barcode",
+                "content_description": "code-generate barcode"
               },
-              "subtitle": "tools://code-generate/generate",
-              "id": "tool_code-generate_missing_content_fails",
-              "content_description": "code-generate generate"
+              "id": "tool_code-generate_code128_renders"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "QR alias",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://code-generate/qr",
+                    "payload": {
+                      "options": {
+                        "content": "APEX-QR-77"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://code-generate/qr",
+                "content_description": "code-generate qr"
+              },
+              "id": "tool_code-generate_qr_alias_renders"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Render",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://code-generate/render",
+                    "payload": {
+                      "options": {
+                        "content": "APEX-77",
+                        "format": "qr"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://code-generate/render",
+                "content_description": "code-generate render"
+              },
+              "id": "tool_code-generate_render_alias"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "No content",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://code-generate/generate",
+                    "payload": {
+                      "options": {
+                        "format": "qr"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://code-generate/generate",
+                "content_description": "code-generate generate"
+              },
+              "id": "tool_code-generate_missing_content_fails"
             }
           ],
           "orientation": "vertical",
@@ -352,30 +374,33 @@
           }
         },
         {
-          "type": "button",
-          "text": "Back to tools",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#0B1120",
-          "background_color": "transparent",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "match_parent"
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back_footer"

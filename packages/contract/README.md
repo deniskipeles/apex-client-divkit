@@ -34,7 +34,7 @@ contract test fails. The contract, not the code, is shared.
 | `docs/navigation.md` | Card navigation URL schemes and state-preservation rules. |
 | `docs/tools.md` | Capability identity and handler contract. |
 | `docs/api-surface.md` | Cross-platform engine API surface. |
-| `../divkit-subset/schema.json` | Permitted DivKit component subset. |
+| `custom-blocks.json` | `DivCustom` block names the hosts implement; everything else is DivKit's. |
 
 ## Invariants
 

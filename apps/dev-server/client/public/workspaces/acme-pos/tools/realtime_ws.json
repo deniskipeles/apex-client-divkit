@@ -30,14 +30,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_realtime-ws_connect",
-              "text": "Connect Stream",
-              "subtitle": "tools://realtime-ws/connect • wss:// kitchen_stream",
-              "icon": "sync",
-              "background_color": "#0F766E",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_realtime-ws_connect",
                 "url": "tools://realtime-ws/connect",
@@ -51,6 +45,15 @@
                     "channel": "user.realtime_channel"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Connect Stream",
+                "subtitle": "tools://realtime-ws/connect • wss:// kitchen_stream",
+                "icon": "sync",
+                "background_color": "#0F766E",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -59,14 +62,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_realtime-ws_disconnect",
-              "text": "Disconnect",
-              "subtitle": "tools://realtime-ws/disconnect",
-              "icon": "delete",
-              "background_color": "#115E59",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_realtime-ws_disconnect",
                 "url": "tools://realtime-ws/disconnect",
@@ -80,6 +77,15 @@
                     "channel": "user.realtime_channel"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Disconnect",
+                "subtitle": "tools://realtime-ws/disconnect",
+                "icon": "delete",
+                "background_color": "#115E59",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]

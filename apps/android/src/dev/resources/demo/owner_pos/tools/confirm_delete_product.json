@@ -1,6 +1,7 @@
 {
   "id": "confirm_delete_product_sheet",
-  "type": "bottom_sheet",
+  "type": "custom",
+  "custom_type": "bottom_sheet",
   "custom_props": {
     "visible": true,
     "title": "Delete Product?",

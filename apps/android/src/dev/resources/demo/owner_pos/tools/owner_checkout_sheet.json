@@ -1,6 +1,7 @@
 {
   "id": "owner_checkout_sheet",
-  "type": "bottom_sheet",
+  "type": "custom",
+  "custom_type": "bottom_sheet",
   "custom_props": {
     "visible": true,
     "title": "Confirm order",
@@ -9,64 +10,67 @@
         "type": "container",
         "items": [
           {
-            "type": "json_list",
-            "data_var": "owner.cart_lines",
-            "empty_text": "No records",
-            "item_spacing": 8,
-            "row_card": {
-              "type": "container",
-              "alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "text",
-                  "font_size": 16,
-                  "text": "@{item.item_name}",
-                  "text_color": "#111319",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 13,
-                  "margins": {
-                    "right": 4
+            "type": "custom",
+            "custom_type": "json_list",
+            "custom_props": {
+              "data_var": "owner.cart_lines",
+              "empty_text": "No records",
+              "item_spacing": 8,
+              "row_card": {
+                "type": "container",
+                "alignment_vertical": "center",
+                "items": [
+                  {
+                    "type": "text",
+                    "font_size": 16,
+                    "text": "@{item.item_name}",
+                    "text_color": "#111319",
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    }
                   },
-                  "text": "×",
-                  "text_color": "#5B6070"
-                },
-                {
-                  "type": "text",
-                  "font_feature_settings": "tnum",
-                  "font_size": 13,
-                  "margins": {
-                    "right": 12
+                  {
+                    "type": "text",
+                    "font_size": 13,
+                    "margins": {
+                      "right": 4
+                    },
+                    "text": "×",
+                    "text_color": "#5B6070"
                   },
-                  "text": "@{item.quantity}",
-                  "text_color": "#5B6070",
-                  "width": {
-                    "type": "fixed",
-                    "value": 28
+                  {
+                    "type": "text",
+                    "font_feature_settings": "tnum",
+                    "font_size": 13,
+                    "margins": {
+                      "right": 12
+                    },
+                    "text": "@{item.quantity}",
+                    "text_color": "#5B6070",
+                    "width": {
+                      "type": "fixed",
+                      "value": 28
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "font_feature_settings": "tnum",
+                    "font_size": 22,
+                    "font_weight": "bold",
+                    "line_height": 28,
+                    "text": "@{'$' + item.line_total_display}",
+                    "text_color": "#111319"
                   }
+                ],
+                "orientation": "horizontal",
+                "paddings": {
+                  "top": 8,
+                  "bottom": 8
                 },
-                {
-                  "type": "text",
-                  "font_feature_settings": "tnum",
-                  "font_size": 22,
-                  "font_weight": "bold",
-                  "line_height": 28,
-                  "text": "@{'$' + item.line_total_display}",
-                  "text_color": "#111319"
+                "width": {
+                  "type": "match_parent"
                 }
-              ],
-              "orientation": "horizontal",
-              "paddings": {
-                "top": 8,
-                "bottom": 8
-              },
-              "width": {
-                "type": "match_parent"
               }
             }
           }
