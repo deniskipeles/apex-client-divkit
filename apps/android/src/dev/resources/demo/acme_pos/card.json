@@ -514,7 +514,7 @@
          "type": "text",
          "font_family": "monospace",
          "font_size": 12,
-         "text": "Sync: @{user.sync_status} · @{if(user.engine_error == '', 'All systems ready', user.engine_error)}",
+         "text": "Sync: @{user.sync_status} · @{(user.engine_error == '') ? ('All systems ready') : (user.engine_error)}",
          "text_color": "#94A3B8"
         },
         {

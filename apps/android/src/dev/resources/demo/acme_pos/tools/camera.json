@@ -19,7 +19,7 @@
             "type": "text",
             "font_family": "monospace",
             "font_size": 12,
-            "text": "Last capture: @{if(user.camera_capture_uri == '', 'none yet — tap Capture', user.camera_capture_uri)}",
+            "text": "Last capture: @{(user.camera_capture_uri == '') ? ('none yet — tap Capture') : (user.camera_capture_uri)}",
             "text_color": "#CFFAFE"
         },
         {

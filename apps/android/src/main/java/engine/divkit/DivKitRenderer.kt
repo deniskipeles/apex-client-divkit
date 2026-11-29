@@ -1,0 +1,197 @@
+package engine.divkit
+
+import android.content.Context
+import android.view.ContextThemeWrapper
+import androidx.lifecycle.LifecycleOwner
+import com.yandex.div.DivDataTag
+import com.yandex.div.core.annotations.ExperimentalApi
+import com.yandex.div.core.Div2Context
+import com.yandex.div.core.DivConfiguration
+import com.yandex.div.core.expression.variables.DivVariableController
+import com.yandex.div.core.view2.Div2View
+import com.yandex.div.data.Variable
+import com.yandex.div.serialization.DivKitJsonParser
+import engine.state.DivVariableValue
+import engine.state.EngineStateBridge
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * One DivKit render tree for one card.
+ *
+ * The card is a DivKit document, so rendering is DivKit's job: [DivKitJsonParser] builds the
+ * model and [Div2View] draws it. This class owns the parts a document cannot express — the
+ * variable bridge into [EngineStateBridge], the app's URL schemes, and the `custom` blocks
+ * DivKit has no primitive for.
+ */
+@OptIn(ExperimentalApi::class)
+class DivKitRenderer(
+    context: Context,
+    lifecycleOwner: LifecycleOwner,
+    dispatch: (url: String, payload: String?) -> Unit,
+) {
+    private val parser = DivKitJsonParser.Builder().build()
+    private val tag = DivDataTag(TAG)
+    private val actionHandler = EngineDivActionHandler(dispatch)
+    private val customBlocks = EngineCustomBlockAdapter(dispatch)
+    private val controller: DivVariableController
+
+    val view: Div2View
+
+    init {
+        val variables = DivVariableController()
+        val configuration = DivConfiguration.Builder(CoilDivImageLoader(context))
+            .divVariableController(variables)
+            .actionHandler(actionHandler)
+            .divCustomContainerViewAdapter(customBlocks)
+            .build()
+        val div2Context = Div2Context(
+            ContextThemeWrapper(context, 0),
+            configuration,
+            lifecycleOwner = lifecycleOwner,
+        )
+        view = Div2View(div2Context)
+        controller = div2Context.divVariableController
+        actionHandler.controller = controller
+    }
+
+    /**
+     * Renders [json], which is either the `{"card": …}` envelope the workspace bundles ship or a
+     * bare DivKit document. A document DivKit cannot parse leaves the previous one on screen:
+     * blanking a working card because a new payload is malformed hides the real failure.
+     */
+    fun setCardJson(json: String, isDark: Boolean) {
+        customBlocks.isDark.value = isDark
+        val card = DivDocument.parseCard(json, isDark) ?: return
+        setDocument(card)
+    }
+
+    /** Renders an already-themed DivKit document. */
+    fun setDocument(document: JSONObject) {
+        val card = JSONObject(document.toString())
+        adoptVariables(card)
+        val data = runCatching { parser.deserializeData(card) }.getOrNull() ?: return
+        pushVariables(EngineStateBridge.state.value)
+        view.setData(data, tag)
+    }
+
+    /**
+     * Moves the card's `variables` into the controller.
+     *
+     * DivKit resolves `@{…}` against the card's own declarations, which shadow the controller the
+     * app pushes state into — so a card would keep rendering its authoring defaults. Declaring the
+     * same names on the controller instead lets [pushVariables] drive them at runtime.
+     */
+    private fun adoptVariables(node: JSONObject) {
+        (node.remove("variables") as? JSONArray)?.let { declared ->
+            for (index in 0 until declared.length()) {
+                val entry = declared.optJSONObject(index) ?: continue
+                val name = entry.optString("name").takeIf { it.isNotEmpty() } ?: continue
+                if (controller.isDeclared(name)) continue
+                val variable = declaredVariable(name, entry.optString("type"), entry.opt("value")) ?: continue
+                runCatching { controller.declare(variable) }
+            }
+        }
+        node.optJSONArray("states")?.let { states ->
+            for (index in 0 until states.length()) {
+                states.optJSONObject(index)?.optJSONObject("div")?.let(::adoptVariables)
+            }
+        }
+        node.optJSONArray("items")?.let { items ->
+            for (index in 0 until items.length()) {
+                items.optJSONObject(index)?.let(::adoptVariables)
+            }
+        }
+    }
+
+    private fun declaredVariable(name: String, type: String, value: Any?): Variable? = when (type) {
+        "integer" -> Variable.IntegerVariable(name, (value as? Number)?.toLong() ?: 0L)
+        "number" -> Variable.DoubleVariable(name, (value as? Number)?.toDouble() ?: 0.0)
+        "boolean" -> Variable.BooleanVariable(name, value as? Boolean ?: false)
+        "array" -> Variable.ArrayVariable(name, value as? JSONArray ?: JSONArray())
+        "dict" -> Variable.DictVariable(name, value as? JSONObject ?: JSONObject())
+        else -> Variable.StringVariable(name, value?.toString() ?: "")
+    }
+
+    /** Applies the light/dark palette to a nested document the host composed itself. */
+    fun setDocument(document: JSONObject, isDark: Boolean) {
+        customBlocks.isDark.value = isDark
+        setDocument(DivThemePass.apply(document, isDark))
+    }
+
+    /**
+     * Mirrors the app's variables into DivKit's controller, which is what evaluates `@{…}`.
+     *
+     * A card declares its variables itself, so DivKit already owns a mutable variable per name;
+     * `setValue` notifies the nodes bound to it. Only names the card did not declare are created
+     * here (a pushed card may reference a variable its own document never lists).
+     */
+    fun pushVariables(state: Map<String, DivVariableValue>) {
+        for ((name, value) in state) {
+            val next = value.toDivVariable(name) ?: continue
+            runCatching {
+                val current = if (controller.isDeclared(name)) controller.get(name) else null
+                if (current == null) {
+                    controller.declare(next)
+                } else if (!sameValue(current.getValue(), next.getValue())) {
+                    current.setValue(next)
+                }
+            }
+        }
+    }
+
+    fun release() {
+        view.cleanup()
+    }
+
+    private fun sameValue(a: Any?, b: Any?): Boolean = when {
+        a == null || b == null -> a == b
+        a is JSONArray || a is JSONObject -> a.toString() == b.toString()
+        else -> a == b
+    }
+
+    private companion object {
+        const val TAG = "apex-card"
+    }
+}
+
+/** Translates the app's platform-neutral values into DivKit's variable model. */
+internal fun DivVariableValue.toDivVariable(name: String): Variable = when (this) {
+    is DivVariableValue.Str -> Variable.StringVariable(name, value)
+    is DivVariableValue.IntVal -> Variable.IntegerVariable(name, value)
+    is DivVariableValue.DoubleVal -> Variable.DoubleVariable(name, value)
+    is DivVariableValue.Bool -> Variable.BooleanVariable(name, value)
+    is DivVariableValue.ArrayVal -> Variable.ArrayVariable(name, values.toJsonArray())
+    is DivVariableValue.DictVal -> Variable.DictVariable(name, values.toJsonObject())
+}
+
+internal fun DivVariableValue.toJsonValue(): Any = when (this) {
+    is DivVariableValue.Str -> value
+    is DivVariableValue.IntVal -> value
+    is DivVariableValue.DoubleVal -> value
+    is DivVariableValue.Bool -> value
+    is DivVariableValue.ArrayVal -> values.toJsonArray()
+    is DivVariableValue.DictVal -> values.toJsonObject()
+}
+
+private fun List<DivVariableValue>.toJsonArray(): JSONArray =
+    JSONArray().also { array -> forEach { array.put(it.toJsonValue()) } }
+
+private fun Map<String, DivVariableValue>.toJsonObject(): JSONObject =
+    JSONObject().also { obj -> forEach { (key, value) -> obj.put(key, value.toJsonValue()) } }
+
+/** Reads a variable back out of DivKit's controller, which stores `org.json` for composites. */
+internal fun variableValueToAppValue(value: Any?): DivVariableValue = when (value) {
+    null -> DivVariableValue.Str("")
+    is String -> DivVariableValue.Str(value)
+    is Boolean -> DivVariableValue.Bool(value)
+    is Int -> DivVariableValue.IntVal(value.toLong())
+    is Long -> DivVariableValue.IntVal(value)
+    is Double -> DivVariableValue.DoubleVal(value)
+    is Float -> DivVariableValue.DoubleVal(value.toDouble())
+    is JSONArray -> DivVariableValue.ArrayVal((0 until value.length()).map { variableValueToAppValue(value.opt(it)) })
+    is JSONObject -> DivVariableValue.DictVal(
+        value.keys().asSequence().associateWith { variableValueToAppValue(value.opt(it)) }
+    )
+    else -> DivVariableValue.Str(value.toString())
+}

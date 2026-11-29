@@ -1,0 +1,92 @@
+package com.example
+
+import android.content.Context
+import android.view.View
+import android.widget.FrameLayout
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
+import engine.divkit.DivKitRenderer
+import engine.workspace.WorkspaceRepository
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * The workspace cards are DivKit documents, so DivKit has to be able to draw them.
+ *
+ * These tests drive the real parser and the real `Div2View`: a card the parser rejects, or a node
+ * type DivKit does not know, shows up here as missing text rather than as a blank card on a
+ * handset.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class DivKitRendererTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+
+    private fun render(json: String): DivKitRenderer {
+        val renderer = DivKitRenderer(context, activity) { _, _ -> }
+        // A ComposeView needs a window to find the recomposer, so the card lives in one.
+        val host = FrameLayout(context)
+        host.addView(renderer.view)
+        activity.setContentView(host)
+        renderer.setCardJson(json, isDark = false)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        renderer.view.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(4000, View.MeasureSpec.AT_MOST)
+        )
+        renderer.view.layout(0, 0, 1080, 4000)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        return renderer
+    }
+
+    private fun texts(view: View): List<String> = buildList {
+        if (view is TextView) view.text?.toString()?.let { add(it) }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) addAll(texts(view.getChildAt(index)))
+        }
+    }
+
+    @Test
+    fun ownerPosHubRendersItsCopy() {
+        val bundle = WorkspaceRepository.loadAll(filesDir = null).bundles
+            .firstOrNull { it.id == "owner_pos" }
+        assertTrue("owner_pos is not packaged", bundle != null)
+
+        val rendered = texts(render(bundle!!.hub.toString()).view)
+        assertTrue("DivKit rendered no text at all", rendered.isNotEmpty())
+        for (expected in listOf("Owner Operations", "Point of Sale", "Inventory", "QR Handoff")) {
+            assertTrue("DivKit did not render \"$expected\": $rendered", rendered.any { it == expected })
+        }
+    }
+
+    @Test
+    fun everyPackagedCardRendersText() {
+        val report = WorkspaceRepository.loadAll(filesDir = null)
+        assertTrue("workspace load failures: ${report.failures}", report.failures.isEmpty())
+        assertTrue("no workspaces packaged", report.bundles.isNotEmpty())
+
+        for (bundle in report.bundles) {
+            val cards = listOf(bundle.hub) + bundle.cards.map { it.body }
+            for ((index, card) in cards.withIndex()) {
+                val renderer = render(card.toString())
+                // A card may legitimately be one custom block (a chart, an empty list), so the
+                // guard is that DivKit built a tree for it — not that the tree holds text.
+                assertTrue(
+                    "DivKit rendered nothing for ${bundle.id} card #$index",
+                    renderer.view.childCount > 0
+                )
+                renderer.release()
+            }
+        }
+    }
+}

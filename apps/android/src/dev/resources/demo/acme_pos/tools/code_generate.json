@@ -62,7 +62,7 @@
                     "type": "text",
                     "font_family": "monospace",
                     "font_size": 10,
-                    "text": "Image: @{if(user.code_image_uri == '', 'not generated yet — tap Generate', user.code_image_uri)}",
+                    "text": "Image: @{(user.code_image_uri == '') ? ('not generated yet — tap Generate') : (user.code_image_uri)}",
                     "text_color": "#FDE68A"
                 }
             ],

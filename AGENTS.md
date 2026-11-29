@@ -308,6 +308,34 @@ SQL payloads — it is schema and must not be renamed. User-visible demo content
 
 `icons://native/<name>` is the icon resolver scheme, documented in `docs/tools/icons.md`.
 
+### Rendering: real DivKit, not a private interpreter
+
+Cards must be **real DivKit documents**. `engine/divkit/DivKitRenderer.kt` owns a `Div2View` plus
+one `DivVariableController` shared with the app's `EngineStateBridge`, so `@{user.*}` reads live
+app state instead of authoring defaults:
+
+- The renderer **hoists `variables` out of the document** (root, `states[].div`, every `items[]`
+  entry) and declares them on the controller. A card that keeps its own `variables` shadows the
+  controller and freezes at its seed values — that is why `setDocument` strips them.
+- Order matters: `setData` first, then push state; DivKit re-declares card variables on `setData`.
+- DivKit 33.13 expression facts (all of them cost a debugging session):
+  - there is **no `if()` function** — use the ternary `cond ? a : b` (nest in the false branch);
+  - `visibility` is `Expression<DivVisibility>`, so `"@{cond ? 'gone' : 'visible'}"` works;
+    `is_visible` does not exist in this version;
+  - `content_description` is not a DivKit field — accessibility is
+    `"accessibility": {"description": "..."}`;
+  - supported functions are a fixed table (`len`, `round`, `min`, `max`, `getArrayString`,
+    `toString`, `toInteger`, substrings, date math); `chars`, `replace`, `startsWith` are not.
+- Custom blocks (`custom_type`) render through Compose, so their text is not in the Android view
+  tree: card-level assertions must read the payload, not the `TextView`s.
+- Robolectric cannot click a Compose-rendered custom button, so `DemoCardRenderTest` asserts the
+  payload the card carries plus the DivKit-side variable resolution.
+
+`apps/dev-server/scripts/build-workspaces.mjs` writes both the dev-server bundles
+(`client/public/workspaces/<id>/`) and the Android demo resources
+(`src/dev/resources/demo/<id>/`), so edit the workspace sources, not either copy.
+
+
 ## Storage engine (SQLite, schema v4)
 
 `engine/db/WorkspaceDatabase.kt` (Android) and `Sources/Engine/DB/WorkspaceDatabase.swift`
@@ -542,6 +570,10 @@ See `docs/tool-cases/README.md`.
   `org.robolectric.Shadows.shadowOf(application)` for permission grants/denials.
 - `ShadowBluetoothAdapter` defaults to **disabled** — call `setEnabled(true)` when testing
   Bluetooth scan paths.
+- The test task runs `forkEvery = 1` with a 2 GB worker heap (`build.gradle.kts`). Robolectric
+  Compose tests otherwise reuse one worker, leak pending frames between classes, and every later
+  `composeRule.setContent` dies with `AppNotIdleException`. With the fork the whole suite runs in
+  ~4 min; without it, the same suite took 25 min and failed 36 tests.
 
 ### Verifying every platform from Linux
 

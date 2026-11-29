@@ -521,7 +521,7 @@ const hubCard: any = {
                   ],
                 } as any),
                 new DivText({
-                  "text": "Sync: @{user.sync_status} · @{if(user.engine_error == '', 'All systems ready', user.engine_error)}",
+                  "text": "Sync: @{user.sync_status} · @{(user.engine_error == '') ? ('All systems ready') : (user.engine_error)}",
                   "font_size": 12,
                   "text_color": "#94A3B8",
                   "font_family": "monospace",

@@ -51,6 +51,7 @@ tflite               = "2.16.1"
 tfliteSupport        = "0.4.4"
 ktor                 = "3.3.1"
 zxing                = "3.5.3"
+divkit               = "33.13.0"
 
 
 [libraries]
@@ -120,6 +121,7 @@ ktor-server-core         = { group = "io.ktor", name = "ktor-server-core", versi
 ktor-server-cio          = { group = "io.ktor", name = "ktor-server-cio", version.ref = "ktor" }
 ktor-client-mock         = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor" }
 zxing-core               = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+divkit                   = { group = "com.yandex.div", name = "div", version.ref = "divkit" }
 
 
 [plugins]

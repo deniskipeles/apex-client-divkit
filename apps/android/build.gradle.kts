@@ -125,6 +125,11 @@ android {
 tasks.withType<Test>().configureEach {
   val repoRoot = rootProject.layout.projectDirectory.asFile.parentFile.parentFile
   systemProperty("contract.dir", File(repoRoot, "packages/contract").absolutePath)
+  // Robolectric + Compose tests build real view hierarchies; the 512 MB worker default makes
+  // Compose's idling resource time out (AppNotIdleException) once GC starts thrashing. Reusing
+  // one worker for every class also leaks pending frames between them, so fork per class.
+  maxHeapSize = "2g"
+  forkEvery = 1
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
@@ -191,6 +196,10 @@ dependencies {
 
   // ZXing renders the tools://code-generate bar/QR code matrices and images.
   implementation(libs.zxing.core)
+
+  // DivKit renders the workspace cards. The cards are DivKit documents; this repo owns only
+  // the `custom` blocks DivKit has no primitive for (charts, json_list, the icon button).
+  implementation(libs.divkit)
 
 }
 
