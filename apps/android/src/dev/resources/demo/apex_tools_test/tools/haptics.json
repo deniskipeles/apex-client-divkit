@@ -7,31 +7,34 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Back",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "#16233A",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "fixed",
-      "value": 80
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#F8FAFC",
+      "background_color": "#16233A",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "fixed",
+       "value": 80
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back"
@@ -106,7 +109,8 @@
      "id": "metric_status"
     },
     {
-     "type": "inline_banner",
+     "type": "custom",
+     "custom_type": "inline_banner",
      "custom_props": {
       "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
       "tone": "warn"
@@ -124,378 +128,411 @@
      "item_spacing": 8,
      "items": [
       {
-       "type": "button",
-       "text": "Click",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/click",
-         "payload": {
-          "options": {
-           "duration_ms": "20"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "subtitle": "tools://device.haptics/click",
-       "id": "tool_haptics_click_plays",
-       "content_description": "haptics click"
-      },
-      {
-       "type": "button",
-       "text": "Heavy impact",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/heavy",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Click",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.haptics/heavy",
-       "id": "tool_haptics_heavy_plays",
-       "content_description": "haptics heavy"
-      },
-      {
-       "type": "button",
-       "text": "Vibrate 40ms",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/vibrate",
-         "payload": {
-          "options": {
-           "duration_ms": "40",
-           "amplitude": "200"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/click",
+          "payload": {
+           "options": {
+            "duration_ms": "20"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.haptics/vibrate",
-       "id": "tool_haptics_vibrate_one_shot",
-       "content_description": "haptics vibrate"
+        ],
+        "subtitle": "tools://device.haptics/click",
+        "content_description": "haptics click"
+       },
+       "id": "tool_haptics_click_plays"
       },
       {
-       "type": "button",
-       "text": "Stop",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/stop",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Heavy impact",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.haptics/stop",
-       "id": "tool_haptics_stop_cancels",
-       "content_description": "haptics stop"
-      },
-      {
-       "type": "button",
-       "text": "Status",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/status",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/heavy",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.haptics/status",
-       "id": "tool_haptics_status_reports_ready",
-       "content_description": "haptics status"
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.haptics/heavy",
+        "content_description": "haptics heavy"
+       },
+       "id": "tool_haptics_heavy_plays"
       },
       {
-       "type": "button",
-       "text": "Perform",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/perform",
-         "payload": {
-          "options": {
-           "pattern": "success"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Vibrate 40ms",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.haptics/perform",
-       "id": "tool_haptics_perform_pattern",
-       "content_description": "haptics perform"
-      },
-      {
-       "type": "button",
-       "text": "Tick",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/tick",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/vibrate",
+          "payload": {
+           "options": {
+            "duration_ms": "40",
+            "amplitude": "200"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.haptics/tick",
-       "id": "tool_haptics_tick_plays",
-       "content_description": "haptics tick"
+        ],
+        "subtitle": "tools://device.haptics/vibrate",
+        "content_description": "haptics vibrate"
+       },
+       "id": "tool_haptics_vibrate_one_shot"
       },
       {
-       "type": "button",
-       "text": "Success",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/success",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Stop",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.haptics/success",
-       "id": "tool_haptics_success_plays",
-       "content_description": "haptics success"
-      },
-      {
-       "type": "button",
-       "text": "Warning",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/warning",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/stop",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.haptics/warning",
-       "id": "tool_haptics_warning_plays",
-       "content_description": "haptics warning"
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.haptics/stop",
+        "content_description": "haptics stop"
+       },
+       "id": "tool_haptics_stop_cancels"
       },
       {
-       "type": "button",
-       "text": "Error",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/error",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Status",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.haptics/error",
-       "id": "tool_haptics_error_plays",
-       "content_description": "haptics error"
-      },
-      {
-       "type": "button",
-       "text": "Repeat click",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.haptics/click",
-         "payload": {
-          "options": {
-           "duration_ms": "10"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/status",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.haptics/click",
-       "id": "tool_haptics_repeat_is_stable",
-       "content_description": "haptics click"
+        ],
+        "subtitle": "tools://device.haptics/status",
+        "content_description": "haptics status"
+       },
+       "id": "tool_haptics_status_reports_ready"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Perform",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/perform",
+          "payload": {
+           "options": {
+            "pattern": "success"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.haptics/perform",
+        "content_description": "haptics perform"
+       },
+       "id": "tool_haptics_perform_pattern"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Tick",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/tick",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://device.haptics/tick",
+        "content_description": "haptics tick"
+       },
+       "id": "tool_haptics_tick_plays"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Success",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/success",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.haptics/success",
+        "content_description": "haptics success"
+       },
+       "id": "tool_haptics_success_plays"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Warning",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/warning",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://device.haptics/warning",
+        "content_description": "haptics warning"
+       },
+       "id": "tool_haptics_warning_plays"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Error",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/error",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.haptics/error",
+        "content_description": "haptics error"
+       },
+       "id": "tool_haptics_error_plays"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Repeat click",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.haptics/click",
+          "payload": {
+           "options": {
+            "duration_ms": "10"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://device.haptics/click",
+        "content_description": "haptics click"
+       },
+       "id": "tool_haptics_repeat_is_stable"
       }
      ],
      "orientation": "vertical",
@@ -507,30 +544,33 @@
      }
     },
     {
-     "type": "button",
-     "text": "Back to tools",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#0B1120",
-     "background_color": "transparent",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "match_parent"
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back to tools",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#0B1120",
+      "background_color": "transparent",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "match_parent"
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back_footer"

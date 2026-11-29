@@ -1,0 +1,30 @@
+{
+  "$comment": "DivCustom block names this repo implements on every host (Android factories, iOS DivCustomBlockFactory, web/desktop registry). Everything else is DivKit's own vocabulary. Cards carry these as {type: \"custom\", custom_type: <name>}.",
+  "blocks": [
+    "button",
+    "json_list",
+    "sticky_footer",
+    "segmented",
+    "bottom_tabs",
+    "progress_ring",
+    "text_field",
+    "scan_chips",
+    "qr_controls",
+    "fab",
+    "toast",
+    "form_modal",
+    "bottom_sheet",
+    "camera_viewfinder",
+    "inline_banner",
+    "sdui_nav",
+    "sdui_chart",
+    "chart",
+    "bar_chart",
+    "line_chart",
+    "area_chart",
+    "donut_chart",
+    "pie_chart",
+    "sdui_signature",
+    "sdui_numpad"
+  ]
+}

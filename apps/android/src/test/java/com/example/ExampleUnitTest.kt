@@ -2709,7 +2709,9 @@ class ExampleUnitTest {
         val buttons = mutableListOf<JsonObject>()
         fun walk(node: JsonElement) {
             if (node is JsonObject) {
-                if (node["type"]?.jsonPrimitive?.contentOrNull == "button") buttons += node
+                val isButton = node["type"]?.jsonPrimitive?.contentOrNull == "button" ||
+                    node["custom_type"]?.jsonPrimitive?.contentOrNull == "button"
+                if (isButton) buttons += (node["custom_props"] as? JsonObject) ?: node
                 node.values.forEach(::walk)
             } else if (node is JsonArray) {
                 node.forEach(::walk)

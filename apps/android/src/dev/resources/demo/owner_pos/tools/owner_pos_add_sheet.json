@@ -1,13 +1,15 @@
 {
   "id": "owner_pos_add_sheet",
-  "type": "bottom_sheet",
+  "type": "custom",
+  "custom_type": "bottom_sheet",
   "custom_props": {
     "visible": true,
     "title": "Add item",
     "body": [
       {
         "id": "add_sheet_viewfinder",
-        "type": "camera_viewfinder",
+        "type": "custom",
+        "custom_type": "camera_viewfinder",
         "custom_props": {
           "hint": "Center the barcode",
           "unavailable_copy": "Camera unavailable on this device — type the code below",
@@ -186,154 +188,157 @@
             "text_color": "#5B6070"
           },
           {
-            "type": "json_list",
-            "data_var": "owner.scan_matches",
-            "empty_text": "No records",
-            "item_spacing": 8,
-            "row_card": {
-              "type": "container",
-              "actions": [
-                {
-                  "log_id": "add_sheet_draft",
-                  "url": "local-db://op/db.upsert",
-                  "payload": {
-                    "collection": "orders",
-                    "id": "@{owner.cart_id}",
-                    "data": {
-                      "status": "draft",
-                      "shop_name": "@{owner.shop_name}",
-                      "shop_terminal": "@{owner.shop_terminal}"
-                    },
-                    "output": {
-                      "id": "owner.cart_id",
-                      "status": "owner.cart_status"
+            "type": "custom",
+            "custom_type": "json_list",
+            "custom_props": {
+              "data_var": "owner.scan_matches",
+              "empty_text": "No records",
+              "item_spacing": 8,
+              "row_card": {
+                "type": "container",
+                "actions": [
+                  {
+                    "log_id": "add_sheet_draft",
+                    "url": "local-db://op/db.upsert",
+                    "payload": {
+                      "collection": "orders",
+                      "id": "@{owner.cart_id}",
+                      "data": {
+                        "status": "draft",
+                        "shop_name": "@{owner.shop_name}",
+                        "shop_terminal": "@{owner.shop_terminal}"
+                      },
+                      "output": {
+                        "id": "owner.cart_id",
+                        "status": "owner.cart_status"
+                      }
                     }
-                  }
-                },
-                {
-                  "log_id": "add_sheet_line",
-                  "url": "local-db://op/db.append_child",
-                  "payload": {
-                    "collection": "order_lines",
-                    "parent_id": "@{owner.cart_id}",
-                    "data": {
-                      "sku": "@{item.sku}",
-                      "item_name": "@{item.name}",
-                      "unit_price": "@{item.price}",
-                      "quantity": 1
-                    },
-                    "output": {
-                      "lines_json": "owner.cart_lines",
-                      "item_count": "owner.cart_count",
-                      "total_display": "owner.cart_total",
-                      "status": "owner.cart_status"
+                  },
+                  {
+                    "log_id": "add_sheet_line",
+                    "url": "local-db://op/db.append_child",
+                    "payload": {
+                      "collection": "order_lines",
+                      "parent_id": "@{owner.cart_id}",
+                      "data": {
+                        "sku": "@{item.sku}",
+                        "item_name": "@{item.name}",
+                        "unit_price": "@{item.price}",
+                        "quantity": 1
+                      },
+                      "output": {
+                        "lines_json": "owner.cart_lines",
+                        "item_count": "owner.cart_count",
+                        "total_display": "owner.cart_total",
+                        "status": "owner.cart_status"
+                      }
                     }
-                  }
-                },
-                {
-                  "log_id": "add_sheet_toast_msg",
-                  "type": "set_variable",
-                  "variable_name": "owner.toast_msg",
-                  "value": {
-                    "type": "string",
-                    "value": "@{'Added ' + item.name}"
-                  }
-                },
-                {
-                  "log_id": "add_sheet_after_add_owner_toast_visible",
-                  "type": "set_variable",
-                  "variable_name": "owner.toast_visible",
-                  "value": {
-                    "type": "boolean",
-                    "value": true
-                  }
-                },
-                {
-                  "log_id": "add_sheet_after_add_owner_toast_severity",
-                  "type": "set_variable",
-                  "variable_name": "owner.toast_severity",
-                  "value": {
-                    "type": "string",
-                    "value": "success"
-                  }
-                },
-                {
-                  "log_id": "add_sheet_after_add_owner_toast_action",
-                  "type": "set_variable",
-                  "variable_name": "owner.toast_action",
-                  "value": {
-                    "type": "string",
-                    "value": "Dismiss"
-                  }
-                },
-                {
-                  "log_id": "add_sheet_after_add_owner_scan_code",
-                  "type": "set_variable",
-                  "variable_name": "owner.scan_code",
-                  "value": {
-                    "type": "string",
-                    "value": ""
-                  }
-                },
-                {
-                  "log_id": "add_sheet_close",
-                  "url": "nav://pop"
-                }
-              ],
-              "alignment_vertical": "center",
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#FFFFFF"
-                }
-              ],
-              "border": {
-                "corner_radius": 16
-              },
-              "items": [
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 16,
-                      "font_weight": "regular",
-                      "line_height": 22,
-                      "text": "@{item.name}",
-                      "text_color": "#111319"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "medium",
-                      "line_height": 18,
-                      "text": "@{'$' + item.price + (item.price * 1 == round(item.price * 1) ? '.00' : item.price * 10 == round(item.price * 10) ? '0' : '') + ' · ' + item.stock + ' in stock'}",
-                      "text_color": "#5B6070"
+                  },
+                  {
+                    "log_id": "add_sheet_toast_msg",
+                    "type": "set_variable",
+                    "variable_name": "owner.toast_msg",
+                    "value": {
+                      "type": "string",
+                      "value": "@{'Added ' + item.name}"
                     }
-                  ],
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                  },
+                  {
+                    "log_id": "add_sheet_after_add_owner_toast_visible",
+                    "type": "set_variable",
+                    "variable_name": "owner.toast_visible",
+                    "value": {
+                      "type": "boolean",
+                      "value": true
+                    }
+                  },
+                  {
+                    "log_id": "add_sheet_after_add_owner_toast_severity",
+                    "type": "set_variable",
+                    "variable_name": "owner.toast_severity",
+                    "value": {
+                      "type": "string",
+                      "value": "success"
+                    }
+                  },
+                  {
+                    "log_id": "add_sheet_after_add_owner_toast_action",
+                    "type": "set_variable",
+                    "variable_name": "owner.toast_action",
+                    "value": {
+                      "type": "string",
+                      "value": "Dismiss"
+                    }
+                  },
+                  {
+                    "log_id": "add_sheet_after_add_owner_scan_code",
+                    "type": "set_variable",
+                    "variable_name": "owner.scan_code",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  },
+                  {
+                    "log_id": "add_sheet_close",
+                    "url": "nav://pop"
                   }
+                ],
+                "alignment_vertical": "center",
+                "background": [
+                  {
+                    "type": "solid",
+                    "color": "#FFFFFF"
+                  }
+                ],
+                "border": {
+                  "corner_radius": 16
                 },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "text": "Add",
-                  "text_color": "#5A3BE0"
+                "items": [
+                  {
+                    "type": "container",
+                    "items": [
+                      {
+                        "type": "text",
+                        "font_size": 16,
+                        "font_weight": "regular",
+                        "line_height": 22,
+                        "text": "@{item.name}",
+                        "text_color": "#111319"
+                      },
+                      {
+                        "type": "text",
+                        "font_size": 13,
+                        "font_weight": "medium",
+                        "line_height": 18,
+                        "text": "@{'$' + item.price + (item.price * 1 == round(item.price * 1) ? '.00' : item.price * 10 == round(item.price * 10) ? '0' : '') + ' · ' + item.stock + ' in stock'}",
+                        "text_color": "#5B6070"
+                      }
+                    ],
+                    "orientation": "vertical",
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "font_size": 14,
+                    "font_weight": "bold",
+                    "text": "Add",
+                    "text_color": "#5A3BE0"
+                  }
+                ],
+                "orientation": "horizontal",
+                "paddings": {
+                  "left": 16,
+                  "right": 16,
+                  "top": 14,
+                  "bottom": 14
+                },
+                "width": {
+                  "type": "match_parent"
                 }
-              ],
-              "orientation": "horizontal",
-              "paddings": {
-                "left": 16,
-                "right": 16,
-                "top": 14,
-                "bottom": 14
-              },
-              "width": {
-                "type": "match_parent"
               }
             }
           }

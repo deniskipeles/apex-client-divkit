@@ -514,7 +514,7 @@
                   "type": "text",
                   "font_family": "monospace",
                   "font_size": 12,
-                  "text": "Sync: @{user.sync_status} · @{if(user.engine_error == '', 'All systems ready', user.engine_error)}",
+                  "text": "Sync: @{user.sync_status} · @{(user.engine_error == '') ? ('All systems ready') : (user.engine_error)}",
                   "text_color": "#94A3B8"
                 },
                 {
@@ -608,29 +608,35 @@
               }
             },
             {
-              "type": "button",
+              "type": "custom",
               "id": "nav_local_db_shortcut",
-              "text": "→ Open SQLite Database",
-              "icon": "stock",
-              "background_color": "#0284C7",
-              "text_color": "#F8FAFC",
-              "corner_radius": 12,
               "action": {
                 "log_id": "nav_push_local_db",
                 "url": "nav://push?id=tool_local_db"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "→ Open SQLite Database",
+                "icon": "stock",
+                "background_color": "#0284C7",
+                "text_color": "#F8FAFC",
+                "corner_radius": 12
               }
             },
             {
-              "type": "button",
+              "type": "custom",
               "id": "nav_sheet_showcase_shortcut",
-              "text": "Open sheet:// showcase",
-              "icon": "dashboard",
-              "background_color": "#8B5CF6",
-              "text_color": "#F8FAFC",
-              "corner_radius": 12,
               "action": {
                 "log_id": "nav_sheet_showcase",
                 "url": "sheet://present?card_id=sheet_showcase"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Open sheet:// showcase",
+                "icon": "dashboard",
+                "background_color": "#8B5CF6",
+                "text_color": "#F8FAFC",
+                "corner_radius": 12
               }
             },
             {
@@ -663,55 +669,67 @@
               "column_count": 2,
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "nav_quick_scanner",
-                  "text": "Scanner",
-                  "icon": "scanner",
-                  "background_color": "#10B981",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "nav_push_scanner",
                     "url": "nav://push?id=tool_scanner"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Scanner",
+                    "icon": "scanner",
+                    "background_color": "#10B981",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 },
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "nav_quick_camera",
-                  "text": "Camera",
-                  "icon": "camera",
-                  "background_color": "#6366F1",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "nav_push_camera",
                     "url": "nav://push?id=tool_camera"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Camera",
+                    "icon": "camera",
+                    "background_color": "#6366F1",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 },
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "nav_quick_local_db",
-                  "text": "Local DB",
-                  "icon": "stock",
-                  "background_color": "#0284C7",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "nav_push_local_db_grid",
                     "url": "nav://push?id=tool_local_db"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Local DB",
+                    "icon": "stock",
+                    "background_color": "#0284C7",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 },
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "nav_quick_biometrics",
-                  "text": "Biometrics",
-                  "icon": "shield",
-                  "background_color": "#EF4444",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "nav_push_biometrics",
                     "url": "nav://push?id=tool_biometrics"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Biometrics",
+                    "icon": "shield",
+                    "background_color": "#EF4444",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]

@@ -49,12 +49,14 @@ describe('validateCard', () => {
     expect(validateCard(validCard)).toEqual({ ok: true, errors: [] })
   })
 
-  it('rejects a component type outside the subset', () => {
+  it('leaves component types to DivKit', () => {
+    // DivKit owns the node vocabulary: standard nodes render, `type: "custom"` reaches the host's
+    // factories, and anything else degrades to nothing. The publish endpoint only checks the
+    // envelope, so a card is never rejected for using a node this build happens not to draw.
     const result = validateCard({
       card: { log_id: 'x', states: [{ state_id: 0, div: { type: 'video', url: 'v' } }] },
     })
-    expect(result.ok).toBe(false)
-    expect(result.errors.join(' ')).toMatch(/states\[0\]\.div/)
+    expect(result).toEqual({ ok: true, errors: [] })
   })
 
   it('requires log_id and states', () => {

@@ -30,14 +30,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_print_scan",
-              "text": "Scan Printers",
-              "subtitle": "tools://print/scan • RFCOMM SPP",
-              "icon": "printer",
-              "background_color": "#A21CAF",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_print_scan",
                 "url": "tools://print/scan",
@@ -51,6 +45,15 @@
                     "count": "user.print_device_count"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Scan Printers",
+                "subtitle": "tools://print/scan • RFCOMM SPP",
+                "icon": "printer",
+                "background_color": "#A21CAF",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -59,14 +62,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_print_print",
-              "text": "Print ESC/POS Receipt",
-              "subtitle": "tools://print/print • 58mm thermal",
-              "icon": "receipt",
-              "background_color": "#86198F",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_print_print",
                 "url": "tools://print/print",
@@ -82,6 +79,15 @@
                     "bytes": "user.print_bytes"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Print ESC/POS Receipt",
+                "subtitle": "tools://print/print • 58mm thermal",
+                "icon": "receipt",
+                "background_color": "#86198F",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]

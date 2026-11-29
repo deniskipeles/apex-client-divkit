@@ -6,25 +6,35 @@ import {
   DivInput,
   DivSeparator,
   DivText,
+  expression as divExpression,
   fixed,
   matchParent,
   weighted,
   wrapContent,
 } from '@divkitframework/jsonbuilder'
-import type { DivSize } from '@divkitframework/jsonbuilder'
+import type { DivExpression, DivSize } from '@divkitframework/jsonbuilder'
 import { palette, radius, space, type as ramp } from './tokens.ts'
 
 export { fixed, matchParent, weighted, wrapContent }
 
-/** DivKit expression literal: `@{user.total > 0 ? 'a' : 'b'}`. */
-export const expression = (body: string): string => `@{${body}}`
-export type { DivSize }
+/**
+ * DivKit expression literal: `@{user.total > 0 ? 'a' : 'b'}`.
+ *
+ * Returns jsonbuilder's branded `DivExpression` so a value placed in `visibility`, `text` or
+ * `value` type-checks against the real DivKit property types instead of being cast away.
+ */
+export const expression = (body: string): DivExpression =>
+  divExpression(body.startsWith('@{') ? body : `@{${body}}`)
+export type { DivSize, DivExpression }
+
+/** A literal or a DivKit expression; DivKit resolves both for `text`/`value` fields. */
+export type DivTextValue = string | DivExpression
 
 /** Workspace cards are serialized to JSON by the generator; the runtime shape is free-form. */
 export type DivNode = any
 
 export interface TextOptions {
-  text: string
+  text: DivTextValue
   size?: number
   weight?: 'light' | 'regular' | 'medium' | 'bold'
   color?: string
@@ -110,7 +120,7 @@ export const card = (items: DivNode[], opts: { padding?: number; id?: string } =
   })
 
 export interface ButtonOptions {
-  text: string
+  text: DivTextValue
   subtitle?: string
   actions: DivNode[]
   tone?: 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -121,7 +131,7 @@ export interface ButtonOptions {
   contentDescription?: string
 }
 
-/** The runtime's native button block; jsonbuilder has no `DivButton`. */
+/** A styled action button: a `DivCustom` block so the JSON stays valid DivKit. */
 export const button = (opts: ButtonOptions): DivNode => {
   const tone = opts.tone ?? 'primary'
   const bg =
@@ -131,23 +141,26 @@ export const button = (opts: ButtonOptions): DivNode => {
     : 'transparent'
   const fg = tone === 'ghost' ? palette.bg : tone === 'secondary' ? palette.text : palette.onPrimary
   const node: DivNode = {
-    type: 'button',
-    text: opts.text,
-    font_size: opts.size ?? ramp.body,
-    font_weight: 'bold',
-    text_color: fg,
-    background_color: bg,
-    corner_radius: radius.md,
-    height: fixed(opts.height ?? space(11)),
-    width: opts.width ?? matchParent(),
-    actions: opts.actions,
+    type: 'custom',
+    custom_type: 'button',
+    custom_props: {
+      text: opts.text,
+      font_size: opts.size ?? ramp.body,
+      font_weight: 'bold',
+      text_color: fg,
+      background_color: bg,
+      corner_radius: radius.md,
+      height: fixed(opts.height ?? space(11)),
+      width: opts.width ?? matchParent(),
+      actions: opts.actions,
+      ...(opts.tone === 'secondary' || opts.tone === 'ghost'
+        ? { border: { corner_radius: radius.md, stroke: { color: palette.line, width: 1 } } }
+        : {}),
+      ...(opts.subtitle ? { subtitle: opts.subtitle } : {}),
+      ...(opts.contentDescription ? { content_description: opts.contentDescription } : {}),
+    },
   }
-  if (tone === 'secondary' || tone === 'ghost') {
-    node.border = { corner_radius: radius.md, stroke: { color: palette.line, width: 1 } }
-  }
-  if (opts.subtitle) node.subtitle = opts.subtitle
   if (opts.id) node.id = opts.id
-  if (opts.contentDescription) node.content_description = opts.contentDescription
   return node
 }
 

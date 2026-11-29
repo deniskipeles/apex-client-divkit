@@ -1336,7 +1336,7 @@ export const cards: Record<string, DivNode> = {
             "font_family": "monospace",
           } as any),
           new DivText({
-            "text": "Image: @{if(user.code_image_uri == '', 'not generated yet — tap Generate', user.code_image_uri)}",
+            "text": "Image: @{(user.code_image_uri == '') ? ('not generated yet — tap Generate') : (user.code_image_uri)}",
             "font_size": 10,
             "text_color": "#FDE68A",
             "font_family": "monospace",
@@ -1641,7 +1641,7 @@ export const cards: Record<string, DivNode> = {
         "font_weight": "bold",
       } as any),
       new DivText({
-        "text": "Last capture: @{if(user.camera_capture_uri == '', 'none yet — tap Capture', user.camera_capture_uri)}",
+        "text": "Last capture: @{(user.camera_capture_uri == '') ? ('none yet — tap Capture') : (user.camera_capture_uri)}",
         "font_size": 12,
         "text_color": "#CFFAFE",
         "font_family": "monospace",
@@ -2863,7 +2863,7 @@ export const cards: Record<string, DivNode> = {
         },
       } as any),
       new DivText({
-        "text": "Peer @{user.signal_peer_id} · @{if(user.signal_session_id == '', 'no session', user.signal_session_id)}",
+        "text": "Peer @{user.signal_peer_id} · @{(user.signal_session_id == '') ? ('no session') : (user.signal_session_id)}",
         "font_size": 10,
         "text_color": "#CBD5E1",
         "font_family": "monospace",
@@ -2879,7 +2879,7 @@ export const cards: Record<string, DivNode> = {
             "font_weight": "bold",
           } as any),
           new DivText({
-            "text": "@{if(user.signal_fingerprint_display == '', '—', user.signal_fingerprint_display)}",
+            "text": "@{(user.signal_fingerprint_display == '') ? ('—') : (user.signal_fingerprint_display)}",
             "font_size": 12,
             "text_color": "#F8FAFC",
             "font_weight": "bold",
@@ -2901,7 +2901,7 @@ export const cards: Record<string, DivNode> = {
           new DivText({
             "text": "@{user.signal_verification}",
             "font_size": 12,
-            "text_color": "@{if(user.signal_verification == 'VERIFIED', '#34D399', '#F87171')}",
+            "text_color": "@{(user.signal_verification == 'VERIFIED') ? ('#34D399') : ('#F87171')}",
             "font_weight": "bold",
           } as any),
         ],
@@ -3027,13 +3027,13 @@ export const cards: Record<string, DivNode> = {
         "item_spacing": 4,
         "items": [
           new DivText({
-            "text": "@{if(user.signal_ciphertext == '', 'Ciphertext', 'Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
+            "text": "@{(user.signal_ciphertext == '') ? ('Ciphertext') : ('Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
             "font_size": 11,
             "text_color": "#CBD5E1",
             "font_weight": "bold",
           } as any),
           new DivText({
-            "text": "@{if(user.signal_ciphertext == '', 'Nothing encrypted yet.', user.signal_ciphertext)}",
+            "text": "@{(user.signal_ciphertext == '') ? ('Nothing encrypted yet.') : (user.signal_ciphertext)}",
             "font_size": 11,
             "text_color": "#CBD5E1",
             "font_family": "monospace",
@@ -3060,7 +3060,7 @@ export const cards: Record<string, DivNode> = {
             "font_weight": "bold",
           } as any),
           new DivText({
-            "text": "@{if(user.signal_plaintext == '', 'Nothing decrypted yet.', user.signal_plaintext)}",
+            "text": "@{(user.signal_plaintext == '') ? ('Nothing decrypted yet.') : (user.signal_plaintext)}",
             "font_size": 11,
             "text_color": "#F8FAFC",
             "font_family": "monospace",
@@ -3077,9 +3077,9 @@ export const cards: Record<string, DivNode> = {
         },
       } as any),
       new DivText({
-        "text": "@{if(user.engine_error != '', 'Error: ' + user.engine_error, if(user.signal_status == 'NO_SESSION', 'Ready — establish a session to begin.', if(user.signal_status == 'VERIFIED', 'Round trip verified · identity trusted for this peer.', if(user.signal_status == 'DECRYPTED', 'Round trip confirmed · plaintext matches the payload.', 'Session live · encrypt then decrypt to confirm the round trip.'))))}",
+        "text": "@{(user.engine_error != '') ? ('Error: ' + user.engine_error) : ((user.signal_status == 'NO_SESSION') ? ('Ready — establish a session to begin.') : ((user.signal_status == 'VERIFIED') ? ('Round trip verified · identity trusted for this peer.') : ((user.signal_status == 'DECRYPTED') ? ('Round trip confirmed · plaintext matches the payload.') : ('Session live · encrypt then decrypt to confirm the round trip.'))))}",
         "font_size": 11,
-        "text_color": "@{if(user.engine_error == '', '#64748B', '#F87171')}",
+        "text_color": "@{(user.engine_error == '') ? ('#64748B') : ('#F87171')}",
         "font_family": "monospace",
         "max_lines": 3,
       } as any),

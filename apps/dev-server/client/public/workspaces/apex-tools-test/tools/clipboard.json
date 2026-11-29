@@ -7,31 +7,34 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Back",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "#16233A",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "fixed",
-      "value": 80
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#F8FAFC",
+      "background_color": "#16233A",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "fixed",
+       "value": 80
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back"
@@ -106,7 +109,8 @@
      "id": "metric_status"
     },
     {
-     "type": "inline_banner",
+     "type": "custom",
+     "custom_type": "inline_banner",
      "custom_props": {
       "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
       "tone": "warn"
@@ -124,75 +128,81 @@
      "item_spacing": 8,
      "items": [
       {
-       "type": "button",
-       "text": "Copy then paste · 1/2",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://clipboard/copy",
-         "payload": {
-          "options": {
-           "text": "apex clipboard"
-          },
-          "output": {
-           "status": "user.tools_status"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Copy then paste · 1/2",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://clipboard/copy",
+          "payload": {
+           "options": {
+            "text": "apex clipboard"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://clipboard/copy",
-       "id": "tool_clipboard_copy_then_paste",
-       "content_description": "clipboard copy"
+        ],
+        "subtitle": "tools://clipboard/copy",
+        "content_description": "clipboard copy"
+       },
+       "id": "tool_clipboard_copy_then_paste"
       },
       {
-       "type": "button",
-       "text": "Clear · 1/2",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://clipboard/copy",
-         "payload": {
-          "options": {
-           "text": "to be cleared"
-          },
-          "output": {
-           "status": "user.tools_status"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Clear · 1/2",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://clipboard/copy",
+          "payload": {
+           "options": {
+            "text": "to be cleared"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "border": {
-        "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://clipboard/copy",
+        "content_description": "clipboard copy"
        },
-       "subtitle": "tools://clipboard/copy",
-       "id": "tool_clipboard_clear_empties",
-       "content_description": "clipboard copy"
+       "id": "tool_clipboard_clear_empties"
       }
      ],
      "orientation": "vertical",
@@ -204,30 +214,33 @@
      }
     },
     {
-     "type": "button",
-     "text": "Back to tools",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#0B1120",
-     "background_color": "transparent",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "match_parent"
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back to tools",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#0B1120",
+      "background_color": "transparent",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "match_parent"
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back_footer"

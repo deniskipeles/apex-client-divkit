@@ -13,6 +13,7 @@
  * Flags: --check (exit 1 on drift), --only <slug>, --no-android, --force
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { isCardDocumentPath, normalizeDivKitDocument } from './lib/divkit-normalize.mjs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -115,6 +116,12 @@ for (const definition of selected) {
     failures += 1
     continue
   }
+  // Cards ship as valid DivKit: block names this repo owns become `DivCustom`
+  // (`type: "custom"` + `custom_type` + `custom_props`), so the document parses with the library.
+  for (const [path, value] of Object.entries(bundle.files)) {
+    if (isCardDocumentPath(path)) bundle.files[path] = normalizeDivKitDocument(value)
+  }
+
   index.push(indexEntry(bundle))
 
   const warnings = workspaceReports(definition).flatMap((report) =>

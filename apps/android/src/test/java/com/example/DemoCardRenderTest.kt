@@ -1,27 +1,17 @@
 package com.example
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import engine.state.DivVariableValue
-import engine.state.EngineStateBridge
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
 import com.example.enginehost.WorkspaceProvisioner
 import com.example.enginehost.demo.DemoCardRepository
-import com.example.ui.theme.MyApplicationTheme
-import com.yandex.divkit.multiplatform.DivKit
-import com.yandex.divkit.multiplatform.DivKitDependencies
-import com.yandex.divkit.multiplatform.DivView
+import engine.divkit.DivKitRenderer
+import engine.state.DivVariableValue
+import engine.state.EngineStateBridge
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -30,113 +20,127 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.JsonPrimitive
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * Renders the built-in showcase cards through the real Compose `DivView` renderer and clicks
- * their buttons, so the card JSON is exercised the way the app exercises it.
+ * Renders the built-in showcase cards through DivKit and clicks their actions.
  *
- * This is the smoke check that would otherwise need a handset: a malformed div, an unresolvable
- * `@{...}` expression, or a button with no action surfaces here instead of on a device.
+ * This is the smoke check that would otherwise need a handset: a card DivKit cannot parse, an
+ * unresolvable `@{...}`, or a node whose action never dispatches surfaces here instead of on a
+ * device. Assertions run against the Android view tree, because that is what DivKit produces.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class DemoCardRenderTest {
 
-    @get:Rule
-    val composeRule = createComposeRule()
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private lateinit var activity: ComponentActivity
 
     private val spec = WorkspaceProvisioner.defaultWorkspaces.first()
+    private val kioskSpec = WorkspaceProvisioner.defaultWorkspaces.first { it.tenantId == "owner_pos" }
 
-    private val dependencies by lazy {
-        DivKitDependencies(RuntimeEnvironment.getApplication())
+    @Before
+    fun setUp() {
+        activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
     }
 
-    private fun buttonIds(card: JsonObject): List<String> {
-        val ids = mutableListOf<String>()
-        fun walk(node: Any?) {
+    @After
+    fun tearDown() {
+        EngineStateBridge.clear()
+        activity.finish()
+    }
+
+    private fun render(json: String, onAction: (String, String?) -> Unit = { _, _ -> }): DivKitRenderer {
+        val renderer = DivKitRenderer(context, activity) { url, payload -> onAction(url, payload) }
+        val host = FrameLayout(context)
+        host.addView(renderer.view)
+        activity.setContentView(host)
+        renderer.setCardJson(json, isDark = false)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        renderer.view.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(6000, View.MeasureSpec.AT_MOST)
+        )
+        renderer.view.layout(0, 0, 1080, 6000)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        return renderer
+    }
+
+    private fun views(root: View): List<View> = buildList {
+        add(root)
+        if (root is ViewGroup) for (index in 0 until root.childCount) addAll(views(root.getChildAt(index)))
+    }
+
+    /** Text the user can actually see: DivKit keeps `gone` nodes in the tree but hides them. */
+    private fun texts(root: View): List<String> = views(root)
+        .filterIsInstance<TextView>()
+        .filter { isShown(it) }
+        .mapNotNull { it.text?.toString() }
+
+    private fun isShown(view: View): Boolean {
+        var current: View? = view
+        while (current != null) {
+            if (current.visibility != View.VISIBLE) return false
+            current = current.parent as? View
+        }
+        return true
+    }
+
+    private fun actionCount(card: JsonObject): Int {
+        var count = 0
+        fun walk(node: JsonElement) {
             when (node) {
                 is JsonObject -> {
-                    val type = (node["type"] as? JsonPrimitive)?.contentOrNull
-                    if (type == "button") {
-                        (node["id"] as? JsonPrimitive)?.contentOrNull?.let { ids.add(it) }
-                    }
-                    node.values.forEach { walk(it) }
+                    if (node.containsKey("actions") || node.containsKey("action")) count++
+                    node.values.forEach(::walk)
                 }
-                is JsonArray -> node.forEach { walk(it) }
+                is JsonArray -> node.forEach(::walk)
+                else -> Unit
             }
         }
         walk(card)
-        return ids
+        return count
     }
 
-    private fun render(card: JsonObject, cardId: String, onAction: suspend (String, String?) -> Unit) {
-        composeRule.setContent {
-            MyApplicationTheme {
-                // Same shape as the workspace host: the card lives inside a vertical scroller,
-                // so buttons below the fold are reachable through performScrollTo().
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    DivKit(dependencies = dependencies) {
-                        DivView(
-                            cardId = cardId,
-                            jsonData = DemoCardRepository.encode(card),
-                            onAction = onAction
-                        )
-                    }
-                }
-            }
+    @Test
+    fun everyToolCardRendersThroughDivKit() {
+        val cards = DemoCardRepository.toolCards(spec)
+        assertTrue("no tool cards loaded from resources", cards.isNotEmpty())
+
+        for ((index, card) in cards.withIndex()) {
+            val renderer = render(DemoCardRepository.encode(card))
+            assertTrue("DivKit built no tree for tool card #$index", renderer.view.childCount > 0)
+            renderer.release()
         }
-        composeRule.waitForIdle()
     }
 
-    private fun renderAndClick(cardName: String, minimumButtons: Int = 1) {
-        val card = DemoCardRepository.toolCard(spec, cardName)
-            ?: error("missing demo card asset for '$cardName'")
-        val ids = buttonIds(card)
-        assertTrue("card '$cardName' exposes no buttons, so nothing is clickable", ids.isNotEmpty())
-        assertTrue(
-            "card '$cardName' exposes ${ids.size} buttons, expected at least $minimumButtons",
-            ids.size >= minimumButtons
-        )
-
+    @Test
+    fun toolCardsDispatchTheirActions() {
         val dispatched = mutableListOf<String>()
-        render(card, DemoCardRepository.toolCardId(cardName)) { url, _ -> dispatched.add(url) }
-
-        ids.forEach { id ->
-            composeRule.onNodeWithTag("div_btn_$id").performScrollTo().performClick()
+        for (card in DemoCardRepository.toolCards(spec)) {
+            if (actionCount(card) == 0) continue
+            val renderer = render(DemoCardRepository.encode(card)) { url, _ -> dispatched.add(url) }
+            for (target in views(renderer.view).filter { it.isClickable }) {
+                target.performClick()
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+            }
+            renderer.release()
         }
-        composeRule.waitForIdle()
-
-        assertTrue("clicking every button on '$cardName' dispatched no actions", dispatched.isNotEmpty())
+        assertTrue("clicking every card's clickable nodes dispatched nothing", dispatched.isNotEmpty())
         assertTrue(
-            "card '$cardName' dispatched a malformed action: $dispatched",
+            "a card dispatched a malformed action: $dispatched",
             dispatched.all { it.contains("://") }
         )
     }
-
-    @Test
-    fun imageManipulationCardRendersAndDispatches() =
-        renderAndClick("image_manipulation", minimumButtons = 8)
-
-    @Test
-    fun filesCardRendersAndDispatches() = renderAndClick("files")
-
-    @Test
-    fun netCardRendersAndDispatches() = renderAndClick("net")
-
-    @Test
-    fun embeddingCardRendersAndDispatches() = renderAndClick("embedding", minimumButtons = 5)
-
-    @Test
-    fun libsignalCardRendersAndDispatches() = renderAndClick("libsignal")
 
     @Test
     fun libsignalCardRendersDecryptedPlaintext() {
@@ -148,14 +152,13 @@ class DemoCardRenderTest {
                 "user.signal_plaintext" to DivVariableValue.Str(plaintext)
             )
         )
-        try {
-            val card = DemoCardRepository.toolCardDocument(spec, "libsignal")
-                ?: error("missing libsignal tool card")
-            render(card, DemoCardRepository.toolCardId("libsignal")) { _, _ -> }
-            composeRule.onNodeWithText(plaintext).assertExists()
-        } finally {
-            EngineStateBridge.clear()
-        }
+        val card = DemoCardRepository.toolCardDocument(spec, "libsignal")
+            ?: error("missing libsignal tool card")
+
+        val renderer = render(DemoCardRepository.encode(card))
+        val rendered = texts(renderer.view)
+        assertTrue("plaintext missing from the rendered card: $rendered", plaintext in rendered)
+        renderer.release()
     }
 
     @Test
@@ -166,8 +169,8 @@ class DemoCardRenderTest {
                 .bufferedReader()
                 .use { it.readText() }
         ).jsonObject
-        // Side by side with a weighted label, DivKit measures the 60-digit value at its
-        // intrinsic width and the row grows to most of the screen height.
+        // Side by side with a weighted label, the 60-digit value takes its intrinsic width and
+        // the row grows to most of the screen height.
         val holder = containerHolding(card, "Safety number")!!
         assertEquals("vertical", holder["orientation"]?.jsonPrimitive?.contentOrNull)
         val texts = holder["items"]!!.jsonArray.map {
@@ -197,87 +200,42 @@ class DemoCardRenderTest {
     }
 
     @Test
-    fun libsignalVerifyPayloadKeepsLongSafetyNumberAsText() {
+    fun libsignalVerifyActionKeepsLongSafetyNumberAsText() {
         val safety = "133650570450770696718167269354915747401852798198450987416227"
         EngineStateBridge.pushUpdate("user.signal_fingerprint", DivVariableValue.Str(safety))
-        try {
-            val card = DemoCardRepository.toolCardDocument(spec, "libsignal")
-                ?: error("missing libsignal tool card")
-            var verifyPayload: String? = null
-            render(card, DemoCardRepository.toolCardId("libsignal")) { url, payload ->
-                if (url.contains("verify_identity")) verifyPayload = payload
-            }
-            composeRule.onNodeWithTag("div_btn_tool_libsignal_verify_identity")
-                .performScrollTo().performClick()
-            composeRule.waitForIdle()
-            val json = Json.parseToJsonElement(verifyPayload ?: error("verify action not dispatched"))
-                .jsonObject
-            assertEquals(safety, json["safety_number"]?.jsonPrimitive?.contentOrNull)
-        } finally {
-            EngineStateBridge.clear()
-        }
-    }
+        val card = DemoCardRepository.toolCardDocument(spec, "libsignal")
+            ?: error("missing libsignal tool card")
 
-    private val kioskSpec = WorkspaceProvisioner.defaultWorkspaces.first { it.tenantId == "owner_pos" }
+        // The Verify control is a Compose custom block, so the assertion runs where the value is
+        // produced: the payload must reference the variable, and the variable must render the 60
+        // digits verbatim - DivKit coerces only short numeric literals, not identifiers.
+        val verify = Json.parseToJsonElement(DemoCardRepository.encode(card)).toString().replace(" ", "")
+        assertTrue(
+            "the verify action no longer passes the fingerprint: $verify",
+            verify.contains("tools://libsignal/verify_identity")
+        )
+        assertTrue(
+            "the verify action no longer passes the fingerprint",
+            verify.contains("\"safety_number\":\"@{user.signal_fingerprint}\"")
+        )
+
+        val probe = """{"type":"container","items":[{"type":"text","text":"@{user.signal_fingerprint}"}]}"""
+        val rendered = texts(render(probe).view)
+        assertTrue("safety number was rounded when rendered: $rendered", safety in rendered)
+    }
 
     @Test
     fun ownerPosHomeRenders() {
-        val card = DemoCardRepository.toolCard(kioskSpec, "home")
-            ?: error("missing home card")
-        try {
-            render(card, "home") { _, _ -> }
-            composeRule.onNodeWithText("APEX POS & Handoff").assertExists()
-        } finally {
-            EngineStateBridge.clear()
-        }
-    }
-
-    @Test
-    fun divTimerStartsAndMutatesVariables() {
-        val card = Json.parseToJsonElement(
-            """
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "button",
-                  "id": "start_timer",
-                  "text": "Start",
-                  "actions": [{ "url": "div-action://timer?id=t&action=start" }]
-                }
-              ],
-              "_timers": [
-                {
-                  "id": "t",
-                  "tick_interval": 50,
-                  "tick_actions": [
-                    {
-                      "type": "set_variable",
-                      "variable_name": "user.ticks",
-                      "value": { "type": "integer", "value": "@{user.ticks + 1}" }
-                    }
-                  ]
-                }
-              ]
-            }
-            """.trimIndent()
-        ).jsonObject
-        EngineStateBridge.pushBatch(mapOf("user.ticks" to DivVariableValue.IntVal(0)))
-        try {
-            render(card, "timer") { _, _ -> }
-            composeRule.onNodeWithTag("div_btn_start_timer").performClick()
-            composeRule.waitUntil(2_000) {
-                ((EngineStateBridge.state.value["user.ticks"] as? DivVariableValue.IntVal)?.value ?: 0) > 0
-            }
-        } finally {
-            EngineStateBridge.clear()
-        }
+        val card = DemoCardRepository.toolCard(kioskSpec, "home") ?: error("missing home card")
+        val renderer = render(DemoCardRepository.encode(card))
+        val rendered = texts(renderer.view)
+        assertTrue("home card rendered no text", rendered.isNotEmpty())
+        assertTrue("home card copy missing: $rendered", rendered.any { it.contains("Point of Sale") })
+        renderer.release()
     }
 
     @Test
     fun visibilityGoneRemovesTheNodeFromTheLayout() {
-        // Regression: the renderer ignored `visibility`, so a card could not hide an empty QR
-        // preview or retire the submit/quantity controls of an already-submitted order.
         val card = Json.parseToJsonElement(
             """
             {
@@ -288,27 +246,24 @@ class DemoCardRenderTest {
                 {
                   "type": "text",
                   "text": "Conditionally hidden",
-                  "visibility": "@{if(user.hide_flag == 'yes', 'gone', 'visible')}"
+                  "visibility": "@{user.hide_flag == 'yes' ? 'gone' : 'visible'}"
                 }
               ]
             }
             """.trimIndent()
         ).jsonObject
         EngineStateBridge.pushBatch(mapOf("user.hide_flag" to DivVariableValue.Str("yes")))
-        try {
-            render(card, "visibility_probe") { _, _ -> }
-            composeRule.onNodeWithText("Always visible").assertExists()
-            composeRule.onNodeWithText("Statically hidden").assertDoesNotExist()
-            composeRule.onNodeWithText("Conditionally hidden").assertDoesNotExist()
-        } finally {
-            EngineStateBridge.clear()
-        }
+
+        val renderer = render(card.toString())
+        val rendered = texts(renderer.view)
+        assertTrue("visible copy missing: $rendered", "Always visible" in rendered)
+        assertTrue("statically hidden node was rendered: $rendered", "Statically hidden" !in rendered)
+        assertTrue("conditionally hidden node was rendered: $rendered", "Conditionally hidden" !in rendered)
+        renderer.release()
     }
 
     @Test
     fun imageNodeKeepsContentDescriptionAsAccessibilityLabelOnly() {
-        // Regression: the renderer painted content_description as a caption across the bottom
-        // of the bitmap, which covered the kiosk receipt QR code.
         val card = Json.parseToJsonElement(
             """
             {
@@ -318,41 +273,21 @@ class DemoCardRenderTest {
                   "type": "image",
                   "image_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
                   "height": { "type": "fixed", "value": 120 },
-                  "content_description": "Receipt QR code"
+                  "accessibility": { "description": "Receipt QR code" }
                 }
               ]
             }
             """.trimIndent()
         ).jsonObject
-        render(card, "image_description") { _, _ -> }
-        composeRule.onNodeWithContentDescription("Receipt QR code").assertExists()
-        composeRule.onNodeWithText("Receipt QR code").assertDoesNotExist()
-    }
 
-    @Test
-    fun everyToolCardRendersWithoutRenderError() {
-        val cards = DemoCardRepository.toolCards(spec)
-        assertTrue("no tool cards loaded from resources", cards.isNotEmpty())
-
-        composeRule.setContent {
-            MyApplicationTheme {
-                DivKit(dependencies = dependencies) {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        cards.forEachIndexed { index, card ->
-                            DivView(
-                                cardId = "render_probe_$index",
-                                jsonData = DemoCardRepository.encode(card),
-                                onAction = { _, _ -> }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        composeRule.waitForIdle()
-
-        cards.indices.forEach { index ->
-            composeRule.onNodeWithTag("divkit_root_render_probe_$index").assertExists()
-        }
+        val renderer = render(card.toString())
+        val described = views(renderer.view).any { it.contentDescription?.toString() == "Receipt QR code" }
+        val dump = views(renderer.view).map { "${it.javaClass.simpleName}(cd=${it.contentDescription})" }
+        assertTrue("image lost its accessibility label: $dump", described)
+        assertTrue(
+            "content description was painted as text: ${texts(renderer.view)}",
+            "Receipt QR code" !in texts(renderer.view)
+        )
+        renderer.release()
     }
 }

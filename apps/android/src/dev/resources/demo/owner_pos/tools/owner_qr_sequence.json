@@ -12,7 +12,8 @@
   "items": [
     {
       "id": "global_toast",
-      "type": "toast",
+      "type": "custom",
+      "custom_type": "toast",
       "visibility": "@{owner.toast_visible ? 'visible' : 'gone'}",
       "custom_props": {
         "text": "@{owner.toast_msg}",
@@ -305,7 +306,8 @@
                       "type": "container",
                       "items": [
                         {
-                          "type": "qr_controls",
+                          "type": "custom",
+                          "custom_type": "qr_controls",
                           "custom_props": {
                             "index": "@{owner.qr_index}",
                             "count": "@{owner.qr_total}",

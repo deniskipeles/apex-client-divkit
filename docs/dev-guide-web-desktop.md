@@ -395,23 +395,18 @@ export function putSchema(tenantId: string, divkit: unknown) {
 }
 ```
 
-### 4.3 Schema validation (the draft-2020-12 trap)
+### 4.3 Card validation
 
-`packages/divkit-subset/schema.json` declares `$schema: draft/2020-12`. The default Ajv build
-is draft-07 and **cannot compile it**. Use the 2020 entry point, and note the `.js` extension —
-the ESM build of the compiled server needs it:
+The publish endpoint checks the DivKit envelope only: `card` present, `log_id` a non-empty
+string, and at least one `states[].div`. Component types are DivKit's own - the library renders
+its standard nodes and routes `type: "custom"` to the host's factories, so a node this build
+does not draw degrades to nothing rather than rejecting the publish. The repo owns no DivKit
+JSON schema; the block names it implements are listed in `packages/contract/custom-blocks.json`.
 
 ```ts
 // apps/web/server/lib/validateCard.ts
-import Ajv2020 from 'ajv/dist/2020.js'   // NOT 'ajv' and NOT 'ajv/dist/2020'
-import subsetSchema from '../../../../packages/divkit-subset/schema.json'
-
-const ajv = new Ajv2020({ strict: false, allErrors: true })
-const validateComponent = ajv.compile(subsetSchema)
-
-/** Each `card.states[].div` is a component tree; types outside the subset are rejected. */
-export function validateCard(divkit: unknown): { ok: boolean; errors: string[] } {
-  /* …see the source; validates log_id, states, and every state's div tree… */
+export function validateCard(divkit: unknown): CardValidation {
+  /* card / log_id / states[].div checks; see the source */
 }
 ```
 

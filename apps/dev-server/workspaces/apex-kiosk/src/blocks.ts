@@ -10,16 +10,21 @@ import {
   matchParent,
   weighted,
   wrapContent,
+  type DivExpression,
   type IDivAction,
 } from '@divkitframework/jsonbuilder'
 import { TOKENS } from './tokens.ts'
 
-const expression = (body: string) => rawExpression(body.trim().startsWith('@{') ? body : `@{${body}}`)
+/** DivKit expression literal; jsonbuilder's branded type, so it type-checks as `visibility`/`text`. */
+export const expression = (body: string): DivExpression =>
+  rawExpression(body.trim().startsWith('@{') ? body : `@{${body}}`)
 
 export type Div = any
-/** `visibility` argument for a condition; jsonbuilder wants DivVisibility, cards carry strings. */
-export const visibilityOf = (exprBody: string): any => expression(exprBody)
+/** `visibility` argument for a condition. */
+export const visibilityOf = (exprBody: string): DivExpression => expression(exprBody)
 export type DivAction = IDivAction
+/** A literal or a DivKit expression. */
+export type DivTextValue = string | DivExpression
 
 export const opAction = (
   logId: string,
@@ -114,10 +119,10 @@ export const setVars = (
       }) as unknown as DivAction,
   )
 
-export const displayText = (text: string, color: string = TOKENS.color.ink) =>
+export const displayText = (text: DivTextValue, color: string = TOKENS.color.ink) =>
   new DivText({ text, font_size: 32, line_height: 40, font_weight: 'bold', text_color: color })
 
-export const titleText = (text: string, color: string = TOKENS.color.ink, tabular = false) =>
+export const titleText = (text: DivTextValue, color: string = TOKENS.color.ink, tabular = false) =>
   new DivText({
     text,
     font_size: 22,
@@ -127,10 +132,10 @@ export const titleText = (text: string, color: string = TOKENS.color.ink, tabula
     ...(tabular ? { font_feature_settings: 'tnum' } : {}),
   })
 
-export const bodyText = (text: string, color: string = TOKENS.color.ink) =>
+export const bodyText = (text: DivTextValue, color: string = TOKENS.color.ink) =>
   new DivText({ text, font_size: 16, line_height: 22, font_weight: 'regular', text_color: color })
 
-export const labelText = (text: string, color: string = TOKENS.color.muted) =>
+export const labelText = (text: DivTextValue, color: string = TOKENS.color.muted) =>
   new DivText({ text, font_size: 13, line_height: 18, font_weight: 'medium', text_color: color })
 
 export function bottomTabs(
@@ -138,7 +143,8 @@ export function bottomTabs(
   tabs: Array<{ id: string; label: string; icon: string; card: string; actions?: DivAction[] }>,
 ): Div {
   return {
-    type: 'bottom_tabs',
+    type: 'custom',
+    custom_type: 'bottom_tabs',
     custom_props: {
       active_value: expression(selectedVar),
       items: tabs.map((tab) => ({
@@ -249,7 +255,8 @@ export function segmented(
 
 export function fab(props: { icon: string; accessibilityLabel: string; onTap: DivAction[] }): Div {
   return {
-    type: 'fab',
+    type: 'custom',
+    custom_type: 'fab',
     custom_props: { label: props.accessibilityLabel, icon: props.icon, actions: props.onTap },
   }
 }
@@ -262,7 +269,8 @@ export function bottomSheet(
 ): Div {
   return {
     id,
-    type: 'bottom_sheet',
+    type: 'custom',
+    custom_type: 'bottom_sheet',
     custom_props: {
       visible: true,
       title,
@@ -286,7 +294,8 @@ export function cameraViewfinder(props: {
 }): Div {
   return {
     id: props.id,
-    type: 'camera_viewfinder',
+    type: 'custom',
+    custom_type: 'camera_viewfinder',
     custom_props: {
       hint: props.hintExpr,
       unavailable_copy: props.unavailableCopy,
@@ -306,7 +315,8 @@ export function qrSequenceViewer(props: {
   next: DivAction[]
 }): Div {
   return {
-    type: 'qr_controls',
+    type: 'custom',
+    custom_type: 'qr_controls',
     custom_props: {
       index: expression(props.indexVar),
       count: expression(props.countVar),
@@ -319,7 +329,8 @@ export function qrSequenceViewer(props: {
 }
 export function progressRing(props: { currentVar: string; totalVar: string; stateVar: string }): Div {
   return {
-    type: 'progress_ring',
+    type: 'custom',
+    custom_type: 'progress_ring',
     custom_props: {
       value: expression(`${props.currentVar} / (${props.totalVar} || 1)`),
       label: expression(props.currentVar),
@@ -334,7 +345,8 @@ export function scanProgressChips(props: {
   corruptVar: string
 }): Div {
   return {
-    type: 'scan_chips',
+    type: 'custom',
+    custom_type: 'scan_chips',
     custom_props: {
       chunks_var: props.chunksVar,
       expected: expression(`${props.chunksVar}.length`),
@@ -354,7 +366,8 @@ export function formModal(props: {
 }): Div {
   return {
     id: props.id,
-    type: 'form_modal',
+    type: 'custom',
+    custom_type: 'form_modal',
     custom_props: {
       visible: true,
       title: props.titleExpr,
@@ -624,7 +637,8 @@ export function toastBlock(props: {
 }): Div {
   return {
     id: 'global_toast',
-    type: 'toast',
+    type: 'custom',
+    custom_type: 'toast',
     visibility: expression(`${props.visibleVar} ? 'visible' : 'gone'`),
     custom_props: {
       text: expression(props.messageVar),
@@ -641,11 +655,14 @@ export const jsonList = (
   gap = 12,
   emptyText = 'No records',
 ): Div => ({
-  type: 'json_list',
-  data_var: itemsVar,
-  empty_text: emptyText,
-  item_spacing: gap,
-  row_card: rewriteItem(itemTemplate),
+  type: 'custom',
+  custom_type: 'json_list',
+  custom_props: {
+    data_var: itemsVar,
+    empty_text: emptyText,
+    item_spacing: gap,
+    row_card: rewriteItem(itemTemplate),
+  },
 })
 export const disclosure = (title: string, children: Div[]): Div =>
   new DivContainer({
@@ -657,7 +674,8 @@ export const disclosure = (title: string, children: Div[]): Div =>
     ],
   })
 export const progressBar = (currentVar: string, totalVar: string): Div => ({
-  type: 'progress_ring',
+  type: 'custom',
+    custom_type: 'progress_ring',
   custom_props: {
     value: expression(`${currentVar} / (${totalVar} || 1)`),
     label: expression(currentVar),

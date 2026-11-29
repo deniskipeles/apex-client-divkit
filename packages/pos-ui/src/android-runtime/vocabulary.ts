@@ -1,10 +1,10 @@
 /**
- * The DivKit surface `apps/android` actually renders.
+ * The dispatch table the preview renderer uses, mirrored from `DivKitMultiplatform.kt`
+ * (node types and the layout-block branch) and `engine/ui/DivChartSpec.kt` (chart aliases).
  *
- * Mirrors the dispatch statements in `DivKitMultiplatform.kt` (node types and
- * the layout-block branch) and `engine/ui/DivChartSpec.kt` (chart aliases).
- * `packages/divkit-subset/schema.json` is generated from this file, so the
- * authoring validator cannot advertise a type the device ignores.
+ * This is preview plumbing, not a card contract: cards ship as DivKit documents and this
+ * repo's own blocks travel as `DivCustom` (`packages/contract/custom-blocks.json`). The table
+ * disappears with the preview port once Android renders with DivKit itself.
  */
 
 /** Top-level `type` values handled by `RenderDivNode`. */

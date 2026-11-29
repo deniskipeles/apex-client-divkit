@@ -597,7 +597,7 @@
                     "type": "text",
                     "font_family": "monospace",
                     "font_size": 12,
-                    "text": "Sync: @{user.sync_status} · @{if(user.engine_error == '', 'All systems ready', user.engine_error)}",
+                    "text": "Sync: @{user.sync_status} · @{(user.engine_error == '') ? ('All systems ready') : (user.engine_error)}",
                     "text_color": "#94A3B8"
                   },
                   {
@@ -691,29 +691,35 @@
                 }
               },
               {
-                "type": "button",
+                "type": "custom",
                 "id": "nav_local_db_shortcut",
-                "text": "→ Open SQLite Database",
-                "icon": "stock",
-                "background_color": "#0284C7",
-                "text_color": "#F8FAFC",
-                "corner_radius": 12,
                 "action": {
                   "log_id": "nav_push_local_db",
                   "url": "nav://push?id=tool_local_db"
+                },
+                "custom_type": "button",
+                "custom_props": {
+                  "text": "→ Open SQLite Database",
+                  "icon": "stock",
+                  "background_color": "#0284C7",
+                  "text_color": "#F8FAFC",
+                  "corner_radius": 12
                 }
               },
               {
-                "type": "button",
+                "type": "custom",
                 "id": "nav_sheet_showcase_shortcut",
-                "text": "Open sheet:// showcase",
-                "icon": "dashboard",
-                "background_color": "#8B5CF6",
-                "text_color": "#F8FAFC",
-                "corner_radius": 12,
                 "action": {
                   "log_id": "nav_sheet_showcase",
                   "url": "sheet://present?card_id=sheet_showcase"
+                },
+                "custom_type": "button",
+                "custom_props": {
+                  "text": "Open sheet:// showcase",
+                  "icon": "dashboard",
+                  "background_color": "#8B5CF6",
+                  "text_color": "#F8FAFC",
+                  "corner_radius": 12
                 }
               },
               {
@@ -746,55 +752,67 @@
                 "column_count": 2,
                 "items": [
                   {
-                    "type": "button",
+                    "type": "custom",
                     "id": "nav_quick_scanner",
-                    "text": "Scanner",
-                    "icon": "scanner",
-                    "background_color": "#10B981",
-                    "text_color": "#F8FAFC",
-                    "corner_radius": 10,
                     "action": {
                       "log_id": "nav_push_scanner",
                       "url": "nav://push?id=tool_scanner"
+                    },
+                    "custom_type": "button",
+                    "custom_props": {
+                      "text": "Scanner",
+                      "icon": "scanner",
+                      "background_color": "#10B981",
+                      "text_color": "#F8FAFC",
+                      "corner_radius": 10
                     }
                   },
                   {
-                    "type": "button",
+                    "type": "custom",
                     "id": "nav_quick_camera",
-                    "text": "Camera",
-                    "icon": "camera",
-                    "background_color": "#6366F1",
-                    "text_color": "#F8FAFC",
-                    "corner_radius": 10,
                     "action": {
                       "log_id": "nav_push_camera",
                       "url": "nav://push?id=tool_camera"
+                    },
+                    "custom_type": "button",
+                    "custom_props": {
+                      "text": "Camera",
+                      "icon": "camera",
+                      "background_color": "#6366F1",
+                      "text_color": "#F8FAFC",
+                      "corner_radius": 10
                     }
                   },
                   {
-                    "type": "button",
+                    "type": "custom",
                     "id": "nav_quick_local_db",
-                    "text": "Local DB",
-                    "icon": "stock",
-                    "background_color": "#0284C7",
-                    "text_color": "#F8FAFC",
-                    "corner_radius": 10,
                     "action": {
                       "log_id": "nav_push_local_db_grid",
                       "url": "nav://push?id=tool_local_db"
+                    },
+                    "custom_type": "button",
+                    "custom_props": {
+                      "text": "Local DB",
+                      "icon": "stock",
+                      "background_color": "#0284C7",
+                      "text_color": "#F8FAFC",
+                      "corner_radius": 10
                     }
                   },
                   {
-                    "type": "button",
+                    "type": "custom",
                     "id": "nav_quick_biometrics",
-                    "text": "Biometrics",
-                    "icon": "shield",
-                    "background_color": "#EF4444",
-                    "text_color": "#F8FAFC",
-                    "corner_radius": 10,
                     "action": {
                       "log_id": "nav_push_biometrics",
                       "url": "nav://push?id=tool_biometrics"
+                    },
+                    "custom_type": "button",
+                    "custom_props": {
+                      "text": "Biometrics",
+                      "icon": "shield",
+                      "background_color": "#EF4444",
+                      "text_color": "#F8FAFC",
+                      "corner_radius": 10
                     }
                   }
                 ]
@@ -1410,13 +1428,7 @@
           "column_count": 2,
           "items": [
             {
-              "type": "button",
-              "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#F0F9FF",
-              "background_color": "#0C4A6E",
-              "corner_radius": 10,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1465,16 +1477,19 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#F0F9FF",
+                "background_color": "#0C4A6E",
+                "corner_radius": 10
+              }
             },
             {
-              "type": "button",
-              "text": "Truffle Parmesan Fries\n$8.00  •  ACM-102",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#F0FFF4",
-              "background_color": "#064E3B",
-              "corner_radius": 10,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1523,16 +1538,19 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Truffle Parmesan Fries\n$8.00  •  ACM-102",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#F0FFF4",
+                "background_color": "#064E3B",
+                "corner_radius": 10
+              }
             },
             {
-              "type": "button",
-              "text": "Artisan Cold Brew\n$5.50  •  ACM-204",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#EEF2FF",
-              "background_color": "#312E81",
-              "corner_radius": 10,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1581,16 +1599,19 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Artisan Cold Brew\n$5.50  •  ACM-204",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#EEF2FF",
+                "background_color": "#312E81",
+                "corner_radius": 10
+              }
             },
             {
-              "type": "button",
-              "text": "Wood-Fired Margherita\n$18.00  •  ACM-109",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#FFFBEB",
-              "background_color": "#78350F",
-              "corner_radius": 10,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1639,7 +1660,16 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Wood-Fired Margherita\n$18.00  •  ACM-109",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#FFFBEB",
+                "background_color": "#78350F",
+                "corner_radius": 10
+              }
             }
           ]
         },
@@ -1700,14 +1730,7 @@
               "orientation": "horizontal"
             },
             {
-              "type": "button",
-              "text": "+ Insert @{user.custom_item_name} at $@{user.custom_item_price}",
-              "icon": "add",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#F0F9FF",
-              "background_color": "#0369A1",
-              "corner_radius": 8,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1756,7 +1779,17 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "+ Insert @{user.custom_item_name} at $@{user.custom_item_price}",
+                "icon": "add",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#F0F9FF",
+                "background_color": "#0369A1",
+                "corner_radius": 8
+              }
             }
           ],
           "orientation": "vertical",
@@ -1783,15 +1816,7 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "weight": 1,
-              "text": "Refresh",
-              "icon": "refresh",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#BAE6FD",
-              "background_color": "#1E3A5F",
-              "corner_radius": 8,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1822,18 +1847,21 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Refresh",
+                "icon": "refresh",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#BAE6FD",
+                "background_color": "#1E3A5F",
+                "corner_radius": 8
+              }
             },
             {
-              "type": "button",
-              "weight": 1,
-              "text": "Clear All",
-              "icon": "delete",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#FCA5A5",
-              "background_color": "#7F1D1D",
-              "corner_radius": 8,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1875,7 +1903,18 @@
                     }
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Clear All",
+                "icon": "delete",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#FCA5A5",
+                "background_color": "#7F1D1D",
+                "corner_radius": 8
+              }
             }
           ],
           "margins": {
@@ -1884,111 +1923,117 @@
           "orientation": "horizontal"
         },
         {
-          "type": "json_list",
-          "data_var": "user.orders_json",
-          "empty_text": "No active orders — tap a catalog item above to insert one",
-          "item_spacing": 6,
-          "row_card": {
-            "type": "container",
-            "border": {
-              "corner_radius": 10,
-              "stroke": {
-                "color": "#1E3A5F",
-                "width": 1
-              }
-            },
-            "content_alignment_vertical": "center",
-            "item_spacing": 8,
-            "items": [
-              {
-                "type": "container",
-                "items": [
-                  {
-                    "type": "text",
-                    "font_size": 14,
-                    "font_weight": "bold",
-                    "text": "#@{item.id}  @{item.item_name}",
-                    "text_color": "#F8FAFC"
-                  },
-                  {
-                    "type": "text",
-                    "font_family": "monospace",
-                    "font_size": 12,
-                    "margins": {
-                      "top": 2
-                    },
-                    "text": "SKU: @{item.sku}  •  $@{item.price} × @{item.qty}  •  @{item.status}",
-                    "text_color": "#94A3B8"
-                  }
-                ],
-                "orientation": "vertical"
+          "type": "custom",
+          "custom_type": "json_list",
+          "custom_props": {
+            "data_var": "user.orders_json",
+            "empty_text": "No active orders — tap a catalog item above to insert one",
+            "item_spacing": 6,
+            "row_card": {
+              "type": "container",
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#1E3A5F",
+                  "width": 1
+                }
               },
-              {
-                "type": "button",
-                "weight": 0.38,
-                "text": "Void",
-                "icon": "delete",
-                "font_size": 12,
-                "font_weight": "bold",
-                "text_color": "#FCA5A5",
-                "background_color": "#450A0A",
-                "corner_radius": 8,
-                "paddings": {
-                  "left": 10,
-                  "right": 10,
-                  "top": 8,
-                  "bottom": 8
-                },
-                "actions": [
-                  {
-                    "type": "action",
-                    "url": "local-db://op/db.delete",
-                    "payload": {
-                      "table": "orders",
-                      "where": [
-                        {
-                          "field": "id",
-                          "op": "eq",
-                          "value": "@{item.id}"
-                        }
-                      ],
-                      "output": {
-                        "count": "user.last_deleted_count"
-                      }
-                    }
-                  },
-                  {
-                    "type": "action",
-                    "url": "local-db://op/db.query",
-                    "payload": {
-                      "table": "orders",
-                      "order_by": "id",
-                      "limit": 50,
-                      "output": {
-                        "_json": "user.orders_json"
+              "content_alignment_vertical": "center",
+              "item_spacing": 8,
+              "items": [
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "#@{item.id}  @{item.item_name}",
+                      "text_color": "#F8FAFC"
+                    },
+                    {
+                      "type": "text",
+                      "font_family": "monospace",
+                      "font_size": 12,
+                      "margins": {
+                        "top": 2
                       },
-                      "json_list_var": "user.orders_json"
+                      "text": "SKU: @{item.sku}  •  $@{item.price} × @{item.qty}  •  @{item.status}",
+                      "text_color": "#94A3B8"
                     }
+                  ],
+                  "orientation": "vertical"
+                },
+                {
+                  "type": "custom",
+                  "paddings": {
+                    "left": 10,
+                    "right": 10,
+                    "top": 8,
+                    "bottom": 8
                   },
-                  {
-                    "type": "action",
-                    "url": "local-db://op/db.count",
-                    "payload": {
-                      "table": "orders",
-                      "output": {
-                        "count": "user.order_count"
+                  "actions": [
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.delete",
+                      "payload": {
+                        "table": "orders",
+                        "where": [
+                          {
+                            "field": "id",
+                            "op": "eq",
+                            "value": "@{item.id}"
+                          }
+                        ],
+                        "output": {
+                          "count": "user.last_deleted_count"
+                        }
+                      }
+                    },
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "orders",
+                        "order_by": "id",
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.orders_json"
+                        },
+                        "json_list_var": "user.orders_json"
+                      }
+                    },
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.count",
+                      "payload": {
+                        "table": "orders",
+                        "output": {
+                          "count": "user.order_count"
+                        }
                       }
                     }
+                  ],
+                  "custom_type": "button",
+                  "custom_props": {
+                    "weight": 0.38,
+                    "text": "Void",
+                    "icon": "delete",
+                    "font_size": 12,
+                    "font_weight": "bold",
+                    "text_color": "#FCA5A5",
+                    "background_color": "#450A0A",
+                    "corner_radius": 8
                   }
-                ]
+                }
+              ],
+              "orientation": "horizontal",
+              "paddings": {
+                "left": 12,
+                "right": 8,
+                "top": 10,
+                "bottom": 10
               }
-            ],
-            "orientation": "horizontal",
-            "paddings": {
-              "left": 12,
-              "right": 8,
-              "top": 10,
-              "bottom": 10
             }
           }
         },
@@ -2008,15 +2053,7 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "weight": 1,
-              "text": "List Collections",
-              "icon": "stock",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#BAE6FD",
-              "background_color": "#1C3A5E",
-              "corner_radius": 8,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -2031,18 +2068,21 @@
                     "_json": "user.orders_json"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "List Collections",
+                "icon": "stock",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#BAE6FD",
+                "background_color": "#1C3A5E",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
-              "text": "Count Orders",
-              "icon": "numbers",
-              "font_size": 13,
-              "font_weight": "bold",
-              "text_color": "#C4B5FD",
-              "background_color": "#1C2E5E",
-              "corner_radius": 8,
+              "type": "custom",
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -2058,6 +2098,17 @@
                     "count": "user.order_count"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Count Orders",
+                "icon": "numbers",
+                "font_size": 13,
+                "font_weight": "bold",
+                "text_color": "#C4B5FD",
+                "background_color": "#1C2E5E",
+                "corner_radius": 8
               }
             }
           ],
@@ -2191,15 +2242,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_live_barcode",
-                  "text": "Barcode",
-                  "font_size": 12,
-                  "subtitle": "Camera",
-                  "icon": "scanner",
-                  "background_color": "#047857",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_live_barcode",
                     "url": "tools://scan/scan",
@@ -2216,6 +2260,16 @@
                         "status": "user.scan_status"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Barcode",
+                    "font_size": 12,
+                    "subtitle": "Camera",
+                    "icon": "scanner",
+                    "background_color": "#047857",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2224,15 +2278,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_live_qr",
-                  "text": "QR code",
-                  "font_size": 12,
-                  "subtitle": "Camera",
-                  "icon": "qr_code",
-                  "background_color": "#0D9488",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_live_qr",
                     "url": "tools://scan/scan",
@@ -2249,6 +2296,16 @@
                         "status": "user.scan_status"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "QR code",
+                    "font_size": 12,
+                    "subtitle": "Camera",
+                    "icon": "qr_code",
+                    "background_color": "#0D9488",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2257,15 +2314,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_live_both",
-                  "text": "Both",
-                  "font_size": 12,
-                  "subtitle": "Auto",
-                  "icon": "scanner",
-                  "background_color": "#065F46",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_live_both",
                     "url": "tools://scan/scan",
@@ -2282,6 +2332,16 @@
                         "status": "user.scan_status"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Both",
+                    "font_size": 12,
+                    "subtitle": "Auto",
+                    "icon": "scanner",
+                    "background_color": "#065F46",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2304,14 +2364,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_ocr_camera",
-                  "text": "Camera OCR",
-                  "subtitle": "Live ML Kit text scan",
-                  "icon": "search",
-                  "background_color": "#0369A1",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_ocr_camera",
                     "url": "tools://scan/ocr",
@@ -2327,6 +2381,15 @@
                         "source_image": "user.scan_image_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Camera OCR",
+                    "subtitle": "Live ML Kit text scan",
+                    "icon": "search",
+                    "background_color": "#0369A1",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2335,14 +2398,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_ocr_photo",
-                  "text": "Photo OCR",
-                  "subtitle": "Pick from gallery",
-                  "icon": "search",
-                  "background_color": "#1D4ED8",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_ocr_photo",
                     "url": "tools://scan/ocr",
@@ -2358,6 +2415,15 @@
                         "source_image": "user.scan_image_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Photo OCR",
+                    "subtitle": "Pick from gallery",
+                    "icon": "search",
+                    "background_color": "#1D4ED8",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2391,15 +2457,8 @@
                   "type": "container",
                   "items": [
                     {
-                      "type": "button",
+                      "type": "custom",
                       "id": "tool_scan_scan",
-                      "text": "Sample barcode",
-                      "font_size": 12,
-                      "subtitle": "EAN-13 file",
-                      "icon": "barcode",
-                      "background_color": "#064E3B",
-                      "text_color": "#FFFFFF",
-                      "corner_radius": 10,
                       "action": {
                         "log_id": "exec_tool_scan_scan",
                         "url": "tools://scan/scan",
@@ -2416,6 +2475,16 @@
                             "status": "user.scan_status"
                           }
                         }
+                      },
+                      "custom_type": "button",
+                      "custom_props": {
+                        "text": "Sample barcode",
+                        "font_size": 12,
+                        "subtitle": "EAN-13 file",
+                        "icon": "barcode",
+                        "background_color": "#064E3B",
+                        "text_color": "#FFFFFF",
+                        "corner_radius": 10
                       }
                     }
                   ]
@@ -2424,15 +2493,8 @@
                   "type": "container",
                   "items": [
                     {
-                      "type": "button",
+                      "type": "custom",
                       "id": "tool_scan_scan_qr",
-                      "text": "Sample QR",
-                      "font_size": 12,
-                      "subtitle": "QR file",
-                      "icon": "qr_code",
-                      "background_color": "#065F46",
-                      "text_color": "#FFFFFF",
-                      "corner_radius": 10,
                       "action": {
                         "log_id": "exec_tool_scan_scan_qr",
                         "url": "tools://scan/scan",
@@ -2449,6 +2511,16 @@
                             "status": "user.scan_status"
                           }
                         }
+                      },
+                      "custom_type": "button",
+                      "custom_props": {
+                        "text": "Sample QR",
+                        "font_size": 12,
+                        "subtitle": "QR file",
+                        "icon": "qr_code",
+                        "background_color": "#065F46",
+                        "text_color": "#FFFFFF",
+                        "corner_radius": 10
                       }
                     }
                   ]
@@ -2537,7 +2609,7 @@
               "type": "text",
               "font_family": "monospace",
               "font_size": 10,
-              "text": "Image: @{if(user.code_image_uri == '', 'not generated yet — tap Generate', user.code_image_uri)}",
+              "text": "Image: @{(user.code_image_uri == '') ? ('not generated yet — tap Generate') : (user.code_image_uri)}",
               "text_color": "#FDE68A"
             }
           ],
@@ -2579,14 +2651,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_code-generate_generate",
-                  "text": "Generate Order QR",
-                  "subtitle": "tools://code-generate/generate (QR_CODE)",
-                  "icon": "qr_code",
-                  "background_color": "#D97706",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_code-generate_generate",
                     "url": "tools://code-generate/generate",
@@ -2607,6 +2673,15 @@
                         "code_id": "user.code_id"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Generate Order QR",
+                    "subtitle": "tools://code-generate/generate (QR_CODE)",
+                    "icon": "qr_code",
+                    "background_color": "#D97706",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2615,14 +2690,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_code-generate_barcode",
-                  "text": "Generate SKU Barcode",
-                  "subtitle": "tools://code-generate/barcode (EAN_13)",
-                  "icon": "barcode",
-                  "background_color": "#B45309",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_code-generate_barcode",
                     "url": "tools://code-generate/barcode",
@@ -2642,6 +2711,15 @@
                         "code_id": "user.code_id"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Generate SKU Barcode",
+                    "subtitle": "tools://code-generate/barcode (EAN_13)",
+                    "icon": "barcode",
+                    "background_color": "#B45309",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2660,14 +2738,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_code-generate_table_qr",
-                  "text": "Generate Table QR",
-                  "subtitle": "APEX://table/T12 • ec_level H",
-                  "icon": "qr_code",
-                  "background_color": "#92400E",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_code-generate_table_qr",
                     "url": "tools://code-generate/generate",
@@ -2687,6 +2759,15 @@
                         "code_id": "user.code_id"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Generate Table QR",
+                    "subtitle": "APEX://table/T12 • ec_level H",
+                    "icon": "qr_code",
+                    "background_color": "#92400E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2695,14 +2776,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_code-generate_receipt_barcode",
-                  "text": "Receipt Barcode",
-                  "subtitle": "CODE_128 • 600×180",
-                  "icon": "barcode",
-                  "background_color": "#78350F",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_code-generate_receipt_barcode",
                     "url": "tools://code-generate/barcode",
@@ -2722,6 +2797,15 @@
                         "code_id": "user.code_id"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Receipt Barcode",
+                    "subtitle": "CODE_128 • 600×180",
+                    "icon": "barcode",
+                    "background_color": "#78350F",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2788,11 +2872,7 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Validate JSON",
-              "background_color": "#0284C7",
-              "text_color": "#F0F9FF",
-              "corner_radius": 8,
+              "type": "custom",
               "actions": [
                 {
                   "log_id": "codec_validate",
@@ -2801,14 +2881,17 @@
                     "json": "{\"order_id\":\"42\",\"lines\":[]}"
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Validate JSON",
+                "background_color": "#0284C7",
+                "text_color": "#F0F9FF",
+                "corner_radius": 8
+              }
             },
             {
-              "type": "button",
-              "text": "Chunk JSON",
-              "background_color": "#059669",
-              "text_color": "#ECFDF5",
-              "corner_radius": 8,
+              "type": "custom",
               "actions": [
                 {
                   "log_id": "codec_chunk",
@@ -2820,7 +2903,14 @@
                     "max_chunks": 32
                   }
                 }
-              ]
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Chunk JSON",
+                "background_color": "#059669",
+                "text_color": "#ECFDF5",
+                "corner_radius": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -2855,7 +2945,7 @@
           "type": "text",
           "font_family": "monospace",
           "font_size": 12,
-          "text": "Last capture: @{if(user.camera_capture_uri == '', 'none yet — tap Capture', user.camera_capture_uri)}",
+          "text": "Last capture: @{(user.camera_capture_uri == '') ? ('none yet — tap Capture') : (user.camera_capture_uri)}",
           "text_color": "#CFFAFE"
         },
         {
@@ -2884,14 +2974,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_camera_capture",
-                  "text": "Capture Photo (Back)",
-                  "subtitle": "Rear camera, opens preview",
-                  "icon": "camera",
-                  "background_color": "#0891B2",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_camera_capture",
                     "url": "tools://camera/capture",
@@ -2906,6 +2990,15 @@
                         "uri": "user.camera_capture_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Capture Photo (Back)",
+                    "subtitle": "Rear camera, opens preview",
+                    "icon": "camera",
+                    "background_color": "#0891B2",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2914,14 +3007,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_camera_capture_front",
-                  "text": "Capture Photo (Front)",
-                  "subtitle": "Front camera, opens preview",
-                  "icon": "camera",
-                  "background_color": "#0E7490",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_camera_capture_front",
                     "url": "tools://camera/capture",
@@ -2936,6 +3023,15 @@
                         "uri": "user.camera_capture_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Capture Photo (Front)",
+                    "subtitle": "Front camera, opens preview",
+                    "icon": "camera",
+                    "background_color": "#0E7490",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2951,14 +3047,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_camera_torch_on",
-                  "text": "Torch On",
-                  "subtitle": "Rear flash LED",
-                  "icon": "camera",
-                  "background_color": "#B45309",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_camera_torch_on",
                     "url": "tools://camera/torch_toggle",
@@ -2971,6 +3061,15 @@
                         "torch_state": "user.camera_torch_state"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Torch On",
+                    "subtitle": "Rear flash LED",
+                    "icon": "camera",
+                    "background_color": "#B45309",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -2979,14 +3078,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_camera_torch_off",
-                  "text": "Torch Off",
-                  "subtitle": "Rear flash LED",
-                  "icon": "camera",
-                  "background_color": "#78350F",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_camera_torch_off",
                     "url": "tools://camera/torch_toggle",
@@ -2999,6 +3092,15 @@
                         "torch_state": "user.camera_torch_state"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Torch Off",
+                    "subtitle": "Rear flash LED",
+                    "icon": "camera",
+                    "background_color": "#78350F",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3051,14 +3153,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_MobileNetV4-small_classify",
-                  "text": "📷 Classify What The Camera Sees",
-                  "subtitle": "Captures a frame, runs real INT8 inference",
-                  "icon": "camera",
-                  "background_color": "#4F46E5",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_MobileNetV4-small_classify",
                     "url": "tools://MobileNetV4-small/classify",
@@ -3075,6 +3171,15 @@
                         "source_image": "user.ai_source_image_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "📷 Classify What The Camera Sees",
+                    "subtitle": "Captures a frame, runs real INT8 inference",
+                    "icon": "camera",
+                    "background_color": "#4F46E5",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3083,14 +3188,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_MobileNetV4-small_classify_file",
-                  "text": "🖼 Classify A Photo",
-                  "subtitle": "Pick an existing image",
-                  "icon": "image",
-                  "background_color": "#3730A3",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_MobileNetV4-small_classify_file",
                     "url": "tools://MobileNetV4-small/classify",
@@ -3107,6 +3206,15 @@
                         "source_image": "user.ai_source_image_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "🖼 Classify A Photo",
+                    "subtitle": "Pick an existing image",
+                    "icon": "image",
+                    "background_color": "#3730A3",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3159,14 +3267,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_u-2-Net_tflite_segment",
-                  "text": "🪄 Remove Background (Camera)",
-                  "subtitle": "Returns UNSUPPORTED unless the U-2-Netp weights are bundled",
-                  "icon": "crop",
-                  "background_color": "#0891B2",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_u-2-Net.tflite_segment",
                     "url": "tools://u-2-Net.tflite/segment",
@@ -3181,6 +3283,15 @@
                         "uri": "user.u2net_mask_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "🪄 Remove Background (Camera)",
+                    "subtitle": "Returns UNSUPPORTED unless the U-2-Netp weights are bundled",
+                    "icon": "crop",
+                    "background_color": "#0891B2",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3189,14 +3300,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_u-2-Net_tflite_segment_file",
-                  "text": "🖼 Remove Background (Photo)",
-                  "subtitle": "Pick an existing image",
-                  "icon": "image",
-                  "background_color": "#155E75",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_u-2-Net.tflite_segment_file",
                     "url": "tools://u-2-Net.tflite/segment",
@@ -3211,6 +3316,15 @@
                         "uri": "user.u2net_mask_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "🖼 Remove Background (Photo)",
+                    "subtitle": "Pick an existing image",
+                    "icon": "image",
+                    "background_color": "#155E75",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3294,14 +3408,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_remove_background",
-                  "text": "Remove Background",
-                  "subtitle": "tools://image-manipulation/remove_background",
-                  "icon": "crop",
-                  "background_color": "#7C3AED",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_remove_background",
                     "url": "tools://image-manipulation/remove_background",
@@ -3320,6 +3428,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Remove Background",
+                    "subtitle": "tools://image-manipulation/remove_background",
+                    "icon": "crop",
+                    "background_color": "#7C3AED",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3328,14 +3445,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_remove_background_wide",
-                  "text": "Remove Wide Matte",
-                  "subtitle": "Wider colour tolerance",
-                  "icon": "wand",
-                  "background_color": "#6D28D9",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_remove_background_wide",
                     "url": "tools://image-manipulation/remove_background",
@@ -3354,6 +3465,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Remove Wide Matte",
+                    "subtitle": "Wider colour tolerance",
+                    "icon": "wand",
+                    "background_color": "#6D28D9",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3376,14 +3496,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_smooth",
-                  "text": "Edge-Preserving Smooth",
-                  "subtitle": "Bilateral, strength 0.6",
-                  "icon": "refresh",
-                  "background_color": "#4F46E5",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_smooth",
                     "url": "tools://image-manipulation/smooth",
@@ -3403,6 +3517,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Edge-Preserving Smooth",
+                    "subtitle": "Bilateral, strength 0.6",
+                    "icon": "refresh",
+                    "background_color": "#4F46E5",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3411,14 +3534,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_blur",
-                  "text": "Box Blur",
-                  "subtitle": "Uniform blur, radius 12",
-                  "icon": "blur",
-                  "background_color": "#4338CA",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_blur",
                     "url": "tools://image-manipulation/smooth",
@@ -3438,6 +3555,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Box Blur",
+                    "subtitle": "Uniform blur, radius 12",
+                    "icon": "blur",
+                    "background_color": "#4338CA",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3460,14 +3586,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_grayscale",
-                  "text": "Grayscale",
-                  "subtitle": "Saturation → 0",
-                  "icon": "palette",
-                  "background_color": "#0F766E",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_grayscale",
                     "url": "tools://image-manipulation/adjust_color",
@@ -3486,6 +3606,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Grayscale",
+                    "subtitle": "Saturation → 0",
+                    "icon": "palette",
+                    "background_color": "#0F766E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3494,14 +3623,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_brighten",
-                  "text": "Brighten + Contrast",
-                  "subtitle": "brightness 0.18, contrast 1.25",
-                  "icon": "sun",
-                  "background_color": "#0D9488",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_brighten",
                     "url": "tools://image-manipulation/adjust_color",
@@ -3521,6 +3644,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Brighten + Contrast",
+                    "subtitle": "brightness 0.18, contrast 1.25",
+                    "icon": "sun",
+                    "background_color": "#0D9488",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3536,14 +3668,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_threshold",
-                  "text": "Binarize",
-                  "subtitle": "Threshold at 128",
-                  "icon": "barcode",
-                  "background_color": "#B45309",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_threshold",
                     "url": "tools://image-manipulation/threshold",
@@ -3562,6 +3688,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Binarize",
+                    "subtitle": "Threshold at 128",
+                    "icon": "barcode",
+                    "background_color": "#B45309",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3570,14 +3705,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_flip",
-                  "text": "Mirror",
-                  "subtitle": "Flip horizontally",
-                  "icon": "refresh",
-                  "background_color": "#92400E",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_flip",
                     "url": "tools://image-manipulation/flip",
@@ -3596,6 +3725,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Mirror",
+                    "subtitle": "Flip horizontally",
+                    "icon": "refresh",
+                    "background_color": "#92400E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3618,14 +3756,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_crop",
-                  "text": "Crop Centre",
-                  "subtitle": "Middle 60% of the frame",
-                  "icon": "crop",
-                  "background_color": "#BE123C",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_crop",
                     "url": "tools://image-manipulation/crop",
@@ -3648,6 +3780,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Crop Centre",
+                    "subtitle": "Middle 60% of the frame",
+                    "icon": "crop",
+                    "background_color": "#BE123C",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3656,14 +3797,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_resize",
-                  "text": "Resize to 320px",
-                  "subtitle": "Longest edge → 320",
-                  "icon": "image",
-                  "background_color": "#9F1239",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_resize",
                     "url": "tools://image-manipulation/resize",
@@ -3682,6 +3817,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Resize to 320px",
+                    "subtitle": "Longest edge → 320",
+                    "icon": "image",
+                    "background_color": "#9F1239",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3697,14 +3841,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_rotate",
-                  "text": "Rotate 90°",
-                  "subtitle": "Clockwise quarter turn",
-                  "icon": "refresh",
-                  "background_color": "#7E22CE",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_rotate",
                     "url": "tools://image-manipulation/rotate",
@@ -3723,6 +3861,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Rotate 90°",
+                    "subtitle": "Clockwise quarter turn",
+                    "icon": "refresh",
+                    "background_color": "#7E22CE",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3731,14 +3878,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_image-manipulation_pick",
-                  "text": "Use My Photo",
-                  "subtitle": "Capture or pick a source, then transform it",
-                  "icon": "camera",
-                  "background_color": "#5B21B6",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_image-manipulation_pick",
                     "url": "tools://image-manipulation/smooth",
@@ -3758,6 +3899,15 @@
                         "source_image": "user.processed_source_uri"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Use My Photo",
+                    "subtitle": "Capture or pick a source, then transform it",
+                    "icon": "camera",
+                    "background_color": "#5B21B6",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -3776,14 +3926,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_image-manipulation_pipeline",
-              "text": "Run Pipeline: crop → smooth → brighten",
-              "subtitle": "One call, three steps",
-              "icon": "wand",
-              "background_color": "#6B21A8",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_image-manipulation_pipeline",
                 "url": "tools://image-manipulation/process",
@@ -3802,6 +3946,15 @@
                     "source_image": "user.processed_source_uri"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Run Pipeline: crop → smooth → brighten",
+                "subtitle": "One call, three steps",
+                "icon": "wand",
+                "background_color": "#6B21A8",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -3856,14 +4009,8 @@
           "text_color": "#A7F3D0"
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_embedding_text",
-          "text": "Embed Item Name",
-          "subtitle": "tools://embedding/text • USE-Lite / lexical fallback",
-          "icon": "search",
-          "background_color": "#0284C7",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_embedding_text",
             "url": "tools://embedding/text",
@@ -3879,17 +4026,20 @@
                 "source_type": "user.vector_source"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Embed Item Name",
+            "subtitle": "tools://embedding/text • USE-Lite / lexical fallback",
+            "icon": "search",
+            "background_color": "#0284C7",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_embedding_image",
-          "text": "Embed Image",
-          "subtitle": "tools://embedding/image • MobileNetV4 1000-d",
-          "icon": "camera",
-          "background_color": "#0E7490",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_embedding_image",
             "url": "tools://embedding/image",
@@ -3905,17 +4055,20 @@
                 "source_type": "user.vector_source"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Embed Image",
+            "subtitle": "tools://embedding/image • MobileNetV4 1000-d",
+            "icon": "camera",
+            "background_color": "#0E7490",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_embedding_image_text",
-          "text": "Embed Image + OCR",
-          "subtitle": "tools://embedding/image_text • ML Kit + USE-Lite / lexical fallback",
-          "icon": "ocr",
-          "background_color": "#0369A1",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_embedding_image_text",
             "url": "tools://embedding/image_text",
@@ -3933,17 +4086,20 @@
                 "ocr_text": "user.ocr_text"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Embed Image + OCR",
+            "subtitle": "tools://embedding/image_text • ML Kit + USE-Lite / lexical fallback",
+            "icon": "ocr",
+            "background_color": "#0369A1",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_embedding_text_similarity",
-          "text": "Compare Two Texts",
-          "subtitle": "tools://embedding/text_similarity • cosine",
-          "icon": "query_stats",
-          "background_color": "#6D28D9",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_embedding_text_similarity",
             "url": "tools://embedding/text_similarity",
@@ -3959,17 +4115,20 @@
                 "source_type": "user.vector_source"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Compare Two Texts",
+            "subtitle": "tools://embedding/text_similarity • cosine",
+            "icon": "query_stats",
+            "background_color": "#6D28D9",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_embedding_similarity",
-          "text": "Compare Current Vector",
-          "subtitle": "tools://embedding/similarity • a = b",
-          "icon": "query_stats",
-          "background_color": "#4C1D95",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_embedding_similarity",
             "url": "tools://embedding/similarity",
@@ -3985,6 +4144,15 @@
                 "source_type": "user.vector_source"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Compare Current Vector",
+            "subtitle": "tools://embedding/similarity • a = b",
+            "icon": "query_stats",
+            "background_color": "#4C1D95",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         }
       ],
@@ -4053,7 +4221,7 @@
           "type": "text",
           "font_family": "monospace",
           "font_size": 10,
-          "text": "Peer @{user.signal_peer_id} · @{if(user.signal_session_id == '', 'no session', user.signal_session_id)}",
+          "text": "Peer @{user.signal_peer_id} · @{(user.signal_session_id == '') ? ('no session') : (user.signal_session_id)}",
           "text_color": "#CBD5E1"
         },
         {
@@ -4073,7 +4241,7 @@
               "font_size": 12,
               "font_weight": "bold",
               "max_lines": 3,
-              "text": "@{if(user.signal_fingerprint_display == '', '—', user.signal_fingerprint_display)}",
+              "text": "@{(user.signal_fingerprint_display == '') ? ('—') : (user.signal_fingerprint_display)}",
               "text_color": "#F8FAFC"
             }
           ],
@@ -4095,7 +4263,7 @@
               "font_size": 12,
               "font_weight": "bold",
               "text": "@{user.signal_verification}",
-              "text_color": "@{if(user.signal_verification == 'VERIFIED', '#34D399', '#F87171')}"
+              "text_color": "@{(user.signal_verification == 'VERIFIED') ? ('#34D399') : ('#F87171')}"
             }
           ],
           "orientation": "vertical"
@@ -4105,15 +4273,7 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Establish",
-              "icon": "lock",
-              "background_color": "#7C3AED",
-              "text_color": "#FFFFFF",
-              "corner_radius": 12,
-              "font_size": 14,
-              "font_weight": "bold",
-              "weight": 1,
+              "type": "custom",
               "action": {
                 "log_id": "exec_tool_libsignal_create_session",
                 "url": "tools://libsignal/create_session",
@@ -4130,18 +4290,21 @@
                   }
                 }
               },
-              "id": "tool_libsignal_create_session"
+              "id": "tool_libsignal_create_session",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Establish",
+                "icon": "lock",
+                "background_color": "#7C3AED",
+                "text_color": "#FFFFFF",
+                "corner_radius": 12,
+                "font_size": 14,
+                "font_weight": "bold",
+                "weight": 1
+              }
             },
             {
-              "type": "button",
-              "text": "Encrypt",
-              "icon": "e2ee",
-              "background_color": "#6D28D9",
-              "text_color": "#FFFFFF",
-              "corner_radius": 12,
-              "font_size": 14,
-              "font_weight": "bold",
-              "weight": 1,
+              "type": "custom",
               "action": {
                 "log_id": "exec_tool_libsignal_encrypt",
                 "url": "tools://libsignal/encrypt",
@@ -4156,7 +4319,18 @@
                   }
                 }
               },
-              "id": "tool_libsignal_encrypt"
+              "id": "tool_libsignal_encrypt",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Encrypt",
+                "icon": "e2ee",
+                "background_color": "#6D28D9",
+                "text_color": "#FFFFFF",
+                "corner_radius": 12,
+                "font_size": 14,
+                "font_weight": "bold",
+                "weight": 1
+              }
             }
           ],
           "orientation": "horizontal"
@@ -4166,15 +4340,7 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Decrypt",
-              "icon": "shield",
-              "background_color": "#5B21B6",
-              "text_color": "#FFFFFF",
-              "corner_radius": 12,
-              "font_size": 14,
-              "font_weight": "bold",
-              "weight": 1,
+              "type": "custom",
               "action": {
                 "log_id": "exec_tool_libsignal_decrypt",
                 "url": "tools://libsignal/decrypt",
@@ -4188,18 +4354,21 @@
                   }
                 }
               },
-              "id": "tool_libsignal_decrypt"
+              "id": "tool_libsignal_decrypt",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Decrypt",
+                "icon": "shield",
+                "background_color": "#5B21B6",
+                "text_color": "#FFFFFF",
+                "corner_radius": 12,
+                "font_size": 14,
+                "font_weight": "bold",
+                "weight": 1
+              }
             },
             {
-              "type": "button",
-              "text": "Verify identity",
-              "icon": "verified",
-              "background_color": "#4C1D95",
-              "text_color": "#FFFFFF",
-              "corner_radius": 12,
-              "font_size": 13,
-              "font_weight": "bold",
-              "weight": 1,
+              "type": "custom",
               "action": {
                 "log_id": "exec_tool_libsignal_verify_identity",
                 "url": "tools://libsignal/verify_identity",
@@ -4213,7 +4382,18 @@
                   }
                 }
               },
-              "id": "tool_libsignal_verify_identity"
+              "id": "tool_libsignal_verify_identity",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Verify identity",
+                "icon": "verified",
+                "background_color": "#4C1D95",
+                "text_color": "#FFFFFF",
+                "corner_radius": 12,
+                "font_size": 13,
+                "font_weight": "bold",
+                "weight": 1
+              }
             }
           ],
           "orientation": "horizontal"
@@ -4226,7 +4406,7 @@
               "type": "text",
               "font_size": 11,
               "font_weight": "bold",
-              "text": "@{if(user.signal_ciphertext == '', 'Ciphertext', 'Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
+              "text": "@{(user.signal_ciphertext == '') ? ('Ciphertext') : ('Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
               "text_color": "#CBD5E1"
             },
             {
@@ -4234,7 +4414,7 @@
               "font_family": "monospace",
               "font_size": 11,
               "max_lines": 3,
-              "text": "@{if(user.signal_ciphertext == '', 'Nothing encrypted yet.', user.signal_ciphertext)}",
+              "text": "@{(user.signal_ciphertext == '') ? ('Nothing encrypted yet.') : (user.signal_ciphertext)}",
               "text_color": "#CBD5E1"
             }
           ],
@@ -4262,7 +4442,7 @@
               "font_family": "monospace",
               "font_size": 11,
               "max_lines": 3,
-              "text": "@{if(user.signal_plaintext == '', 'Nothing decrypted yet.', user.signal_plaintext)}",
+              "text": "@{(user.signal_plaintext == '') ? ('Nothing decrypted yet.') : (user.signal_plaintext)}",
               "text_color": "#F8FAFC"
             }
           ],
@@ -4279,19 +4459,11 @@
           "font_family": "monospace",
           "font_size": 11,
           "max_lines": 3,
-          "text": "@{if(user.engine_error != '', 'Error: ' + user.engine_error, if(user.signal_status == 'NO_SESSION', 'Ready — establish a session to begin.', if(user.signal_status == 'VERIFIED', 'Round trip verified · identity trusted for this peer.', if(user.signal_status == 'DECRYPTED', 'Round trip confirmed · plaintext matches the payload.', 'Session live · encrypt then decrypt to confirm the round trip.'))))}",
-          "text_color": "@{if(user.engine_error == '', '#64748B', '#F87171')}"
+          "text": "@{(user.engine_error != '') ? ('Error: ' + user.engine_error) : ((user.signal_status == 'NO_SESSION') ? ('Ready — establish a session to begin.') : ((user.signal_status == 'VERIFIED') ? ('Round trip verified · identity trusted for this peer.') : ((user.signal_status == 'DECRYPTED') ? ('Round trip confirmed · plaintext matches the payload.') : ('Session live · encrypt then decrypt to confirm the round trip.'))))}",
+          "text_color": "@{(user.engine_error == '') ? ('#64748B') : ('#F87171')}"
         },
         {
-          "type": "button",
-          "text": "Tamper test",
-          "icon": "warning",
-          "background_color": "#7F1D1D",
-          "text_color": "#FFFFFF",
-          "corner_radius": 12,
-          "font_size": 14,
-          "font_weight": "bold",
-          "weight": 1,
+          "type": "custom",
           "action": {
             "log_id": "exec_tool_libsignal_tamper_decrypt",
             "url": "tools://libsignal/decrypt",
@@ -4306,18 +4478,21 @@
               "tamper": "1"
             }
           },
-          "id": "tool_libsignal_tamper"
+          "id": "tool_libsignal_tamper",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Tamper test",
+            "icon": "warning",
+            "background_color": "#7F1D1D",
+            "text_color": "#FFFFFF",
+            "corner_radius": 12,
+            "font_size": 14,
+            "font_weight": "bold",
+            "weight": 1
+          }
         },
         {
-          "type": "button",
-          "text": "Reset session",
-          "icon": "refresh",
-          "background_color": "#334155",
-          "text_color": "#F8FAFC",
-          "corner_radius": 12,
-          "font_size": 12,
-          "font_weight": "bold",
-          "weight": 1,
+          "type": "custom",
           "action": {
             "log_id": "exec_tool_libsignal_reset_session",
             "url": "tools://libsignal/reset_session",
@@ -4334,7 +4509,18 @@
               }
             }
           },
-          "id": "tool_libsignal_reset_session"
+          "id": "tool_libsignal_reset_session",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Reset session",
+            "icon": "refresh",
+            "background_color": "#334155",
+            "text_color": "#F8FAFC",
+            "corner_radius": 12,
+            "font_size": 12,
+            "font_weight": "bold",
+            "weight": 1
+          }
         }
       ],
       "orientation": "vertical",
@@ -4493,14 +4679,8 @@
           "text_color": "#4B5563"
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_biometrics_authenticate",
-          "text": "Authenticate Supervisor (Biometric / PIN)",
-          "subtitle": "Triggers real OS device-credential prompt — denies when unverified",
-          "icon": "fingerprint",
-          "background_color": "#991B1B",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_biometrics_authenticate",
             "url": "tools://biometrics/authenticate",
@@ -4515,17 +4695,20 @@
                 "method": "user.supervisor_auth_method"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Authenticate Supervisor (Biometric / PIN)",
+            "subtitle": "Triggers real OS device-credential prompt — denies when unverified",
+            "icon": "fingerprint",
+            "background_color": "#991B1B",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_biometrics_authorize_void",
-          "text": "Authorize Void / Refund",
-          "subtitle": "Requires supervisor credential for void or refund operations",
-          "icon": "lock",
-          "background_color": "#7C3AED",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_biometrics_authorize_void",
             "url": "tools://biometrics/authenticate",
@@ -4541,17 +4724,20 @@
                 "method": "user.supervisor_auth_method"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Authorize Void / Refund",
+            "subtitle": "Requires supervisor credential for void or refund operations",
+            "icon": "lock",
+            "background_color": "#7C3AED",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_biometrics_lock",
-          "text": "Lock Terminal",
-          "subtitle": "Clears supervisor session — requires re-auth for protected operations",
-          "icon": "lock",
-          "background_color": "#374151",
-          "text_color": "#D1D5DB",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_biometrics_lock",
             "url": "tools://biometrics/lock",
@@ -4565,6 +4751,15 @@
                 "role": "user.supervisor_role"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Lock Terminal",
+            "subtitle": "Clears supervisor session — requires re-auth for protected operations",
+            "icon": "lock",
+            "background_color": "#374151",
+            "text_color": "#D1D5DB",
+            "corner_radius": 10
           }
         }
       ],
@@ -4611,14 +4806,8 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "haptic_click",
-              "text": "Click",
-              "icon": "haptics",
-              "background_color": "#374151",
-              "text_color": "#F9FAFB",
-              "corner_radius": 8,
               "action": {
                 "log_id": "haptic_click",
                 "url": "tools://haptics/click",
@@ -4629,17 +4818,20 @@
                     "duration_ms": "user.haptic_duration"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Click",
+                "icon": "haptics",
+                "background_color": "#374151",
+                "text_color": "#F9FAFB",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "haptic_heavy",
-              "text": "Heavy",
-              "icon": "haptics",
-              "background_color": "#D97706",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "haptic_heavy",
                 "url": "tools://haptics/heavy",
@@ -4650,17 +4842,20 @@
                     "duration_ms": "user.haptic_duration"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Heavy",
+                "icon": "haptics",
+                "background_color": "#D97706",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "haptic_success",
-              "text": "Success",
-              "icon": "check",
-              "background_color": "#059669",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "haptic_success",
                 "url": "tools://haptics/success",
@@ -4671,6 +4866,15 @@
                     "duration_ms": "user.haptic_duration"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Success",
+                "icon": "check",
+                "background_color": "#059669",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             }
           ],
@@ -4681,14 +4885,8 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "haptic_warning",
-              "text": "Warning",
-              "icon": "notification",
-              "background_color": "#B45309",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "haptic_warning",
                 "url": "tools://haptics/warning",
@@ -4699,17 +4897,20 @@
                     "duration_ms": "user.haptic_duration"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Warning",
+                "icon": "notification",
+                "background_color": "#B45309",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "haptic_error",
-              "text": "Error Buzz",
-              "icon": "clear",
-              "background_color": "#DC2626",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "haptic_error",
                 "url": "tools://haptics/error",
@@ -4720,17 +4921,20 @@
                     "duration_ms": "user.haptic_duration"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Error Buzz",
+                "icon": "clear",
+                "background_color": "#DC2626",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "haptic_tick",
-              "text": "Tick",
-              "icon": "haptics",
-              "background_color": "#4B5563",
-              "text_color": "#F9FAFB",
-              "corner_radius": 8,
               "action": {
                 "log_id": "haptic_tick",
                 "url": "tools://haptics/tick",
@@ -4741,20 +4945,23 @@
                     "duration_ms": "user.haptic_duration"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Tick",
+                "icon": "haptics",
+                "background_color": "#4B5563",
+                "text_color": "#F9FAFB",
+                "corner_radius": 8
               }
             }
           ],
           "orientation": "horizontal"
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "haptic_stop",
-          "text": "Stop vibration",
-          "subtitle": "tools://haptics/stop",
-          "icon": "clear",
-          "background_color": "#334155",
-          "text_color": "#FFFFFF",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_stop",
             "url": "tools://haptics/stop",
@@ -4763,6 +4970,15 @@
                 "status": "user.haptic_state"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Stop vibration",
+            "subtitle": "tools://haptics/stop",
+            "icon": "clear",
+            "background_color": "#334155",
+            "text_color": "#FFFFFF",
+            "corner_radius": 8
           }
         }
       ],
@@ -4809,14 +5025,8 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "beeper_ring",
-              "text": "Ring (1200Hz)",
-              "icon": "volume",
-              "background_color": "#4338CA",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "beeper_ring",
                 "url": "tools://beeper/tone",
@@ -4830,17 +5040,20 @@
                     "frequency_hz": "user.beeper_frequency"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Ring (1200Hz)",
+                "icon": "volume",
+                "background_color": "#4338CA",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "beeper_alert",
-              "text": "Alert (2400Hz)",
-              "icon": "beeper",
-              "background_color": "#D97706",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "beeper_alert",
                 "url": "tools://beeper/alert",
@@ -4854,17 +5067,20 @@
                     "frequency_hz": "user.beeper_frequency"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Alert (2400Hz)",
+                "icon": "beeper",
+                "background_color": "#D97706",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "beeper_error",
-              "text": "Error (600Hz)",
-              "icon": "notification",
-              "background_color": "#DC2626",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "beeper_error",
                 "url": "tools://beeper/tone",
@@ -4878,6 +5094,15 @@
                     "frequency_hz": "user.beeper_frequency"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Error (600Hz)",
+                "icon": "notification",
+                "background_color": "#DC2626",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             }
           ],
@@ -4888,14 +5113,8 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "beeper_chime",
-              "text": "Chime (rising)",
-              "icon": "check",
-              "background_color": "#0F766E",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "beeper_chime",
                 "url": "tools://beeper/chime",
@@ -4907,17 +5126,20 @@
                     "profile": "user.beeper_tone"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Chime (rising)",
+                "icon": "check",
+                "background_color": "#0F766E",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             },
             {
-              "type": "button",
-              "weight": 1,
+              "type": "custom",
               "id": "beeper_stop",
-              "text": "Stop",
-              "icon": "clear",
-              "background_color": "#334155",
-              "text_color": "#FFFFFF",
-              "corner_radius": 8,
               "action": {
                 "log_id": "beeper_stop",
                 "url": "tools://beeper/stop",
@@ -4926,6 +5148,15 @@
                     "status": "user.beeper_status"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 1,
+                "text": "Stop",
+                "icon": "clear",
+                "background_color": "#334155",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
               }
             }
           ],
@@ -4972,14 +5203,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_clipboard_copy",
-                  "text": "Copy Receipt",
-                  "subtitle": "tools://clipboard/copy",
-                  "icon": "copy",
-                  "background_color": "#047857",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_clipboard_copy",
                     "url": "tools://clipboard/copy",
@@ -4993,6 +5218,15 @@
                         "length": "user.clipboard_length"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Copy Receipt",
+                    "subtitle": "tools://clipboard/copy",
+                    "icon": "copy",
+                    "background_color": "#047857",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5001,14 +5235,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_push_send_alert",
-                  "text": "Kitchen Push Alert",
-                  "subtitle": "tools://push/send_alert",
-                  "icon": "bell",
-                  "background_color": "#0D9488",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_push_send_alert",
                     "url": "tools://push/send_alert",
@@ -5022,6 +5250,15 @@
                         "message": "user.last_push_alert"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Kitchen Push Alert",
+                    "subtitle": "tools://push/send_alert",
+                    "icon": "bell",
+                    "background_color": "#0D9488",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5070,14 +5307,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_offline-cache_cache",
-                  "text": "Cache Card",
-                  "subtitle": "tools://offline-cache/cache",
-                  "icon": "cloud",
-                  "background_color": "#57534E",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_offline-cache_cache",
                     "url": "tools://offline-cache/cache",
@@ -5093,6 +5324,15 @@
                         "cached_pages": "user.offline_cached_pages"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Cache Card",
+                    "subtitle": "tools://offline-cache/cache",
+                    "icon": "cloud",
+                    "background_color": "#57534E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5101,14 +5341,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_offline-cache_get_stats",
-                  "text": "Cache Stats",
-                  "subtitle": "tools://offline-cache/get_stats",
-                  "icon": "stock",
-                  "background_color": "#44403C",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_offline-cache_get_stats",
                     "url": "tools://offline-cache/get_stats",
@@ -5122,6 +5356,15 @@
                         "cached_pages": "user.offline_cached_pages"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Cache Stats",
+                    "subtitle": "tools://offline-cache/get_stats",
+                    "icon": "stock",
+                    "background_color": "#44403C",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5170,14 +5413,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_realtime-ws_connect",
-                  "text": "Connect Stream",
-                  "subtitle": "tools://realtime-ws/connect • wss:// kitchen_stream",
-                  "icon": "sync",
-                  "background_color": "#0F766E",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_realtime-ws_connect",
                     "url": "tools://realtime-ws/connect",
@@ -5191,6 +5428,15 @@
                         "channel": "user.realtime_channel"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Connect Stream",
+                    "subtitle": "tools://realtime-ws/connect • wss:// kitchen_stream",
+                    "icon": "sync",
+                    "background_color": "#0F766E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5199,14 +5445,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_realtime-ws_disconnect",
-                  "text": "Disconnect",
-                  "subtitle": "tools://realtime-ws/disconnect",
-                  "icon": "delete",
-                  "background_color": "#115E59",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_realtime-ws_disconnect",
                     "url": "tools://realtime-ws/disconnect",
@@ -5220,6 +5460,15 @@
                         "channel": "user.realtime_channel"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Disconnect",
+                    "subtitle": "tools://realtime-ws/disconnect",
+                    "icon": "delete",
+                    "background_color": "#115E59",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5281,14 +5530,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_net_serve",
-                  "text": "1. Start LAN hub",
-                  "subtitle": "tools://net/serve • port 8899",
-                  "icon": "cloud",
-                  "background_color": "#1D4ED8",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_net_serve",
                     "url": "tools://net/serve",
@@ -5300,6 +5543,15 @@
                         "port": "user.net_hub_port"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "1. Start LAN hub",
+                    "subtitle": "tools://net/serve • port 8899",
+                    "icon": "cloud",
+                    "background_color": "#1D4ED8",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5308,14 +5560,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_net_share",
-                  "text": "2. Share a file",
-                  "subtitle": "tools://net/share",
-                  "icon": "receipt",
-                  "background_color": "#1E40AF",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_net_share",
                     "url": "tools://net/share",
@@ -5329,6 +5575,15 @@
                         "count": "user.net_share_count"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "2. Share a file",
+                    "subtitle": "tools://net/share",
+                    "icon": "receipt",
+                    "background_color": "#1E40AF",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5344,14 +5599,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_net_get",
-                  "text": "3. HTTP GET /health",
-                  "subtitle": "tools://net/get • loopback",
-                  "icon": "sync",
-                  "background_color": "#2563EB",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_net_get",
                     "url": "tools://net/get",
@@ -5364,6 +5613,15 @@
                         "bytes": "user.net_bytes"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "3. HTTP GET /health",
+                    "subtitle": "tools://net/get • loopback",
+                    "icon": "sync",
+                    "background_color": "#2563EB",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5372,14 +5630,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_net_list",
-                  "text": "4. List shares",
-                  "subtitle": "tools://net/list",
-                  "icon": "search",
-                  "background_color": "#1E3A8A",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_net_list",
                     "url": "tools://net/list",
@@ -5389,6 +5641,15 @@
                         "count": "user.net_share_count"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "4. List shares",
+                    "subtitle": "tools://net/list",
+                    "icon": "search",
+                    "background_color": "#1E3A8A",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5397,14 +5658,8 @@
           "orientation": "horizontal"
         },
         {
-          "type": "button",
+          "type": "custom",
           "id": "tool_net_stop",
-          "text": "5. Stop LAN hub",
-          "subtitle": "tools://net/stop",
-          "icon": "clear",
-          "background_color": "#334155",
-          "text_color": "#FFFFFF",
-          "corner_radius": 10,
           "action": {
             "log_id": "exec_tool_net_stop",
             "url": "tools://net/stop",
@@ -5415,6 +5670,15 @@
                 "share_count": "user.net_share_count"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "text": "5. Stop LAN hub",
+            "subtitle": "tools://net/stop",
+            "icon": "clear",
+            "background_color": "#334155",
+            "text_color": "#FFFFFF",
+            "corner_radius": 10
           }
         }
       ],
@@ -5458,14 +5722,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_print_scan",
-                  "text": "Scan Printers",
-                  "subtitle": "tools://print/scan • RFCOMM SPP",
-                  "icon": "printer",
-                  "background_color": "#A21CAF",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_print_scan",
                     "url": "tools://print/scan",
@@ -5479,6 +5737,15 @@
                         "count": "user.print_device_count"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Scan Printers",
+                    "subtitle": "tools://print/scan • RFCOMM SPP",
+                    "icon": "printer",
+                    "background_color": "#A21CAF",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5487,14 +5754,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_print_print",
-                  "text": "Print ESC/POS Receipt",
-                  "subtitle": "tools://print/print • 58mm thermal",
-                  "icon": "receipt",
-                  "background_color": "#86198F",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_print_print",
                     "url": "tools://print/print",
@@ -5510,6 +5771,15 @@
                         "bytes": "user.print_bytes"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Print ESC/POS Receipt",
+                    "subtitle": "tools://print/print • 58mm thermal",
+                    "icon": "receipt",
+                    "background_color": "#86198F",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5558,14 +5828,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_screen_keep_awake",
-                  "text": "Hold Screen Awake",
-                  "subtitle": "tools://screen/keep-awake • 5 min",
-                  "icon": "bell",
-                  "background_color": "#0284C7",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_screen_keep_awake",
                     "url": "tools://screen/keep-awake",
@@ -5576,6 +5840,15 @@
                         "timeout_ms": "300000"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Hold Screen Awake",
+                    "subtitle": "tools://screen/keep-awake • 5 min",
+                    "icon": "bell",
+                    "background_color": "#0284C7",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5584,14 +5857,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_screen_release_awake",
-                  "text": "Release Wake-Lock",
-                  "subtitle": "tools://screen/keep-awake • disable",
-                  "icon": "volume_off",
-                  "background_color": "#075985",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_screen_release_awake",
                     "url": "tools://screen/keep-awake",
@@ -5600,6 +5867,15 @@
                         "action": "disable"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Release Wake-Lock",
+                    "subtitle": "tools://screen/keep-awake • disable",
+                    "icon": "volume_off",
+                    "background_color": "#075985",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5615,14 +5891,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_screen_screenshot",
-                  "text": "Capture Screenshot",
-                  "subtitle": "tools://screen/screenshot • PNG",
-                  "icon": "camera",
-                  "background_color": "#0E7490",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_screen_screenshot",
                     "url": "tools://screen/screenshot",
@@ -5632,6 +5902,15 @@
                         "quality": "95"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Capture Screenshot",
+                    "subtitle": "tools://screen/screenshot • PNG",
+                    "icon": "camera",
+                    "background_color": "#0E7490",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5640,14 +5919,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_screen_record_start",
-                  "text": "Start Recording",
-                  "subtitle": "tools://screen/recording • start",
-                  "icon": "scan",
-                  "background_color": "#BE123C",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_screen_record_start",
                     "url": "tools://screen/recording",
@@ -5656,6 +5929,15 @@
                         "action": "start"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Start Recording",
+                    "subtitle": "tools://screen/recording • start",
+                    "icon": "scan",
+                    "background_color": "#BE123C",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5671,14 +5953,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_screen_record_stop",
-                  "text": "Stop Recording",
-                  "subtitle": "tools://screen/recording • stop",
-                  "icon": "close",
-                  "background_color": "#7F1D1D",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_screen_record_stop",
                     "url": "tools://screen/recording",
@@ -5687,6 +5963,15 @@
                         "action": "stop"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Stop Recording",
+                    "subtitle": "tools://screen/recording • stop",
+                    "icon": "close",
+                    "background_color": "#7F1D1D",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5768,14 +6053,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_list",
-                  "text": "List Root",
-                  "subtitle": "Enumerate entries",
-                  "icon": "folder",
-                  "background_color": "#0369A1",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_list",
                     "url": "tools://files/list",
@@ -5790,6 +6069,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "List Root",
+                    "subtitle": "Enumerate entries",
+                    "icon": "folder",
+                    "background_color": "#0369A1",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5798,14 +6086,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_mkdir",
-                  "text": "Create Folder",
-                  "subtitle": "mkdir notes",
-                  "icon": "folder",
-                  "background_color": "#075985",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_mkdir",
                     "url": "tools://files/mkdir",
@@ -5820,6 +6102,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Create Folder",
+                    "subtitle": "mkdir notes",
+                    "icon": "folder",
+                    "background_color": "#075985",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5842,14 +6133,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_write",
-                  "text": "Write Text File",
-                  "subtitle": "Base64-encoded payload",
-                  "icon": "edit",
-                  "background_color": "#0F766E",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_write",
                     "url": "tools://files/write",
@@ -5865,6 +6150,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Write Text File",
+                    "subtitle": "Base64-encoded payload",
+                    "icon": "edit",
+                    "background_color": "#0F766E",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5873,14 +6167,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_read",
-                  "text": "Read It Back",
-                  "subtitle": "Return decoded text",
-                  "icon": "scanner",
-                  "background_color": "#115E59",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_read",
                     "url": "tools://files/read",
@@ -5896,6 +6184,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Read It Back",
+                    "subtitle": "Return decoded text",
+                    "icon": "scanner",
+                    "background_color": "#115E59",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5918,14 +6215,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_copy",
-                  "text": "Copy",
-                  "subtitle": "notes/hello.txt → notes/copy.txt",
-                  "icon": "clipboard",
-                  "background_color": "#7C3AED",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_copy",
                     "url": "tools://files/copy",
@@ -5941,6 +6232,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Copy",
+                    "subtitle": "notes/hello.txt → notes/copy.txt",
+                    "icon": "clipboard",
+                    "background_color": "#7C3AED",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5949,14 +6249,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_move",
-                  "text": "Move",
-                  "subtitle": "notes/copy.txt → notes/moved.txt",
-                  "icon": "refresh",
-                  "background_color": "#6D28D9",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_move",
                     "url": "tools://files/move",
@@ -5972,6 +6266,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Move",
+                    "subtitle": "notes/copy.txt → notes/moved.txt",
+                    "icon": "refresh",
+                    "background_color": "#6D28D9",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -5987,14 +6290,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_stat",
-                  "text": "Stat",
-                  "subtitle": "Size and mtime",
-                  "icon": "database",
-                  "background_color": "#B45309",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_stat",
                     "url": "tools://files/stat",
@@ -6009,6 +6306,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Stat",
+                    "subtitle": "Size and mtime",
+                    "icon": "database",
+                    "background_color": "#B45309",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -6017,14 +6323,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_files_delete",
-                  "text": "Delete",
-                  "subtitle": "Remove notes/moved.txt",
-                  "icon": "close",
-                  "background_color": "#991B1B",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_files_delete",
                     "url": "tools://files/delete",
@@ -6039,6 +6339,15 @@
                         "path": "user.files_path"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Delete",
+                    "subtitle": "Remove notes/moved.txt",
+                    "icon": "close",
+                    "background_color": "#991B1B",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -6154,16 +6463,19 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "icon_cart",
-                  "text": "Cart",
-                  "icon": "icons://native/cart",
-                  "background_color": "#4338CA",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 8,
                   "action": {
                     "log_id": "icon_pick_cart",
                     "url": "icons://native/cart"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Cart",
+                    "icon": "icons://native/cart",
+                    "background_color": "#4338CA",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 8
                   }
                 }
               ]
@@ -6172,16 +6484,19 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "icon_bell",
-                  "text": "Bell",
-                  "icon": "icons://native/bell",
-                  "background_color": "#7C3AED",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 8,
                   "action": {
                     "log_id": "icon_pick_bell",
                     "url": "icons://native/bell"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Bell",
+                    "icon": "icons://native/bell",
+                    "background_color": "#7C3AED",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 8
                   }
                 }
               ]
@@ -6190,16 +6505,19 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "icon_receipt",
-                  "text": "Receipt",
-                  "icon": "icons://native/receipt",
-                  "background_color": "#2563EB",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 8,
                   "action": {
                     "log_id": "icon_pick_receipt",
                     "url": "icons://native/receipt"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Receipt",
+                    "icon": "icons://native/receipt",
+                    "background_color": "#2563EB",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 8
                   }
                 }
               ]
@@ -6208,16 +6526,19 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "icon_discount",
-                  "text": "Discount",
-                  "icon": "icons://native/discount",
-                  "background_color": "#DB2777",
-                  "text_color": "#F8FAFC",
-                  "corner_radius": 8,
                   "action": {
                     "log_id": "icon_pick_discount",
                     "url": "icons://native/discount"
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Discount",
+                    "icon": "icons://native/discount",
+                    "background_color": "#DB2777",
+                    "text_color": "#F8FAFC",
+                    "corner_radius": 8
                   }
                 }
               ]
@@ -6246,97 +6567,103 @@
           "text_color": "#34D399"
         },
         {
-          "type": "json_list",
-          "data_var": "user.catalog_json",
-          "empty_text": "No SKUs in acme_pos_catalog",
-          "row_card": {
-            "type": "container",
-            "border": {
-              "corner_radius": 10,
-              "stroke": {
-                "color": "#1E293B",
-                "width": 1
-              }
-            },
-            "items": [
-              {
-                "type": "container",
-                "items": [
-                  {
-                    "type": "text",
-                    "font_size": 13,
-                    "font_weight": "bold",
-                    "text": "@{item.item_name} (@{item.category})",
-                    "text_color": "#F8FAFC"
-                  },
-                  {
-                    "type": "text",
-                    "font_family": "monospace",
-                    "font_size": 11,
-                    "text": "SKU: @{item.sku} • $@{item.price_display} • Stock: @{item.stock}",
-                    "text_color": "#34D399"
-                  }
-                ],
-                "orientation": "vertical"
+          "type": "custom",
+          "custom_type": "json_list",
+          "custom_props": {
+            "data_var": "user.catalog_json",
+            "empty_text": "No SKUs in acme_pos_catalog",
+            "row_card": {
+              "type": "container",
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#1E293B",
+                  "width": 1
+                }
               },
-              {
-                "type": "button",
-                "weight": 0.4,
-                "text": "+1 Order",
-                "background_color": "#065F46",
-                "text_color": "#A7F3D0",
-                "corner_radius": 8,
-                "actions": [
-                  {
-                    "log_id": "insert_order",
-                    "url": "local-db://op/db.insert",
-                    "payload": {
-                      "table": "orders",
-                      "values": {
-                        "item_name": "@{item.item_name}",
-                        "sku": "@{item.sku}",
-                        "price": "@{item.price}",
-                        "qty": 1,
-                        "terminal_id": "POS-TERM-01",
-                        "status": "OPEN"
-                      },
-                      "output": {
-                        "id": "user.last_order_id"
+              "items": [
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "@{item.item_name} (@{item.category})",
+                      "text_color": "#F8FAFC"
+                    },
+                    {
+                      "type": "text",
+                      "font_family": "monospace",
+                      "font_size": 11,
+                      "text": "SKU: @{item.sku} • $@{item.price_display} • Stock: @{item.stock}",
+                      "text_color": "#34D399"
+                    }
+                  ],
+                  "orientation": "vertical"
+                },
+                {
+                  "type": "custom",
+                  "actions": [
+                    {
+                      "log_id": "insert_order",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "table": "orders",
+                        "values": {
+                          "item_name": "@{item.item_name}",
+                          "sku": "@{item.sku}",
+                          "price": "@{item.price}",
+                          "qty": 1,
+                          "terminal_id": "POS-TERM-01",
+                          "status": "OPEN"
+                        },
+                        "output": {
+                          "id": "user.last_order_id"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "refresh_orders_list",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "orders",
+                        "order_by": "id",
+                        "limit": 50,
+                        "json_list_var": "user.orders_json",
+                        "output": {
+                          "_json": "user.orders_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "count_orders",
+                      "url": "local-db://op/db.count",
+                      "payload": {
+                        "table": "orders",
+                        "output": {
+                          "count": "user.order_count"
+                        }
                       }
                     }
-                  },
-                  {
-                    "log_id": "refresh_orders_list",
-                    "url": "local-db://op/db.query",
-                    "payload": {
-                      "table": "orders",
-                      "order_by": "id",
-                      "limit": 50,
-                      "json_list_var": "user.orders_json",
-                      "output": {
-                        "_json": "user.orders_json"
-                      }
-                    }
-                  },
-                  {
-                    "log_id": "count_orders",
-                    "url": "local-db://op/db.count",
-                    "payload": {
-                      "table": "orders",
-                      "output": {
-                        "count": "user.order_count"
-                      }
-                    }
+                  ],
+                  "custom_type": "button",
+                  "custom_props": {
+                    "weight": 0.4,
+                    "text": "+1 Order",
+                    "background_color": "#065F46",
+                    "text_color": "#A7F3D0",
+                    "corner_radius": 8
                   }
-                ]
+                }
+              ],
+              "orientation": "horizontal",
+              "paddings": {
+                "left": 12,
+                "right": 12,
+                "top": 8,
+                "bottom": 8
               }
-            ],
-            "orientation": "horizontal",
-            "paddings": {
-              "left": 12,
-              "right": 12,
-              "top": 8,
-              "bottom": 8
             }
           }
         }

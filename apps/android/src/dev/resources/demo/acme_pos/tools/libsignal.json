@@ -55,7 +55,7 @@
    "type": "text",
    "font_family": "monospace",
    "font_size": 10,
-   "text": "Peer @{user.signal_peer_id} · @{if(user.signal_session_id == '', 'no session', user.signal_session_id)}",
+   "text": "Peer @{user.signal_peer_id} · @{(user.signal_session_id == '') ? ('no session') : (user.signal_session_id)}",
    "text_color": "#CBD5E1"
   },
   {
@@ -75,7 +75,7 @@
      "font_size": 12,
      "font_weight": "bold",
      "max_lines": 3,
-     "text": "@{if(user.signal_fingerprint_display == '', '—', user.signal_fingerprint_display)}",
+     "text": "@{(user.signal_fingerprint_display == '') ? ('—') : (user.signal_fingerprint_display)}",
      "text_color": "#F8FAFC"
     }
    ],
@@ -97,7 +97,7 @@
      "font_size": 12,
      "font_weight": "bold",
      "text": "@{user.signal_verification}",
-     "text_color": "@{if(user.signal_verification == 'VERIFIED', '#34D399', '#F87171')}"
+     "text_color": "@{(user.signal_verification == 'VERIFIED') ? ('#34D399') : ('#F87171')}"
     }
    ],
    "orientation": "vertical"
@@ -107,15 +107,7 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Establish",
-     "icon": "lock",
-     "background_color": "#7C3AED",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 14,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_create_session",
       "url": "tools://libsignal/create_session",
@@ -132,18 +124,21 @@
        }
       }
      },
-     "id": "tool_libsignal_create_session"
+     "id": "tool_libsignal_create_session",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Establish",
+      "icon": "lock",
+      "background_color": "#7C3AED",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 14,
+      "font_weight": "bold",
+      "weight": 1
+     }
     },
     {
-     "type": "button",
-     "text": "Encrypt",
-     "icon": "e2ee",
-     "background_color": "#6D28D9",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 14,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_encrypt",
       "url": "tools://libsignal/encrypt",
@@ -158,7 +153,18 @@
        }
       }
      },
-     "id": "tool_libsignal_encrypt"
+     "id": "tool_libsignal_encrypt",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Encrypt",
+      "icon": "e2ee",
+      "background_color": "#6D28D9",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 14,
+      "font_weight": "bold",
+      "weight": 1
+     }
     }
    ],
    "orientation": "horizontal"
@@ -168,15 +174,7 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Decrypt",
-     "icon": "shield",
-     "background_color": "#5B21B6",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 14,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_decrypt",
       "url": "tools://libsignal/decrypt",
@@ -190,18 +188,21 @@
        }
       }
      },
-     "id": "tool_libsignal_decrypt"
+     "id": "tool_libsignal_decrypt",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Decrypt",
+      "icon": "shield",
+      "background_color": "#5B21B6",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 14,
+      "font_weight": "bold",
+      "weight": 1
+     }
     },
     {
-     "type": "button",
-     "text": "Verify identity",
-     "icon": "verified",
-     "background_color": "#4C1D95",
-     "text_color": "#FFFFFF",
-     "corner_radius": 12,
-     "font_size": 13,
-     "font_weight": "bold",
-     "weight": 1,
+     "type": "custom",
      "action": {
       "log_id": "exec_tool_libsignal_verify_identity",
       "url": "tools://libsignal/verify_identity",
@@ -215,7 +216,18 @@
        }
       }
      },
-     "id": "tool_libsignal_verify_identity"
+     "id": "tool_libsignal_verify_identity",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Verify identity",
+      "icon": "verified",
+      "background_color": "#4C1D95",
+      "text_color": "#FFFFFF",
+      "corner_radius": 12,
+      "font_size": 13,
+      "font_weight": "bold",
+      "weight": 1
+     }
     }
    ],
    "orientation": "horizontal"
@@ -228,7 +240,7 @@
      "type": "text",
      "font_size": 11,
      "font_weight": "bold",
-     "text": "@{if(user.signal_ciphertext == '', 'Ciphertext', 'Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
+     "text": "@{(user.signal_ciphertext == '') ? ('Ciphertext') : ('Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
      "text_color": "#CBD5E1"
     },
     {
@@ -236,7 +248,7 @@
      "font_family": "monospace",
      "font_size": 11,
      "max_lines": 3,
-     "text": "@{if(user.signal_ciphertext == '', 'Nothing encrypted yet.', user.signal_ciphertext)}",
+     "text": "@{(user.signal_ciphertext == '') ? ('Nothing encrypted yet.') : (user.signal_ciphertext)}",
      "text_color": "#CBD5E1"
     }
    ],
@@ -264,7 +276,7 @@
      "font_family": "monospace",
      "font_size": 11,
      "max_lines": 3,
-     "text": "@{if(user.signal_plaintext == '', 'Nothing decrypted yet.', user.signal_plaintext)}",
+     "text": "@{(user.signal_plaintext == '') ? ('Nothing decrypted yet.') : (user.signal_plaintext)}",
      "text_color": "#F8FAFC"
     }
    ],
@@ -281,19 +293,11 @@
    "font_family": "monospace",
    "font_size": 11,
    "max_lines": 3,
-   "text": "@{if(user.engine_error != '', 'Error: ' + user.engine_error, if(user.signal_status == 'NO_SESSION', 'Ready — establish a session to begin.', if(user.signal_status == 'VERIFIED', 'Round trip verified · identity trusted for this peer.', if(user.signal_status == 'DECRYPTED', 'Round trip confirmed · plaintext matches the payload.', 'Session live · encrypt then decrypt to confirm the round trip.'))))}",
-   "text_color": "@{if(user.engine_error == '', '#64748B', '#F87171')}"
+   "text": "@{(user.engine_error != '') ? ('Error: ' + user.engine_error) : ((user.signal_status == 'NO_SESSION') ? ('Ready — establish a session to begin.') : ((user.signal_status == 'VERIFIED') ? ('Round trip verified · identity trusted for this peer.') : ((user.signal_status == 'DECRYPTED') ? ('Round trip confirmed · plaintext matches the payload.') : ('Session live · encrypt then decrypt to confirm the round trip.'))))}",
+   "text_color": "@{(user.engine_error == '') ? ('#64748B') : ('#F87171')}"
   },
   {
-   "type": "button",
-   "text": "Tamper test",
-   "icon": "warning",
-   "background_color": "#7F1D1D",
-   "text_color": "#FFFFFF",
-   "corner_radius": 12,
-   "font_size": 14,
-   "font_weight": "bold",
-   "weight": 1,
+   "type": "custom",
    "action": {
     "log_id": "exec_tool_libsignal_tamper_decrypt",
     "url": "tools://libsignal/decrypt",
@@ -308,18 +312,21 @@
      "tamper": "1"
     }
    },
-   "id": "tool_libsignal_tamper"
+   "id": "tool_libsignal_tamper",
+   "custom_type": "button",
+   "custom_props": {
+    "text": "Tamper test",
+    "icon": "warning",
+    "background_color": "#7F1D1D",
+    "text_color": "#FFFFFF",
+    "corner_radius": 12,
+    "font_size": 14,
+    "font_weight": "bold",
+    "weight": 1
+   }
   },
   {
-   "type": "button",
-   "text": "Reset session",
-   "icon": "refresh",
-   "background_color": "#334155",
-   "text_color": "#F8FAFC",
-   "corner_radius": 12,
-   "font_size": 12,
-   "font_weight": "bold",
-   "weight": 1,
+   "type": "custom",
    "action": {
     "log_id": "exec_tool_libsignal_reset_session",
     "url": "tools://libsignal/reset_session",
@@ -336,7 +343,18 @@
      }
     }
    },
-   "id": "tool_libsignal_reset_session"
+   "id": "tool_libsignal_reset_session",
+   "custom_type": "button",
+   "custom_props": {
+    "text": "Reset session",
+    "icon": "refresh",
+    "background_color": "#334155",
+    "text_color": "#F8FAFC",
+    "corner_radius": 12,
+    "font_size": 12,
+    "font_weight": "bold",
+    "weight": 1
+   }
   }
  ],
  "orientation": "vertical",

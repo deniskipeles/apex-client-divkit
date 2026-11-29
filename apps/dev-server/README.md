@@ -140,16 +140,26 @@ public/                 built SPA (generated — commit-friendly artifact)
 - The `db:*` scripts and the legacy `src/` Next.js scaffold remain from the
   original environment but are unused by the playground.
 
-## Android parity runtime (`@apex/pos-ui/android-runtime`)
+## Cards are DivKit documents
 
-`apps/android` does **not** use the Yandex DivKit runtime; it renders a hand-written
-Compose interpreter of a DivKit subset. A workspace preview is only truthful if it runs
-that interpreter, so the workspace canvas (`client/src/workspace/WorkspaceCanvas.tsx`)
-renders through a browser port of it instead of `@divkitframework/divkit`.
+Every workspace card is a DivKit document. The standard nodes (`container`, `text`, `image`,
+`gallery`, `grid`, `state`, `tabs`, `input`, ...) come from the library, and the block names
+this repo owns travel as `DivCustom`: `{type: "custom", custom_type: <name>, custom_props: {...}}`.
+The list of owned blocks lives in `packages/contract/custom-blocks.json`; each host implements
+them (Android `DivCustomBlockFactory`, iOS `DivCustomBlockFactory`, web/desktop registry).
+
+`build-workspaces` normalises every card document through
+`scripts/lib/divkit-normalize.mjs`, so a workspace written as plain JSON cannot ship a node
+type that DivKit does not parse. Authors keep writing the short spelling; the bundle carries
+the `DivCustom` shape.
+
+The preview canvas still renders through `packages/pos-ui/src/android-runtime/` while the
+Android renderer is being replaced by DivKit itself (see `docs/adr/0001-android-divkit-core-renderer.md`).
 
 ```
 packages/pos-ui/src/android-runtime/   pure TS, no React, no DivKit
   vocabulary.ts    node types / native blocks / chart aliases / action types / URL schemes
+                   (preview-only dispatch table; cards themselves carry `DivCustom`)
   expression.ts    the @{...} parser (functions, coercion, display formatting)
   values.ts        DivValue display/number/row semantics
   actions.ts       set_variable + array ops + URL dispatch, folded in order
@@ -171,15 +181,15 @@ app.
 | Artifact | Generated from | Command |
 | --- | --- | --- |
 | `packages/contract/icons/native-icons.json` | `apps/android/.../NativeIconCatalog.kt` | `pnpm icons:build` |
-| `packages/divkit-subset/schema.json` | `packages/pos-ui/src/android-runtime/vocabulary.ts` | `pnpm divkit:schema` |
 | `apps/android/src/dev/resources/demo/**` + `client/public/workspaces/**` | `workspaces/**` | `pnpm workspaces:build` |
 
 `acme_pos` and `apex_tools_test` under `demo/**` are generated output; edit
 their `workspaces/<slug>/` definitions instead.
 
-Each has a `--check` variant (`icons:check`, `divkit:schema:check`, `workspaces:check`) and
-every workspace build runs the vocabulary validator, so a card that the device would render
-blank fails here instead of on a handset.
+Each has a `--check` variant (`icons:check`, `workspaces:check`). Component types are DivKit's
+own and are checked by `tsc` against `@divkitframework/jsonbuilder`, not by a hand-maintained
+schema. `scripts/audit-workspaces.mjs` validates the parts that are ours: action schemes,
+`tools://` operations, `local-db://` operations, navigation targets and required arguments.
 
 ### What the preview can and cannot do
 

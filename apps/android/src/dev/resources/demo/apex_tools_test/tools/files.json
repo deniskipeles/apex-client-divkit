@@ -7,31 +7,34 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Back",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "#16233A",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "fixed",
-      "value": 80
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#F8FAFC",
+      "background_color": "#16233A",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "fixed",
+       "value": 80
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back"
@@ -106,7 +109,8 @@
      "id": "metric_status"
     },
     {
-     "type": "inline_banner",
+     "type": "custom",
+     "custom_type": "inline_banner",
      "custom_props": {
       "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
       "tone": "warn"
@@ -124,254 +128,275 @@
      "item_spacing": 8,
      "items": [
       {
-       "type": "button",
-       "text": "Write then read · 1/2",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/write",
-         "payload": {
-          "options": {
-           "path": "notes/hello.txt",
-           "content": "apex conformance"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "subtitle": "tools://storage.files/write",
-       "id": "tool_files_write_read_round_trip",
-       "content_description": "files write"
-      },
-      {
-       "type": "button",
-       "text": "Append · 1/3",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/write",
-         "payload": {
-          "options": {
-           "path": "notes/append.txt",
-           "content": "one"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Write then read · 1/2",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://storage.files/write",
-       "id": "tool_files_append_extends",
-       "content_description": "files write"
-      },
-      {
-       "type": "button",
-       "text": "Copy then move · 1/4",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/write",
-         "payload": {
-          "options": {
-           "path": "notes/src.txt",
-           "content": "payload"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/write",
+          "payload": {
+           "options": {
+            "path": "notes/hello.txt",
+            "content": "apex conformance"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://storage.files/write",
-       "id": "tool_files_copy_then_move",
-       "content_description": "files write"
+        ],
+        "subtitle": "tools://storage.files/write",
+        "content_description": "files write"
+       },
+       "id": "tool_files_write_read_round_trip"
       },
       {
-       "type": "button",
-       "text": "List then info · 1/3",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/mkdir",
-         "payload": {
-          "options": {
-           "path": "notes"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Append · 1/3",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://storage.files/mkdir",
-       "id": "tool_files_list_and_info",
-       "content_description": "files mkdir"
-      },
-      {
-       "type": "button",
-       "text": "Delete · 1/3",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/write",
-         "payload": {
-          "options": {
-           "path": "notes/gone.txt",
-           "content": "x"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/write",
+          "payload": {
+           "options": {
+            "path": "notes/append.txt",
+            "content": "one"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://storage.files/write",
-       "id": "tool_files_delete_removes",
-       "content_description": "files write"
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://storage.files/write",
+        "content_description": "files write"
+       },
+       "id": "tool_files_append_extends"
       },
       {
-       "type": "button",
-       "text": "File URI · 1/2",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/write",
-         "payload": {
-          "options": {
-           "path": "notes/uri.txt",
-           "content": "u"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Copy then move · 1/4",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://storage.files/write",
-       "id": "tool_files_uri_resolves",
-       "content_description": "files write"
-      },
-      {
-       "type": "button",
-       "text": "Read missing file",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://storage.files/read",
-         "payload": {
-          "options": {
-           "path": "notes/does-not-exist.txt"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/write",
+          "payload": {
+           "options": {
+            "path": "notes/src.txt",
+            "content": "payload"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://storage.files/read",
-       "id": "tool_files_read_missing_fails",
-       "content_description": "files read"
+        ],
+        "subtitle": "tools://storage.files/write",
+        "content_description": "files write"
+       },
+       "id": "tool_files_copy_then_move"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "List then info · 1/3",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/mkdir",
+          "payload": {
+           "options": {
+            "path": "notes"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://storage.files/mkdir",
+        "content_description": "files mkdir"
+       },
+       "id": "tool_files_list_and_info"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Delete · 1/3",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/write",
+          "payload": {
+           "options": {
+            "path": "notes/gone.txt",
+            "content": "x"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://storage.files/write",
+        "content_description": "files write"
+       },
+       "id": "tool_files_delete_removes"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "File URI · 1/2",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/write",
+          "payload": {
+           "options": {
+            "path": "notes/uri.txt",
+            "content": "u"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://storage.files/write",
+        "content_description": "files write"
+       },
+       "id": "tool_files_uri_resolves"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Read missing file",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://storage.files/read",
+          "payload": {
+           "options": {
+            "path": "notes/does-not-exist.txt"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://storage.files/read",
+        "content_description": "files read"
+       },
+       "id": "tool_files_read_missing_fails"
       }
      ],
      "orientation": "vertical",
@@ -383,30 +408,33 @@
      }
     },
     {
-     "type": "button",
-     "text": "Back to tools",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#0B1120",
-     "background_color": "transparent",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "match_parent"
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back to tools",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#0B1120",
+      "background_color": "transparent",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "match_parent"
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back_footer"

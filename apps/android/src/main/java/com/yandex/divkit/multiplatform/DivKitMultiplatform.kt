@@ -28,6 +28,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import engine.divkit.DivKitRenderer
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.FontFamily
@@ -66,56 +72,6 @@ class DivKitEnvironment private constructor(val dependencies: DivKitDependencies
 
 private val LocalDivKitDependencies = staticCompositionLocalOf<DivKitDependencies?> { null }
 
-/**
- * Runs the card's `_timers` declarations. DivKit timers are addressed by
- * `div-action://timer?id=<timer>&action=start|stop`; each tick re-reads the bridge so a
- * timer observes variables produced by the actions it dispatched.
- */
-private class DivTimerController(private val scope: CoroutineScope) {
-    private val jobs = mutableMapOf<String, Job>()
-
-    fun handle(
-        url: String,
-        card: JsonObject,
-        dispatch: suspend (String, String?) -> Unit
-    ) {
-        val params = url.substringAfter('?', "")
-            .split('&')
-            .mapNotNull { part ->
-                val key = part.substringBefore('=', "")
-                if (key.isBlank()) null else key to part.substringAfter('=', "")
-            }
-            .toMap()
-        val id = params["id"] ?: return
-        if (params["action"] != "start") {
-            jobs.remove(id)?.cancel()
-            return
-        }
-        val timers = card["_timers"]?.jsonArray
-            ?: card["card"]?.jsonObject?.get("_timers")?.jsonArray
-        val timer = timers
-            ?.mapNotNull { it as? JsonObject }
-            ?.firstOrNull { it["id"]?.jsonPrimitive?.contentOrNull == id }
-            ?: return
-        val interval = timer["tick_interval"]?.jsonPrimitive?.longOrNull?.coerceAtLeast(50L) ?: 500L
-        val actions = timer["tick_actions"]?.jsonArray?.mapNotNull { it as? JsonObject }.orEmpty()
-        if (actions.isEmpty()) return
-
-        jobs.remove(id)?.cancel()
-        jobs[id] = scope.launch {
-            while (isActive) {
-                delay(interval)
-                dispatchAllActions(actions, EngineStateBridge.state.value, emptyMap(), dispatch)
-            }
-        }
-    }
-
-    fun stopAll() {
-        jobs.values.forEach { it.cancel() }
-        jobs.clear()
-    }
-}
-
 private fun divValueFromJson(element: JsonElement): DivVariableValue = when (element) {
     is JsonPrimitive -> when {
         element.booleanOrNull != null -> DivVariableValue.Bool(element.boolean)
@@ -139,13 +95,11 @@ fun DivKit(
 }
 
 /**
- * Dynamic Server-Driven UI (SDUI) DivKit Renderer for Jetpack Compose.
+ * Renders a workspace card.
  *
- * Parses verified DivKit JSON AST (`card` -> `states` -> `div` tree), binds reactive
- * `user.*` variables from [EngineStateBridge], supports the native `json_list` custom
- * block (mirroring iOS `EngineJsonListBlockFactory`), adapts automatically to Light
- * and Dark system themes, and dispatches `local-db://`, `hardware://`, `workspace://`,
- * and `div-action://` actions.
+ * The card is a DivKit document, so DivKit draws it: [engine.divkit.DivKitRenderer] owns the
+ * view, the variable controller and the custom blocks. This composable only keeps the
+ * `AndroidView` in step with the app's state.
  */
 @Composable
 fun DivView(
@@ -154,116 +108,101 @@ fun DivView(
     modifier: Modifier = Modifier,
     onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> }
 ) {
-    val bridgeState by EngineStateBridge.state.collectAsState()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val timerController = remember(scope) { DivTimerController(scope) }
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val action = rememberUpdatedState(onAction)
 
-    DisposableEffect(timerController) {
-        onDispose { timerController.stopAll() }
-    }
+    val parsed = remember(jsonData) { runCatching { JSONObject(jsonData) }.getOrNull() }
+    LaunchedEffect(parsed) { parsed?.let(::seedCardVariables) }
 
-    val parsedRoot = remember(jsonData) {
-        try {
-            Json.parseToJsonElement(jsonData).jsonObject
-        } catch (e: Exception) {
-            null
+    val renderer = remember(cardId) {
+        DivKitRenderer(context, lifecycleOwner) { url, payload ->
+            scope.launch { action.value(url, payload) }
         }
     }
+    DisposableEffect(renderer) { onDispose { renderer.release() } }
 
-    // Seed initial card variables if declared in JSON and not yet present in EngineStateBridge
-    LaunchedEffect(parsedRoot) {
-        val card = parsedRoot?.get("card")?.jsonObject ?: parsedRoot
-        val vars = card?.get("variables")?.jsonArray ?: return@LaunchedEffect
-        val current = EngineStateBridge.state.value
-        val batch = mutableMapOf<String, DivVariableValue>()
-        for (v in vars) {
-            val obj = v.jsonObject
-            val name = obj["name"]?.jsonPrimitive?.contentOrNull ?: continue
-            if (!WorkspaceVariableScope.isValid(name) || name in current) continue
-            val type = obj["type"]?.jsonPrimitive?.contentOrNull ?: "string"
-            val valueEl = obj["value"]
-            val dv = when (type) {
-                "integer" -> DivVariableValue.IntVal(valueEl?.jsonPrimitive?.longOrNull ?: 0L)
-                "number" -> DivVariableValue.DoubleVal(valueEl?.jsonPrimitive?.doubleOrNull ?: 0.0)
-                "boolean" -> DivVariableValue.Bool(valueEl?.jsonPrimitive?.booleanOrNull ?: false)
-                "array" -> DivVariableValue.ArrayVal(
-                    valueEl?.jsonArray?.map { divValueFromJson(it) } ?: emptyList()
-                )
-                "dict", "object" -> DivVariableValue.DictVal(
-                    valueEl?.jsonObject?.mapValues { divValueFromJson(it.value) } ?: emptyMap()
-                )
-                else -> {
-                    when (valueEl) {
-                        is JsonPrimitive -> DivVariableValue.Str(valueEl.contentOrNull ?: "")
-                        is JsonObject -> DivVariableValue.DictVal(valueEl.mapValues { divValueFromJson(it.value) })
-                        is JsonArray -> DivVariableValue.ArrayVal(valueEl.map { divValueFromJson(it) })
-                        else -> DivVariableValue.Str(valueEl?.toString() ?: "")
-                    }
-                }
-            }
-            batch[name] = dv
-        }
-        if (batch.isNotEmpty()) {
-            EngineStateBridge.pushBatch(batch)
-        }
-    }
-
-    if (parsedRoot == null) {
-        Surface(
-            color = MaterialTheme.colorScheme.errorContainer,
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-            modifier = modifier.fillMaxWidth().padding(8.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    "DivKit JSON Parse Error",
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Ensure the SDUI payload is valid JSON.",
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    fontSize = 13.sp
-                )
-            }
-        }
+    if (parsed == null) {
+        DivJsonError(modifier)
         return
     }
 
-    val cardObj = parsedRoot["card"]?.jsonObject ?: parsedRoot
-    val states = cardObj["states"]?.jsonArray
-    val rootDiv = if (!states.isNullOrEmpty()) {
-        states[0].jsonObject["div"]?.jsonObject
-    } else {
-        cardObj["div"]?.jsonObject ?: cardObj
-    }
+    val bridgeState by EngineStateBridge.state.collectAsState()
+    AndroidView(
+        factory = { renderer.view },
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("divkit_root_$cardId")
+    )
+    LaunchedEffect(jsonData, isDark) { renderer.setCardJson(jsonData, isDark) }
+    LaunchedEffect(bridgeState) { renderer.pushVariables(bridgeState) }
+}
 
-    if (rootDiv != null) {
-        AnimatedVisibility(visible = true, enter = fadeIn()) {
-            Column(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .testTag("divkit_root_$cardId")
-            ) {
-                RenderDivNode(
-                    node = rootDiv,
-                    variables = bridgeState,
-                    rowContext = emptyMap(),
-                    isDark = isDark,
-                    scope = scope,
-                    onDispatchAction = { url, payloadStr ->
-                        when {
-                            url.startsWith("div-action://set_variable") -> handleDivSetVariable(url)
-                            url.startsWith("div-action://timer") -> timerController.handle(url, parsedRoot, onAction)
-                            else -> onAction(url, payloadStr)
-                        }
-                    }
-                )
-            }
+/**
+ * Seeds the variables a card declares into [EngineStateBridge].
+ *
+ * DivKit declares them for rendering, but tools and the Compose blocks read the bridge, so a
+ * card-declared default has to exist there too. Workspace-scoped names win: a card may not
+ * invent a variable the workspace does not own.
+ */
+private fun seedCardVariables(root: JSONObject) {
+    val card = root.optJSONObject("card") ?: root
+    val variables = card.optJSONArray("variables") ?: return
+    val current = EngineStateBridge.state.value
+    val batch = mutableMapOf<String, DivVariableValue>()
+    for (index in 0 until variables.length()) {
+        val declaration = variables.optJSONObject(index) ?: continue
+        val name = declaration.optString("name")
+        if (name.isBlank() || !WorkspaceVariableScope.isValid(name) || name in current) continue
+        batch[name] = declaration.opt("value").toAppValue(declaration.optString("type", "string"))
+    }
+    if (batch.isNotEmpty()) EngineStateBridge.pushBatch(batch)
+}
+
+private fun Any?.toAppValue(type: String): DivVariableValue = when (type) {
+    "integer" -> DivVariableValue.IntVal((this as? Number)?.toLong() ?: 0L)
+    "number" -> DivVariableValue.DoubleVal((this as? Number)?.toDouble() ?: 0.0)
+    "boolean" -> DivVariableValue.Bool(this as? Boolean ?: false)
+    "array" -> DivVariableValue.ArrayVal(
+        (this as? JSONArray)?.let { array -> (0 until array.length()).map { array.opt(it).toAppValue("") } }
+            ?: emptyList()
+    )
+    "dict", "object" -> DivVariableValue.DictVal(
+        (this as? JSONObject)?.let { obj ->
+            obj.keys().asSequence().associateWith { obj.opt(it).toAppValue("") }
+        } ?: emptyMap()
+    )
+    else -> when (this) {
+        is JSONObject -> DivVariableValue.DictVal(keys().asSequence().associateWith { opt(it).toAppValue("") })
+        is JSONArray -> DivVariableValue.ArrayVal((0 until length()).map { opt(it).toAppValue("") })
+        JSONObject.NULL, null -> DivVariableValue.Str("")
+        else -> DivVariableValue.Str(toString())
+    }
+}
+
+@Composable
+private fun DivJsonError(modifier: Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+        modifier = modifier.fillMaxWidth().padding(8.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                "DivKit JSON Parse Error",
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Ensure the SDUI payload is valid JSON.",
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontSize = 13.sp
+            )
         }
     }
 }
@@ -280,643 +219,6 @@ private fun handleDivSetVariable(url: String) {
     // Only card-declared variables are writable: the workspace owns the vocabulary.
     if (name.contains('.')) {
         EngineStateBridge.pushUpdate(name, DivVariableValue.Str(value))
-    }
-}
-
-@Composable
-private fun RenderDivNode(
-    node: JsonObject,
-    variables: Map<String, DivVariableValue>,
-    rowContext: Map<String, Any?>,
-    isDark: Boolean,
-    scope: CoroutineScope,
-    onDispatchAction: suspend (url: String, payload: String?) -> Unit,
-    fillWidth: Boolean = true,
-    /** Nearest declared fill, so light-theme text is only darkened on a surface that was lightened. */
-    surfaceHex: String? = null
-) {
-    val type = node["type"]?.jsonPrimitive?.contentOrNull ?: "container"
-    // DivKit's `visibility` is an expression: `gone` removes the node from the layout, which is
-    // how a card hides an empty QR preview or disables a control without inventing a fake state.
-    val visibility = node["visibility"]?.jsonPrimitive?.contentOrNull
-        ?.let { evalExpr(it, variables, rowContext) }
-    if (visibility == "gone") return
-    val paddings = node["paddings"]?.jsonObject
-    val margins = node["margins"]?.jsonObject
-    val cornerRadius = node["corner_radius"]?.jsonPrimitive?.intOrNull ?: 0
-    val bgHex = node["background_color"]?.jsonPrimitive?.contentOrNull
-        ?: node["background"]?.jsonArray?.firstOrNull()?.jsonObject?.get("color")?.jsonPrimitive?.contentOrNull
-    // A fully transparent fill is not a surface: inheriting it turns the light-theme text
-    // adaptation into white-on-transparent (inactive chip labels over a light track).
-    val resolvedSurface = bgHex
-        ?.let { evalExpr(it, variables, rowContext) }
-        ?.takeIf { !isTransparentFill(it) }
-        ?: surfaceHex
-    val borderHex = node["border"]?.jsonObject?.get("stroke")?.jsonObject?.get("color")?.jsonPrimitive?.contentOrNull
-    val borderWidth = node["border"]?.jsonObject?.get("stroke")?.jsonObject?.get("width")?.jsonPrimitive?.intOrNull ?: 0
-    val borderRadius = node["border"]?.jsonObject?.get("corner_radius")?.jsonPrimitive?.intOrNull ?: cornerRadius
-
-    var boxModifier: Modifier = Modifier
-    if (margins != null) {
-        boxModifier = boxModifier.padding(
-            start = (margins["left"]?.jsonPrimitive?.intOrNull ?: 0).dp,
-            top = (margins["top"]?.jsonPrimitive?.intOrNull ?: 0).dp,
-            end = (margins["right"]?.jsonPrimitive?.intOrNull ?: 0).dp,
-            bottom = (margins["bottom"]?.jsonPrimitive?.intOrNull ?: 0).dp
-        )
-    }
-    if (borderRadius > 0) {
-        boxModifier = boxModifier.clip(RoundedCornerShape(borderRadius.dp))
-    }
-    if (bgHex != null) {
-        val resolvedBg = adaptSurfaceColorForTheme(evalExpr(bgHex, variables, rowContext), isDark)
-        boxModifier = boxModifier.background(resolvedBg)
-        // Add subtle border in light mode when a container doesn't specify one so cards stay crisp like Screenshot 2
-        if (!isDark && borderHex == null && borderRadius > 0) {
-            boxModifier = boxModifier.border(
-                width = 1.dp,
-                color = Color(0xFFCBD5E1),
-                shape = RoundedCornerShape(borderRadius.dp)
-            )
-        }
-    }
-    if (borderHex != null && borderWidth > 0) {
-        boxModifier = boxModifier.border(
-            width = borderWidth.dp,
-            color = adaptBorderColorForTheme(evalExpr(borderHex, variables, rowContext), isDark),
-            shape = RoundedCornerShape(borderRadius.dp)
-        )
-    }
-    if (paddings != null) {
-        boxModifier = boxModifier.padding(
-            start = (paddings["left"]?.jsonPrimitive?.intOrNull ?: 0).dp,
-            top = (paddings["top"]?.jsonPrimitive?.intOrNull ?: 0).dp,
-            end = (paddings["right"]?.jsonPrimitive?.intOrNull ?: 0).dp,
-            bottom = (paddings["bottom"]?.jsonPrimitive?.intOrNull ?: 0).dp
-        )
-    }
-
-    node["alpha"]?.jsonPrimitive?.contentOrNull?.let { raw ->
-        evalExpr(raw, variables, rowContext).toFloatOrNull()?.let { boxModifier = boxModifier.alpha(it) }
-    }
-
-    // Layout nodes carry actions too (a hub row or card is a `container`). Attaching the click
-    // here keeps every node type dispatchable; `text` wires its own to avoid double dispatch.
-    val nodeActions = extractActions(node)
-    if (nodeActions.isNotEmpty() && type != "text") {
-        boxModifier = boxModifier.clickable {
-            scope.launch { dispatchAllActions(nodeActions, variables, rowContext, onDispatchAction) }
-        }
-    }
-
-    when (type) {
-        "state" -> {
-            val states = node["states"]?.jsonArray ?: JsonArray(emptyList())
-            val varName = node["state_id_variable"]?.jsonPrimitive?.contentOrNull
-            val varValue = varName?.let { name -> (variables[name] as? JsonPrimitive)?.contentOrNull }
-            val defaultId = node["default_state_id"]?.jsonPrimitive?.contentOrNull
-            val active = states.firstOrNull { state ->
-                val id = state.jsonObject["state_id"]?.jsonPrimitive?.contentOrNull
-                id == (varValue ?: defaultId)
-            } ?: states.firstOrNull()
-            val activeDiv = active?.jsonObject?.get("div")?.jsonObject
-            if (activeDiv != null) {
-                Box(modifier = divSizeModifier(node, fillWidth).then(boxModifier)) {
-                    RenderDivNode(
-                        node = activeDiv,
-                        variables = variables,
-                        rowContext = rowContext,
-                        isDark = isDark,
-                        scope = scope,
-                        onDispatchAction = onDispatchAction,
-                        fillWidth = fillWidth,
-                        surfaceHex = resolvedSurface
-                    )
-                }
-            }
-        }
-        "sticky_footer", "segmented", "bottom_tabs", "progress_ring", "text_field",
-        "scan_chips", "qr_controls", "fab", "toast", "form_modal", "bottom_sheet",
-        "camera_viewfinder", "inline_banner" -> {
-            RenderLayoutBlock(
-                type = type,
-                node = node,
-                variables = variables,
-                rowContext = rowContext,
-                isDark = isDark,
-                scope = scope,
-                onDispatchAction = onDispatchAction,
-                modifier = boxModifier
-            )
-        }
-        "container" -> {
-            val orientation = node["orientation"]?.jsonPrimitive?.contentOrNull ?: "vertical"
-            val items = node["items"]?.jsonArray ?: JsonArray(emptyList())
-            val spacing = (node["item_spacing"]?.jsonPrimitive?.intOrNull ?: 8).dp
-            val sizeMod = divSizeModifier(node, fillWidth).then(boxModifier)
-            if (orientation == "horizontal") {
-                Row(
-                    modifier = sizeMod,
-                    horizontalArrangement = Arrangement.spacedBy(spacing, divHAlign(node)),
-                    verticalAlignment = divVAlign(node)
-                ) {
-                    for (child in items) {
-                        val childObj = child.jsonObject
-                        val weight = childObj.divWeight("width")
-                        Box(modifier = if (weight != null && weight > 0f) Modifier.weight(weight) else Modifier) {
-                            RenderDivNode(
-                                childObj, variables, rowContext, isDark, scope, onDispatchAction,
-                                fillWidth = false, surfaceHex = resolvedSurface
-                            )
-                        }
-                    }
-                }
-            } else {
-                // Vertical weights only resolve against a bounded height. Cards are hosted in a
-                // scrolling column, so a `match_parent`-height page would collapse its weighted
-                // children to zero; only a fixed-height container can distribute weight.
-                val distributesHeight =
-                    node["height"]?.jsonObject?.get("type")?.jsonPrimitive?.contentOrNull == "fixed"
-                Column(
-                    modifier = sizeMod,
-                    verticalArrangement = Arrangement.spacedBy(spacing, divVAlign(node)),
-                    horizontalAlignment = divHAlign(node)
-                ) {
-                    for (child in items) {
-                        val childObj = child.jsonObject
-                        val weight = childObj.divWeight("height")?.takeIf { distributesHeight }
-                        Box(modifier = if (weight != null && weight > 0f) Modifier.weight(weight) else Modifier) {
-                            RenderDivNode(
-                                childObj, variables, rowContext, isDark, scope, onDispatchAction,
-                                // A child only spans the parent when the parent itself spans:
-                                // inside a hugging container a full-width child would stretch the
-                                // container to the whole row (a status pill became a full bar).
-                                fillWidth = fillWidth, surfaceHex = resolvedSurface
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        "gallery" -> {
-            val items = node["items"]?.jsonArray ?: JsonArray(emptyList())
-            val spacing = (node["item_spacing"]?.jsonPrimitive?.intOrNull ?: 10).dp
-            val vertical = node["orientation"]?.jsonPrimitive?.contentOrNull == "vertical"
-            // Gallery children are full pages: inside a scroller the width constraint is
-            // unbounded, so `match_parent` would fall back to content width and two pages would
-            // share the screen. Pin each child to the gallery's own width instead.
-            BoxWithConstraints(modifier = divSizeModifier(node, fillWidth).then(boxModifier)) {
-                val pageWidth = maxWidth
-                if (vertical) {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-                        for (child in items) {
-                            Box(modifier = Modifier.width(pageWidth)) {
-                                RenderDivNode(
-                                    child.jsonObject, variables, rowContext, isDark, scope,
-                                    onDispatchAction, surfaceHex = resolvedSurface
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(spacing)
-                    ) {
-                        for (child in items) {
-                            Box(modifier = Modifier.width(pageWidth)) {
-                                RenderDivNode(
-                                    child.jsonObject, variables, rowContext, isDark, scope,
-                                    onDispatchAction, surfaceHex = resolvedSurface
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        "grid" -> {
-            val columnCount = (node["column_count"]?.jsonPrimitive?.intOrNull ?: 2).coerceIn(1, 4)
-            val items = node["items"]?.jsonArray ?: JsonArray(emptyList())
-            val spacing = (node["item_spacing"]?.jsonPrimitive?.intOrNull ?: 10).dp
-            val rows = items.chunked(columnCount)
-            Column(
-                modifier = divSizeModifier(node, fillWidth).then(boxModifier),
-                verticalArrangement = Arrangement.spacedBy(spacing)
-            ) {
-                for (rowItems in rows) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing)
-                    ) {
-                        for (child in rowItems) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                RenderDivNode(
-                                    child.jsonObject, variables, rowContext, isDark, scope, onDispatchAction,
-                                    surfaceHex = resolvedSurface
-                                )
-                            }
-                        }
-                        repeat(columnCount - rowItems.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
-
-        "text" -> {
-            val rawText = node["text"]?.jsonPrimitive?.contentOrNull ?: ""
-            val resolvedText = evalExpr(rawText, variables, rowContext)
-            val fontSize = (node["font_size"]?.jsonPrimitive?.intOrNull ?: 14).sp
-            val fontWeightStr = node["font_weight"]?.jsonPrimitive?.contentOrNull ?: "regular"
-            val fontWeight = when (fontWeightStr) {
-                "bold" -> FontWeight.Bold
-                "medium", "semibold" -> FontWeight.SemiBold
-                "light" -> FontWeight.Light
-                else -> FontWeight.Normal
-            }
-            val colorHex = evalExpr(
-                node["text_color"]?.jsonPrimitive?.contentOrNull ?: "#F8FAFC",
-                variables,
-                rowContext
-            )
-            val alignStr = node["text_alignment_horizontal"]?.jsonPrimitive?.contentOrNull
-                ?: node["alignment_horizontal"]?.jsonPrimitive?.contentOrNull ?: "left"
-            val textAlign = when (alignStr) {
-                "center" -> TextAlign.Center
-                "right" -> TextAlign.End
-                else -> TextAlign.Start
-            }
-            val monospace = node["font_family"]?.jsonPrimitive?.contentOrNull == "monospace"
-            val actions = extractActions(node)
-
-            val clickableMod = if (actions.isNotEmpty()) {
-                Modifier.clickable {
-                    scope.launch { dispatchAllActions(actions, variables, rowContext, onDispatchAction) }
-                }
-            } else Modifier
-
-            val tabular = node["font_feature_settings"]?.jsonPrimitive?.contentOrNull
-                ?.contains("tnum") == true
-            Text(
-                text = resolvedText,
-                fontSize = fontSize,
-                lineHeight = node["line_height"]?.jsonPrimitive?.intOrNull?.sp ?: TextUnit.Unspecified,
-                style = if (tabular) TextStyle(fontFeatureSettings = "tnum") else LocalTextStyle.current,
-                fontWeight = fontWeight,
-                fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
-                color = adaptTextColorForTheme(
-                    evalExpr(colorHex, variables, rowContext), isDark, resolvedSurface
-                ),
-                textAlign = textAlign,
-                maxLines = node["max_lines"]?.jsonPrimitive?.intOrNull ?: Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .then(if (alignStr == "center" || alignStr == "right") Modifier.fillMaxWidth() else Modifier)
-                    .then(boxModifier)
-                    .then(clickableMod)
-            )
-        }
-
-        "button" -> {
-            val rawText = node["text"]?.jsonPrimitive?.contentOrNull ?: "Action"
-            val resolvedText = evalExpr(rawText, variables, rowContext)
-            val rawSubtitle = node["subtitle"]?.jsonPrimitive?.contentOrNull
-            val resolvedSubtitle = rawSubtitle?.let { evalExpr(it, variables, rowContext) }
-            val btnBgHex = node["background_color"]?.jsonPrimitive?.contentOrNull ?: "#2563EB"
-            val btnTextHex = node["text_color"]?.jsonPrimitive?.contentOrNull ?: "#FFFFFF"
-            val radius = node["corner_radius"]?.jsonPrimitive?.intOrNull ?: 10
-            val iconName = node["icon"]?.jsonPrimitive?.contentOrNull
-            val actions = extractActions(node)
-            val logId = node["id"]?.jsonPrimitive?.contentOrNull
-                ?: node["action"]?.jsonObject?.get("log_id")?.jsonPrimitive?.contentOrNull
-                ?: resolvedText.lowercase().replace(Regex("[^a-z0-9]+"), "_")
-
-            val resolvedBtnBg = adaptButtonBgForTheme(evalExpr(btnBgHex, variables, rowContext), isDark)
-            val resolvedBtnText = adaptButtonTextForTheme(
-                evalExpr(btnTextHex, variables, rowContext),
-                evalExpr(btnBgHex, variables, rowContext),
-                isDark
-            )
-
-            Surface(
-                color = resolvedBtnBg,
-                shape = RoundedCornerShape(radius.dp),
-                border = if (!isDark && btnBgHex.uppercase() in setOf("#334155", "#1E293B", "#0F172A")) {
-                    BorderStroke(1.dp, Color(0xFFCBD5E1))
-                } else null,
-                modifier = Modifier
-                    .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(radius.dp))
-                    .clickable {
-                        scope.launch { dispatchAllActions(actions, variables, rowContext, onDispatchAction) }
-                    }
-                    .testTag("div_btn_$logId")
-            ) {
-                val textAlignment = node["text_alignment_horizontal"]
-                    ?.jsonPrimitive?.contentOrNull
-                val alignStart = textAlignment == "left" || textAlignment == "start"
-                Row(
-                    modifier = Modifier
-                        .then(if (alignStart) Modifier.fillMaxWidth() else Modifier)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement =
-                        if (alignStart) Arrangement.Start else Arrangement.Center
-                ) {
-                    if (iconName != null) {
-                        Icon(
-                            imageVector = resolveIcon(iconName),
-                            contentDescription = resolvedText,
-                            tint = resolvedBtnText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Column(
-                        horizontalAlignment =
-                            if (alignStart) Alignment.Start else Alignment.CenterHorizontally,
-                        modifier = if (alignStart) Modifier.weight(1f) else Modifier
-                    ) {
-                        Text(
-                            text = resolvedText,
-                            color = resolvedBtnText,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = (node["font_size"]?.jsonPrimitive?.intOrNull ?: 14).sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!resolvedSubtitle.isNullOrBlank()) {
-                            Text(
-                                text = resolvedSubtitle,
-                                color = resolvedBtnText.copy(alpha = 0.85f),
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        "input" -> {
-            val varName = node["text_variable"]?.jsonPrimitive?.contentOrNull ?: "user.input_text"
-            val hint = node["hint_text"]?.jsonPrimitive?.contentOrNull ?: "Enter value..."
-            val currentVal = variables[varName]?.asDisplayString() ?: ""
-            val inputFontSize = (node["font_size"]?.jsonPrimitive?.intOrNull ?: 14).sp
-            val inputTextColor = node["text_color"]?.jsonPrimitive?.contentOrNull
-                ?.let { adaptTextColorForTheme(evalExpr(it, variables, rowContext), isDark) }
-            val inputHintColor = (node["hint_color"] ?: node["placeholder_color"])
-                ?.jsonPrimitive?.contentOrNull
-                ?.let { adaptTextColorForTheme(evalExpr(it, variables, rowContext), isDark) }
-            val inputKeyboard = node["keyboard_type"]?.jsonPrimitive?.contentOrNull
-            val inputMultiLine = inputKeyboard == "multi_line_text"
-            val maxVisibleLines = node["max_visible_lines"]?.jsonPrimitive?.intOrNull
-            val focusNode = node["focus"]?.jsonObject
-            val onFocusActions = focusNode?.get("on_focus")?.jsonArray?.mapNotNull { it as? JsonObject }
-                ?: emptyList()
-            val onBlurActions = focusNode?.get("on_blur")?.jsonArray?.mapNotNull { it as? JsonObject }
-                ?: emptyList()
-            val onChangeActions = node["on_change"]?.jsonArray?.mapNotNull { it as? JsonObject }
-                ?: emptyList()
-            var hadFocus by remember { mutableStateOf(false) }
-            // The card draws the field's frame, background and prefix, so the entry surface must
-            // not add a second outline (nor a floating label that eats the value on a 36dp row).
-            Box(
-                modifier = divSizeModifier(node, fillWidth).then(boxModifier),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (currentVal.isEmpty() && hint.isNotBlank()) {
-                    Text(
-                        text = hint,
-                        fontSize = inputFontSize,
-                        color = inputHintColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                BasicTextField(
-                    value = currentVal,
-                    onValueChange = { newValue ->
-                        if (WorkspaceVariableScope.isValid(varName)) {
-                            EngineStateBridge.pushUpdate(varName, DivVariableValue.Str(newValue))
-                        }
-                        if (onChangeActions.isNotEmpty()) {
-                            val withEdit = variables + (varName to DivVariableValue.Str(newValue))
-                            scope.launch { dispatchAllActions(onChangeActions, withEdit, rowContext, onDispatchAction) }
-                        }
-                    },
-                    singleLine = !inputMultiLine,
-                    maxLines = if (inputMultiLine) (maxVisibleLines ?: 4) else 1,
-                    textStyle = TextStyle(
-                        fontSize = inputFontSize,
-                        color = inputTextColor ?: MaterialTheme.colorScheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (inputKeyboard == "number") KeyboardType.Number else KeyboardType.Text
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { state ->
-                            val actions = if (state.isFocused) onFocusActions else if (hadFocus) onBlurActions else emptyList()
-                            hadFocus = state.isFocused
-                            if (actions.isNotEmpty()) {
-                                scope.launch { dispatchAllActions(actions, variables, rowContext, onDispatchAction) }
-                            }
-                        }
-                        .testTag("div_input_${varName.replace('.', '_')}")
-                )
-            }
-        }
-
-        "separator" -> {
-            HorizontalDivider(
-                modifier = Modifier.fillMaxWidth().then(boxModifier),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-            )
-        }
-
-        "image" -> {
-            // Two modes. A `file://`/`content://`/`data:` source is a real bitmap and renders
-            // through Coil so tool output (generated QR PNGs, camera captures, processed
-            // images) is actually visible. Anything else is treated as a native icon name.
-            val iconRef = node["image_url"]?.jsonPrimitive?.contentOrNull
-                ?: node["icon"]?.jsonPrimitive?.contentOrNull
-                ?: node["custom_props"]?.jsonObject?.get("icon")?.jsonPrimitive?.contentOrNull
-            val resolved = iconRef?.let { evalExpr(it, variables, rowContext) }
-            if (resolved.isNullOrBlank()) {
-                // An image whose source has not been produced yet (a QR before generation)
-                // must render nothing: the icon fallback used to paint a lightning bolt
-                // inside the empty placeholder.
-            } else if (isBitmapSource(resolved)) {
-                RenderDivBitmap(node, resolved, variables, rowContext, boxModifier)
-            } else {
-                val sizeDp = node["width"]?.jsonObject?.get("value")?.jsonPrimitive?.intOrNull
-                    ?: node["height"]?.jsonObject?.get("value")?.jsonPrimitive?.intOrNull
-                    ?: node["size"]?.jsonPrimitive?.intOrNull
-                    ?: 24
-                val tintHex = node["tint"]?.jsonPrimitive?.contentOrNull
-                    ?: node["text_color"]?.jsonPrimitive?.contentOrNull
-                val tint = tintHex?.let { adaptTextColorForTheme(evalExpr(it, variables, rowContext), isDark) }
-                    ?: MaterialTheme.colorScheme.onSurface
-                val alignStr = node["alignment_horizontal"]?.jsonPrimitive?.contentOrNull ?: "center"
-                val horizontal = when (alignStr) {
-                    "left", "start" -> Alignment.CenterStart
-                    "right", "end" -> Alignment.CenterEnd
-                    else -> Alignment.Center
-                }
-                Box(
-                    modifier = divSizeModifier(node, fillWidth).then(boxModifier),
-                    contentAlignment = horizontal
-                ) {
-                    Icon(
-                        imageVector = resolveIcon(resolved.orEmpty()),
-                        contentDescription = node["content_description"]?.jsonPrimitive?.contentOrNull
-                            ?: resolved,
-                        tint = tint,
-                        modifier = Modifier
-                            .size(sizeDp.dp)
-                            .testTag("div_icon_${resolved?.replace(Regex("[^a-z0-9]+"), "_") ?: "unknown"}")
-                    )
-                }
-            }
-        }
-
-        "json_list", "sdui_chart", "chart", "bar_chart", "line_chart", "area_chart", "donut_chart", "pie_chart", "custom" -> {
-            val customType = node["custom_type"]?.jsonPrimitive?.contentOrNull ?: type
-            if (engine.ui.DivChartParser.isChartCustomType(customType) || engine.ui.DivChartParser.isChartCustomType(type)) {
-                val actions = extractActions(node)
-                RenderDivChartBlock(
-                    node = node,
-                    variables = variables,
-                    isDark = isDark,
-                    modifier = boxModifier,
-                    onPointSelected = { pt ->
-                        if (actions.isNotEmpty()) {
-                            val ptContext = rowContext + mapOf(
-                                "label" to pt.label,
-                                "value" to pt.value
-                            )
-                            scope.launch { dispatchAllActions(actions, variables, ptContext, onDispatchAction) }
-                        }
-                    }
-                )
-            } else if (customType == "json_list" || type == "json_list") {
-                val props = node["custom_props"]?.jsonObject ?: node
-                val dataVar = props["data_var"]?.jsonPrimitive?.contentOrNull ?: "user.items"
-                // A blank `empty_text` means the card designs its own empty state.
-                val emptyText = props["empty_text"]?.jsonPrimitive?.contentOrNull ?: "No records"
-                val rowCard = props["row_card"]?.jsonObject
-
-                val itemsList = remember(variables) {
-                    parseJsonListVariable(resolveVariable(variables, dataVar))
-                }
-
-                Column(
-                    modifier = divSizeModifier(node, fillWidth)
-                        .then(boxModifier)
-                        .testTag("div_json_list_${dataVar.replace('.', '_')}")
-                ) {
-                    if (itemsList.isEmpty() && emptyText.isNotBlank()) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    Icons.Default.Inbox,
-                                    contentDescription = emptyText,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = emptyText,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 13.sp
-                                )
-                            }
-                        }
-                    } else if (rowCard != null) {
-                        val rowSpacing = (node["item_spacing"]?.jsonPrimitive?.intOrNull ?: 8).dp
-                        Column(verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
-                            itemsList.forEachIndexed { idx, itemMap ->
-                                key(itemMap["id"] ?: idx) {
-                                    RenderDivNode(
-                                        node = rowCard,
-                                        variables = variables,
-                                        rowContext = itemMap,
-                                        isDark = isDark,
-                                        scope = scope,
-                                        onDispatchAction = onDispatchAction,
-                                        fillWidth = fillWidth
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (customType == "sdui_nav") {
-                val props = node["custom_props"]?.jsonObject ?: node
-                val pages = props["cards"]?.jsonArray?.mapNotNull { it as? JsonObject } ?: emptyList()
-                val pageById = pages.associateBy { it["id"]?.jsonPrimitive?.contentOrNull ?: "" }
-                val initialId = props["initial"]?.jsonPrimitive?.contentOrNull
-                    ?: pageById.keys.firstOrNull().orEmpty()
-                var stack by remember(initialId) { mutableStateOf(listOf(initialId)) }
-                val activeId = stack.lastOrNull() ?: initialId
-                val activeDiv = pageById[activeId]?.get("div")?.jsonObject
-                val navDispatch: suspend (String, String?) -> Unit = { url, payload ->
-                    val targetId = url.substringAfter("id=", "").substringBefore('&')
-                    val handled = when {
-                        url.startsWith("nav://push?id=") && pageById.containsKey(targetId) -> {
-                            stack = stack + targetId
-                            true
-                        }
-                        url == "nav://pop" -> {
-                            if (stack.size > 1) stack = stack.dropLast(1)
-                            true
-                        }
-                        url.startsWith("nav://replace?id=") && pageById.containsKey(targetId) -> {
-                            stack = stack.dropLast(1) + targetId
-                            true
-                        }
-                        url.startsWith("nav://reset?id=") && pageById.containsKey(targetId) -> {
-                            stack = listOf(targetId)
-                            true
-                        }
-                        else -> false
-                    }
-                    if (!handled) onDispatchAction(url, payload)
-                }
-                if (activeDiv != null) {
-                    Box(modifier = Modifier.fillMaxWidth().then(boxModifier)) {
-                        RenderDivNode(
-                            node = activeDiv,
-                            variables = variables,
-                            rowContext = rowContext,
-                            isDark = isDark,
-                            scope = scope,
-                            onDispatchAction = navDispatch,
-                            fillWidth = fillWidth,
-                            surfaceHex = resolvedSurface
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -1019,7 +321,7 @@ internal fun adaptButtonTextForTheme(textHex: String, bgHex: String, isDark: Boo
     return parseHexColor(textHex)
 }
 
-private fun resolveVariable(variables: Map<String, DivVariableValue>, name: String): DivVariableValue? {
+internal fun resolveVariable(variables: Map<String, DivVariableValue>, name: String): DivVariableValue? {
     variables[name]?.let { return it }
     var dot = name.lastIndexOf('.')
     while (dot > 0) {
@@ -1036,7 +338,7 @@ private fun resolveVariable(variables: Map<String, DivVariableValue>, name: Stri
     return null
 }
 
-private fun parseJsonListVariable(valObj: DivVariableValue?): List<Map<String, Any?>> {
+internal fun parseJsonListVariable(valObj: DivVariableValue?): List<Map<String, Any?>> {
     if (valObj == null) return emptyList()
     return when (valObj) {
         is DivVariableValue.Str -> {
@@ -1067,46 +369,7 @@ private fun parseJsonListVariable(valObj: DivVariableValue?): List<Map<String, A
 }
 
 /** DivKit width/height sizing: `fixed` sets the box, `match_parent` fills, `wrap_content` hugs content. */
-private fun divSizeModifier(node: JsonObject, fillWidth: Boolean): Modifier {
-    var m: Modifier = Modifier
-    val width = node["width"]?.jsonObject
-    when (width?.get("type")?.jsonPrimitive?.contentOrNull) {
-        "fixed" -> width["value"]?.jsonPrimitive?.intOrNull?.let { m = m.width(it.dp) }
-        "match_parent" -> m = m.fillMaxWidth()
-        null -> if (fillWidth) m = m.fillMaxWidth()
-        else -> Unit
-    }
-    val height = node["height"]?.jsonObject
-    when (height?.get("type")?.jsonPrimitive?.contentOrNull) {
-        "fixed" -> height["value"]?.jsonPrimitive?.intOrNull?.let { m = m.height(it.dp) }
-        // `match_parent` height is intentionally ignored: cards are hosted in a scrolling
-        // column, and filling an unbounded max height crashes the scroll modifier's measurement.
-        else -> Unit
-    }
-    return m
-}
-
-/** DivKit weights live on the size object (`"width": {"type": "match_parent", "weight": 1}`). */
-private fun JsonObject.divWeight(axis: String): Float? =
-    this[axis]?.jsonObject?.get("weight")?.jsonPrimitive?.floatOrNull
-
-private fun divHAlign(node: JsonObject): Alignment.Horizontal =
-    when (node["content_alignment_horizontal"]?.jsonPrimitive?.contentOrNull
-        ?: node["alignment_horizontal"]?.jsonPrimitive?.contentOrNull) {
-        "center" -> Alignment.CenterHorizontally
-        "right", "end" -> Alignment.End
-        else -> Alignment.Start
-    }
-
-private fun divVAlign(node: JsonObject): Alignment.Vertical =
-    when (node["content_alignment_vertical"]?.jsonPrimitive?.contentOrNull
-        ?: node["alignment_vertical"]?.jsonPrimitive?.contentOrNull) {
-        "center" -> Alignment.CenterVertically
-        "bottom", "end" -> Alignment.Bottom
-        else -> Alignment.Top
-    }
-
-private fun extractActions(node: JsonObject): List<JsonObject> {
+internal fun extractActions(node: JsonObject): List<JsonObject> {
     val list = mutableListOf<JsonObject>()
     node["action"]?.jsonObject?.let { list.add(it) }
     node["actions"]?.jsonArray?.forEach { el ->
@@ -1115,7 +378,7 @@ private fun extractActions(node: JsonObject): List<JsonObject> {
     return list
 }
 
-private suspend fun dispatchAllActions(
+internal suspend fun dispatchAllActions(
     actions: List<JsonObject>,
     variables: Map<String, DivVariableValue>,
     rowContext: Map<String, Any?>,
@@ -1355,146 +618,11 @@ private fun parseHexColor(hexStr: String): Color {
  * Material identifiers. Unknown names fall back to [Icons.Default.FlashOn] so a card
  * always renders something.
  */
-private fun resolveIcon(name: String): ImageVector {
+internal fun resolveIcon(name: String): ImageVector {
     // Cards may carry either a bare name or the full `icons://native/<name>` scheme.
     val bare = name.removePrefix("icons://native/").removePrefix("icons://")
     NativeIconCatalog.find(bare)
         ?.let { NativeIconVectors.resolve(it.material) }
         ?.let { return it }
     return Icons.Default.FlashOn
-}
-
-/**
- * Renders the neutral layout blocks. Everything workspace-specific arrives as copy, values
- * and action payloads in the card, so a new workspace needs no Kotlin.
- */
-@Composable
-private fun RenderLayoutBlock(
-    type: String,
-    node: JsonObject,
-    variables: Map<String, DivVariableValue>,
-    rowContext: Map<String, Any?>,
-    isDark: Boolean,
-    scope: CoroutineScope,
-    onDispatchAction: suspend (String, String?) -> Unit,
-    modifier: Modifier
-) {
-    val props = SduiLayoutBlocks.props(node)
-    fun text(key: String, fallback: String = "") =
-        evalExpr(props[key]?.jsonPrimitive?.contentOrNull ?: fallback, variables, rowContext)
-    fun children(key: String) = props.items(key)
-    fun run(actions: List<JsonObject>) {
-        if (actions.isNotEmpty()) scope.launch { dispatchAllActions(actions, variables, rowContext, onDispatchAction) }
-    }
-    fun actionsOf(obj: JsonObject?) = obj?.let { extractActions(it) } ?: emptyList()
-    fun number(key: String) = text(key, "0").toDoubleOrNull() ?: 0.0
-    fun flag(key: String) = text(key, "false").toBooleanStrictOrNull() ?: false
-    val chunks = remember(variables[text("chunks_var", "chunks")]) {
-        parseJsonListVariable(variables[text("chunks_var", "chunks")]).map { it["chunk"]?.toString().orEmpty() }
-    }
-
-    when (type) {
-        "sticky_footer" -> SduiLayoutBlocks.StickyFooter(
-            body = {
-                Column(Modifier.padding(horizontal = SduiLayoutBlocks.gap(SduiLayoutBlocks.GUTTER / SduiLayoutBlocks.STEP))) {
-                    Column(verticalArrangement = Arrangement.spacedBy(SduiLayoutBlocks.gap(3))) {
-                        children("body").forEach { child ->
-                            RenderDivNode(child, variables, rowContext, isDark, scope, onDispatchAction)
-                        }
-                    }
-                }
-            },
-            footer = {
-                Column(verticalArrangement = Arrangement.spacedBy(SduiLayoutBlocks.gap(2))) {
-                    children("footer").forEach { child ->
-                        RenderDivNode(child, variables, rowContext, isDark, scope, onDispatchAction)
-                    }
-                }
-            },
-            modifier = modifier
-        )
-
-        "segmented" -> SduiLayoutBlocks.Segmented(
-            items = props.items(),
-            activeValue = text("active_value"),
-            modifier = modifier,
-            onSelect = { item -> run(actionsOf(item)) }
-        )
-
-        "bottom_tabs" -> SduiLayoutBlocks.BottomTabs(
-            items = props.items(),
-            activeValue = text("active_value"),
-            modifier = modifier,
-            onSelect = { item -> run(actionsOf(item)) }
-        )
-
-        "progress_ring" -> SduiLayoutBlocks.Ring(
-            fraction = number("value"),
-            label = text("label"),
-            caption = text("caption"),
-            modifier = modifier
-        )
-
-        "text_field" -> SduiLayoutBlocks.TextFieldBlock(
-            label = text("label"),
-            variable = text("variable"),
-            placeholder = text("placeholder"),
-            modifier = modifier
-        )
-
-        "scan_chips" -> SduiLayoutBlocks.ScanChips(
-            chunks = chunks,
-            expected = number("expected").toInt(),
-            modifier = modifier
-        )
-
-        "qr_controls" -> SduiLayoutBlocks.QrControls(
-            index = number("index").toInt(),
-            count = number("count").toInt(),
-            modifier = modifier,
-            onPrev = { run(actionsOf(props["prev"] as? JsonObject)) },
-            onNext = { run(actionsOf(props["next"] as? JsonObject)) }
-        )
-
-        "fab" -> SduiLayoutBlocks.FloatingAction(
-            label = text("label"),
-            modifier = modifier,
-            onClick = { run(actionsOf(props)) }
-        )
-
-        "toast" -> SduiLayoutBlocks.Toast(text("text"), modifier)
-
-        "form_modal", "bottom_sheet" -> {
-            val title = text("title")
-            val body: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(SduiLayoutBlocks.gap(3))) {
-                    children("body").forEach { child ->
-                        RenderDivNode(child, variables, rowContext, isDark, scope, onDispatchAction)
-                    }
-                }
-            }
-            if (type == "form_modal") {
-                SduiLayoutBlocks.Modal(
-                    visible = flag("visible"),
-                    title = title,
-                    body = body,
-                    primaryLabel = text("primary_label").ifBlank { null },
-                    onPrimary = { run(actionsOf(props["primary"] as? JsonObject)) },
-                    secondaryLabel = text("secondary_label").ifBlank { null },
-                    onSecondary = { run(actionsOf(props["secondary"] as? JsonObject)) }
-                )
-            } else {
-                SduiLayoutBlocks.SheetShell(
-                    visible = flag("visible"),
-                    title = title,
-                    body = body,
-                    onDismiss = { run(actionsOf(props["dismiss"] as? JsonObject)) }
-                )
-            }
-        }
-
-        "camera_viewfinder" -> SduiLayoutBlocks.Viewfinder(text("hint"), modifier)
-
-        "inline_banner" -> SduiLayoutBlocks.Banner(text("text"), text("tone", "info"), modifier)
-    }
 }

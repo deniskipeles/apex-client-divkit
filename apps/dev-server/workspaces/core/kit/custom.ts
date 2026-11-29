@@ -1,4 +1,4 @@
-import type { DivNode, DivSize } from './div.ts'
+import type { DivNode, DivSize, DivTextValue } from './div.ts'
 import { palette, radius, space, type as ramp } from './tokens.ts'
 import type { DivAction } from './actions.ts'
 
@@ -29,10 +29,13 @@ export const jsonList = (opts: JsonListOptions): DivNode => {
   const dataVar = opts.dataVar ?? opts.data
   if (!dataVar) throw new Error('jsonList: dataVar (or data) is required')
   const node: DivNode = {
-    type: 'json_list',
-    data_var: dataVar,
-    empty_text: opts.emptyText ?? 'No records',
-    row_card: opts.rowCard ?? defaultRowCard(opts.titleKey ?? 'label', opts.subtitleKey),
+    type: 'custom',
+    custom_type: 'json_list',
+    custom_props: {
+      data_var: dataVar,
+      empty_text: opts.emptyText ?? 'No records',
+      row_card: opts.rowCard ?? defaultRowCard(opts.titleKey ?? 'label', opts.subtitleKey),
+    },
   }
   if (opts.id) node.id = opts.id
   return node
@@ -95,7 +98,8 @@ export interface StickyFooterOptions {
 
 export const stickyFooter = (opts: StickyFooterOptions): DivNode => {
   const node: DivNode = {
-    type: 'sticky_footer',
+    type: 'custom',
+    custom_type: 'sticky_footer',
     custom_props: { body: opts.body, footer: opts.footer },
   }
   if (opts.id) node.id = opts.id
@@ -110,7 +114,8 @@ export interface SegmentItem {
 
 export const segmented = (opts: { items: SegmentItem[]; activeValue?: string; id?: string }): DivNode => {
   const node: DivNode = {
-    type: 'segmented',
+    type: 'custom',
+    custom_type: 'segmented',
     custom_props: { items: opts.items, active_value: opts.activeValue ?? opts.items[0]?.value ?? '' },
   }
   if (opts.id) node.id = opts.id
@@ -119,7 +124,8 @@ export const segmented = (opts: { items: SegmentItem[]; activeValue?: string; id
 
 export const bottomTabs = (opts: { items: SegmentItem[]; activeValue?: string; id?: string }): DivNode => {
   const node: DivNode = {
-    type: 'bottom_tabs',
+    type: 'custom',
+    custom_type: 'bottom_tabs',
     custom_props: { items: opts.items, active_value: opts.activeValue ?? opts.items[0]?.value ?? '' },
   }
   if (opts.id) node.id = opts.id
@@ -128,12 +134,13 @@ export const bottomTabs = (opts: { items: SegmentItem[]; activeValue?: string; i
 
 export const progressRing = (opts: {
   value: string | number
-  label?: string
-  caption?: string
+  label?: DivTextValue
+  caption?: DivTextValue
   id?: string
 }): DivNode => {
   const node: DivNode = {
-    type: 'progress_ring',
+    type: 'custom',
+    custom_type: 'progress_ring',
     custom_props: { value: opts.value, label: opts.label ?? '', caption: opts.caption ?? '' },
   }
   if (opts.id) node.id = opts.id
@@ -147,7 +154,8 @@ export const textField = (opts: {
   id?: string
 }): DivNode => {
   const node: DivNode = {
-    type: 'text_field',
+    type: 'custom',
+    custom_type: 'text_field',
     custom_props: { label: opts.label, variable: opts.variable, placeholder: opts.placeholder ?? '' },
   }
   if (opts.id) node.id = opts.id
@@ -156,7 +164,8 @@ export const textField = (opts: {
 
 export const scanChips = (opts: { chunksVar?: string; expected: number; id?: string }): DivNode => {
   const node: DivNode = {
-    type: 'scan_chips',
+    type: 'custom',
+    custom_type: 'scan_chips',
     custom_props: { chunks_var: opts.chunksVar ?? 'user.chunks', expected: opts.expected },
   }
   if (opts.id) node.id = opts.id
@@ -171,7 +180,8 @@ export const qrControls = (opts: {
   id?: string
 }): DivNode => {
   const node: DivNode = {
-    type: 'qr_controls',
+    type: 'custom',
+    custom_type: 'qr_controls',
     custom_props: {
       index: opts.index,
       count: opts.count,
@@ -184,13 +194,15 @@ export const qrControls = (opts: {
 }
 
 export const fab = (opts: { label: string; actions: DivAction[]; id?: string }): DivNode => {
-  const node: DivNode = { type: 'fab', custom_props: { label: opts.label, actions: opts.actions } }
+  const node: DivNode = { type: 'custom',
+    custom_type: 'fab', custom_props: { label: opts.label, actions: opts.actions } }
   if (opts.id) node.id = opts.id
   return node
 }
 
-export const toast = (opts: { text: string; id?: string }): DivNode => {
-  const node: DivNode = { type: 'toast', custom_props: { text: opts.text } }
+export const toast = (opts: { text: DivTextValue; id?: string }): DivNode => {
+  const node: DivNode = { type: 'custom',
+    custom_type: 'toast', custom_props: { text: opts.text } }
   if (opts.id) node.id = opts.id
   return node
 }
@@ -214,7 +226,8 @@ export const formModal = (opts: {
   if (opts.primary) props.primary = { actions: [opts.primary] }
   if (opts.secondaryLabel) props.secondary_label = opts.secondaryLabel
   if (opts.secondary) props.secondary = { actions: [opts.secondary] }
-  const node: DivNode = { type: 'form_modal', custom_props: props }
+  const node: DivNode = { type: 'custom',
+    custom_type: 'form_modal', custom_props: props }
   if (opts.id) node.id = opts.id
   return node
 }
@@ -228,31 +241,34 @@ export const bottomSheet = (opts: {
 }): DivNode => {
   const props: Record<string, unknown> = { visible: opts.visible, title: opts.title, body: opts.body }
   if (opts.dismiss) props.dismiss = { actions: [opts.dismiss] }
-  const node: DivNode = { type: 'bottom_sheet', custom_props: props }
+  const node: DivNode = { type: 'custom',
+    custom_type: 'bottom_sheet', custom_props: props }
   if (opts.id) node.id = opts.id
   return node
 }
 
 export const cameraViewfinder = (opts: { hint: string; id?: string }): DivNode => {
-  const node: DivNode = { type: 'camera_viewfinder', custom_props: { hint: opts.hint } }
+  const node: DivNode = { type: 'custom',
+    custom_type: 'camera_viewfinder', custom_props: { hint: opts.hint } }
   if (opts.id) node.id = opts.id
   return node
 }
 
 export const inlineBanner = (opts: {
-  text: string
+  text: DivTextValue
   tone?: 'info' | 'success' | 'warn' | 'error'
   id?: string
 }): DivNode => {
-  const node: DivNode = { type: 'inline_banner', custom_props: { text: opts.text, tone: opts.tone ?? 'info' } }
+  const node: DivNode = { type: 'custom',
+    custom_type: 'inline_banner', custom_props: { text: opts.text, tone: opts.tone ?? 'info' } }
   if (opts.id) node.id = opts.id
   return node
 }
 
 /** Shared "metric tile" used by generated dashboards. */
 export const metric = (opts: {
-  label: string
-  value: string
+  label: DivTextValue
+  value: DivTextValue
   tone?: string
   width?: DivSize
   id?: string

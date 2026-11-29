@@ -1,0 +1,428 @@
+package engine.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yandex.divkit.multiplatform.adaptButtonBgForTheme
+import com.yandex.divkit.multiplatform.adaptButtonTextForTheme
+import com.yandex.divkit.multiplatform.dispatchAllActions
+import com.yandex.divkit.multiplatform.evalExpr
+import com.yandex.divkit.multiplatform.extractActions
+import com.yandex.divkit.multiplatform.parseJsonListVariable
+import com.yandex.divkit.multiplatform.resolveIcon
+import com.yandex.divkit.multiplatform.resolveVariable
+import com.yandex.divkit.multiplatform.RenderDivChartBlock
+import engine.state.DivVariableValue
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The `custom` blocks a DivKit document cannot express.
+ *
+ * Everything else on a card is DivKit's job — this is the residue: layout the DivKit vocabulary
+ * has no primitive for (a pinned footer, a sheet, a modal), blocks that need a variable-driven
+ * child list, and the charts. Each block is presentation only; copy, values and actions come from
+ * `custom_props`, so a new workspace needs no Kotlin.
+ */
+object SduiCustomBlocks {
+
+    val NAMES: Set<String> = setOf(
+        "button",
+        "inline_banner",
+        "json_list",
+        "sticky_footer",
+        "segmented",
+        "bottom_tabs",
+        "progress_ring",
+        "text_field",
+        "scan_chips",
+        "qr_controls",
+        "fab",
+        "toast",
+        "form_modal",
+        "bottom_sheet",
+        "camera_viewfinder",
+        "sdui_nav",
+    )
+
+    fun supports(customType: String): Boolean =
+        customType in NAMES || DivChartParser.isChartCustomType(customType)
+
+    @Composable
+    fun Content(
+        customType: String,
+        props: JsonObject,
+        variables: Map<String, DivVariableValue>,
+        dispatch: (url: String, payload: String?) -> Unit,
+        modifier: Modifier = Modifier,
+    ) {
+        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val scope = rememberCoroutineScope()
+        val send: suspend (url: String, payload: String?) -> Unit = { url, payload -> dispatch(url, payload) }
+        val rowContext = emptyMap<String, Any?>()
+
+        fun text(key: String, fallback: String = "") =
+            evalExpr(props.text(key, fallback), variables, rowContext)
+
+        fun run(actions: List<JsonObject>) {
+            if (actions.isNotEmpty()) scope.launch { dispatchAllActions(actions, variables, rowContext, send) }
+        }
+
+        fun actionsOf(key: String): List<JsonObject> =
+            props[key]?.let { runCatching { extractActions(it.jsonObject) }.getOrNull() } ?: emptyList()
+
+        val sized = modifier.then(props.sizeModifier())
+
+        if (DivChartParser.isChartCustomType(customType)) {
+            RenderDivChartBlock(
+                node = JsonObject(props + ("custom_props" to props)),
+                variables = variables,
+                isDark = isDark,
+                modifier = sized,
+            )
+            return
+        }
+
+        when (customType) {
+            "button" -> {
+                val bgHex = text("background_color", "#2563EB")
+                val bg = adaptButtonBgForTheme(bgHex, isDark)
+                val fg = adaptButtonTextForTheme(text("text_color", "#FFFFFF"), bgHex, isDark)
+                val radius = props.text("corner_radius").toIntOrNull() ?: 10
+                val label = text("text", "Action")
+                val subtitle = text("subtitle")
+                val icon = props.text("icon").takeIf { it.isNotBlank() }
+                Surface(
+                    color = bg,
+                    shape = RoundedCornerShape(radius.dp),
+                    border = if (!isDark && bgHex.uppercase() in setOf("#334155", "#1E293B", "#0F172A")) {
+                        BorderStroke(1.dp, Color(0xFFCBD5E1))
+                    } else {
+                        null
+                    },
+                    modifier = sized
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clickable { run(actionsOf("actions")) }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (icon != null) {
+                            Icon(
+                                imageVector = resolveIcon(icon),
+                                contentDescription = label,
+                                tint = fg,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = label,
+                                color = fg,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = (props.text("font_size").toIntOrNull() ?: 14).sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (subtitle.isNotBlank()) {
+                                Text(
+                                    text = subtitle,
+                                    color = fg.copy(alpha = 0.85f),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            "inline_banner" -> SduiLayoutBlocks.Banner(
+                text = text("text"),
+                tone = text("tone", "info"),
+                modifier = sized,
+            )
+
+            "json_list" -> JsonListBlock(props, variables, dispatch, sized)
+
+            "sticky_footer" -> SduiLayoutBlocks.StickyFooter(
+                body = { NestedDiv(props.items("body"), dispatch) },
+                footer = { NestedDiv(props.items("footer"), dispatch) },
+                modifier = sized,
+            )
+
+            "segmented" -> SduiLayoutBlocks.Segmented(
+                items = props.items("items"),
+                activeValue = text("active_value"),
+                modifier = sized,
+                onSelect = { item -> run(extractActions(item)) }
+            )
+
+            "bottom_tabs" -> SduiLayoutBlocks.BottomTabs(
+                items = props.items("items"),
+                activeValue = text("active_value"),
+                modifier = sized,
+                onSelect = { item -> run(extractActions(item)) }
+            )
+
+            "progress_ring" -> SduiLayoutBlocks.Ring(
+                fraction = text("value", "0").toDoubleOrNull() ?: 0.0,
+                label = text("label"),
+                caption = text("caption"),
+                modifier = sized,
+            )
+
+            "text_field" -> SduiLayoutBlocks.TextFieldBlock(
+                label = text("label"),
+                variable = props.text("variable").ifBlank { props.text("text_variable", "user.input_text") },
+                placeholder = text("placeholder"),
+                modifier = sized,
+            )
+
+            "scan_chips" -> SduiLayoutBlocks.ScanChips(
+                chunks = chunkList(variables, props.text("chunks_var")),
+                expected = text("expected", "0").toIntOrNull() ?: 0,
+                modifier = sized,
+            )
+
+            "qr_controls" -> SduiLayoutBlocks.QrControls(
+                index = text("index", "1").toIntOrNull() ?: 1,
+                count = text("count", "1").toIntOrNull() ?: 1,
+                modifier = sized,
+                onPrev = { run(actionsOf("prev")) },
+                onNext = { run(actionsOf("next")) },
+            )
+
+            "fab" -> SduiLayoutBlocks.FloatingAction(
+                label = text("label"),
+                modifier = sized,
+                onClick = { run(actionsOf("actions")) },
+            )
+
+            "toast" -> SduiLayoutBlocks.Toast(text = text("text"), modifier = sized)
+
+            "camera_viewfinder" -> SduiLayoutBlocks.Viewfinder(hint = text("hint"), modifier = sized)
+
+            "form_modal" -> SduiLayoutBlocks.Modal(
+                visible = text("visible", "false").toBooleanStrictOrNull() ?: false,
+                title = text("title"),
+                body = { NestedDiv(props.items("body"), dispatch) },
+                primaryLabel = props.text("primary_label").takeIf { it.isNotBlank() }?.let { text("primary_label") },
+                onPrimary = { run(actionsOf("primary")) },
+                secondaryLabel = props.text("secondary_label").takeIf { it.isNotBlank() }?.let { text("secondary_label") },
+                onSecondary = { run(actionsOf("secondary")) },
+            )
+
+            "bottom_sheet" -> SduiLayoutBlocks.SheetShell(
+                visible = text("visible", "false").toBooleanStrictOrNull() ?: false,
+                title = text("title"),
+                body = { NestedDiv(props.items("body"), dispatch) },
+                onDismiss = { run(actionsOf("dismiss")) },
+            )
+
+            "sdui_nav" -> SduiNavBlock(props, dispatch, sized)
+        }
+    }
+}
+
+/**
+ * A list whose rows come from a variable.
+ *
+ * Rows are card JSON, so they render through DivKit: each row is wrapped in a container that
+ * declares the row's fields as the `item` dict, which is the scope the row card's expressions
+ * were authored against.
+ */
+@Composable
+private fun JsonListBlock(
+    props: JsonObject,
+    variables: Map<String, DivVariableValue>,
+    dispatch: (url: String, payload: String?) -> Unit,
+    modifier: Modifier,
+) {
+    val dataVar = props.text("data_var", "user.items")
+    val emptyText = props.text("empty_text", "No records")
+    val rowCard = props["row_card"]?.let { runCatching { it.jsonObject }.getOrNull() }
+    val rows = remember(variables, dataVar) { parseJsonListVariable(resolveVariable(variables, dataVar)) }
+
+    Column(modifier = modifier) {
+        when {
+            rows.isEmpty() && emptyText.isNotBlank() -> EmptyListRow(emptyText)
+            rowCard != null -> NestedDivDocument(
+                document = jsonListDocument(rows, rowCard),
+                dispatch = dispatch,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyListRow(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Inbox,
+                contentDescription = text,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(text = text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        }
+    }
+}
+
+/** A card stack inside a card: `nav://` lands on the local stack before the host sees it. */
+@Composable
+private fun SduiNavBlock(
+    props: JsonObject,
+    dispatch: (url: String, payload: String?) -> Unit,
+    modifier: Modifier,
+) {
+    val pages = remember(props) {
+        props.items("cards").associateBy { it.text("id") }
+    }
+    val initialId = props.text("initial").ifBlank { pages.keys.firstOrNull().orEmpty() }
+    var stack by remember(initialId) { mutableStateOf(listOf(initialId)) }
+    val activeDiv = pages[stack.lastOrNull()]?.get("div")?.let { runCatching { it.jsonObject }.getOrNull() }
+
+    val navDispatch: (String, String?) -> Unit = { url, payload ->
+        val targetId = url.substringAfter("id=", "").substringBefore('&')
+        val handled = when {
+            url.startsWith("nav://push?id=") && pages.containsKey(targetId) -> {
+                stack = stack + targetId
+                true
+            }
+            url == "nav://pop" -> {
+                if (stack.size > 1) stack = stack.dropLast(1)
+                true
+            }
+            url.startsWith("nav://replace?id=") && pages.containsKey(targetId) -> {
+                stack = stack.dropLast(1) + targetId
+                true
+            }
+            url.startsWith("nav://reset?id=") && pages.containsKey(targetId) -> {
+                stack = listOf(targetId)
+                true
+            }
+            else -> false
+        }
+        if (!handled) dispatch(url, payload)
+    }
+
+    if (activeDiv != null) {
+        key(stack.last()) {
+            NestedDiv(listOf(activeDiv), navDispatch, modifier)
+        }
+    }
+}
+
+private fun chunkList(variables: Map<String, DivVariableValue>, name: String): List<String> {
+    if (name.isBlank()) return emptyList()
+    return when (val value = resolveVariable(variables, name)) {
+        is DivVariableValue.ArrayVal -> value.values.map { it.asDisplayString() }
+        is DivVariableValue.Str -> runCatching {
+            JSONArray(value.value).let { array -> (0 until array.length()).map { array.optString(it) } }
+        }.getOrNull() ?: emptyList()
+        null -> emptyList()
+        else -> listOf(value.asDisplayString())
+    }
+}
+
+private fun jsonListDocument(rows: List<Map<String, Any?>>, rowCard: JsonObject): JSONObject {
+    val items = JSONArray()
+    for (row in rows) {
+        items.put(
+            JSONObject()
+                .put("type", "container")
+                .put(
+                    "variables",
+                    JSONArray().put(
+                        JSONObject()
+                            .put("name", "item")
+                            .put("type", "dict")
+                            .put("value", toOrgJson(row))
+                    )
+                )
+                .put("items", JSONArray().put(JSONObject(rowCard.toString())))
+        )
+    }
+    return containerDocument(items)
+}
+
+private fun toOrgJson(value: Any?): Any = when (value) {
+    null -> JSONObject.NULL
+    is Map<*, *> -> JSONObject().also { obj -> value.forEach { (k, v) -> obj.put(k.toString(), toOrgJson(v)) } }
+    is List<*> -> JSONArray().also { array -> value.forEach { array.put(toOrgJson(it)) } }
+    else -> value
+}
+
+/** `custom_props` carries the block's own size, because DivKit does not see it as a node size. */
+private fun JsonObject.sizeModifier(): Modifier {
+    var modifier: Modifier = Modifier
+    (this["width"] as? JsonObject)?.let { size ->
+        when (size.text("type")) {
+            "match_parent" -> modifier = modifier.fillMaxWidth()
+            "fixed" -> size["value"]?.jsonPrimitive?.intOrNull?.let { modifier = modifier.width(it.dp) }
+        }
+    }
+    (this["height"] as? JsonObject)?.let { size ->
+        when (size.text("type")) {
+            "fixed" -> size["value"]?.jsonPrimitive?.intOrNull?.let { modifier = modifier.height(it.dp) }
+        }
+    }
+    return modifier
+}
+
+private fun JsonObject.without(key: String): JsonObject = JsonObject(filterKeys { it != key })

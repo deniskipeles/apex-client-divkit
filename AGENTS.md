@@ -308,6 +308,34 @@ SQL payloads — it is schema and must not be renamed. User-visible demo content
 
 `icons://native/<name>` is the icon resolver scheme, documented in `docs/tools/icons.md`.
 
+### Rendering: real DivKit, not a private interpreter
+
+Cards must be **real DivKit documents**. `engine/divkit/DivKitRenderer.kt` owns a `Div2View` plus
+one `DivVariableController` shared with the app's `EngineStateBridge`, so `@{user.*}` reads live
+app state instead of authoring defaults:
+
+- The renderer **hoists `variables` out of the document** (root, `states[].div`, every `items[]`
+  entry) and declares them on the controller. A card that keeps its own `variables` shadows the
+  controller and freezes at its seed values — that is why `setDocument` strips them.
+- Order matters: `setData` first, then push state; DivKit re-declares card variables on `setData`.
+- DivKit 33.13 expression facts (all of them cost a debugging session):
+  - there is **no `if()` function** — use the ternary `cond ? a : b` (nest in the false branch);
+  - `visibility` is `Expression<DivVisibility>`, so `"@{cond ? 'gone' : 'visible'}"` works;
+    `is_visible` does not exist in this version;
+  - `content_description` is not a DivKit field — accessibility is
+    `"accessibility": {"description": "..."}`;
+  - supported functions are a fixed table (`len`, `round`, `min`, `max`, `getArrayString`,
+    `toString`, `toInteger`, substrings, date math); `chars`, `replace`, `startsWith` are not.
+- Custom blocks (`custom_type`) render through Compose, so their text is not in the Android view
+  tree: card-level assertions must read the payload, not the `TextView`s.
+- Robolectric cannot click a Compose-rendered custom button, so `DemoCardRenderTest` asserts the
+  payload the card carries plus the DivKit-side variable resolution.
+
+`apps/dev-server/scripts/build-workspaces.mjs` writes both the dev-server bundles
+(`client/public/workspaces/<id>/`) and the Android demo resources
+(`src/dev/resources/demo/<id>/`), so edit the workspace sources, not either copy.
+
+
 ## Storage engine (SQLite, schema v4)
 
 `engine/db/WorkspaceDatabase.kt` (Android) and `Sources/Engine/DB/WorkspaceDatabase.swift`
@@ -470,8 +498,8 @@ pnpm check:desktop           # cargo check
 
 ### Dependency / plugin notes (web + desktop)
 
-- The `packages/divkit-subset/schema.json` schema declares `$schema: draft/2020-12`, so Ajv
-  must be the `ajv/dist/2020.js` entrypoint; the default Ajv (draft-07) cannot compile it.
+- There is no repo-owned DivKit JSON schema. Cards are DivKit documents; our blocks are
+  `DivCustom` (`packages/contract/custom-blocks.json`). `apps/web` validates the envelope only.
 - Tauri plugins are deny-by-default. `tauri-plugin-haptics` and `tauri-plugin-camera` ship
   **no** `permissions/default.toml`, so capabilities must list each `allow-*` id explicitly
   (e.g. `haptics:allow-vibrate`). `clipboard-manager` grants nothing by default.
@@ -542,6 +570,10 @@ See `docs/tool-cases/README.md`.
   `org.robolectric.Shadows.shadowOf(application)` for permission grants/denials.
 - `ShadowBluetoothAdapter` defaults to **disabled** — call `setEnabled(true)` when testing
   Bluetooth scan paths.
+- The test task runs `forkEvery = 1` with a 2 GB worker heap (`build.gradle.kts`). Robolectric
+  Compose tests otherwise reuse one worker, leak pending frames between classes, and every later
+  `composeRule.setContent` dies with `AppNotIdleException`. With the fork the whole suite runs in
+  ~4 min; without it, the same suite took 25 min and failed 36 tests.
 
 ### Verifying every platform from Linux
 
@@ -734,11 +766,13 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
 
 ## Dev-server Android parity runtime (`packages/pos-ui/src/android-runtime`)
 
-The workspace preview must render what the handset renders, so `apps/dev-server` no longer
-uses `@divkitframework/divkit` for workspaces. It runs a browser port of the Compose
-interpreter (`DivKitMultiplatform.kt`), kept React-free in `packages/pos-ui` (subpath export
-`./android-runtime`) because the dev-server has React 19 and the package declares React 18 —
-a second React copy would break hooks. The React renderer lives in
+Cards are DivKit documents: standard nodes are DivKit's, our own blocks are `DivCustom`
+(`packages/contract/custom-blocks.json`, normalised at bundle time). Android still renders
+them with a hand-written Compose interpreter, so the workspace preview runs a browser port of
+that interpreter (`DivKitMultiplatform.kt`), kept React-free in `packages/pos-ui` (subpath
+export `./android-runtime`) because the dev-server has React 19 and the package declares
+React 18 — a second React copy would break hooks. Replacing the Android interpreter with
+DivKit itself is `docs/adr/0001-android-divkit-core-renderer.md`. The React renderer lives in
 `apps/dev-server/client/src/android/AndroidCard.tsx`.
 
 Wired through:
@@ -752,13 +786,16 @@ Wired through:
 4. `renderModel.ts` — card JSON → render tree; `gone` nodes are removed from children,
    unknown types and `custom` blocks other than `json_list`/charts become `nothing`
    (`buildCardModel` returns `null` when the root renders nothing).
-5. `validate.ts` — authoring check run by `pnpm workspaces:build`; unknown node types,
-   undispatchable schemes, undeclared writes and `data_var: "@{...}"` (a variable *name*
-   confused with an expression) are errors for Android targets and warnings otherwise.
+5. `validate.ts` — preview-side authoring check (unknown node types, undispatchable schemes,
+   undeclared writes, `data_var: "@{...}"`). `pnpm workspaces:build` no longer calls it:
+   component types are DivKit's own and `tsc` checks them against jsonbuilder.
 6. `packages/contract/icons/native-icons.json` — generated from `NativeIconCatalog.kt` by
    `apps/dev-server/scripts/build-icon-catalog.mjs` (`pnpm icons:build` / `icons:check`).
-7. `packages/divkit-subset/schema.json` — generated from `vocabulary.ts` by
-   `apps/dev-server/scripts/build-divkit-schema.mjs` (`pnpm divkit:schema`).
+7. `packages/contract/custom-blocks.json` — the block names this repo implements as
+   `DivCustom`; `apps/dev-server/scripts/lib/divkit-normalize.mjs` rewrites every card
+   document in `build-workspaces` to `{type: "custom", custom_type, custom_props}` so the
+   bundle parses with DivKit. There is no hand-maintained DivKit schema: the subset schema
+   and its generator were deleted.
 
 Behaviour that bites:
 
