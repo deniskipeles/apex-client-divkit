@@ -1,4 +1,3 @@
-import { dispatchOwnerPosOperation } from './ownerPosOps.ts'
 import {
   display,
   isValidVariableName,
@@ -43,14 +42,6 @@ export async function dispatchLocalDb(
   }
   const operation = url.slice('local-db://op/'.length).trim()
   try {
-    const custom = await dispatchOwnerPosOperation(operation, payload, db, variables as Record<string, unknown>)
-    if (custom) {
-      return {
-        status: 'ok',
-        updates: { ...(custom.updates as Record<string, DivValue>), 'user.engine_error': '' },
-        data: custom.data as Record<string, unknown> | undefined,
-      }
-    }
     const result = await runOperation(operation, payload, db)
     const updates = emitResult(result, payload, variables)
     updates['user.engine_error'] = ''
@@ -251,9 +242,11 @@ async function runOperation(operation: string, payload: Record<string, unknown>,
           })
         : false
       const ok = unpacked.ok && checksumOk
+      const record = ok ? parsePayloadRecord(unpacked.payload) : {}
       return {
         kind: 'row',
         row: {
+          ...record,
           ok,
           payload_json: ok ? unpacked.payload : '',
           checksum_ok: checksumOk,
@@ -351,6 +344,24 @@ function toDivValue(value: unknown): DivValue {
   if (Array.isArray(value)) return value.map((entry) => display(entry))
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
+}
+
+/** `EngineRegistry.flattenRecord`: the unpacked payload's fields land on the row as scalars. */
+function parsePayloadRecord(payload: string | null): Record<string, unknown> {
+  if (!payload) return {}
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(payload)
+  } catch {
+    return {}
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  const record: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (value === null || value === undefined) continue
+    record[key] = typeof value === 'object' ? JSON.stringify(value) : value
+  }
+  return record
 }
 
 function asString(value: unknown): string | null {

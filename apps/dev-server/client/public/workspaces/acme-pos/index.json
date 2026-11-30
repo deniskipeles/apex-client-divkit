@@ -1859,62 +1859,6 @@
                 "background_color": "#1E3A5F",
                 "corner_radius": 8
               }
-            },
-            {
-              "type": "custom",
-              "paddings": {
-                "left": 12,
-                "right": 12,
-                "top": 10,
-                "bottom": 10
-              },
-              "actions": [
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.delete",
-                  "payload": {
-                    "table": "orders",
-                    "where": [],
-                    "output": {
-                      "count": "user.order_count"
-                    }
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "table": "orders",
-                    "order_by": "id",
-                    "limit": 50,
-                    "output": {
-                      "_json": "user.orders_json"
-                    },
-                    "json_list_var": "user.orders_json"
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.count",
-                  "payload": {
-                    "table": "orders",
-                    "output": {
-                      "count": "user.order_count"
-                    }
-                  }
-                }
-              ],
-              "custom_type": "button",
-              "custom_props": {
-                "weight": 1,
-                "text": "Clear All",
-                "icon": "delete",
-                "font_size": 13,
-                "font_weight": "bold",
-                "text_color": "#FCA5A5",
-                "background_color": "#7F1D1D",
-                "corner_radius": 8
-              }
             }
           ],
           "margins": {
@@ -1978,13 +1922,7 @@
                       "url": "local-db://op/db.delete",
                       "payload": {
                         "table": "orders",
-                        "where": [
-                          {
-                            "field": "id",
-                            "op": "eq",
-                            "value": "@{item.id}"
-                          }
-                        ],
+                        "id": "@{item.id}",
                         "output": {
                           "count": "user.last_deleted_count"
                         }
@@ -3709,9 +3647,9 @@
                   "id": "tool_image-manipulation_flip",
                   "action": {
                     "log_id": "exec_tool_image-manipulation_flip",
-                    "url": "tools://image-manipulation/flip",
+                    "url": "tools://image-manipulation/process",
                     "payload": {
-                      "operation": "flip",
+                      "operation": "process",
                       "options": {
                         "op": "flip",
                         "direction": "horizontal",
@@ -3845,9 +3783,9 @@
                   "id": "tool_image-manipulation_rotate",
                   "action": {
                     "log_id": "exec_tool_image-manipulation_rotate",
-                    "url": "tools://image-manipulation/rotate",
+                    "url": "tools://image-manipulation/process",
                     "payload": {
-                      "operation": "rotate",
+                      "operation": "process",
                       "options": {
                         "op": "rotate",
                         "degrees": "90",
@@ -5048,20 +4986,26 @@
         {
           "type": "custom",
           "id": "tool_biometrics_lock",
-          "action": {
-            "log_id": "exec_tool_biometrics_lock",
-            "url": "tools://biometrics/lock",
-            "payload": {
-              "operation": "lock",
-              "options": {
-                "op": "lock"
-              },
-              "output": {
-                "authenticated": "user.supervisor_authenticated",
-                "role": "user.supervisor_role"
+          "actions": [
+            {
+              "log_id": "lock_supervisor_session",
+              "type": "set_variable",
+              "variable_name": "user.supervisor_authenticated",
+              "value": {
+                "type": "boolean",
+                "value": false
+              }
+            },
+            {
+              "log_id": "lock_supervisor_role",
+              "type": "set_variable",
+              "variable_name": "user.supervisor_role",
+              "value": {
+                "type": "string",
+                "value": ""
               }
             }
-          },
+          ],
           "custom_type": "button",
           "custom_props": {
             "text": "Lock Terminal",
@@ -5366,8 +5310,9 @@
               "id": "beeper_alert",
               "action": {
                 "log_id": "beeper_alert",
-                "url": "tools://beeper/alert",
+                "url": "tools://beeper/tone",
                 "payload": {
+                  "operation": "tone",
                   "frequency_hz": 2400,
                   "duration_ms": 160,
                   "volume": 0.9,
@@ -6604,11 +6549,11 @@
                   "id": "tool_files_stat",
                   "action": {
                     "log_id": "exec_tool_files_stat",
-                    "url": "tools://files/stat",
+                    "url": "tools://files/info",
                     "payload": {
-                      "operation": "stat",
+                      "operation": "info",
                       "options": {
-                        "op": "stat",
+                        "op": "info",
                         "path": "notes/moved.txt"
                       },
                       "output": {

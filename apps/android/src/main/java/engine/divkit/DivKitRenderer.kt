@@ -28,12 +28,14 @@ import org.json.JSONObject
 class DivKitRenderer(
     context: Context,
     lifecycleOwner: LifecycleOwner,
-    dispatch: (url: String, payload: String?) -> Unit,
+    dispatch: suspend (url: String, payload: String?) -> Unit,
 ) {
     private val parser = DivKitJsonParser.Builder().build()
     private val tag = DivDataTag(TAG)
-    private val actionHandler = EngineDivActionHandler(dispatch)
-    private val customBlocks = EngineCustomBlockAdapter(dispatch)
+    private val actionHandler = EngineDivActionHandler(dispatch) {
+        pushVariables(EngineStateBridge.state.value)
+    }
+    private val customBlocks = EngineCustomBlockAdapter(actionHandler::enqueueResolved)
     private val controller: DivVariableController
 
     val view: Div2View
@@ -131,28 +133,42 @@ class DivKitRenderer(
             val next = value.toDivVariable(name) ?: continue
             runCatching {
                 val current = if (controller.isDeclared(name)) controller.get(name) else null
-                if (current == null) {
-                    controller.declare(next)
-                } else if (!sameValue(current.getValue(), next.getValue())) {
-                    current.setValue(next)
-                }
+                if (current == null) controller.declare(next) else applyVariableUpdate(current, next)
             }
         }
     }
 
     fun release() {
+        actionHandler.release()
         view.cleanup()
-    }
-
-    private fun sameValue(a: Any?, b: Any?): Boolean = when {
-        a == null || b == null -> a == b
-        a is JSONArray || a is JSONObject -> a.toString() == b.toString()
-        else -> a == b
     }
 
     private companion object {
         const val TAG = "apex-card"
     }
+}
+
+/**
+ * Applies one pushed value to a variable the card already declared.
+ *
+ * DivKit refuses [Variable.setValue] across types, and the engine pushes the *natural* type for an
+ * op — `IntVal` for a row count, a JSON string for `json_list_var` — while the card may declare
+ * another (`number`, `array`). [Variable.set] parses into the declared type, so a cross-type
+ * update is routed through it instead of being dropped and leaving the card on its seed value.
+ */
+internal fun applyVariableUpdate(current: Variable, next: Variable) {
+    val value = next.getValue()
+    if (current.javaClass == next.javaClass) {
+        if (!sameValue(current.getValue(), value)) current.setValue(next)
+        return
+    }
+    current.set(value?.toString() ?: "")
+}
+
+private fun sameValue(a: Any?, b: Any?): Boolean = when {
+    a == null || b == null -> a == b
+    a is JSONArray || a is JSONObject -> a.toString() == b.toString()
+    else -> a == b
 }
 
 /** Translates the app's platform-neutral values into DivKit's variable model. */
@@ -192,6 +208,10 @@ internal fun variableValueToAppValue(value: Any?): DivVariableValue = when (valu
     is JSONArray -> DivVariableValue.ArrayVal((0 until value.length()).map { variableValueToAppValue(value.opt(it)) })
     is JSONObject -> DivVariableValue.DictVal(
         value.keys().asSequence().associateWith { variableValueToAppValue(value.opt(it)) }
+    )
+    is List<*> -> DivVariableValue.ArrayVal(value.map { variableValueToAppValue(it) })
+    is Map<*, *> -> DivVariableValue.DictVal(
+        value.entries.associate { it.key.toString() to variableValueToAppValue(it.value) }
     )
     else -> DivVariableValue.Str(value.toString())
 }

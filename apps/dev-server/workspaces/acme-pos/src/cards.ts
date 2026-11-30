@@ -634,59 +634,6 @@ export const cards: Record<string, DivNode> = {
               },
             ],
           },
-          {
-            "type": "button",
-            "weight": 1,
-            "text": "Clear All",
-            "icon": "delete",
-            "font_size": 13,
-            "font_weight": "bold",
-            "text_color": "#FCA5A5",
-            "background_color": "#7F1D1D",
-            "corner_radius": 8,
-            "paddings": {
-              "left": 12,
-              "right": 12,
-              "top": 10,
-              "bottom": 10,
-            },
-            "actions": [
-              {
-                "type": "action",
-                "url": "local-db://op/db.delete",
-                "payload": {
-                  "table": "orders",
-                  "where": [],
-                  "output": {
-                    "count": "user.order_count",
-                  },
-                },
-              },
-              {
-                "type": "action",
-                "url": "local-db://op/db.query",
-                "payload": {
-                  "table": "orders",
-                  "order_by": "id",
-                  "limit": 50,
-                  "output": {
-                    "_json": "user.orders_json",
-                  },
-                  "json_list_var": "user.orders_json",
-                },
-              },
-              {
-                "type": "action",
-                "url": "local-db://op/db.count",
-                "payload": {
-                  "table": "orders",
-                  "output": {
-                    "count": "user.order_count",
-                  },
-                },
-              },
-            ],
-          },
         ],
       } as any),
       {
@@ -757,13 +704,7 @@ export const cards: Record<string, DivNode> = {
                   "url": "local-db://op/db.delete",
                   "payload": {
                     "table": "orders",
-                    "where": [
-                      {
-                        "field": "id",
-                        "op": "eq",
-                        "value": "@{item.id}",
-                      },
-                    ],
+                    "id": "@{item.id}",
                     "output": {
                       "count": "user.last_deleted_count",
                     },
@@ -2360,9 +2301,9 @@ export const cards: Record<string, DivNode> = {
                 "corner_radius": 10,
                 "action": {
                   "log_id": "exec_tool_image-manipulation_flip",
-                  "url": "tools://image-manipulation/flip",
+                  "url": "tools://image-manipulation/process",
                   "payload": {
-                    "operation": "flip",
+                    "operation": "process",
                     "options": {
                       "op": "flip",
                       "direction": "horizontal",
@@ -2484,9 +2425,9 @@ export const cards: Record<string, DivNode> = {
                 "corner_radius": 10,
                 "action": {
                   "log_id": "exec_tool_image-manipulation_rotate",
-                  "url": "tools://image-manipulation/rotate",
+                  "url": "tools://image-manipulation/process",
                   "payload": {
-                    "operation": "rotate",
+                    "operation": "process",
                     "options": {
                       "op": "rotate",
                       "degrees": "90",
@@ -3625,20 +3566,20 @@ export const cards: Record<string, DivNode> = {
         "background_color": "#374151",
         "text_color": "#D1D5DB",
         "corner_radius": 10,
-        "action": {
-          "log_id": "exec_tool_biometrics_lock",
-          "url": "tools://biometrics/lock",
-          "payload": {
-            "operation": "lock",
-            "options": {
-              "op": "lock",
-            },
-            "output": {
-              "authenticated": "user.supervisor_authenticated",
-              "role": "user.supervisor_role",
-            },
+        "actions": [
+          {
+            "log_id": "lock_supervisor_session",
+            "type": "set_variable",
+            "variable_name": "user.supervisor_authenticated",
+            "value": { "type": "boolean", "value": false },
           },
-        },
+          {
+            "log_id": "lock_supervisor_role",
+            "type": "set_variable",
+            "variable_name": "user.supervisor_role",
+            "value": { "type": "string", "value": "" },
+          },
+        ],
       },
     ],
   } as any),
@@ -3910,8 +3851,9 @@ export const cards: Record<string, DivNode> = {
             "corner_radius": 8,
             "action": {
               "log_id": "beeper_alert",
-              "url": "tools://beeper/alert",
+              "url": "tools://beeper/tone",
               "payload": {
+                "operation": "tone",
                 "frequency_hz": 2400,
                 "duration_ms": 160,
                 "volume": 0.9,
@@ -5035,11 +4977,11 @@ export const cards: Record<string, DivNode> = {
                 "corner_radius": 10,
                 "action": {
                   "log_id": "exec_tool_files_stat",
-                  "url": "tools://files/stat",
+                  "url": "tools://files/info",
                   "payload": {
-                    "operation": "stat",
+                    "operation": "info",
                     "options": {
-                      "op": "stat",
+                      "op": "info",
                       "path": "notes/moved.txt",
                     },
                     "output": {

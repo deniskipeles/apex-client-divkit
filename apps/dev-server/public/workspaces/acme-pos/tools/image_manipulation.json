@@ -366,9 +366,9 @@
               "id": "tool_image-manipulation_flip",
               "action": {
                 "log_id": "exec_tool_image-manipulation_flip",
-                "url": "tools://image-manipulation/flip",
+                "url": "tools://image-manipulation/process",
                 "payload": {
-                  "operation": "flip",
+                  "operation": "process",
                   "options": {
                     "op": "flip",
                     "direction": "horizontal",
@@ -502,9 +502,9 @@
               "id": "tool_image-manipulation_rotate",
               "action": {
                 "log_id": "exec_tool_image-manipulation_rotate",
-                "url": "tools://image-manipulation/rotate",
+                "url": "tools://image-manipulation/process",
                 "payload": {
-                  "operation": "rotate",
+                  "operation": "process",
                   "options": {
                     "op": "rotate",
                     "degrees": "90",

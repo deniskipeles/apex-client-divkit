@@ -64,8 +64,9 @@
                     "id": "beeper_alert",
                     "action": {
                         "log_id": "beeper_alert",
-                        "url": "tools://beeper/alert",
+                        "url": "tools://beeper/tone",
                         "payload": {
+                            "operation": "tone",
                             "frequency_hz": 2400,
                             "duration_ms": 160,
                             "volume": 0.9,

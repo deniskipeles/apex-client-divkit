@@ -69,6 +69,8 @@ export interface ContainerNode extends NodeBase {
 
 export interface GalleryNode extends NodeBase {
   kind: 'gallery'
+  /** DivGallery scroll axis; `horizontal` is the DivKit default. */
+  layout: 'vertical' | 'horizontal'
   spacing: number
   children: RenderNode[]
 }
@@ -276,6 +278,7 @@ function buildNode(
       return {
         ...base,
         kind: 'gallery',
+        layout: str(node.orientation) === 'vertical' ? 'vertical' : 'horizontal',
         spacing: int(node.item_spacing) ?? 10,
         children: children(node.items, vars, row, path),
       }

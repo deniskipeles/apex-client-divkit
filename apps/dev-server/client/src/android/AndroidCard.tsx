@@ -111,7 +111,9 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
         node.kind === 'container'
           ? { display: 'flex', flexDirection: node.layout === 'horizontal' ? 'row' : 'column' }
           : node.kind === 'gallery'
-            ? { display: 'flex', flexDirection: 'row', overflowX: 'auto' }
+            ? node.layout === 'vertical'
+              ? { display: 'flex', flexDirection: 'column', overflowY: 'auto' }
+              : { display: 'flex', flexDirection: 'row', overflowX: 'auto' }
             : {}
       return (
         <div style={{ ...style, ...flow, ...grid, gap: `${node.spacing}px` } as CSSProperties}>

@@ -204,6 +204,36 @@ each operation runs under a 5 s timeout, and every call is recorded in `op_log`.
 
 ---
 
+## Card Navigation (`nav://`, `sheet://`)
+
+Cards move between screens with two URL schemes and no host code per screen. `nav://push`,
+`replace`, `reset` and `pop` drive a pointer stack of card ids; `sheet://present` and `dismiss`
+open a second DivKit root over the current canvas. Cards travel by **id** through
+`CardRegistry`, so a push is a pointer move over an already parsed payload — never a re-parse —
+and a sheet shares that same payload by reference.
+
+| Piece | Location |
+| :--- | :--- |
+| URL parser (shared fixtures) | `engine/navigation/NavigationUrlParser.kt` |
+| Stack + bounded LRU | `engine/navigation/DivCardNavigator.kt` |
+| Router (stack + sheet callbacks) | `engine/navigation/NavigationRouter.kt` |
+| Card registry | `engine/navigation/CardRegistry.kt` |
+| Compose host | `engine/navigation/DivNavigationHost.kt` |
+
+```json
+{ "log_id": "open_inventory", "url": "nav://push?id=owner_inventory" }
+```
+
+The parser is pinned against `packages/contract/fixtures/navigation/v1` on every platform, and
+the navigator keeps the visible card composed while inactive cards stay in the tree at
+`alpha(0f)`, so scroll offsets and field focus survive push/pop. The Android app currently hosts
+cards through `SduiEngineViewModel` + `EngineScreen` rather than `DivNavigationHost`, because
+that path also dispatches `tools://` and `local-db://` actions.
+
+> Full reference: [`docs/navigation.md`](docs/navigation.md).
+
+---
+
 ## Native Icon Scheme (`icons://native/<name>`)
 
 A curated catalog of **285 POS-native icons** — cart, bell, receipt, payment, inventory,

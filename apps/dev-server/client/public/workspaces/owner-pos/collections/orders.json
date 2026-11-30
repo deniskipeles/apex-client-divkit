@@ -80,6 +80,7 @@
       "child_json_key": "lines_json",
       "child_count_key": "item_count",
       "fields": [
+        "id",
         "status",
         "total",
         "item_count",

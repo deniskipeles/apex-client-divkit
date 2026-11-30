@@ -26,10 +26,10 @@
    "slug": "owner-pos",
    "manifestId": "owner_pos",
    "title": "APEX Owner",
-   "subtitle": "Owner POS, inventory and customer handoff · v1.5 live",
+   "subtitle": "POS, stock & handoff",
    "accent": "#6D4AFF",
    "terminal": "POS-001",
-   "cardCount": 13,
+   "cardCount": 14,
    "collectionCount": 4,
    "android": true
   },

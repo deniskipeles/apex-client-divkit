@@ -215,7 +215,7 @@ class FilesAndImageToolTest {
         assertNotNull("files demo card must exist", card)
 
         val json = com.example.enginehost.demo.DemoCardRepository.encode(card!!)
-        listOf("list", "mkdir", "write", "read", "copy", "move", "stat", "delete").forEach { op ->
+        listOf("list", "mkdir", "write", "read", "copy", "move", "info", "delete").forEach { op ->
             assertTrue("files card is missing the '$op' trigger", json.contains("tools://files/$op"))
         }
         // The declared outputs must exist on the card's own variable set, otherwise the

@@ -19,13 +19,78 @@ import com.yandex.divkit.multiplatform.DivView
 /**
  * Host-side navigation container over the Compose [DivView] renderer.
  *
- * Every live card id stays in the composition tree; only the active one is opaque. Keeping
- * inactive cards composed (rather than dropping them) preserves their remembered state —
- * scroll offsets, field focus, in-flight animations — across push/pop. This is the Compose
- * equivalent of iOS `removeFromSuperview()` / a detached `View` subtree.
+ * ### What it owns
  *
- * The bottom sheet is a second DivKit root ([ModalBottomSheet]) over the current canvas,
- * rendering the same payload the [CardRegistry] holds for that id — no re-parse.
+ * A [DivCardNavigator] (pointer stack plus bounded LRU of card ids), a [NavigationRouter] bound to
+ * it, and one [DivView] composition per live card. It answers the two navigation schemes cards use
+ * to move between screens and open a bottom sheet — `nav://push|replace|reset|pop` and
+ * `sheet://present|dismiss`. Every other scheme a card can emit (`tools://`, `local-db://`,
+ * `icons://`, `hardware://`, `workspace://`, `app://`, `div-action://`) is *not* handled here; see
+ * "Action routing" below.
+ *
+ * ### State model
+ *
+ * Every live card id stays in the composition tree; only the active one is opaque. Keeping
+ * inactive cards composed (rather than dropping them) preserves their remembered state — scroll
+ * offsets, field focus, in-flight animations — across push/pop. This is the Compose equivalent of
+ * iOS `removeFromSuperview()` / a detached `View` subtree, and of the web host keeping a mounted
+ * `<DivKit>` under `display: none` (`DivNavigationContainer`).
+ *
+ * Which ids stay composed is [DivCardNavigator.liveCardIds]: the LRU, capped at [cacheLimit] and
+ * never evicting the visible card. A card that falls out of the LRU leaves the composition, so its
+ * state is dropped; it re-enters on the next push. Cards are re-derived from [CardRegistry] and
+ * never re-parsed, so a push costs a pointer move.
+ *
+ * ### Sheets
+ *
+ * A presented sheet is a second DivKit root ([ModalBottomSheet]) over the current canvas, not a
+ * stack entry: the active card stays active underneath, `nav://pop` does not dismiss it, and
+ * presenting again replaces the sheet id. Both roots read and write the same variables through
+ * [engine.state.EngineStateBridge], so a sheet sees the canvas state and vice versa.
+ *
+ * ### Recompose trigger
+ *
+ * [DivCardNavigator] is plain Kotlin with no observable state, so the host keeps a [version]
+ * counter and bumps it from [NavigationRouter.onChange]; the active id, the live ids and the sheet
+ * id are re-read on each bump. [remember] without keys means [initial] and [cacheLimit] are read
+ * **once** — changing them on a later composition has no effect. Restart the host by changing its
+ * `key` at the call site.
+ *
+ * ### Action routing
+ *
+ * `onAction` forwards the URL only (the payload is discarded), and non-navigation URLs are dropped
+ * silently because [NavigationRouter.handle] returns `false` for them. This host therefore suits a
+ * card tree that navigates, not one that invokes tools; a host that needs both must route through
+ * the engine, as the app does today via `SduiEngineViewModel.dispatchDivKitActionAwait`.
+ *
+ * ### Caveats
+ *
+ * - Inactive cards use `alpha(0f)`, which affects drawing only: they stay measured, keep running
+ *   effects, and can still receive touches wherever the active card does not consume them. They are
+ *   ordered first so the active card is drawn and hit-tested on top.
+ * - An id without a [CardRegistry] entry renders nothing (the loop skips it), and a sheet whose card
+ *   is not registered renders no sheet. Both are silent, matching [NavigationRouter]'s "unresolvable
+ *   id is a no-op" contract.
+ * - There is no `BackHandler`: system back is the platform's business, so a card that wants to pop
+ *   must emit `nav://pop` itself.
+ * - [DivCardNavigator] is not thread-safe; compose and mutate it on the main thread. [CardRegistry]
+ *   is `@Synchronized`, so registration from a background loader is safe.
+ * - The Android app does not mount this host yet: `PosTerminalTab` renders the active card in
+ *   `EngineScreen` plus a `ModalBottomSheet` driven by `SduiEngineViewModel`. The web and desktop
+ *   shells do use the equivalent `DivNavigationContainer`.
+ *
+ * @param initial stack to start from, bottom first; the last entry is active. Must be non-empty
+ *   ([DivCardNavigator] rejects an empty stack) and every id must already be in [CardRegistry].
+ * @param modifier applied to the full-size [Box] that stacks the cards. The host fills the space it
+ *   is given, so size it at the call site.
+ * @param cacheLimit how many card ids stay composed at once, active card included. Must be at least
+ *   1 and the visible card is never evicted. Raise it when a deep stack must keep its scroll
+ *   positions; lower it to bound the number of live DivKit renderers.
+ *
+ * @see DivCardNavigator
+ * @see NavigationRouter
+ * @see NavigationUrlParser
+ * @see CardRegistry
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

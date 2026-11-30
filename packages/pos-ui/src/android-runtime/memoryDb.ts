@@ -743,7 +743,10 @@ export class WorkspaceMemoryDb {
     const view = this.schema(collection)?.canonical
     if (!view) throw new Error(`Collection '${collection}' declares no canonical view`)
     const root: Record<string, unknown> = {}
-    for (const field of view.fields ?? []) root[field] = field === 'id' ? id : (header[field] ?? null)
+    // `build-workspaces` fills `canonical.fields` from the schema; a hand-built collection
+    // reaches the runtime without it, so default the same way (`id` comes from the header).
+    const fields = view.fields ?? ['id', ...Object.keys(this.fields(collection))]
+    for (const field of fields) root[field] = field === 'id' ? id : (header[field] ?? null)
     if (view.child) {
       const foreign = view.child_foreign_field
       if (!foreign) throw new Error('A canonical view with a child must declare child_foreign_field')

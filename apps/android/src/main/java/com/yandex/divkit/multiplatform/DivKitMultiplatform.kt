@@ -110,7 +110,6 @@ fun DivView(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val action = rememberUpdatedState(onAction)
 
@@ -119,7 +118,7 @@ fun DivView(
 
     val renderer = remember(cardId) {
         DivKitRenderer(context, lifecycleOwner) { url, payload ->
-            scope.launch { action.value(url, payload) }
+            action.value(url, payload)
         }
     }
     DisposableEffect(renderer) { onDispose { renderer.release() } }

@@ -86,25 +86,39 @@ export const productFormVariables = () => [
   new StringVariable({ name: 'product.scan_pending_code', value: '' }),
 ]
 
+/**
+ * Customer handoff state. Everything here is either a plain variable the card writes or the
+ * output target of an engine op (`doc.append` / `doc.unpack` / `db.query`), so the surface has
+ * no host-side operations behind it. Types match what those ops emit.
+ */
 export const customerVariables = () => [
   new StringVariable({ name: 'cust.tab', value: 'shop' }),
   new StringVariable({ name: 'cust.shop_name', value: 'APEX Market' }),
   new StringVariable({ name: 'cust.shop_terminal', value: 'Register' }),
-  new DictVariable({ name: 'cust.recent_order', value: {} }),
-  new BooleanVariable({ name: 'cust.has_recent_order', value: false }),
   new ArrayVariable({ name: 'cust.catalog_preview', value: [] }),
   new NumberVariable({ name: 'cust.catalog_count', value: 0 }),
-  new ArrayVariable({ name: 'cust.scan_chunks', value: [] }),
-  new ArrayVariable({ name: 'cust.scan_collected', value: [] }),
-  new ArrayVariable({ name: 'cust.scan_corrupt', value: [] }),
-  new StringVariable({ name: 'cust.scan_state', value: 'idle' }),
-  new NumberVariable({ name: 'cust.scan_current', value: 0 }),
-  new NumberVariable({ name: 'cust.scan_total', value: 0 }),
-  new StringVariable({ name: 'cust.scan_ring_label', value: '0 / 0' }),
-  new StringVariable({ name: 'cust.scan_hint', value: 'Center the QR code' }),
-  new StringVariable({ name: 'cust.scan_error_msg', value: '' }),
-  new DictVariable({ name: 'cust.received_order', value: {} }),
   new ArrayVariable({ name: 'cust.history', value: [] }),
   new NumberVariable({ name: 'cust.history_count', value: 0 }),
-  new DictVariable({ name: 'cust.detail_order', value: {} }),
+  new StringVariable({ name: 'cust.detail_id', value: '' }),
+  new StringVariable({ name: 'cust.detail_order_id', value: '' }),
+  new StringVariable({ name: 'cust.detail_shop', value: '' }),
+  new StringVariable({ name: 'cust.detail_terminal', value: '' }),
+  new NumberVariable({ name: 'cust.detail_items', value: 0 }),
+  new NumberVariable({ name: 'cust.detail_total', value: 0 }),
+  new StringVariable({ name: 'cust.detail_received', value: '' }),
+  new StringVariable({ name: 'cust.detail_payload', value: '' }),
+  new StringVariable({ name: 'cust.scan_input', value: '' }),
+  new StringVariable({ name: 'cust.scan_chunks_json', value: '[]' }),
+  new StringVariable({ name: 'cust.scan_status', value: 'No chunks yet' }),
+  new StringVariable({ name: 'cust.scan_reason', value: '' }),
+  new NumberVariable({ name: 'cust.scan_count', value: 0 }),
+  new StringVariable({ name: 'cust.received_reason', value: '' }),
+  new StringVariable({ name: 'cust.received_payload', value: '' }),
+  new StringVariable({ name: 'cust.received_order_id', value: '' }),
+  new StringVariable({ name: 'cust.received_shop', value: '' }),
+  new StringVariable({ name: 'cust.received_terminal', value: '' }),
+  new NumberVariable({ name: 'cust.received_total', value: 0 }),
+  new NumberVariable({ name: 'cust.received_items', value: 0 }),
+  new StringVariable({ name: 'cust.saved_id', value: '' }),
+  new StringVariable({ name: 'cust.save_reason', value: '' }),
 ]

@@ -133,7 +133,9 @@ function withFieldUids(collection: unknown): unknown {
   }
   const canonical = json.schema.canonical
   if (canonical && typeof canonical === 'object' && !Array.isArray(canonical.fields)) {
-    canonical.fields = Object.keys(fields)
+    // `id` first: the packed payload has to identify the record it came from, and
+    // `canonicalPayload` reads it from the header rather than from `data`.
+    canonical.fields = ['id', ...Object.keys(fields)]
   }
   return json
 }

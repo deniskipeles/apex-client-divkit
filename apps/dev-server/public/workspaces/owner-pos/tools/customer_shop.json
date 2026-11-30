@@ -41,80 +41,163 @@
             },
             {
               "type": "container",
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#FFFFFF"
-                }
-              ],
-              "border": {
-                "corner_radius": 16
-              },
               "items": [
                 {
-                  "type": "text",
-                  "font_size": 13,
-                  "font_weight": "medium",
-                  "line_height": 18,
-                  "text": "Your last order",
-                  "text_color": "#5B6070"
-                },
-                {
                   "type": "container",
-                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 16,
+                    "stroke": {
+                      "color": "#E6E8EF",
+                      "width": 1
+                    }
+                  },
                   "items": [
                     {
                       "type": "container",
+                      "alignment_vertical": "center",
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 22,
-                          "font_weight": "bold",
-                          "line_height": 28,
-                          "text": "@{cust.recent_order.short_id}",
-                          "text_color": "#111319"
+                          "type": "container",
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 22,
+                              "font_weight": "bold",
+                              "line_height": 28,
+                              "text": "@{cust.history_count == 0 ? 'No orders yet' : cust.history_count + (cust.history_count == 1 ? ' order received' : ' orders received')}",
+                              "text_color": "#111319"
+                            },
+                            {
+                              "type": "text",
+                              "font_size": 13,
+                              "font_weight": "medium",
+                              "line_height": 18,
+                              "text": "Scan the owner screen to receive one",
+                              "text_color": "#5B6070"
+                            }
+                          ],
+                          "orientation": "vertical",
+                          "width": {
+                            "type": "match_parent",
+                            "weight": 1
+                          }
                         },
                         {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "medium",
-                          "line_height": 18,
-                          "text": "@{cust.recent_order.subtitle}",
-                          "text_color": "#5B6070"
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "shop_open_history",
+                              "url": "nav://push?id=customer_history"
+                            }
+                          ],
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#F1EDFF"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 999
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 48
+                          },
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 14,
+                              "font_weight": "medium",
+                              "text": "History",
+                              "text_color": "#5A3BE0"
+                            }
+                          ],
+                          "paddings": {
+                            "left": 12,
+                            "right": 12
+                          }
                         }
                       ],
-                      "orientation": "vertical",
+                      "orientation": "horizontal",
                       "width": {
-                        "type": "match_parent",
-                        "weight": 1
+                        "type": "match_parent"
                       }
-                    },
-                    {
-                      "type": "text",
-                      "font_feature_settings": "tnum",
-                      "font_size": 22,
-                      "font_weight": "bold",
-                      "line_height": 28,
-                      "text": "@{cust.recent_order.total}",
-                      "text_color": "#111319"
                     }
                   ],
-                  "margins": {
-                    "top": 8
+                  "orientation": "vertical",
+                  "paddings": {
+                    "left": 16,
+                    "right": 16,
+                    "top": 16,
+                    "bottom": 16
                   },
-                  "orientation": "horizontal",
                   "width": {
                     "type": "match_parent"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 24
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "regular",
+                  "line_height": 22,
+                  "text": "Catalog",
+                  "text_color": "#111319"
+                },
+                {
+                  "type": "container",
+                  "items": [],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
                   }
                 },
                 {
                   "type": "container",
                   "actions": [
                     {
-                      "log_id": "view_recent_hist",
-                      "url": "nav://push?id=customer_history"
+                      "log_id": "shop_refresh",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "inventory",
+                        "order_by": "name",
+                        "limit": 20,
+                        "json_list_var": "cust.catalog_preview",
+                        "output": {
+                          "_count": "cust.catalog_count"
+                        }
+                      }
                     }
                   ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1EDFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 999
+                  },
+                  "content_alignment_horizontal": "center",
                   "content_alignment_vertical": "center",
                   "height": {
                     "type": "fixed",
@@ -123,46 +206,38 @@
                   "items": [
                     {
                       "type": "text",
-                      "font_size": 16,
-                      "font_weight": "regular",
-                      "line_height": 22,
-                      "text": "View",
+                      "font_size": 14,
+                      "font_weight": "medium",
+                      "text": "Refresh",
                       "text_color": "#5A3BE0"
                     }
                   ],
-                  "margins": {
-                    "top": 8
+                  "paddings": {
+                    "left": 12,
+                    "right": 12
                   }
                 }
               ],
               "margins": {
-                "top": 24
+                "top": 20
               },
-              "paddings": {
-                "left": 16,
-                "right": 16,
-                "top": 16,
-                "bottom": 16
-              },
-              "visibility": "@{cust.has_recent_order ? 'visible' : 'gone'}",
+              "orientation": "horizontal",
               "width": {
                 "type": "match_parent"
               }
             },
             {
               "type": "container",
-              "content_alignment_horizontal": "center",
               "items": [
                 {
                   "type": "text",
                   "font_size": 16,
-                  "text": "Nothing yet — tap scan to receive your order ↘",
-                  "text_alignment_horizontal": "center",
+                  "text": "The shop catalog is empty.",
                   "text_color": "#5B6070"
                 }
               ],
               "paddings": {
-                "top": 56,
+                "top": 24,
                 "bottom": 24
               },
               "visibility": "@{cust.catalog_count == 0 ? 'visible' : 'gone'}",
@@ -171,77 +246,49 @@
               }
             },
             {
-              "type": "container",
-              "items": [
-                {
+              "type": "custom",
+              "custom_type": "json_list",
+              "custom_props": {
+                "data_var": "cust.catalog_preview",
+                "empty_text": "",
+                "item_spacing": 4,
+                "row_card": {
                   "type": "container",
                   "items": [
                     {
                       "type": "text",
                       "font_size": 16,
-                      "font_weight": "bold",
-                      "text": "Catalog preview",
+                      "font_weight": "regular",
+                      "line_height": 22,
+                      "text": "@{item.name}",
                       "text_color": "#111319"
                     },
                     {
-                      "type": "custom",
-                      "custom_type": "json_list",
-                      "custom_props": {
-                        "data_var": "cust.catalog_preview",
-                        "empty_text": "No records",
-                        "item_spacing": 4,
-                        "row_card": {
-                          "type": "container",
-                          "items": [
-                            {
-                              "type": "text",
-                              "font_size": 16,
-                              "font_weight": "regular",
-                              "line_height": 22,
-                              "text": "@{item.name}",
-                              "text_color": "#111319"
-                            },
-                            {
-                              "type": "container",
-                              "items": [],
-                              "width": {
-                                "type": "match_parent",
-                                "weight": 1
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "font_size": 16,
-                              "font_weight": "regular",
-                              "line_height": 22,
-                              "text": "@{item.price_display}",
-                              "text_color": "#111319"
-                            }
-                          ],
-                          "orientation": "horizontal",
-                          "paddings": {
-                            "top": 10,
-                            "bottom": 10
-                          },
-                          "width": {
-                            "type": "match_parent"
-                          }
-                        }
+                      "type": "container",
+                      "items": [],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
                       }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 16,
+                      "font_weight": "regular",
+                      "line_height": 22,
+                      "text": "@{'$' + toString(item.price) + (item.price % 1 == 0 ? '.00' : (item.price * 10) % 1 == 0 ? '0' : '')}",
+                      "text_color": "#111319"
                     }
                   ],
-                  "orientation": "vertical",
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10
+                  },
                   "width": {
                     "type": "match_parent"
                   }
                 }
-              ],
-              "margins": {
-                "top": 24
-              },
-              "visibility": "@{cust.catalog_count > 0 ? 'visible' : 'gone'}",
-              "width": {
-                "type": "match_parent"
               }
             }
           ],
@@ -266,6 +313,132 @@
               {
                 "log_id": "push_cust_scan",
                 "url": "nav://push?id=customer_scan"
+              },
+              {
+                "log_id": "shop_scan_reset_cust_scan_input",
+                "type": "set_variable",
+                "variable_name": "cust.scan_input",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_scan_chunks_json",
+                "type": "set_variable",
+                "variable_name": "cust.scan_chunks_json",
+                "value": {
+                  "type": "string",
+                  "value": "[]"
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_scan_count",
+                "type": "set_variable",
+                "variable_name": "cust.scan_count",
+                "value": {
+                  "type": "integer",
+                  "value": "0"
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_scan_status",
+                "type": "set_variable",
+                "variable_name": "cust.scan_status",
+                "value": {
+                  "type": "string",
+                  "value": "No chunks yet"
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_scan_reason",
+                "type": "set_variable",
+                "variable_name": "cust.scan_reason",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_reason",
+                "type": "set_variable",
+                "variable_name": "cust.received_reason",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_payload",
+                "type": "set_variable",
+                "variable_name": "cust.received_payload",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_order_id",
+                "type": "set_variable",
+                "variable_name": "cust.received_order_id",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_shop",
+                "type": "set_variable",
+                "variable_name": "cust.received_shop",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_terminal",
+                "type": "set_variable",
+                "variable_name": "cust.received_terminal",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_total",
+                "type": "set_variable",
+                "variable_name": "cust.received_total",
+                "value": {
+                  "type": "integer",
+                  "value": "0"
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_received_items",
+                "type": "set_variable",
+                "variable_name": "cust.received_items",
+                "value": {
+                  "type": "integer",
+                  "value": "0"
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_saved_id",
+                "type": "set_variable",
+                "variable_name": "cust.saved_id",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
+              },
+              {
+                "log_id": "shop_scan_reset_cust_save_reason",
+                "type": "set_variable",
+                "variable_name": "cust.save_reason",
+                "value": {
+                  "type": "string",
+                  "value": ""
+                }
               }
             ]
           }

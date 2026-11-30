@@ -4,6 +4,7 @@ import type { WorkspaceDefinition, WorkspaceMeta } from '../../core/types.ts'
 import {
   buildConfirmDeleteProductCard,
   buildCustomerHistoryCard,
+  buildCustomerHistoryDetailCard,
   buildCustomerScanCard,
   buildCustomerShopCard,
   buildHomeCard,
@@ -32,6 +33,7 @@ const pages = [
   { id: 'owner_pos_add_sheet', div: body(buildOwnerPosAddSheet()) },
   { id: 'customer_shop', div: body(buildCustomerShopCard()) },
   { id: 'customer_history', div: body(buildCustomerHistoryCard()) },
+  { id: 'customer_history_detail', div: body(buildCustomerHistoryDetailCard()) },
   { id: 'customer_scan', div: body(buildCustomerScanCard()) },
   { id: 'map_barcode_picker', div: body(buildMapBarcodePickerCard()) },
   { id: 'confirm_delete_product', div: body(buildConfirmDeleteProductCard()) },
@@ -39,7 +41,7 @@ const pages = [
 
 const meta: WorkspaceMeta = {
   title: 'APEX Owner',
-  subtitle: 'Owner POS, inventory and customer handoff · v1.5 live',
+  subtitle: 'POS, stock & handoff',
   terminal: 'POS-001',
   accent: '#6D4AFF',
   mode: 'HYBRID',

@@ -122,7 +122,9 @@ export const custHistory = {
       shop_name: { type: 'string', required: true },
       order_id: { type: 'string', required: true },
       payload_json: { type: 'string', required: true },
-      checksum: { type: 'string', required: true },
+      // The receiving terminal has no copy of the owner's digest, so a stored receipt
+      // records what it decoded rather than pretending the transfer was verified.
+      checksum: { type: 'string' },
       item_count: { type: 'number', min: 0 },
       total: { type: 'string' },
       received_at: { type: 'string' },

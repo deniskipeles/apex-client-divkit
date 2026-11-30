@@ -24,7 +24,6 @@
       },
       "checksum": {
         "type": "string",
-        "required": true,
         "uid": "cust_history_checksum"
       },
       "item_count": {

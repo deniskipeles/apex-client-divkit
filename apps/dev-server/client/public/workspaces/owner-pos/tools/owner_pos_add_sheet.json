@@ -311,7 +311,7 @@
                         "font_size": 13,
                         "font_weight": "medium",
                         "line_height": 18,
-                        "text": "@{'$' + item.price + (item.price * 1 == round(item.price * 1) ? '.00' : item.price * 10 == round(item.price * 10) ? '0' : '') + ' · ' + item.stock + ' in stock'}",
+                        "text": "@{'$' + toString(item.price) + (item.price % 1 == 0 ? '.00' : (item.price * 10) % 1 == 0 ? '0' : '') + ' · ' + item.stock + ' in stock'}",
                         "text_color": "#5B6070"
                       }
                     ],

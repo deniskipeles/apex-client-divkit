@@ -291,11 +291,11 @@
                             "id": "tool_files_stat",
                             "action": {
                                 "log_id": "exec_tool_files_stat",
-                                "url": "tools://files/stat",
+                                "url": "tools://files/info",
                                 "payload": {
-                                    "operation": "stat",
+                                    "operation": "info",
                                     "options": {
-                                        "op": "stat",
+                                        "op": "info",
                                         "path": "notes/moved.txt"
                                     },
                                     "output": {

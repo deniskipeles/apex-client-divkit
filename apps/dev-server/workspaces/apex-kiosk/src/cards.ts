@@ -31,17 +31,12 @@ import {
   jsonList,
   labelText,
   metricPill,
-  opAction,
   panel,
   photoPicker,
-  progressBar,
-  progressRing,
   queryAction,
   qrSequenceViewer,
-  scanProgressChips,
   segmented,
   setExprAction,
-  statusChip,
   stepper,
   setVarAction,
   setVars,
@@ -827,8 +822,9 @@ const packOrder = (logId: string, idExpr = 'owner.cart_id'): DivAction =>
     },
   })
 
+/** `round`/`formatNumber` do not exist in DivKit 33, so cents are decided with `%` and `toString`. */
 const moneyExpr = (field: string) =>
-  `'$' + ${field} + (${field} * 1 == round(${field} * 1) ? '.00' : ${field} * 10 == round(${field} * 10) ? '0' : '')`
+  `'$' + toString(${field}) + (${field} % 1 == 0 ? '.00' : (${field} * 10) % 1 == 0 ? '0' : '')`
 
 const PRICE_EXPR = moneyExpr('item.price')
 
@@ -882,7 +878,7 @@ export function buildOwnerInventoryCard() {
                             "owner.inv_count + (owner.inv_count == 1 ? ' product' : ' products')",
                           ),
                           new DivContainer({
-                            height: fixed(44),
+                            height: fixed(48),
                             margins: { left: 4 },
                             paddings: { left: 8, right: 8 },
                             content_alignment_vertical: 'center',
@@ -949,7 +945,7 @@ export function buildOwnerInventoryCard() {
                             items: [],
                           }),
                           new DivContainer({
-                            height: fixed(40),
+                            height: fixed(48),
                             paddings: { left: 14, right: 14 },
                             border: { corner_radius: TOKENS.radius.pill },
                             background: [new DivSolidBackground({ color: TOKENS.color.accent })],
@@ -1412,6 +1408,91 @@ export function buildOwnerPosAddSheet() {
   )
 }
 
+// ---------------------------------------------------------------------------
+// Customer handoff. The owner packs a committed order (`doc.pack`); this surface
+// only ever calls engine operations: `doc.append` per chunk, `doc.unpack` to
+// decode the transfer, `db.insert` to keep the receipt, and `db.query` /
+// `db.query_one` to read it back.
+// ---------------------------------------------------------------------------
+
+const loadCustHistory = (logId = 'load_cust_history'): DivAction =>
+  queryAction(logId, 'cust_history', {
+    limit: 50,
+    listVar: 'cust.history',
+    countVar: 'cust.history_count',
+  })
+
+const loadCustCatalog = (logId = 'load_cust_catalog'): DivAction =>
+  queryAction(logId, 'inventory', {
+    orderBy: 'name',
+    limit: 20,
+    listVar: 'cust.catalog_preview',
+    countVar: 'cust.catalog_count',
+  })
+
+/** `chunks_json` is both the accumulated set and the target it is written back to. */
+const appendChunk = (logId = 'cust_append_chunk'): DivAction =>
+  dbOp(logId, 'doc.append', {
+    chunks_json: '@{cust.scan_chunks_json}',
+    chunk: '@{cust.scan_input}',
+    output: {
+      reason: 'cust.scan_reason',
+      chunks_json: 'cust.scan_chunks_json',
+      chunk_count: 'cust.scan_count',
+    },
+    error_variable: 'cust.scan_reason',
+  })
+
+/** The payload fields land as scalars, so the receipt is built without host parsing. */
+const unpackChunks = (logId = 'cust_verify_chunks'): DivAction =>
+  dbOp(logId, 'doc.unpack', {
+    chunks_json: '@{cust.scan_chunks_json}',
+    output: {
+      reason: 'cust.received_reason',
+      payload_json: 'cust.received_payload',
+      id: 'cust.received_order_id',
+      shop_name: 'cust.received_shop',
+      shop_terminal: 'cust.received_terminal',
+      total: 'cust.received_total',
+      item_count: 'cust.received_items',
+    },
+    error_variable: 'cust.received_reason',
+  })
+
+const saveCustOrder = (logId = 'cust_save_order'): DivAction =>
+  dbOp(logId, 'db.insert', {
+    collection: 'cust_history',
+    data: {
+      shop_terminal: '@{cust.received_terminal}',
+      shop_name: '@{cust.received_shop}',
+      order_id: '@{cust.received_order_id}',
+      payload_json: '@{cust.received_payload}',
+      item_count: '@{cust.received_items}',
+      total: '@{cust.received_total}',
+      received_at: "@{format_date(now(), 'yyyy-MM-dd HH:mm')}",
+    },
+    output: { id: 'cust.saved_id' },
+    error_variable: 'cust.save_reason',
+  })
+
+const resetScan = (logId = 'cust_reset_scan'): DivAction[] =>
+  setVars(logId, {
+    'cust.scan_input': '',
+    'cust.scan_chunks_json': '[]',
+    'cust.scan_count': 0,
+    'cust.scan_status': 'No chunks yet',
+    'cust.scan_reason': '',
+    'cust.received_reason': '',
+    'cust.received_payload': '',
+    'cust.received_order_id': '',
+    'cust.received_shop': '',
+    'cust.received_terminal': '',
+    'cust.received_total': 0,
+    'cust.received_items': 0,
+    'cust.saved_id': '',
+    'cust.save_reason': '',
+  })
+
 export function buildCustomerShopCard() {
   return divCard(
     {},
@@ -1440,83 +1521,80 @@ export function buildCustomerShopCard() {
                       displayText('@{cust.shop_name}'),
                       labelText('@{cust.shop_terminal}'),
                       new DivContainer({
-                        visibility: expression("@{cust.has_recent_order ? 'visible' : 'gone'}"),
-                        width: matchParent(),
-                        margins: { top: 24 },
-                        paddings: { left: 16, right: 16, top: 16, bottom: 16 },
-                        background: [new DivSolidBackground({ color: TOKENS.color.surface })],
-                        border: { corner_radius: TOKENS.radius.card },
-                        items: [
-                          labelText('Your last order'),
-                          new DivContainer({
-                            orientation: 'horizontal',
-                            width: matchParent(),
-                            margins: { top: 8 },
-                            alignment_vertical: 'center',
-                            items: [
-                              new DivContainer({
-                                orientation: 'vertical',
-                                width: weighted(1),
-                                items: [
-                                  titleText('@{cust.recent_order.short_id}'),
-                                  labelText('@{cust.recent_order.subtitle}'),
-                                ],
-                              }),
-                              titleText('@{cust.recent_order.total}', TOKENS.color.ink, true),
-                            ],
-                          }),
-                          new DivContainer({
-                            height: fixed(48),
-                            margins: { top: 8 },
-                            content_alignment_vertical: 'center',
-                            actions: [{ log_id: 'view_recent_hist', url: 'nav://push?id=customer_history' }],
-                            items: [bodyText('View', TOKENS.color.accent)],
-                          }),
-                        ],
-                      }),
-                      new DivContainer({
-                        visibility: expression("@{cust.catalog_count == 0 ? 'visible' : 'gone'}"),
-                        width: matchParent(),
-                        paddings: { top: 56, bottom: 24 },
-                        content_alignment_horizontal: 'center',
-                        items: [
-                          new DivText({
-                            text: 'Nothing yet — tap scan to receive your order ↘',
-                            font_size: 16,
-                            text_color: TOKENS.color.muted,
-                            text_alignment_horizontal: 'center',
-                          }),
-                        ],
-                      }),
-                      new DivContainer({
-                        visibility: expression("@{cust.catalog_count > 0 ? 'visible' : 'gone'}"),
                         width: matchParent(),
                         margins: { top: 24 },
                         items: [
-                          disclosure('Catalog preview', [
-                            jsonList(
-                              'cust.catalog_preview',
-                              new DivContainer({
-                                orientation: 'horizontal',
-                                width: matchParent(),
-                                paddings: { top: 10, bottom: 10 },
-                                items: [
-                                  bodyText('$item.name'),
-                                  new DivContainer({ width: weighted(1), items: [] }),
-                                  bodyText('$item.price_display'),
-                                ],
-                              }),
-                              4,
-                            ),
+                          panel([
+                            new DivContainer({
+                              orientation: 'horizontal',
+                              width: matchParent(),
+                              alignment_vertical: 'center',
+                              items: [
+                                new DivContainer({
+                                  orientation: 'vertical',
+                                  width: weighted(1),
+                                  items: [
+                                    titleText(
+                                      "@{cust.history_count == 0 ? 'No orders yet' : cust.history_count + (cust.history_count == 1 ? ' order received' : ' orders received')}",
+                                    ),
+                                    labelText('Scan the owner screen to receive one'),
+                                  ],
+                                }),
+                                chip('History', [
+                                  { log_id: 'shop_open_history', url: 'nav://push?id=customer_history' },
+                                ]),
+                              ],
+                            }),
                           ]),
                         ],
                       }),
+                      new DivContainer({
+                        orientation: 'horizontal',
+                        width: matchParent(),
+                        margins: { top: 20 },
+                        alignment_vertical: 'center',
+                        items: [
+                          bodyText('Catalog'),
+                          new DivContainer({ width: weighted(1), items: [] }),
+                          chip('Refresh', [loadCustCatalog('shop_refresh')]),
+                        ],
+                      }),
+                      new DivContainer({
+                        visibility: visibilityOf("@{cust.catalog_count == 0 ? 'visible' : 'gone'}"),
+                        width: matchParent(),
+                        paddings: { top: 24, bottom: 24 },
+                        items: [
+                          new DivText({
+                            text: 'The shop catalog is empty.',
+                            font_size: 16,
+                            text_color: TOKENS.color.muted,
+                          }),
+                        ],
+                      }),
+                      jsonList(
+                        'cust.catalog_preview',
+                        new DivContainer({
+                          orientation: 'horizontal',
+                          width: matchParent(),
+                          paddings: { top: 10, bottom: 10 },
+                          items: [
+                            bodyText('$item.name'),
+                            new DivContainer({ width: weighted(1), items: [] }),
+                            bodyText(expression(moneyExpr('item.price'))),
+                          ],
+                        }),
+                        4,
+                        '',
+                      ),
                     ],
                   }),
                   fab({
                     icon: 'qr_code_scanner',
                     accessibilityLabel: 'Scan order',
-                    onTap: [{ log_id: 'push_cust_scan', url: 'nav://push?id=customer_scan' }],
+                    onTap: [
+                      { log_id: 'push_cust_scan', url: 'nav://push?id=customer_scan' },
+                      ...resetScan('shop_scan_reset'),
+                    ],
                   }),
                 ],
               }),
@@ -1557,9 +1635,20 @@ export function buildCustomerHistoryCard() {
                     height: matchParent(),
                     paddings: { left: 20, right: 20, top: 20, bottom: 88 },
                     items: [
-                      displayText('History'),
                       new DivContainer({
-                        visibility: expression("@{cust.history_count == 0 ? 'visible' : 'gone'}"),
+                        orientation: 'horizontal',
+                        width: matchParent(),
+                        alignment_vertical: 'center',
+                        items: [
+                          new DivContainer({
+                            width: weighted(1),
+                            items: [displayText('History')],
+                          }),
+                          chip('Refresh', [loadCustHistory('history_refresh')]),
+                        ],
+                      }),
+                      new DivContainer({
+                        visibility: visibilityOf("@{cust.history_count == 0 ? 'visible' : 'gone'}"),
                         width: matchParent(),
                         paddings: { top: 56 },
                         items: [
@@ -1581,25 +1670,47 @@ export function buildCustomerHistoryCard() {
                           border: { corner_radius: TOKENS.radius.card },
                           alignment_vertical: 'center',
                           actions: [
-                            opAction('open_hist_detail', 'cust.open_history_detail', { id: '$item.id' }),
+                            dbOp('open_hist_detail', 'db.query_one', {
+                              collection: 'cust_history',
+                              where: [{ field: 'id', op: '=', value: '@{item.id}' }],
+                              output: {
+                                id: 'cust.detail_id',
+                                order_id: 'cust.detail_order_id',
+                                shop_name: 'cust.detail_shop',
+                                shop_terminal: 'cust.detail_terminal',
+                                item_count: 'cust.detail_items',
+                                total: 'cust.detail_total',
+                                received_at: 'cust.detail_received',
+                                payload_json: 'cust.detail_payload',
+                              },
+                              error_variable: 'cust.save_reason',
+                            }),
+                            { log_id: 'open_hist_detail_nav', url: 'nav://push?id=customer_history_detail' },
                           ],
                           items: [
                             new DivContainer({
                               orientation: 'vertical',
                               width: weighted(1),
-                              items: [bodyText('$item.short_id'), labelText('$item.meta_line')],
+                              items: [
+                                bodyText('@{item.order_id}'),
+                                labelText("@{item.item_count + ' items · ' + item.received_at}"),
+                              ],
                             }),
-                            titleText('$item.total', TOKENS.color.ink, true),
+                            titleText(expression(moneyExpr('item.total')), TOKENS.color.ink, true),
                           ],
                         }),
                         12,
+                        '',
                       ),
                     ],
                   }),
                   fab({
                     icon: 'qr_code_scanner',
                     accessibilityLabel: 'Scan order',
-                    onTap: [{ log_id: 'hist_push_scan', url: 'nav://push?id=customer_scan' }],
+                    onTap: [
+                      { log_id: 'hist_push_scan', url: 'nav://push?id=customer_scan' },
+                      ...resetScan('hist_scan_reset'),
+                    ],
                   }),
                 ],
               }),
@@ -1607,6 +1718,127 @@ export function buildCustomerHistoryCard() {
                 { id: 'shop', label: 'Shop', icon: 'storefront', card: 'customer_shop' },
                 { id: 'history', label: 'History', icon: 'receipt_long', card: 'customer_history' },
               ]),
+            ],
+          }),
+        },
+      ],
+    },
+  )
+}
+
+/** One stored receipt, read straight from the row the history tap queried. */
+export function buildCustomerHistoryDetailCard() {
+  return divCard(
+    {},
+    {
+      log_id: 'customer_history_detail',
+      variables: customerVariables(),
+      states: [
+        {
+          state_id: 0,
+          div: new DivContainer({
+            orientation: 'vertical',
+            width: matchParent(),
+            height: matchParent(),
+            background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
+            paddings: { left: 20, right: 20, top: 16, bottom: 24 },
+            items: [
+              new DivContainer({
+                orientation: 'horizontal',
+                width: matchParent(),
+                height: fixed(48),
+                alignment_vertical: 'center',
+                items: [
+                  new DivContainer({
+                    height: fixed(48),
+                    paddings: { right: 16 },
+                    content_alignment_vertical: 'center',
+                    actions: [{ log_id: 'detail_back', url: 'nav://pop' }],
+                    items: [bodyText('Back', TOKENS.color.accent)],
+                  }),
+                  new DivContainer({ width: weighted(1), items: [] }),
+                  new DivText({
+                    text: 'Receipt',
+                    font_size: 13,
+                    text_color: TOKENS.color.muted,
+                  }),
+                ],
+              }),
+              new DivContainer({
+                width: matchParent(),
+                margins: { top: 12 },
+                items: [
+                  panel([
+                    labelText('Order'),
+                    titleText('@{cust.detail_order_id}'),
+                    divider(),
+                    new DivContainer({
+                      orientation: 'horizontal',
+                      width: matchParent(),
+                      items: [
+                        new DivContainer({
+                          orientation: 'vertical',
+                          width: weighted(1),
+                          items: [
+                            labelText('Items'),
+                            bodyText('@{cust.detail_items}'),
+                          ],
+                        }),
+                        new DivContainer({
+                          orientation: 'vertical',
+                          width: weighted(1),
+                          items: [
+                            labelText('Total'),
+                            titleText(expression(moneyExpr('cust.detail_total')), TOKENS.color.ink, true),
+                          ],
+                        }),
+                      ],
+                    }),
+                    divider(),
+                    new DivContainer({
+                      orientation: 'horizontal',
+                      width: matchParent(),
+                      items: [
+                        new DivContainer({
+                          orientation: 'vertical',
+                          width: weighted(1),
+                          items: [labelText('Shop'), bodyText('@{cust.detail_shop}')],
+                        }),
+                        new DivContainer({
+                          orientation: 'vertical',
+                          width: weighted(1),
+                          items: [labelText('Terminal'), bodyText('@{cust.detail_terminal}')],
+                        }),
+                      ],
+                    }),
+                    new DivContainer({
+                      margins: { top: 12 },
+                      items: [labelText(expression("'Received ' + cust.detail_received"))],
+                    }),
+                  ]),
+                ],
+              }),
+              new DivContainer({
+                width: matchParent(),
+                margins: { top: 16 },
+                items: [
+                  disclosure('Transfer payload', [
+                    new DivContainer({
+                      margins: { top: 8 },
+                      paddings: { left: 12, right: 12, top: 12, bottom: 12 },
+                      background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                      border: { corner_radius: TOKENS.radius.card },
+                      items: [
+                        new DivText({
+                          text: '@{cust.detail_payload}',
+                          font_size: 12,
+                          text_color: TOKENS.color.muted,
+                        }),
+                      ],
+                    }),
+                  ]),
+                ],
+              }),
             ],
           }),
         },
@@ -1632,113 +1864,110 @@ export function buildCustomerScanCard() {
             paddings: { left: 20, right: 20, top: 16, bottom: 24 },
             items: [
               new DivContainer({
-                visibility: expression(
-                  "@{cust.scan_state == 'idle' || cust.scan_state == 'scanning' ? 'visible' : 'gone'}",
-                ),
-                orientation: 'vertical',
+                orientation: 'horizontal',
                 width: matchParent(),
+                height: fixed(48),
+                alignment_vertical: 'center',
                 items: [
-                  cameraViewfinder({
-                    id: 'cust_viewfinder',
-                    cutWindowShape: 'square',
-                    cutWindowSizeDp: 240,
-                    hintExpr: '@{cust.scan_hint}',
-                    unavailableCopy: 'Camera unavailable on this device — enter the order chunk manually',
-                    onScanOp: 'cust.scan_append',
-                    onScanArgs: { chunk_string: '$scan.raw' },
-                  }),
                   new DivContainer({
-                    margins: { top: 20 },
-                    content_alignment_horizontal: 'center',
-                    items: [
-                      progressRing({
-                        currentVar: 'cust.scan_current',
-                        totalVar: 'cust.scan_total',
-                        stateVar: 'cust.scan_state',
-                      }),
-                      new DivText({
-                        text: expression('@{cust.scan_ring_label}'),
-                        font_size: 16,
-                        font_weight: 'bold',
-                        text_color: TOKENS.color.ink,
-                        text_alignment_horizontal: 'center',
-                        margins: { top: 8 },
-                      }),
-                    ],
+                    height: fixed(48),
+                    paddings: { right: 16 },
+                    content_alignment_vertical: 'center',
+                    actions: [{ log_id: 'scan_back', url: 'nav://pop' }],
+                    items: [bodyText('Cancel', TOKENS.color.muted)],
                   }),
+                  new DivContainer({ width: weighted(1), items: [] }),
                   new DivContainer({
-                    margins: { top: 16 },
-                    items: [
-                      scanProgressChips({
-                        chunksVar: 'cust.scan_chunks',
-                        collectedVar: 'cust.scan_collected',
-                        corruptVar: 'cust.scan_corrupt',
-                      }),
-                    ],
+                    height: fixed(48),
+                    content_alignment_vertical: 'center',
+                    actions: resetScan('scan_header_reset'),
+                    items: [bodyText('Start over', TOKENS.color.accent)],
+                  }),
+                ],
+              }),
+              inlineBanner({
+                id: 'cust_scan_error',
+                visibleIf: "cust.received_reason != ''",
+                severity: 'danger',
+                messageExpr: 'cust.received_reason',
+              }),
+              new DivContainer({
+                width: matchParent(),
+                margins: { top: 16 },
+                items: [
+                  displayText('Receive order'),
+                  labelText('Add each chunk the owner screen shows'),
+                ],
+              }),
+              new DivContainer({
+                margins: { top: 20 },
+                items: [
+                  textField({
+                    id: 'cust_chunk_input',
+                    label: 'Order chunk',
+                    kind: 'text',
+                    valueVar: 'cust.scan_input',
+                    hint: 'Paste one chunk',
+                    helper: '@{cust.scan_status}',
+                    trailingAction: { label: 'Add', onTap: [appendChunk()] },
                   }),
                 ],
               }),
               new DivContainer({
-                visibility: expression("@{cust.scan_state == 'assembling' ? 'visible' : 'gone'}"),
-                orientation: 'vertical',
+                orientation: 'horizontal',
                 width: matchParent(),
-                paddings: { top: 96 },
-                content_alignment_horizontal: 'center',
+                alignment_vertical: 'center',
                 items: [
-                  titleText('Verifying checksum…'),
-                  new DivContainer({
-                    width: matchParent(),
-                    margins: { top: 16 },
-                    items: [progressBar('cust.scan_current', 'cust.scan_total')],
-                  }),
+                  metricPill("'Chunks: ' + cust.scan_count"),
+                  new DivContainer({ width: weighted(1), items: [] }),
+                  chip('Verify', [unpackChunks()]),
                 ],
               }),
               new DivContainer({
-                visibility: expression("@{cust.scan_state == 'verified' ? 'visible' : 'gone'}"),
+                visibility: visibilityOf("@{cust.received_payload == '' ? 'gone' : 'visible'}"),
                 orientation: 'vertical',
                 width: matchParent(),
-                height: weighted(1),
+                margins: { top: 20 },
                 items: [
-                  displayText('✓ Order received', TOKENS.color.success),
-                  titleText('@{cust.received_order.short_id}'),
-                  labelText('@{cust.received_order.summary}'),
-                  new DivContainer({
-                    margins: { top: 12, bottom: 20 },
-                    paddings: { left: 12, right: 12, top: 6, bottom: 6 },
-                    border: { corner_radius: TOKENS.radius.pill },
-                    background: [new DivSolidBackground({ color: TOKENS.color.successTint })],
-                    items: [labelText('✓ Checksum verified', TOKENS.color.success)],
-                  }),
-                  jsonList(
-                    'cust.received_order.lines',
+                  panel([
+                    labelText('Transfer decoded'),
+                    titleText('@{cust.received_shop}'),
+                    labelText('@{cust.received_terminal}'),
+                    divider(),
                     new DivContainer({
                       orientation: 'horizontal',
                       width: matchParent(),
-                      paddings: { top: 8, bottom: 8 },
                       items: [
-                        new DivText({
-                          text: '$item.name_and_qty',
+                        new DivContainer({
+                          orientation: 'vertical',
                           width: weighted(1),
-                          font_size: 16,
-                          text_color: TOKENS.color.ink,
+                          items: [labelText('Items'), bodyText('@{cust.received_items}')],
                         }),
-                        titleText(expression("@{'$' + item.line_total_display}"), TOKENS.color.ink, true),
+                        new DivContainer({
+                          orientation: 'vertical',
+                          width: weighted(1),
+                          items: [
+                            labelText('Total'),
+                            titleText(expression("@{'$' + cust.received_total}"), TOKENS.color.ink, true),
+                          ],
+                        }),
                       ],
                     }),
-                    4,
-                  ),
-                  new DivContainer({ width: weighted(1), height: weighted(1), items: [] }),
+                    new DivContainer({
+                      margins: { top: 12 },
+                      items: [labelText(expression("'Order ' + cust.received_order_id"))],
+                    }),
+                  ]),
                   new DivContainer({
+                    visibility: visibilityOf("@{cust.saved_id == '' ? 'visible' : 'gone'}"),
                     width: matchParent(),
                     height: fixed(56),
+                    margins: { top: 16 },
                     border: { corner_radius: TOKENS.radius.button },
                     background: [new DivSolidBackground({ color: TOKENS.color.accent })],
                     content_alignment_horizontal: 'center',
                     content_alignment_vertical: 'center',
-                    actions: [
-                      opAction('save_cust_order', 'cust.save_order'),
-                      { log_id: 'save_to_history', url: 'nav://push?id=customer_history' },
-                    ],
+                    actions: [saveCustOrder()],
                     items: [
                       new DivText({
                         text: 'Save to history',
@@ -1748,47 +1977,34 @@ export function buildCustomerScanCard() {
                       }),
                     ],
                   }),
-                ],
-              }),
-              new DivContainer({
-                visibility: expression("@{cust.scan_state == 'error' ? 'visible' : 'gone'}"),
-                orientation: 'vertical',
-                width: matchParent(),
-                paddings: { top: 64 },
-                items: [
-                  displayText('✗ Checksum mismatch', TOKENS.color.danger),
-                  bodyText(
-                    'The order did not arrive intact. Ask the owner to regenerate the QR and rescan.',
-                    TOKENS.color.muted,
-                  ),
                   new DivContainer({
-                    orientation: 'horizontal',
+                    visibility: visibilityOf("@{cust.saved_id == '' ? 'gone' : 'visible'}"),
                     width: matchParent(),
-                    margins: { top: 24 },
+                    margins: { top: 12 },
+                    paddings: { left: 12, right: 12, top: 6, bottom: 6 },
+                    border: { corner_radius: TOKENS.radius.pill },
+                    background: [new DivSolidBackground({ color: TOKENS.color.successTint })],
+                    items: [labelText('✓ Receipt saved', TOKENS.color.success)],
+                  }),
+                  new DivContainer({
+                    visibility: visibilityOf("@{cust.saved_id == '' ? 'gone' : 'visible'}"),
+                    width: matchParent(),
+                    height: fixed(56),
+                    margins: { top: 16 },
+                    border: { corner_radius: TOKENS.radius.button },
+                    background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                    content_alignment_horizontal: 'center',
+                    content_alignment_vertical: 'center',
+                    actions: [
+                      loadCustHistory('saved_open_history'),
+                      { log_id: 'saved_open_history_nav', url: 'nav://push?id=customer_history' },
+                    ],
                     items: [
-                      new DivContainer({
-                        height: fixed(48),
-                        paddings: { right: 20 },
-                        content_alignment_vertical: 'center',
-                        actions: [{ log_id: 'cancel_scan', url: 'nav://pop' }],
-                        items: [bodyText('Cancel', TOKENS.color.muted)],
-                      }),
-                      new DivContainer({
-                        width: weighted(1),
-                        height: fixed(56),
-                        border: { corner_radius: TOKENS.radius.button },
-                        background: [new DivSolidBackground({ color: TOKENS.color.accent })],
-                        content_alignment_horizontal: 'center',
-                        content_alignment_vertical: 'center',
-                        actions: [opAction('rescan_order', 'cust.scan_reset')],
-                        items: [
-                          new DivText({
-                            text: 'Rescan',
-                            font_size: 16,
-                            font_weight: 'bold',
-                            text_color: TOKENS.color.surface,
-                          }),
-                        ],
+                      new DivText({
+                        text: 'View history',
+                        font_size: 16,
+                        font_weight: 'bold',
+                        text_color: TOKENS.color.accent,
                       }),
                     ],
                   }),
@@ -1801,19 +2017,15 @@ export function buildCustomerScanCard() {
                   items: [
                     new DivContainer({
                       height: fixed(48),
-                      paddings: { right: 12 },
-                      actions: [opAction('demo_inject', 'cust.demo_inject_chunk')],
-                      items: [labelText('Inject chunk', TOKENS.color.accent)],
+                      paddings: { right: 16 },
+                      content_alignment_vertical: 'center',
+                      actions: [unpackChunks('demo_verify')],
+                      items: [labelText('Verify chunks', TOKENS.color.accent)],
                     }),
                     new DivContainer({
                       height: fixed(48),
-                      paddings: { right: 12 },
-                      actions: [opAction('demo_corrupt', 'cust.demo_inject_corrupt')],
-                      items: [labelText('Inject corrupt chunk', TOKENS.color.danger)],
-                    }),
-                    new DivContainer({
-                      height: fixed(48),
-                      actions: [opAction('demo_reset', 'cust.scan_reset')],
+                      content_alignment_vertical: 'center',
+                      actions: resetScan('demo_reset'),
                       items: [labelText('Reset', TOKENS.color.muted)],
                     }),
                   ],
@@ -1978,9 +2190,16 @@ export function buildHomeCard() {
                     border: { corner_radius: TOKENS.radius.card },
                     paddings: { left: 16, right: 16, top: 8, bottom: 8 },
                     items: [
-                      navRow('Customer Shop', 'Browse items & start order', 'customer_shop', 'shop'),
+                      navRow('Customer Shop', 'Browse items & start order', 'customer_shop', 'shop', [
+                        ...setVars('cust_shop_enter', { 'cust.tab': 'shop' }),
+                        loadCustCatalog('cust_shop_catalog'),
+                        loadCustHistory('cust_shop_history'),
+                      ]),
                       divider(),
-                      navRow('Customer History', 'Past orders & receipts', 'customer_history', 'history'),
+                      navRow('Customer History', 'Past orders & receipts', 'customer_history', 'history', [
+                        ...setVars('cust_hist_enter', { 'cust.tab': 'history' }),
+                        loadCustHistory('cust_hist_load'),
+                      ]),
                       divider(),
                       navRow('Scan Order', 'Verify QR order chunks', 'customer_scan', 'scan'),
                     ],

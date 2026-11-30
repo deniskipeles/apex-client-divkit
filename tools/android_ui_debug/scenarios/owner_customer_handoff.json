@@ -1,0 +1,25 @@
+{
+  "name": "owner_customer_handoff",
+  "package": "com.aistudio.sduiposengine.kmpdiv",
+  "activity": "com.example.MainActivity",
+  "steps": [
+    { "action": "launch", "settle": 35, "clear_data": true },
+    { "action": "wait_text", "contains": "APEX Owner", "timeout": 120 },
+    { "action": "tap", "text": "APEX Owner", "settle": 15 },
+    { "action": "wait_text", "contains": "Customer Handoff", "timeout": 90 },
+    { "action": "tap", "text": "Customer Shop", "settle": 8 },
+    { "action": "wait_text", "contains": "Scan the owner screen to receive one", "timeout": 60 },
+    { "action": "assert_text", "contains": "Catalog" },
+    { "action": "assert_text", "contains": "The shop catalog is empty" },
+    { "action": "back", "settle": 6 },
+    { "action": "wait_text", "contains": "Customer Handoff", "timeout": 60 },
+    { "action": "tap", "text": "Customer History", "settle": 8 },
+    { "action": "wait_text", "contains": "No orders yet", "timeout": 60 },
+    { "action": "back", "settle": 6 },
+    { "action": "wait_text", "contains": "Customer Handoff", "timeout": 60 },
+    { "action": "tap", "text": "Scan Order", "settle": 8 },
+    { "action": "wait_text", "contains": "Add each chunk the owner screen shows", "timeout": 60 },
+    { "action": "assert_text", "contains": "Receive order" },
+    { "action": "assert_no_crash" }
+  ]
+}

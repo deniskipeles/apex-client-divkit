@@ -6,7 +6,20 @@ import com.yandex.div.core.expression.variables.DivVariableController
 import com.yandex.div.json.expressions.ExpressionResolver
 import com.yandex.div2.DivAction
 import com.yandex.div2.DivActionTyped
+import com.yandex.divkit.multiplatform.resolveJsonExpressions
+import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** URL schemes this app handles itself; everything else is DivKit's (web links, `div-action://`). */
 internal object EngineActionSchemes {
@@ -32,12 +45,25 @@ internal object EngineActionSchemes {
  * expressions around them. The app keeps the URL schemes it owns and every `set_variable`
  * mirror, because tools and the Compose blocks read the same variables out of
  * [EngineStateBridge] rather than out of DivKit's controller.
+ *
+ * DivKit performs the actions of one button concurrently, so a card that inserts a record and
+ * then reads its id would query with the id the insert had not produced yet. Owned actions are
+ * therefore chained: each one resolves its payload and dispatches only after the previous one
+ * finished, which is the order the card's `actions` list spells out.
  */
 internal class EngineDivActionHandler(
-    private val dispatch: (url: String, payload: String?) -> Unit,
+    private val dispatch: suspend (url: String, payload: String?) -> Unit,
+    private val syncVariables: () -> Unit = {},
 ) : DivActionHandler() {
 
     var controller: DivVariableController? = null
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var tail: Job = Job().apply { complete() }
+
+    fun release() {
+        scope.cancel()
+    }
 
     override fun handleAction(
         action: DivAction,
@@ -52,12 +78,33 @@ internal class EngineDivActionHandler(
                 super.handleAction(action, divView, resolver)
                 mirror(action, resolver)
             }
-            dispatch(url, action.payload?.toString())
+            enqueue(url, action.payload?.toJsonObject(), resolver)
             return true
         }
         val handled = super.handleAction(action, divView, resolver)
         mirror(action, resolver)
         return handled
+    }
+
+    private fun enqueue(url: String, payload: JsonObject?, resolver: ExpressionResolver) {
+        val previous = tail
+        tail = scope.launch {
+            previous.join()
+            runCatching { syncVariables() }
+            val resolved = payload?.let { runCatching { resolvePayload(it, resolver) }.getOrNull() }
+            runCatching { dispatch(url, resolved?.toString()) }
+            runCatching { syncVariables() }
+        }
+    }
+
+    /** Compose blocks resolve their own expressions, but their actions join the same queue. */
+    fun enqueueResolved(url: String, payload: String?) {
+        val previous = tail
+        tail = scope.launch {
+            previous.join()
+            runCatching { dispatch(url, payload) }
+            runCatching { syncVariables() }
+        }
     }
 
     private fun mirror(action: DivAction, resolver: ExpressionResolver) {
@@ -66,5 +113,58 @@ internal class EngineDivActionHandler(
         val value = controller?.get(name)?.getValue() ?: return
         // A card may write any variable; only workspace-scoped names belong in the bridge.
         runCatching { EngineStateBridge.pushUpdate(name, variableValueToAppValue(value)) }
+    }
+
+    private fun resolvePayload(payload: JsonObject, resolver: ExpressionResolver): JsonObject =
+        resolvePayloadExpressions(payload) { name ->
+            runCatching { resolver.getVariable(name)?.getValue() }.getOrNull()
+                ?.let(::variableValueToAppValue)
+                ?: EngineStateBridge.state.value[name]
+        }
+}
+
+private val EXPR_BODY = Regex("@\\{([^{}]*)\\}")
+private val IDENTIFIER = Regex("[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*")
+
+/**
+ * DivKit hands the action's `payload` over verbatim, so `@{…}` inside it is never evaluated.
+ * A card that filters by a typed value would otherwise query the literal `@{owner.scan_code}`.
+ *
+ * [lookup] resolves a variable name to its live value; a dotted path falls back to its longest
+ * resolvable prefix so `owner.cart.total` finds the `owner.cart` dict.
+ */
+internal fun resolvePayloadExpressions(
+    payload: JsonObject,
+    lookup: (String) -> DivVariableValue?,
+): JsonObject {
+    val referenced = mutableSetOf<String>()
+    forEachPayloadString(payload) { text ->
+        for (expr in EXPR_BODY.findAll(text)) {
+            IDENTIFIER.findAll(expr.groupValues[1]).forEach { referenced.add(it.value) }
+        }
+    }
+    if (referenced.isEmpty()) return payload
+
+    val variables = HashMap<String, DivVariableValue>()
+    for (name in referenced) {
+        var candidate: String? = name
+        while (candidate != null) {
+            val value = lookup(candidate)
+            if (value != null) {
+                variables[candidate] = value
+                break
+            }
+            candidate = candidate.substringBeforeLast('.', "").ifEmpty { null }
+        }
+    }
+    return resolveJsonExpressions(payload, variables, emptyMap()).jsonObject
+}
+
+private fun forEachPayloadString(element: JsonElement, visit: (String) -> Unit) {
+    when (element) {
+        is JsonPrimitive -> if (element.isString) visit(element.content)
+        is JsonArray -> element.forEach { forEachPayloadString(it, visit) }
+        is JsonObject -> element.values.forEach { forEachPayloadString(it, visit) }
+        else -> Unit
     }
 }

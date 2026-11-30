@@ -73,6 +73,13 @@
       "subtitle": ""
     },
     {
+      "file": "customer_history_detail",
+      "label": "customer history detail",
+      "icon": "pos",
+      "accent_color": "#6D4AFF",
+      "subtitle": ""
+    },
+    {
       "file": "customer_scan",
       "label": "customer scan",
       "icon": "pos",

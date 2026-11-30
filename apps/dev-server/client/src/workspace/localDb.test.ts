@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { WorkspaceMemoryDb } from '@apex/pos-ui/android-runtime'
 import { dispatchWorkspaceUrl } from './toolRuntime'
-import { inventory, orderLines, orders } from '../../../workspaces/apex-kiosk/src/collections.ts'
+import { custHistory, inventory, orderLines, orders } from '../../../workspaces/apex-kiosk/src/collections.ts'
 
 const ownerDb = () => new WorkspaceMemoryDb([inventory, orderLines, orders] as never)
 
@@ -99,5 +99,112 @@ describe('local-db:// owner-pos flow', () => {
     const rows = JSON.parse(String(listed.updates['user.orders_json'])) as Array<Record<string, unknown>>
     expect(rows[0]).toMatchObject({ id: orderId, status: 'draft', item_count: 1, total: 9 })
     expect(JSON.parse(String(rows[0].lines_json))).toHaveLength(1)
+  })
+})
+
+describe('local-db:// customer handoff flow', () => {
+  it('accumulates chunks, decodes the transfer and stores the receipt', async () => {
+    const db = new WorkspaceMemoryDb([inventory, orderLines, orders, custHistory] as never)
+
+    const created = await run(db, 'local-db://op/db.upsert', {
+      collection: 'orders',
+      data: { status: 'draft', shop_name: 'APEX Market', shop_terminal: 'POS-001' },
+      output: { id: 'owner.cart_id' },
+    })
+    const orderId = String(created.updates['owner.cart_id'])
+    await run(db, 'local-db://op/db.append_child', {
+      collection: 'order_lines',
+      parent_id: orderId,
+      data: { sku: 'LAT-01', item_name: 'Latte', unit_price: 4.5, quantity: 2 },
+    })
+    const committed = await run(db, 'local-db://op/db.commit', {
+      collection: 'orders',
+      id: orderId,
+      output: { status: 'owner.qr_status', item_count: 'owner.qr_items', total: 'owner.qr_total_value' },
+    })
+    expect(committed.updates['owner.qr_items']).toBe(1)
+
+    const packed = await run(db, 'local-db://op/doc.pack', {
+      collection: 'orders',
+      id: orderId,
+      chunk_bytes: 500,
+      output: { chunks_json: 'owner.qr_chunks', chunk_count: 'owner.qr_total' },
+    })
+    expect(packed.status).toBe('ok')
+    const chunks = JSON.parse(String(packed.updates['owner.qr_chunks'])) as string[]
+    expect(chunks.length).toBeGreaterThan(0)
+
+    let state = '[]'
+    for (const chunk of chunks) {
+      const appended = await run(db, 'local-db://op/doc.append', {
+        chunks_json: state,
+        chunk,
+        output: { reason: 'cust.scan_reason', chunks_json: 'cust.scan_chunks_json', chunk_count: 'cust.scan_count' },
+      })
+      expect(appended.status).toBe('ok')
+      state = String(appended.updates['cust.scan_chunks_json'])
+    }
+    expect(JSON.parse(state)).toHaveLength(chunks.length)
+
+    const corrupt = await run(db, 'local-db://op/doc.append', {
+      chunks_json: state,
+      chunk: 'AX1|1|2|A1B2|~~~BAD~~~',
+      output: { reason: 'cust.scan_reason' },
+    })
+    expect(corrupt.updates['cust.scan_reason']).not.toBe('')
+
+    const unpacked = await run(db, 'local-db://op/doc.unpack', {
+      chunks_json: state,
+      output: {
+        reason: 'cust.received_reason',
+        payload_json: 'cust.received_payload',
+        id: 'cust.received_order_id',
+        shop_name: 'cust.received_shop',
+        shop_terminal: 'cust.received_terminal',
+        total: 'cust.received_total',
+        item_count: 'cust.received_items',
+      },
+    })
+    expect(unpacked.status).toBe('ok')
+    expect(unpacked.updates['cust.received_reason']).toBe('')
+    expect(unpacked.updates['cust.received_order_id']).toBe(orderId)
+    expect(unpacked.updates['cust.received_shop']).toBe('APEX Market')
+    expect(unpacked.updates['cust.received_terminal']).toBe('POS-001')
+    expect(unpacked.updates['cust.received_items']).toBe(2)
+    expect(unpacked.updates['cust.received_total']).toBe(9)
+
+    const saved = await run(db, 'local-db://op/db.insert', {
+      collection: 'cust_history',
+      data: {
+        shop_terminal: String(unpacked.updates['cust.received_terminal']),
+        shop_name: String(unpacked.updates['cust.received_shop']),
+        order_id: String(unpacked.updates['cust.received_order_id']),
+        payload_json: String(unpacked.updates['cust.received_payload']),
+        item_count: unpacked.updates['cust.received_items'],
+        total: unpacked.updates['cust.received_total'],
+        received_at: '2026-11-27 10:00',
+      },
+      output: { id: 'cust.saved_id' },
+    })
+    expect(saved.status).toBe('ok')
+    const receiptId = String(saved.updates['cust.saved_id'])
+    expect(receiptId).not.toBe('')
+
+    const history = await run(db, 'local-db://op/db.query', {
+      table: 'cust_history',
+      limit: 50,
+      json_list_var: 'cust.history',
+      output: { _count: 'cust.history_count' },
+    })
+    expect(history.updates['cust.history_count']).toBe(1)
+
+    const detail = await run(db, 'local-db://op/db.query_one', {
+      collection: 'cust_history',
+      where: [{ field: 'id', op: '=', value: receiptId }],
+      output: { order_id: 'cust.detail_order_id', total: 'cust.detail_total', received_at: 'cust.detail_received' },
+    })
+    expect(detail.updates['cust.detail_order_id']).toBe(orderId)
+    expect(detail.updates['cust.detail_total']).toBe(9)
+    expect(detail.updates['cust.detail_received']).toBe('2026-11-27 10:00')
   })
 })

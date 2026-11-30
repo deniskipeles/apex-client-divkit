@@ -1686,9 +1686,7 @@
                    "url": "local-db://op/db.delete",
                    "payload": {
                     "collection": "samples",
-                    "where": {
-                     "note": "inserted from card"
-                    },
+                    "id": "\\@{user.db_result}",
                     "output": {
                      "deleted": "user.db_result"
                     }
@@ -10783,9 +10781,7 @@
             "url": "local-db://op/db.delete",
             "payload": {
              "collection": "samples",
-             "where": {
-              "note": "inserted from card"
-             },
+             "id": "@{user.db_result}",
              "output": {
               "deleted": "user.db_result"
              }

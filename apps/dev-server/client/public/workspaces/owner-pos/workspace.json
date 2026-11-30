@@ -2,7 +2,7 @@
   "format": "apex.workspace/1",
   "id": "owner_pos",
   "title": "APEX Owner",
-  "subtitle": "Owner POS, inventory and customer handoff · v1.5 live",
+  "subtitle": "POS, stock & handoff",
   "terminal": "POS-001",
   "accent": "#6D4AFF",
   "mode": "HYBRID",
@@ -56,6 +56,7 @@
       "owner_pos_add_sheet",
       "customer_shop",
       "customer_history",
+      "customer_history_detail",
       "customer_scan",
       "map_barcode_picker",
       "confirm_delete_product"

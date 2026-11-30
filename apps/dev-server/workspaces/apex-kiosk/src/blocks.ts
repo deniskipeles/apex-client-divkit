@@ -740,20 +740,22 @@ export function stepper(props: {
     alignment_vertical: 'center',
     items: [
       new DivContainer({
-        width: fixed(40),
-        height: fixed(40),
+        width: fixed(48),
+        height: fixed(48),
         content_alignment_horizontal: 'center',
         content_alignment_vertical: 'center',
         actions: props.minus,
+        accessibility: { description: 'Decrease quantity' },
         items: [new DivText({ text: '−', font_size: 20, text_color: TOKENS.color.ink })],
       }),
       new DivText({ text: expression(props.valueExpr), font_size: 16, font_weight: 'bold', text_color: TOKENS.color.ink }),
       new DivContainer({
-        width: fixed(40),
-        height: fixed(40),
+        width: fixed(48),
+        height: fixed(48),
         content_alignment_horizontal: 'center',
         content_alignment_vertical: 'center',
         actions: props.plus,
+        accessibility: { description: 'Increase quantity' },
         items: [new DivText({ text: '+', font_size: 20, text_color: TOKENS.color.ink })],
       }),
     ],
@@ -829,7 +831,7 @@ export function filterChip(props: {
 }): Div {
   const selected = `${props.selectedVar} == '${props.value}'`
   return new DivContainer({
-    height: fixed(40),
+    height: fixed(48),
     paddings: { left: 14, right: 14 },
     border: {
       corner_radius: TOKENS.radius.pill,

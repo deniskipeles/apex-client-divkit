@@ -163,20 +163,26 @@
         {
             "type": "custom",
             "id": "tool_biometrics_lock",
-            "action": {
-                "log_id": "exec_tool_biometrics_lock",
-                "url": "tools://biometrics/lock",
-                "payload": {
-                    "operation": "lock",
-                    "options": {
-                        "op": "lock"
-                    },
-                    "output": {
-                        "authenticated": "user.supervisor_authenticated",
-                        "role": "user.supervisor_role"
+            "actions": [
+                {
+                    "log_id": "lock_supervisor_session",
+                    "type": "set_variable",
+                    "variable_name": "user.supervisor_authenticated",
+                    "value": {
+                        "type": "boolean",
+                        "value": false
+                    }
+                },
+                {
+                    "log_id": "lock_supervisor_role",
+                    "type": "set_variable",
+                    "variable_name": "user.supervisor_role",
+                    "value": {
+                        "type": "string",
+                        "value": ""
                     }
                 }
-            },
+            ],
             "custom_type": "button",
             "custom_props": {
                 "text": "Lock Terminal",

@@ -68,7 +68,7 @@ const localDbCard = container({
               button({ text: 'Count samples', actions: [localDb('db.count', { collection: 'samples', output: { count: 'user.samples_count' } })], tone: 'secondary', height: space(11), size: ramp.small, id: 'db_count' }),
               button({ text: 'Delete inserted', actions: [localDb('db.delete', {
                 collection: 'samples',
-                where: { note: 'inserted from card' },
+                id: '@{user.db_result}',
                 output: { deleted: 'user.db_result' },
               })], tone: 'danger', height: space(11), size: ramp.small, id: 'db_delete' }),
             ]),

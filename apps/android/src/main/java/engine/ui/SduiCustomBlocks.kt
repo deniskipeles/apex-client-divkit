@@ -48,8 +48,8 @@ import engine.state.DivVariableValue
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.json.JSONArray
 import org.json.JSONObject
@@ -380,33 +380,47 @@ private fun chunkList(variables: Map<String, DivVariableValue>, name: String): L
     }
 }
 
+/**
+ * Builds the list's document: one container per row, each carrying that row's fields.
+ *
+ * DivKit resolves a flat variable but not a `dict.field` access, so a row's fields are declared as
+ * `item_<row>_<field>` strings and the row card's `item.<field>` references are pointed at them.
+ * The names carry the row index because every row container shares one variable controller.
+ */
 private fun jsonListDocument(rows: List<Map<String, Any?>>, rowCard: JsonObject): JSONObject {
     val items = JSONArray()
-    for (row in rows) {
+    for ((rowIndex, row) in rows.withIndex()) {
+        val prefix = "item_${rowIndex}_"
+        val variables = JSONArray()
+        for ((field, value) in row) variables.put(rowVariable(prefix + field, value))
         items.put(
             JSONObject()
                 .put("type", "container")
-                .put(
-                    "variables",
-                    JSONArray().put(
-                        JSONObject()
-                            .put("name", "item")
-                            .put("type", "dict")
-                            .put("value", toOrgJson(row))
-                    )
-                )
-                .put("items", JSONArray().put(JSONObject(rowCard.toString())))
+                .put("variables", variables)
+                .put("items", JSONArray().put(flattenRowRefs(rowCard, prefix)))
         )
     }
     return containerDocument(items)
 }
 
-private fun toOrgJson(value: Any?): Any = when (value) {
-    null -> JSONObject.NULL
-    is Map<*, *> -> JSONObject().also { obj -> value.forEach { (k, v) -> obj.put(k.toString(), toOrgJson(v)) } }
-    is List<*> -> JSONArray().also { array -> value.forEach { array.put(toOrgJson(it)) } }
-    else -> value
+/** A row field stays a number when it reads as one, so a row card can do arithmetic on it. */
+private fun rowVariable(name: String, value: Any?): JSONObject {
+    val text = value?.toString().orEmpty()
+    val number = if (text.length <= 15 && NUMERIC.matches(text)) text.toDoubleOrNull() else null
+    return if (number != null) {
+        JSONObject().put("name", name).put("type", "number").put("value", number)
+    } else {
+        JSONObject().put("name", name).put("type", "string").put("value", text)
+    }
 }
+
+private val NUMERIC = Regex("-?(0|[1-9][0-9]*)(\\.[0-9]+)?")
+
+private fun flattenRowRefs(rowCard: JsonObject, prefix: String): JSONObject = runCatching {
+    val rewritten = Regex("item\\.([A-Za-z_][A-Za-z0-9_]*)")
+        .replace(rowCard.toString()) { match -> prefix + match.groupValues[1] }
+    JSONObject(rewritten)
+}.getOrDefault(JSONObject(rowCard.toString()))
 
 /** `custom_props` carries the block's own size, because DivKit does not see it as a node size. */
 private fun JsonObject.sizeModifier(): Modifier {

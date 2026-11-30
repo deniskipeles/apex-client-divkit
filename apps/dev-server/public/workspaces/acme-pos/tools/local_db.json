@@ -635,62 +635,6 @@
             "background_color": "#1E3A5F",
             "corner_radius": 8
           }
-        },
-        {
-          "type": "custom",
-          "paddings": {
-            "left": 12,
-            "right": 12,
-            "top": 10,
-            "bottom": 10
-          },
-          "actions": [
-            {
-              "type": "action",
-              "url": "local-db://op/db.delete",
-              "payload": {
-                "table": "orders",
-                "where": [],
-                "output": {
-                  "count": "user.order_count"
-                }
-              }
-            },
-            {
-              "type": "action",
-              "url": "local-db://op/db.query",
-              "payload": {
-                "table": "orders",
-                "order_by": "id",
-                "limit": 50,
-                "output": {
-                  "_json": "user.orders_json"
-                },
-                "json_list_var": "user.orders_json"
-              }
-            },
-            {
-              "type": "action",
-              "url": "local-db://op/db.count",
-              "payload": {
-                "table": "orders",
-                "output": {
-                  "count": "user.order_count"
-                }
-              }
-            }
-          ],
-          "custom_type": "button",
-          "custom_props": {
-            "weight": 1,
-            "text": "Clear All",
-            "icon": "delete",
-            "font_size": 13,
-            "font_weight": "bold",
-            "text_color": "#FCA5A5",
-            "background_color": "#7F1D1D",
-            "corner_radius": 8
-          }
         }
       ],
       "margins": {
@@ -754,13 +698,7 @@
                   "url": "local-db://op/db.delete",
                   "payload": {
                     "table": "orders",
-                    "where": [
-                      {
-                        "field": "id",
-                        "op": "eq",
-                        "value": "@{item.id}"
-                      }
-                    ],
+                    "id": "@{item.id}",
                     "output": {
                       "count": "user.last_deleted_count"
                     }

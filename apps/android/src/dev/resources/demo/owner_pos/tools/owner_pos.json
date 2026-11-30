@@ -928,7 +928,7 @@
                           "type": "text",
                           "font_feature_settings": "tnum",
                           "font_size": 13,
-                          "text": "@{'$' + item.unit_price + (item.unit_price * 1 == round(item.unit_price * 1) ? '.00' : item.unit_price * 10 == round(item.unit_price * 10) ? '0' : '')}",
+                          "text": "@{'$' + toString(item.unit_price) + (item.unit_price % 1 == 0 ? '.00' : (item.unit_price * 10) % 1 == 0 ? '0' : '')}",
                           "text_color": "#5B6070"
                         }
                       ],
@@ -948,6 +948,9 @@
                       "items": [
                         {
                           "type": "container",
+                          "accessibility": {
+                            "description": "Decrease quantity"
+                          },
                           "actions": [
                             {
                               "log_id": "qty_minus",
@@ -969,7 +972,7 @@
                           "content_alignment_vertical": "center",
                           "height": {
                             "type": "fixed",
-                            "value": 40
+                            "value": 48
                           },
                           "items": [
                             {
@@ -981,7 +984,7 @@
                           ],
                           "width": {
                             "type": "fixed",
-                            "value": 40
+                            "value": 48
                           }
                         },
                         {
@@ -993,6 +996,9 @@
                         },
                         {
                           "type": "container",
+                          "accessibility": {
+                            "description": "Increase quantity"
+                          },
                           "actions": [
                             {
                               "log_id": "qty_plus",
@@ -1014,7 +1020,7 @@
                           "content_alignment_vertical": "center",
                           "height": {
                             "type": "fixed",
-                            "value": 40
+                            "value": 48
                           },
                           "items": [
                             {
@@ -1026,7 +1032,7 @@
                           ],
                           "width": {
                             "type": "fixed",
-                            "value": 40
+                            "value": 48
                           }
                         }
                       ],

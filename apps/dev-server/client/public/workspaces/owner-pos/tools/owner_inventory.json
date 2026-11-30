@@ -117,7 +117,7 @@
                   "content_alignment_vertical": "center",
                   "height": {
                     "type": "fixed",
-                    "value": 44
+                    "value": 48
                   },
                   "items": [
                     {
@@ -387,7 +387,7 @@
                   "content_alignment_vertical": "center",
                   "height": {
                     "type": "fixed",
-                    "value": 40
+                    "value": 48
                   },
                   "items": [
                     {
@@ -475,7 +475,7 @@
                   "content_alignment_vertical": "center",
                   "height": {
                     "type": "fixed",
-                    "value": 40
+                    "value": 48
                   },
                   "items": [
                     {
@@ -563,7 +563,7 @@
                   "content_alignment_vertical": "center",
                   "height": {
                     "type": "fixed",
-                    "value": 40
+                    "value": 48
                   },
                   "items": [
                     {
@@ -717,7 +717,7 @@
                   "content_alignment_vertical": "center",
                   "height": {
                     "type": "fixed",
-                    "value": 40
+                    "value": 48
                   },
                   "items": [
                     {
@@ -1292,7 +1292,7 @@
                           "font_size": 20,
                           "font_weight": "bold",
                           "line_height": 26,
-                          "text": "@{'$' + item.price + (item.price * 1 == round(item.price * 1) ? '.00' : item.price * 10 == round(item.price * 10) ? '0' : '')}",
+                          "text": "@{'$' + toString(item.price) + (item.price % 1 == 0 ? '.00' : (item.price * 10) % 1 == 0 ? '0' : '')}",
                           "text_color": "#111319"
                         },
                         {

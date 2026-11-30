@@ -341,6 +341,40 @@
                 {
                   "log_id": "nav_customer_shop",
                   "url": "nav://push?id=customer_shop"
+                },
+                {
+                  "log_id": "cust_shop_enter_cust_tab",
+                  "type": "set_variable",
+                  "variable_name": "cust.tab",
+                  "value": {
+                    "type": "string",
+                    "value": "shop"
+                  }
+                },
+                {
+                  "log_id": "cust_shop_catalog",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "table": "inventory",
+                    "order_by": "name",
+                    "limit": 20,
+                    "json_list_var": "cust.catalog_preview",
+                    "output": {
+                      "_count": "cust.catalog_count"
+                    }
+                  }
+                },
+                {
+                  "log_id": "cust_shop_history",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "table": "cust_history",
+                    "limit": 50,
+                    "json_list_var": "cust.history",
+                    "output": {
+                      "_count": "cust.history_count"
+                    }
+                  }
                 }
               ],
               "content_alignment_vertical": "center",
@@ -407,6 +441,27 @@
                 {
                   "log_id": "nav_customer_history",
                   "url": "nav://push?id=customer_history"
+                },
+                {
+                  "log_id": "cust_hist_enter_cust_tab",
+                  "type": "set_variable",
+                  "variable_name": "cust.tab",
+                  "value": {
+                    "type": "string",
+                    "value": "history"
+                  }
+                },
+                {
+                  "log_id": "cust_hist_load",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "table": "cust_history",
+                    "limit": 50,
+                    "json_list_var": "cust.history",
+                    "output": {
+                      "_count": "cust.history_count"
+                    }
+                  }
                 }
               ],
               "content_alignment_vertical": "center",
