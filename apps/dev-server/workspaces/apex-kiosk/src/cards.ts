@@ -208,19 +208,15 @@ export function buildOwnerPosCard() {
                       }),
                     ],
                   }),
-                  cameraViewfinder({
-                    id: 'pos_viewfinder',
-                    modeVar: 'owner.mode',
-                    collapsedIf: 'owner.cart_count > 0 && !owner.viewfinder_expanded',
-                    cutWindowShape: 'rect',
-                    hintExpr:
-                      "@{owner.mode == 'qr' ? 'Center the QR code' : owner.mode == 'ocr' ? 'Align the product label' : 'Center the barcode'}",
-                    unavailableCopy: 'Camera unavailable on this device — enter the code manually',
-                    manualAction: [
-                      { log_id: 'pos_manual_code', url: 'sheet://present?card_id=owner_pos_add_sheet' },
+                  fab({
+                    icon: 'lens',
+                    accessibilityLabel: 'Scan code',
+                    onTap: [
+                      {
+                        log_id: 'open_pos_scan_sheet',
+                        url: 'sheet://present?card_id=owner_scan_sheet',
+                      },
                     ],
-                    onScanOp: 'lookup.resolve',
-                    onScanArgs: { collection: 'inventory', value: '$scan.raw' },
                   }),
                   new DivContainer({
                     width: matchParent(),

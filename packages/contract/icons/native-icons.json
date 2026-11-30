@@ -1,7 +1,7 @@
 {
   "_generated": "apps/dev-server/scripts/build-icon-catalog.mjs",
   "_doNotEdit": "Edit apps/android/src/main/java/engine/icons/NativeIconCatalog.kt and rerun `pnpm icons:build`.",
-  "count": 296,
+  "count": 297,
   "icons": [
     {
       "name": "cart",
@@ -1224,6 +1224,17 @@
       "categoryLabel": "Device",
       "aliases": [
         "photo_camera"
+      ]
+    },
+    {
+      "name": "lens",
+      "material": "CenterFocusStrong",
+      "category": "DEVICE",
+      "categoryLabel": "Device",
+      "aliases": [
+        "focus",
+        "camera_lens",
+        "viewfinder"
       ]
     },
     {

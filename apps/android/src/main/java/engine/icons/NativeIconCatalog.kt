@@ -184,6 +184,7 @@ object NativeIconCatalog {
         NativeIcon("scanner_device", "DocumentScanner", IconCategory.DEVICE, listOf("scanner_hw")),
         NativeIcon("fax", "Fax", IconCategory.DEVICE, listOf("fax_machine")),
         NativeIcon("camera", "PhotoCamera", IconCategory.DEVICE, listOf("photo_camera")),
+        NativeIcon("lens", "CenterFocusStrong", IconCategory.DEVICE, listOf("focus", "camera_lens", "viewfinder")),
         NativeIcon("photo", "Image", IconCategory.DEVICE, listOf("image", "picture")),
         NativeIcon("photo_library", "PhotoLibrary", IconCategory.DEVICE, listOf("gallery", "photos")),
         NativeIcon("collections", "Collections", IconCategory.DEVICE, listOf("media")),

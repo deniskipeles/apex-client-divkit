@@ -215,6 +215,7 @@ internal object NativeIconVectors {
         "Password" -> Icons.Default.Password
         "Payments" -> Icons.Default.Payments
         "PendingActions" -> Icons.Default.PendingActions
+        "CenterFocusStrong" -> Icons.Default.CenterFocusStrong
         "People" -> Icons.Default.People
         "Percent" -> Icons.Default.Percent
         "Person" -> Icons.Default.Person

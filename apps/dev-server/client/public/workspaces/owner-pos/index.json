@@ -1133,24 +1133,17 @@
                             }
                           },
                           {
-                            "id": "pos_viewfinder",
                             "type": "custom",
-                            "actions": [
-                              {
-                                "log_id": "pos_manual_code",
-                                "url": "sheet://present?card_id=owner_pos_add_sheet"
-                              }
-                            ],
-                            "custom_type": "camera_viewfinder",
+                            "custom_type": "fab",
                             "custom_props": {
-                              "hint": "@{owner.mode == 'qr' ? 'Center the QR code' : owner.mode == 'ocr' ? 'Align the product label' : 'Center the barcode'}",
-                              "unavailable_copy": "Camera unavailable on this device — enter the code manually",
-                              "mode_var": "owner.mode",
-                              "on_scan_op": "lookup.resolve",
-                              "on_scan_args": {
-                                "collection": "inventory",
-                                "value": "$scan.raw"
-                              }
+                              "label": "Scan code",
+                              "icon": "lens",
+                              "actions": [
+                                {
+                                  "log_id": "open_pos_scan_sheet",
+                                  "url": "sheet://present?card_id=owner_scan_sheet"
+                                }
+                              ]
                             }
                           },
                           {
@@ -7487,24 +7480,17 @@
               }
             },
             {
-              "id": "pos_viewfinder",
               "type": "custom",
-              "actions": [
-                {
-                  "log_id": "pos_manual_code",
-                  "url": "sheet://present?card_id=owner_pos_add_sheet"
-                }
-              ],
-              "custom_type": "camera_viewfinder",
+              "custom_type": "fab",
               "custom_props": {
-                "hint": "@{owner.mode == 'qr' ? 'Center the QR code' : owner.mode == 'ocr' ? 'Align the product label' : 'Center the barcode'}",
-                "unavailable_copy": "Camera unavailable on this device — enter the code manually",
-                "mode_var": "owner.mode",
-                "on_scan_op": "lookup.resolve",
-                "on_scan_args": {
-                  "collection": "inventory",
-                  "value": "$scan.raw"
-                }
+                "label": "Scan code",
+                "icon": "lens",
+                "actions": [
+                  {
+                    "log_id": "open_pos_scan_sheet",
+                    "url": "sheet://present?card_id=owner_scan_sheet"
+                  }
+                ]
               }
             },
             {
