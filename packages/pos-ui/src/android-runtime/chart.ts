@@ -120,6 +120,7 @@ export function parseChart(node: Record<string, unknown>, vars: DivVars, row: Ro
 }
 
 function pointsFromVariable(value: unknown, labelField: string, valueField: string): ChartPoint[] {
+  if (Array.isArray(value)) return aggregate(value, labelField, valueField)
   if (typeof value !== 'string' || value.trim().length === 0) return []
   try {
     const parsed = JSON.parse(value)

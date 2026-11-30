@@ -1,0 +1,41 @@
+{
+  "title": "APEX Customer",
+  "subtitle": "Browse the catalog and keep your receipts",
+  "entries": [
+    {
+      "file": "products",
+      "label": "products",
+      "icon": "storefront",
+      "accent_color": "#0EA5E9",
+      "subtitle": ""
+    },
+    {
+      "file": "history",
+      "label": "history",
+      "icon": "storefront",
+      "accent_color": "#0EA5E9",
+      "subtitle": ""
+    },
+    {
+      "file": "profile",
+      "label": "profile",
+      "icon": "storefront",
+      "accent_color": "#0EA5E9",
+      "subtitle": ""
+    },
+    {
+      "file": "customer_scan",
+      "label": "customer scan",
+      "icon": "storefront",
+      "accent_color": "#0EA5E9",
+      "subtitle": ""
+    },
+    {
+      "file": "customer_history_detail",
+      "label": "customer history detail",
+      "icon": "storefront",
+      "accent_color": "#0EA5E9",
+      "subtitle": ""
+    }
+  ]
+}

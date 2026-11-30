@@ -802,6 +802,14 @@ Behaviour that bites:
 - `chart` reads `accent_hex` (not `accent_color`), and `data_var`/`text_variable`/`chunks_var`
   are variable *names*; the old kit builders silently dropped `data`/`rowCard`/`subtitle`, so
   the generated `apex_tools_test` chart had no `data_var` and its `json_list` had no rows.
+- `theme.ts` parses hex like Android `Color(long)`: six digits become opaque RGB and eight
+  digits are AARRGGBB (`#111319` must stay `#111319`, not become
+  `rgba(255,17,19,0.098)`). The preview reads standard DivKit `tint_color` and
+  `accessibility.description`; the legacy `tint` / `content_description` keys are fallbacks.
+- A card whose root is a `bottom_sheet` / `form_modal` block is already a sheet. The preview's
+  `sheet://present` host skips its own chrome for those cards; wrapping them twice clipped the
+  body to the header. DivKit containers dispatch `actions`, so the preview must run them too —
+  otherwise list rows and quick-add tiles are inert while the device reacts.
 - `data.codec@1` is a port of `engine/tools/impl/CodecTool.kt` in
   `packages/pos-ui/src/android-runtime/codec.ts`; local mode runs it in the browser and
   server mode runs the same module, so `json/extract` (`paths` → `values`/`count`/`missing`),

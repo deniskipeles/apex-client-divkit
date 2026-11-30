@@ -104,7 +104,8 @@ describe('local-db:// owner-pos flow', () => {
 
 describe('local-db:// customer handoff flow', () => {
   it('accumulates chunks, decodes the transfer and stores the receipt', async () => {
-    const db = new WorkspaceMemoryDb([inventory, orderLines, orders, custHistory] as never)
+    // The demo seeds receipts; the flow test starts empty so only the inserted row is counted.
+    const db = new WorkspaceMemoryDb([inventory, orderLines, orders, { ...custHistory, seed: [] }] as never)
 
     const created = await run(db, 'local-db://op/db.upsert', {
       collection: 'orders',

@@ -5,6 +5,9 @@
     "stroke": {
       "color": "#F59E0B",
       "width": 2
+    },
+    "border": {
+      "corner_radius": 14
     }
   },
   "items": [
@@ -98,7 +101,6 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "container",
@@ -175,7 +177,10 @@
                 "corner_radius": 10
               }
             }
-          ]
+          ],
+          "margins": {
+            "left": 8
+          }
         }
       ],
       "margins": {
@@ -185,7 +190,6 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "container",
@@ -261,7 +265,10 @@
                 "corner_radius": 10
               }
             }
-          ]
+          ],
+          "margins": {
+            "left": 8
+          }
         }
       ],
       "margins": {

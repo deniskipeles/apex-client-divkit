@@ -1,13 +1,12 @@
 {
   "type": "container",
-  "item_spacing": 8,
   "items": [
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
             "text": "Back",
@@ -34,10 +33,12 @@
               "stroke": {
                 "color": "#1E293B",
                 "width": 1
+              },
+              "border": {
+                "corner_radius": 12
               }
             }
-          },
-          "id": "btn_back"
+          }
         },
         {
           "type": "container",
@@ -57,7 +58,10 @@
               "text_color": "#94A3B8"
             }
           ],
-          "orientation": "vertical"
+          "orientation": "vertical",
+          "margins": {
+            "left": 8
+          }
         }
       ],
       "orientation": "horizontal",
@@ -70,12 +74,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 12,
       "items": [
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 4,
           "paddings": {
             "left": 12,
             "top": 8,
@@ -88,6 +90,9 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 12
             }
           },
           "items": [
@@ -103,10 +108,19 @@
               "text": "@{user.tools_status}",
               "font_size": 18,
               "font_weight": "bold",
-              "text_color": "#34D399"
+              "text_color": "#34D399",
+              "margins": {
+                "top": 4
+              }
             }
           ],
-          "id": "metric_status"
+          "id": "metric_status",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#16233A"
+            }
+          ]
         },
         {
           "type": "custom",
@@ -114,6 +128,9 @@
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
@@ -123,12 +140,15 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 16
             }
           },
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "id": "tool_scan_simulated_payload_decodes",
               "custom_type": "button",
               "custom_props": {
                 "text": "Scan injected code",
@@ -161,11 +181,11 @@
                 ],
                 "subtitle": "tools://scan/scan",
                 "content_description": "scan scan"
-              },
-              "id": "tool_scan_simulated_payload_decodes"
+              }
             },
             {
               "type": "custom",
+              "id": "tool_scan_simulate_returns_payload",
               "custom_type": "button",
               "custom_props": {
                 "text": "Simulate a scan",
@@ -200,15 +220,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://scan/simulate",
                 "content_description": "scan simulate"
               },
-              "id": "tool_scan_simulate_returns_payload"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_scan_parse_extracts_symbology",
               "custom_type": "button",
               "custom_props": {
                 "text": "Parse a known code",
@@ -241,10 +267,13 @@
                 "subtitle": "tools://scan/parse",
                 "content_description": "scan parse"
               },
-              "id": "tool_scan_parse_extracts_symbology"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_scan_no_input_refuses",
               "custom_type": "button",
               "custom_props": {
                 "text": "Scan with no input",
@@ -279,15 +308,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://scan/scan",
                 "content_description": "scan scan"
               },
-              "id": "tool_scan_no_input_refuses"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_scan_ocr_without_host_refuses",
               "custom_type": "button",
               "custom_props": {
                 "text": "OCR without camera",
@@ -319,10 +354,13 @@
                 "subtitle": "tools://scan/ocr",
                 "content_description": "scan ocr"
               },
-              "id": "tool_scan_ocr_without_host_refuses"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_scan_format_mismatch_is_reported",
               "custom_type": "button",
               "custom_props": {
                 "text": "EAN-13 target",
@@ -358,15 +396,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://scan/scan",
                 "content_description": "scan scan"
               },
-              "id": "tool_scan_format_mismatch_is_reported"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_scan_continuous_scan_needs_host",
               "custom_type": "button",
               "custom_props": {
                 "text": "Continuous scan",
@@ -399,7 +443,9 @@
                 "subtitle": "tools://scan/continuous_scan",
                 "content_description": "scan continuous_scan"
               },
-              "id": "tool_scan_continuous_scan_needs_host"
+              "margins": {
+                "top": 8
+              }
             }
           ],
           "orientation": "vertical",
@@ -408,10 +454,14 @@
             "top": 12,
             "right": 12,
             "bottom": 12
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
           "type": "custom",
+          "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
             "text": "Back to tools",
@@ -437,10 +487,15 @@
               "stroke": {
                 "color": "#1E293B",
                 "width": 1
+              },
+              "border": {
+                "corner_radius": 12
               }
             }
           },
-          "id": "btn_back_footer"
+          "margins": {
+            "top": 12
+          }
         }
       ],
       "orientation": "vertical",
@@ -449,6 +504,9 @@
         "top": 0,
         "right": 16,
         "bottom": 0
+      },
+      "margins": {
+        "top": 8
       }
     }
   ],

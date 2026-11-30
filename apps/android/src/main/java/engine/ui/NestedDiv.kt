@@ -33,10 +33,14 @@ fun NestedDiv(
     dispatch: (url: String, payload: String?) -> Unit,
     modifier: Modifier = Modifier,
     variables: Map<String, engine.state.DivVariableValue> = emptyMap(),
+    matchParentHeight: Boolean = false,
 ) {
     if (items.isEmpty()) return
-    val document = remember(items, variables) {
-        containerDocument(JSONArray().apply { items.forEach { put(JSONObject(it.toString())) } })
+    val document = remember(items, variables, matchParentHeight) {
+        containerDocument(
+            JSONArray().apply { items.forEach { put(JSONObject(it.toString())) } },
+            matchParentHeight = matchParentHeight,
+        )
     }
     NestedDivDocument(document, dispatch, modifier)
 }
@@ -64,13 +68,20 @@ fun NestedDivDocument(
 }
 
 /** Wraps a list of nodes into the smallest document DivKit accepts: `log_id` is mandatory. */
-fun containerDocument(items: JSONArray): JSONObject = JSONObject()
-    .put("log_id", "apex_nested")
-    .put(
-        "states",
-        JSONArray().put(
-            JSONObject()
-                .put("state_id", 0)
-                .put("div", JSONObject().put("type", "container").put("items", items))
+fun containerDocument(items: JSONArray, matchParentHeight: Boolean = false): JSONObject {
+    val root = JSONObject().put("type", "container").put("items", items)
+    root.put("width", JSONObject().put("type", "match_parent"))
+    if (matchParentHeight) {
+        root.put("height", JSONObject().put("type", "match_parent"))
+    }
+    return JSONObject()
+        .put("log_id", "apex_nested")
+        .put(
+            "states",
+            JSONArray().put(
+                JSONObject()
+                    .put("state_id", 0)
+                    .put("div", root)
+            )
         )
-    )
+}

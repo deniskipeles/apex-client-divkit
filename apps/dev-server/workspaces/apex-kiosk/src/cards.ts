@@ -16,7 +16,6 @@ import {
   bodyText,
   bottomSheet,
   chip,
-  bottomTabs,
   cameraViewfinder,
   disclosure,
   displayText,
@@ -50,6 +49,7 @@ import {
 } from './blocks.ts'
 import { TOKENS } from './tokens.ts'
 import { customerVariables, ownerVariables, productFormVariables } from './variables.ts'
+import { chart } from '../../core/divkit/chart.ts'
 
 export function buildOwnerPosCard() {
   return divCard(
@@ -77,7 +77,7 @@ export function buildOwnerPosCard() {
                 orientation: 'vertical',
                 width: matchParent(),
                 height: weighted(1),
-                paddings: { left: 20, right: 20, top: 16, bottom: 20 },
+                paddings: { left: 20, right: 20, top: 36, bottom: 20 },
                 items: [
                   new DivContainer({
                     orientation: 'horizontal',
@@ -223,6 +223,67 @@ export function buildOwnerPosCard() {
                     onScanArgs: { collection: 'inventory', value: '$scan.raw' },
                   }),
                   new DivContainer({
+                    width: matchParent(),
+                    margins: { top: 16 },
+                    items: [
+                      new DivContainer({
+                        orientation: 'horizontal',
+                        width: matchParent(),
+                        alignment_vertical: 'center',
+                        margins: { bottom: 8 },
+                        items: [
+                          bodyText('Quick add'),
+                          new DivContainer({ width: weighted(1), items: [] }),
+                          labelText(
+                            "@{owner.inv_count + (owner.inv_count == 1 ? ' item' : ' items')}",
+                          ),
+                        ],
+                      }),
+                      jsonList(
+                        'owner.inv_items',
+                        new DivContainer({
+                          orientation: 'horizontal',
+                          width: matchParent(),
+                          paddings: { left: 14, right: 8, top: 10, bottom: 10 },
+                          background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                          border: {
+                            corner_radius: TOKENS.radius.card,
+                            stroke: { color: TOKENS.color.line, width: 1 },
+                          },
+                          alignment_vertical: 'center',
+                          actions: [
+                            ensureDraftOrder('quick_add_draft'),
+                            appendCartLine(
+                              'quick_add_line',
+                              '$item.sku',
+                              '$item.name',
+                              '$item.price',
+                            ),
+                          ],
+                          items: [
+                            new DivContainer({
+                              orientation: 'vertical',
+                              width: weighted(1),
+                              items: [
+                                bodyText('$item.name'),
+                                labelText('$item.sku'),
+                              ],
+                            }),
+                            bodyText(expression(PRICE_EXPR)),
+                            new DivContainer({
+                              height: fixed(48),
+                              paddings: { left: 12, right: 12 },
+                              content_alignment_vertical: 'center',
+                              items: [bodyText('+ Add', TOKENS.color.accent)],
+                            }),
+                          ],
+                        }),
+                        8,
+                        'No catalog items',
+                      ),
+                    ],
+                  }),
+                  new DivContainer({
                     visibility: expression(
                       "@{owner.mode == 'ocr' && owner.ocr_candidates_count > 0 ? 'visible' : 'gone'}",
                     ),
@@ -359,26 +420,27 @@ export function buildOwnerPosCard() {
                         }),
                         12,
                       ),
-                      new DivContainer({
-                        width: matchParent(),
-                        margins: { top: 16 },
-                        items: [
-                          stickyFooter({
-                            summaryExpr: CART_SUMMARY,
-                            actionLabel: 'Checkout',
-                            enabledIf: 'owner.cart_count > 0',
-                            onTap: [
-                              { log_id: 'open_checkout', url: 'sheet://present?card_id=owner_checkout_sheet' },
-                            ],
-                          }),
-                        ],
-                      }),
                     ],
                   }),
                 ],
-              }),
-            ],
-          }),
+                }),
+
+                new DivContainer({
+                  visibility: expression("@{owner.cart_count > 0 ? 'visible' : 'gone'}"),
+                  width: matchParent(),
+                  items: [
+                    stickyFooter({
+                      summaryExpr: CART_SUMMARY,
+                      actionLabel: 'Checkout',
+                      enabledIf: 'owner.cart_count > 0',
+                      onTap: [
+                        { log_id: 'open_checkout', url: 'sheet://present?card_id=owner_checkout_sheet' },
+                      ],
+                    }),
+                  ],
+                }),
+              ],
+            }),
         },
       ],
     },
@@ -556,7 +618,7 @@ export function buildOwnerQrSequenceCard() {
                     orientation: 'vertical',
                     width: matchParent(),
                     height: matchParent(),
-                    paddings: { left: 20, right: 20, top: 16, bottom: 96 },
+                    paddings: { left: 20, right: 20, top: 36, bottom: 96 },
                     items: [
                       new DivContainer({
                         orientation: 'horizontal',
@@ -859,7 +921,7 @@ export function buildOwnerInventoryCard() {
                     orientation: 'vertical',
                     width: matchParent(),
                     height: matchParent(),
-                    paddings: { left: 20, right: 20, top: 16, bottom: 96 },
+                    paddings: { left: 20, right: 20, top: 36, bottom: 96 },
                     items: [
                       new DivContainer({
                         orientation: 'horizontal',
@@ -898,7 +960,7 @@ export function buildOwnerInventoryCard() {
                             label: '',
                             kind: 'text',
                             valueVar: 'owner.inv_query',
-                            hint: 'Search name, SKU, or code',
+                            hint: 'Search products',
                             onBlurOp: [loadInventory('search_inv')],
                             trailingAction: {
                               label: 'Search',
@@ -1430,6 +1492,15 @@ const loadCustCatalog = (logId = 'load_cust_catalog'): DivAction =>
     countVar: 'cust.catalog_count',
   })
 
+const searchCustCatalog = (logId = 'search_cust_catalog'): DivAction =>
+  queryAction(logId, 'inventory', {
+    filter: { name: { $contains: '@{cust.search_query}' } },
+    orderBy: 'name',
+    limit: 20,
+    listVar: 'cust.catalog_preview',
+    countVar: 'cust.catalog_count',
+  })
+
 /** `chunks_json` is both the accumulated set and the target it is written back to. */
 const appendChunk = (logId = 'cust_append_chunk'): DivAction =>
   dbOp(logId, 'doc.append', {
@@ -1516,7 +1587,7 @@ export function buildCustomerShopCard() {
                     orientation: 'vertical',
                     width: matchParent(),
                     height: matchParent(),
-                    paddings: { left: 20, right: 20, top: 20, bottom: 88 },
+                    paddings: { left: 20, right: 20, top: 36, bottom: 88 },
                     items: [
                       displayText('@{cust.shop_name}'),
                       labelText('@{cust.shop_terminal}'),
@@ -1541,7 +1612,7 @@ export function buildCustomerShopCard() {
                                   ],
                                 }),
                                 chip('History', [
-                                  { log_id: 'shop_open_history', url: 'nav://push?id=customer_history' },
+                                  { log_id: 'shop_open_history', url: 'nav://push?id=history' },
                                 ]),
                               ],
                             }),
@@ -1549,9 +1620,27 @@ export function buildCustomerShopCard() {
                         ],
                       }),
                       new DivContainer({
+                        width: matchParent(),
+                        margins: { top: 16, bottom: 12 },
+                        items: [
+                          textField({
+                            id: 'cust_search',
+                            label: '',
+                            kind: 'text',
+                            valueVar: 'cust.search_query',
+                            hint: 'Search the catalog',
+                            onBlurOp: [searchCustCatalog('shop_search')],
+                            trailingAction: {
+                              label: 'Search',
+                              onTap: [searchCustCatalog('shop_search_tap')],
+                            },
+                          }),
+                        ],
+                      }),
+                      new DivContainer({
                         orientation: 'horizontal',
                         width: matchParent(),
-                        margins: { top: 20 },
+                        margins: { top: 8 },
                         alignment_vertical: 'center',
                         items: [
                           bodyText('Catalog'),
@@ -1598,10 +1687,6 @@ export function buildCustomerShopCard() {
                   }),
                 ],
               }),
-              bottomTabs('cust.tab', [
-                { id: 'shop', label: 'Shop', icon: 'storefront', card: 'customer_shop' },
-                { id: 'history', label: 'History', icon: 'receipt_long', card: 'customer_history' },
-              ]),
             ],
           }),
         },
@@ -1633,7 +1718,7 @@ export function buildCustomerHistoryCard() {
                     orientation: 'vertical',
                     width: matchParent(),
                     height: matchParent(),
-                    paddings: { left: 20, right: 20, top: 20, bottom: 88 },
+                    paddings: { left: 20, right: 20, top: 36, bottom: 88 },
                     items: [
                       new DivContainer({
                         orientation: 'horizontal',
@@ -1696,7 +1781,7 @@ export function buildCustomerHistoryCard() {
                                 labelText("@{item.item_count + ' items · ' + item.received_at}"),
                               ],
                             }),
-                            titleText(expression(moneyExpr('item.total')), TOKENS.color.ink, true),
+                            titleText(expression("'$' + item.total"), TOKENS.color.ink, true),
                           ],
                         }),
                         12,
@@ -1714,10 +1799,6 @@ export function buildCustomerHistoryCard() {
                   }),
                 ],
               }),
-              bottomTabs('cust.tab', [
-                { id: 'shop', label: 'Shop', icon: 'storefront', card: 'customer_shop' },
-                { id: 'history', label: 'History', icon: 'receipt_long', card: 'customer_history' },
-              ]),
             ],
           }),
         },
@@ -1789,7 +1870,7 @@ export function buildCustomerHistoryDetailCard() {
                           width: weighted(1),
                           items: [
                             labelText('Total'),
-                            titleText(expression(moneyExpr('cust.detail_total')), TOKENS.color.ink, true),
+                            titleText(expression("'$' + cust.detail_total"), TOKENS.color.ink, true),
                           ],
                         }),
                       ],
@@ -1997,7 +2078,7 @@ export function buildCustomerScanCard() {
                     content_alignment_vertical: 'center',
                     actions: [
                       loadCustHistory('saved_open_history'),
-                      { log_id: 'saved_open_history_nav', url: 'nav://push?id=customer_history' },
+                      { log_id: 'saved_open_history_nav', url: 'nav://push?id=history' },
                     ],
                     items: [
                       new DivText({
@@ -2318,6 +2399,261 @@ export function buildConfirmDeleteProductCard() {
               ],
             }),
           ], 0.65, 'nav://pop'),
+        },
+      ],
+    },
+  )
+}
+
+/**
+ * Analytics tab: KPI tiles, a bar chart of order totals and the recent-order list. Every value
+ * comes from `owner.orders_json`, which the hub's `seed_ops` fills with `db.query`.
+ */
+export function buildOwnerAnalyticsCard() {
+  return divCard(
+    {},
+    {
+      log_id: 'owner_analytics',
+      variables: ownerVariables(),
+      states: [
+        {
+          state_id: 0,
+          div: new DivContainer({
+            orientation: 'vertical',
+            width: matchParent(),
+            height: matchParent(),
+            background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
+            items: [
+              new DivGallery({
+                orientation: 'vertical',
+                width: matchParent(),
+                height: matchParent(),
+                paddings: { left: 20, right: 20, top: 36, bottom: 20 },
+                items: [
+                  new DivContainer({
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    alignment_vertical: 'center',
+                    items: [
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: weighted(1),
+                        items: [
+                          displayText('Analytics'),
+                          labelText('Orders and catalog at a glance'),
+                        ],
+                      }),
+                      metricPill("owner.orders_count + ' orders'"),
+                    ],
+                  }),
+                  new DivContainer({
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    margins: { top: 20 },
+                    items: [
+                      panel([
+                        labelText('Orders'),
+                        titleText(expression('owner.orders_count'), TOKENS.color.ink, true),
+                      ]),
+                      new DivContainer({ width: fixed(12), items: [] }),
+                      panel([
+                        labelText('Catalog SKUs'),
+                        titleText(expression('owner.inv_count'), TOKENS.color.ink, true),
+                      ]),
+                    ],
+                  }),
+                  new DivContainer({
+                    width: matchParent(),
+                    margins: { top: 20 },
+                    items: [
+                      chart({
+                        chartType: 'bar',
+                        title: 'Orders by status',
+                        dataVar: 'owner.orders_json',
+                        labelField: 'status',
+                        valueField: 'total',
+                        valuePrefix: '$',
+                        accentColor: TOKENS.color.accent,
+                        height: 200,
+                      }),
+                    ],
+                  }),
+                  new DivContainer({
+                    margins: { top: 20, bottom: 8 },
+                    items: [titleText('Recent orders')],
+                  }),
+                  jsonList(
+                    'owner.orders_json',
+                    new DivContainer({
+                      orientation: 'horizontal',
+                      width: matchParent(),
+                      paddings: { left: 16, right: 16, top: 14, bottom: 14 },
+                      background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                      border: { corner_radius: TOKENS.radius.card },
+                      alignment_vertical: 'center',
+                      actions: [
+                        dbOp('analytics_pack_order', 'doc.pack', {
+                          collection: 'orders',
+                          id: '@{item.id}',
+                          chunk_bytes: 500,
+                          output: {
+                            id: 'owner.qr_order_id',
+                            chunk_count: 'owner.qr_total',
+                            checksum: 'owner.qr_checksum',
+                            payload_json: 'owner.qr_payload',
+                            chunks_json: 'owner.qr_chunks',
+                          },
+                        }),
+                        { log_id: 'analytics_open_qr', url: 'nav://push?id=owner_qr_sequence' },
+                      ],
+                      items: [
+                        new DivContainer({
+                          orientation: 'vertical',
+                          width: weighted(1),
+                          items: [
+                            bodyText('@{item.status}'),
+                            labelText("@{item.item_count + ' items'}"),
+                          ],
+                        }),
+                        titleText(expression(moneyExpr('item.total')), TOKENS.color.ink, true),
+                      ],
+                    }),
+                    10,
+                    'No orders yet',
+                  ),
+                ],
+              }),
+            ],
+          }),
+        },
+      ],
+    },
+  )
+}
+
+/**
+ * Customer profile tab: editable identity fields plus the saved-receipt summary. Saving goes
+ * through the general `db.upsert`; the loyalty id is copied with the clipboard capability.
+ */
+export function buildCustomerProfileCard() {
+  return divCard(
+    {},
+    {
+      log_id: 'customer_profile',
+      variables: customerVariables(),
+      states: [
+        {
+          state_id: 0,
+          div: new DivContainer({
+            orientation: 'vertical',
+            width: matchParent(),
+            height: matchParent(),
+            background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
+            items: [
+              new DivGallery({
+                orientation: 'vertical',
+                width: matchParent(),
+                height: matchParent(),
+                paddings: { left: 20, right: 20, top: 36, bottom: 20 },
+                items: [
+                  new DivContainer({
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    alignment_vertical: 'center',
+                    items: [
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: weighted(1),
+                        items: [displayText('Profile'), labelText('Loyalty and receipt settings')],
+                      }),
+                      metricPill("cust.loyalty_tier + ' tier'"),
+                    ],
+                  }),
+                  new DivContainer({
+                    width: matchParent(),
+                    margins: { top: 20 },
+                    items: [
+                      textField({
+                        id: 'profile_name',
+                        label: 'Name',
+                        kind: 'text',
+                        valueVar: 'cust.customer_name',
+                        hint: 'Your name',
+                      }),
+                      textField({
+                        id: 'profile_loyalty',
+                        label: 'Loyalty ID',
+                        kind: 'code',
+                        valueVar: 'cust.loyalty_id',
+                        hint: 'LOY-0000',
+                      }),
+                      textField({
+                        id: 'profile_store',
+                        label: 'Preferred store',
+                        kind: 'text',
+                        valueVar: 'cust.preferred_store',
+                        hint: 'Store · register',
+                      }),
+                    ],
+                  }),
+                  new DivContainer({
+                    orientation: 'horizontal',
+                    width: matchParent(),
+                    item_spacing: 12,
+                    items: [
+                      chip('Save Profile', [
+                        upsertAction(
+                          'save_profile',
+                          'cust_profile',
+                          {
+                            customer_name: '@{cust.customer_name}',
+                            loyalty_id: '@{cust.loyalty_id}',
+                            preferred_store: '@{cust.preferred_store}',
+                            loyalty_tier: '@{cust.loyalty_tier}',
+                          },
+                          { id: '@{cust.profile_id}', output: { id: 'cust.profile_id' } },
+                        ),
+                        ...setVars('profile_saved_flag', { 'cust.profile_saved': 'Profile saved' }),
+                      ]),
+                      chip('Copy Loyalty ID', [
+                        {
+                          log_id: 'copy_loyalty_id',
+                          url: 'tools://clipboard/copy',
+                          payload: { text: '@{cust.loyalty_id}' },
+                        } as DivAction,
+                      ]),
+                    ],
+                  }),
+                  new DivContainer({
+                    visibility: visibilityOf("@{cust.profile_saved == '' ? 'gone' : 'visible'}"),
+                    width: matchParent(),
+                    margins: { top: 12 },
+                    items: [labelText(expression('cust.profile_saved'), TOKENS.color.success)],
+                  }),
+                  new DivContainer({
+                    width: matchParent(),
+                    margins: { top: 20 },
+                    items: [
+                      panel([
+                        bodyText(expression("cust.history_count + ' saved receipts'")),
+                        labelText('Scan an owner QR to add another order.'),
+                      ]),
+                    ],
+                  }),
+                  new DivContainer({
+                    width: matchParent(),
+                    margins: { top: 16 },
+                    items: [
+                      chip('Scan Order QR', [
+                        { log_id: 'profile_open_scan', url: 'nav://push?id=customer_scan' },
+                        ...resetScan('profile_scan_reset'),
+                      ]),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
         },
       ],
     },

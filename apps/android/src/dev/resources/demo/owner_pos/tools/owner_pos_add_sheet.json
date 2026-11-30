@@ -49,13 +49,15 @@
                   "stroke": {
                     "color": "#E6E8EF",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -292,7 +294,10 @@
                   }
                 ],
                 "border": {
-                  "corner_radius": 16
+                  "corner_radius": 16,
+                  "border": {
+                    "corner_radius": 16
+                  }
                 },
                 "items": [
                   {
@@ -363,7 +368,10 @@
               }
             ],
             "border": {
-              "corner_radius": 12
+              "corner_radius": 12,
+              "border": {
+                "corner_radius": 12
+              }
             },
             "id": "add_sheet_miss",
             "items": [

@@ -248,7 +248,10 @@
               }
             ],
             "border": {
-              "corner_radius": 12
+              "corner_radius": 12,
+              "border": {
+                "corner_radius": 12
+              }
             },
             "content_alignment_horizontal": "center",
             "content_alignment_vertical": "center",

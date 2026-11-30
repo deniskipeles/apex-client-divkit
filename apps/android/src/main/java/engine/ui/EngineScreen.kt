@@ -1,6 +1,7 @@
 package engine.ui
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.yandex.divkit.multiplatform.DivKit
 import com.yandex.divkit.multiplatform.DivKitDependencies
@@ -16,6 +17,7 @@ fun EngineScreen(
     divKitDependencies: DivKitDependencies,
     initialJson: String,
     cardId: String = "engine_root",
+    modifier: Modifier = Modifier,
     onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> }
 ) {
     var json by remember(initialJson) { mutableStateOf(initialJson) }
@@ -24,6 +26,7 @@ fun EngineScreen(
         DivView(
             cardId = cardId,
             jsonData = json,
+            modifier = modifier,
             onAction = onAction
         )
     }

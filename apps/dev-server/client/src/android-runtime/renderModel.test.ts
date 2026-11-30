@@ -296,3 +296,82 @@ describe('validation', () => {
     expect(report.warnings.join('\n')).toContain('does not declare')
   })
 })
+
+describe('render model: normalized DivKit custom blocks', () => {
+  it('renders a `button` after divkit-normalize moved its props into custom_props', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'button',
+        custom_props: { text: 'Checkout', background_color: '#2563EB', corner_radius: 12 },
+        action: { url: 'nav://push?id=checkout' },
+      }),
+      {},
+    )
+    expect(model).toMatchObject({
+      kind: 'button',
+      text: 'Checkout',
+      background: '#2563EB',
+      radius: 12,
+    })
+    expect(model?.actions[0].node.url).toBe('nav://push?id=checkout')
+  })
+
+  it('renders `sdui_nav` footer tabs from custom_props', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'sdui_nav',
+        custom_props: {
+          initial: 'pos',
+          cards: [
+            { id: 'pos', div: { type: 'text', text: 'Point of Sale' } },
+            { id: 'inventory', div: { type: 'text', text: 'Inventory' } },
+          ],
+          tabs: [
+            { id: 'pos', label: 'POS', icon: 'pos' },
+            { id: 'inventory', label: 'Inventory', icon: 'stock' },
+          ],
+        },
+      }),
+      {},
+    )
+    expect(model?.kind).toBe('nav')
+    if (model?.kind !== 'nav') throw new Error('expected nav')
+    expect(model.initial).toBe('pos')
+    expect(model.pages.map((page) => page.id)).toEqual(['pos', 'inventory'])
+    expect(model.tabs.map((tab) => tab.label)).toEqual(['POS', 'Inventory'])
+  })
+
+  it('keeps json_list item spacing and row cards', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'json_list',
+        custom_props: {
+          data_var: 'user.rows',
+          item_spacing: 3,
+          row_card: { type: 'text', text: '@{item.name}' },
+        },
+      }),
+      { 'user.rows': [{ name: 'Tea' }] },
+    )
+    expect(model).toMatchObject({ kind: 'json_list', itemSpacing: 3 })
+    if (model?.kind !== 'json_list') throw new Error('expected json_list')
+    expect(model.rows[0]).toMatchObject({ kind: 'text', text: 'Tea' })
+  })
+
+  it('reads standard DivKit image tint and accessibility fields', () => {
+    const model = buildCardModel(
+      card({
+        type: 'image',
+        image_url: 'icons://native/cart',
+        tint_color: '#0284C7',
+        accessibility: { description: 'Cart' },
+      }),
+      {},
+    )
+    expect(model).toMatchObject({ kind: 'image', tint: '#0284C7', contentDescription: 'Cart' })
+  })
+})
+

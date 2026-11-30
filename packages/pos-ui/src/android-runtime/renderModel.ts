@@ -130,6 +130,7 @@ export interface JsonListNode extends NodeBase {
   kind: 'json_list'
   dataVar: string
   emptyText: string
+  itemSpacing: number
   rows: RenderNode[]
 }
 
@@ -146,10 +147,18 @@ export interface NavPage {
   node: RenderNode
 }
 
+export interface NavTab {
+  id: string
+  label: string
+  icon: string
+  actions: RenderAction[]
+}
+
 export interface NavNode extends NodeBase {
   kind: 'nav'
   initial: string
   pages: NavPage[]
+  tabs: NavTab[]
 }
 
 export interface ChartNode extends NodeBase {
@@ -188,6 +197,7 @@ export type BlockProps =
 export interface SegmentItem {
   value: string
   label: string
+  icon?: string
   actions: RenderAction[]
 }
 
@@ -252,6 +262,7 @@ function buildNode(
   path: string,
 ): RenderNode {
   const rawType = typeof node.type === 'string' ? node.type : 'container'
+  const customType = str(node.custom_type) ?? rawType
   const visibility = resolveVisibility(node, vars, row)
   const base: NodeBase = {
     key: path,
@@ -263,6 +274,45 @@ function buildNode(
 
   if (visibility === 'gone') return { ...base, kind: 'nothing', type: rawType }
 
+  // `divkit-normalize.mjs` moves a block's visual props into `custom_props` and leaves the
+  // actions on the outer node. Dispatch on the effective type for both raw and normalized cards.
+  if (customType === 'button') {
+    return { ...base, kind: 'button', ...buttonProps(node, vars, row) }
+  }
+  if (isChartType(customType) || isChartType(rawType)) {
+    return { ...base, kind: 'chart', spec: parseChart(node, vars, row) }
+  }
+  if (customType === 'json_list') {
+    return { ...base, kind: 'json_list', ...jsonListProps(node, vars, row, path) }
+  }
+  if (customType === 'sdui_nav') {
+    const props = (node.custom_props as Record<string, unknown>) ?? node
+    const rawPages = Array.isArray(props.cards) ? props.cards : []
+    const pages = rawPages
+      .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object')
+      .map((entry, index) => {
+        const id = str(entry.id) ?? `page${index}`
+        const div = entry.div as Record<string, unknown> | undefined
+        return {
+          id,
+          node: div ? buildNode(div, vars, row, `${path}/nav${index}`) : { ...base, kind: 'nothing' as const, type: 'container' },
+        }
+      })
+    const rawTabs = Array.isArray(props.tabs) ? props.tabs : []
+    const tabs = rawTabs
+      .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object')
+      .map((entry) => ({
+        id: str(entry.id) ?? '',
+        label: str(entry.label) ?? str(entry.id) ?? '',
+        icon: str(entry.icon) ?? 'home',
+        actions: toRenderActions(entry, row),
+      }))
+    return { ...base, kind: 'nav', initial: str(props.initial) ?? pages[0]?.id ?? '', pages, tabs }
+  }
+  if (BLOCK_TYPES.has(customType)) {
+    return { ...base, kind: 'block', block: blockProps(customType, node, vars, row, path) }
+  }
+
   switch (rawType) {
     case 'container': {
       const orientation = str(node.orientation) ?? 'vertical'
@@ -270,7 +320,7 @@ function buildNode(
         ...base,
         kind: 'container',
         layout: orientation === 'horizontal' ? 'horizontal' : 'vertical',
-        spacing: int(node.item_spacing) ?? 8,
+        spacing: int(node.item_spacing) ?? 0,
         children: children(node.items, vars, row, path),
       }
     }
@@ -279,7 +329,7 @@ function buildNode(
         ...base,
         kind: 'gallery',
         layout: str(node.orientation) === 'vertical' ? 'vertical' : 'horizontal',
-        spacing: int(node.item_spacing) ?? 10,
+        spacing: int(node.item_spacing) ?? 0,
         children: children(node.items, vars, row, path),
       }
     case 'grid':
@@ -287,13 +337,11 @@ function buildNode(
         ...base,
         kind: 'grid',
         columnCount: clamp(int(node.column_count) ?? 2, 1, 4),
-        spacing: int(node.item_spacing) ?? 10,
+        spacing: int(node.item_spacing) ?? 0,
         children: children(node.items, vars, row, path),
       }
     case 'text':
       return { ...base, kind: 'text', ...textProps(node, vars, row) }
-    case 'button':
-      return { ...base, kind: 'button', ...buttonProps(node, vars, row) }
     case 'input': {
       const variable = str(node.text_variable) ?? 'user.input_text'
       return {
@@ -316,13 +364,14 @@ function buildNode(
         source: resolved,
         bitmap: /^(file:|content:|data:)/.test(resolved),
         size: int((node.width as Record<string, unknown>)?.value) ?? int((node.height as Record<string, unknown>)?.value) ?? int(node.size) ?? 24,
-        tint: str(node.tint) ?? str(node.text_color) ?? undefined,
+        tint: str(node.tint) ?? str(node.tint_color) ?? str(node.text_color) ?? undefined,
         align: alignOf(str(node.alignment_horizontal), ['left', 'start'], ['right', 'end']),
-        contentDescription: str(node.content_description) ?? resolved,
+        contentDescription:
+          str(node.content_description) ??
+          str((node.accessibility as Record<string, unknown> | undefined)?.description) ??
+          resolved,
       }
     }
-    case 'json_list':
-      return { ...base, kind: 'json_list', ...jsonListProps(node, vars, row, path) }
     case 'state': {
       const states = stateEntries(node, vars, row, path, base)
       const variable = str(node.state_id_variable)
@@ -341,31 +390,6 @@ function buildNode(
       break
   }
 
-  const customType = str(node.custom_type) ?? rawType
-  if (isChartType(customType) || isChartType(rawType)) {
-    return { ...base, kind: 'chart', spec: parseChart(node, vars, row) }
-  }
-  if (customType === 'json_list') {
-    return { ...base, kind: 'json_list', ...jsonListProps(node, vars, row, path) }
-  }
-  if (customType === 'sdui_nav') {
-    const props = (node.custom_props as Record<string, unknown>) ?? node
-    const rawPages = Array.isArray(props.cards) ? props.cards : []
-    const pages = rawPages
-      .filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === 'object')
-      .map((entry, index) => {
-        const id = str(entry.id) ?? `page${index}`
-        const div = entry.div as Record<string, unknown> | undefined
-        return {
-          id,
-          node: div ? buildNode(div, vars, row, `${path}/nav${index}`) : { ...base, kind: 'nothing' as const, type: 'container' },
-        }
-      })
-    return { ...base, kind: 'nav', initial: str(props.initial) ?? pages[0]?.id ?? '', pages }
-  }
-  if (BLOCK_TYPES.has(rawType)) {
-    return { ...base, kind: 'block', block: blockProps(rawType, node, vars, row, path) }
-  }
   // Unknown type, or a `custom` block Android does not implement (sdui_signature,
   // sdui_numpad, plugin types): the device renders nothing.
   return { ...base, kind: 'nothing', type: rawType }
@@ -400,11 +424,13 @@ function jsonListProps(
   const props = (node.custom_props as Record<string, unknown>) ?? node
   const dataVar = str(props.data_var) ?? 'user.items'
   const emptyText = str(props.empty_text) ?? 'No records'
+  const itemSpacing = int(props.item_spacing) ?? 8
   const rowCard = props.row_card as Record<string, unknown> | undefined
   const rows = parseRows(vars[dataVar])
   return {
     dataVar,
     emptyText,
+    itemSpacing,
     rows: rowCard
       ? rows
           .map((item, index) => buildNode(rowCard, vars, item, `${path}/row${index}`))
@@ -427,16 +453,17 @@ function textProps(node: Record<string, unknown>, vars: DivVars, row: RowContext
 }
 
 function buttonProps(node: Record<string, unknown>, vars: DivVars, row: RowContext) {
-  const background = evalExpr(str(node.background_color) ?? '#2563EB', vars, row)
+  const props = (node.custom_props as Record<string, unknown>) ?? node
+  const background = evalExpr(str(props.background_color) ?? '#2563EB', vars, row)
   return {
-    text: evalExpr(str(node.text) ?? 'Action', vars, row),
-    subtitle: node.subtitle === undefined ? undefined : evalExpr(str(node.subtitle) ?? '', vars, row),
+    text: evalExpr(str(props.text) ?? 'Action', vars, row),
+    subtitle: props.subtitle === undefined ? undefined : evalExpr(str(props.subtitle) ?? '', vars, row),
     background,
-    textColor: evalExpr(str(node.text_color) ?? '#FFFFFF', vars, row),
-    radius: int(node.corner_radius) ?? 10,
-    icon: str(node.icon) ?? undefined,
-    align: ['left', 'start'].includes(str(node.text_alignment_horizontal) ?? '') ? ('left' as const) : ('center' as const),
-    fontSize: int(node.font_size) ?? 14,
+    textColor: evalExpr(str(props.text_color) ?? '#FFFFFF', vars, row),
+    radius: int(props.corner_radius) ?? 10,
+    icon: str(props.icon) ?? undefined,
+    align: ['left', 'start'].includes(str(props.text_alignment_horizontal) ?? '') ? ('left' as const) : ('center' as const),
+    fontSize: int(props.font_size) ?? 14,
   }
 }
 
@@ -475,12 +502,12 @@ function blockProps(
       return {
         type: 'text_field',
         label: text('label'),
-        variable: text('variable'),
+        variable: text('variable') || text('text_variable', 'user.input_text'),
         placeholder: text('placeholder'),
       }
     case 'scan_chips': {
       const chunksVar = text('chunks_var', 'chunks')
-      const chunks = parseRows(vars[chunksVar] ?? null).map((item) => display(item.chunk ?? ''))
+      const chunks = chunkStrings(vars[chunksVar])
       return { type: 'scan_chips', chunks, expected: Math.trunc(toNumber(text('expected', '0'))) }
     }
     case 'qr_controls':
@@ -529,8 +556,29 @@ function segmentItems(raw: unknown, row: RowContext): SegmentItem[] {
     .map((item) => ({
       value: str(item.value) ?? '',
       label: str(item.label) ?? str(item.value) ?? '',
+      icon: str(item.icon) ?? undefined,
       actions: toRenderActions(item, row),
     }))
+}
+
+/** `scan_chips` accepts either a string array or `[{ chunk }]` rows. */
+function chunkStrings(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (item && typeof item === 'object' ? str((item as Record<string, unknown>).chunk) ?? '' : display(item)))
+      .filter((item) => item.length > 0)
+  }
+  if (typeof value === 'string') {
+    const text = value.trim()
+    if (text.startsWith('[')) {
+      try {
+        return chunkStrings(JSON.parse(text))
+      } catch {
+        return []
+      }
+    }
+  }
+  return []
 }
 
 function children(raw: unknown, vars: DivVars, row: RowContext, path: string): RenderNode[] {
@@ -597,7 +645,10 @@ function size(raw: unknown): SizeSpec | undefined {
   const type = str(obj.type)
   if (type === 'fixed') return { type: 'fixed', value: int(obj.value) ?? 0 }
   if (type === 'weighted') return { type: 'weighted', weight: numberOrNull(obj.weight) ?? 1 }
-  if (type === 'match_parent') return { type: 'match_parent' }
+  if (type === 'match_parent') {
+    const weight = numberOrNull(obj.weight)
+    return weight && weight > 0 ? { type: 'weighted', weight } : { type: 'match_parent' }
+  }
   if (type === 'wrap_content') return { type: 'wrap_content' }
   return undefined
 }
@@ -628,6 +679,9 @@ function coerceDeclared(type: unknown, value: unknown): DivValue {
       return value === true || value === 'true'
     case 'array':
       return Array.isArray(value) ? value.map((item) => (item && typeof item === 'object' ? JSON.stringify(item) : display(item))) : []
+    case 'dict':
+    case 'object':
+      return value && typeof value === 'object' && !Array.isArray(value) ? (value as DivVars) : {}
     default:
       return typeof value === 'string' ? value : display(value)
   }

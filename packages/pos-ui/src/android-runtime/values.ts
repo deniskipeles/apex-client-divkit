@@ -7,7 +7,8 @@
  * consequence is display formatting, which is reproduced here exactly.
  */
 
-export type DivValue = string | number | boolean | DivValue[] | null
+export type DivDict = { [key: string]: DivValue }
+export type DivValue = string | number | boolean | DivValue[] | DivDict | null
 export type DivVars = Record<string, DivValue>
 export type RowContext = Record<string, unknown>
 

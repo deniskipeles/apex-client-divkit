@@ -159,7 +159,7 @@ describe('tools://codec', () => {
     const report = await dispatchWorkspaceUrl('tools://codec/json/chunk', {}, {})
     expect(report.status).toBe('failed')
     expect(report.message).toContain('missing json argument')
-    expect(report.updates).toEqual({})
+    expect(report.updates['user.engine_error']).toContain('missing json argument')
   })
 
   it('flattens card options before running the local tool', async () => {
@@ -225,7 +225,7 @@ describe('unimplemented capabilities are reported, never faked', () => {
   it('answers "unavailable" for a native tool', async () => {
     const report = await dispatchWorkspaceUrl('tools://code-generate/generate', { content: 'x' }, {})
     expect(report.status).toBe('unavailable')
-    expect(report.updates).toEqual({})
+    expect(report.updates['user.engine_error']).toContain('no browser implementation')
     expect(report.message).toContain('no browser implementation')
   })
 

@@ -54,13 +54,15 @@
                   "stroke": {
                     "color": "#E6E8EF",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",

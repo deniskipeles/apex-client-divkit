@@ -5,6 +5,9 @@
     "stroke": {
       "color": "#F59E0B",
       "width": 1
+    },
+    "border": {
+      "corner_radius": 12
     }
   },
   "items": [
@@ -30,10 +33,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "id": "haptic_click",
           "action": {
             "log_id": "haptic_click",
@@ -48,16 +51,20 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Click",
             "icon": "haptics",
             "background_color": "#374151",
             "text_color": "#F9FAFB",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "id": "haptic_heavy",
           "action": {
             "log_id": "haptic_heavy",
@@ -72,16 +79,23 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Heavy",
             "icon": "haptics",
             "background_color": "#D97706",
             "text_color": "#FFFFFF",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "id": "haptic_success",
           "action": {
             "log_id": "haptic_success",
@@ -96,12 +110,18 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Success",
             "icon": "check",
             "background_color": "#059669",
             "text_color": "#FFFFFF",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ],
@@ -109,10 +129,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "id": "haptic_warning",
           "action": {
             "log_id": "haptic_warning",
@@ -127,16 +147,20 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Warning",
             "icon": "notification",
             "background_color": "#B45309",
             "text_color": "#FFFFFF",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "id": "haptic_error",
           "action": {
             "log_id": "haptic_error",
@@ -151,16 +175,23 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Error Buzz",
             "icon": "clear",
             "background_color": "#DC2626",
             "text_color": "#FFFFFF",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "id": "haptic_tick",
           "action": {
             "log_id": "haptic_tick",
@@ -175,12 +206,18 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Tick",
             "icon": "haptics",
             "background_color": "#4B5563",
             "text_color": "#F9FAFB",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ],

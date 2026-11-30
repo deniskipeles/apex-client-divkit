@@ -176,14 +176,14 @@ export function stickyFooter(props: {
       new DivText({
         text: expression(props.summaryExpr),
         width: weighted(1),
-        font_size: 22,
-        line_height: 28,
+        font_size: 18,
+        line_height: 24,
         font_weight: 'bold',
         text_color: TOKENS.color.ink,
         font_feature_settings: 'tnum',
       }),
       new DivContainer({
-        width: fixed(160),
+        width: fixed(132),
         height: fixed(TOKENS.touch.primary),
         border: { corner_radius: TOKENS.radius.button },
         background: [

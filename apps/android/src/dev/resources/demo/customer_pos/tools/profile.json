@@ -1,0 +1,710 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F7F8FB"
+    }
+  ],
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "gallery",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "alignment_vertical": "center",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 32,
+                  "font_weight": "bold",
+                  "line_height": 40,
+                  "text": "Profile",
+                  "text_color": "#111319"
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Loyalty and receipt settings",
+                  "text_color": "#5B6070"
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F1EDFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 999,
+                "border": {
+                  "corner_radius": 999
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "@{cust.loyalty_tier + ' tier'}",
+                  "text_color": "#5A3BE0"
+                }
+              ],
+              "paddings": {
+                "left": 10,
+                "right": 10,
+                "top": 4,
+                "bottom": 4
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Name",
+                  "text_color": "#111319"
+                },
+                {
+                  "type": "container",
+                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "#E6E8EF",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "input",
+                      "font_size": 16,
+                      "hint_color": "#5B6070",
+                      "hint_text": "Your name",
+                      "id": "profile_name",
+                      "keyboard_type": "single_line_text",
+                      "max_visible_lines": 1,
+                      "text_color": "#111319",
+                      "text_variable": "cust.customer_name",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 6
+                  },
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 16
+              },
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Loyalty ID",
+                  "text_color": "#111319"
+                },
+                {
+                  "type": "container",
+                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "#E6E8EF",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "input",
+                      "font_size": 16,
+                      "hint_color": "#5B6070",
+                      "hint_text": "LOY-0000",
+                      "id": "profile_loyalty",
+                      "keyboard_type": "single_line_text",
+                      "max_visible_lines": 1,
+                      "text_color": "#111319",
+                      "text_variable": "cust.loyalty_id",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 6
+                  },
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 14,
+                    "right": 4,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 16
+              },
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Preferred store",
+                  "text_color": "#111319"
+                },
+                {
+                  "type": "container",
+                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "#E6E8EF",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "input",
+                      "font_size": 16,
+                      "hint_color": "#5B6070",
+                      "hint_text": "Store · register",
+                      "id": "profile_store",
+                      "keyboard_type": "single_line_text",
+                      "max_visible_lines": 1,
+                      "text_color": "#111319",
+                      "text_variable": "cust.preferred_store",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 6
+                  },
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 16
+              },
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "top": 20
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "save_profile",
+                  "url": "local-db://op/db.upsert",
+                  "payload": {
+                    "table": "cust_profile",
+                    "data": {
+                      "customer_name": "@{cust.customer_name}",
+                      "loyalty_id": "@{cust.loyalty_id}",
+                      "preferred_store": "@{cust.preferred_store}",
+                      "loyalty_tier": "@{cust.loyalty_tier}"
+                    },
+                    "id": "@{cust.profile_id}",
+                    "output": {
+                      "id": "cust.profile_id"
+                    }
+                  }
+                },
+                {
+                  "log_id": "profile_saved_flag_cust_profile_saved",
+                  "type": "set_variable",
+                  "variable_name": "cust.profile_saved",
+                  "value": {
+                    "type": "string",
+                    "value": "Profile saved"
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F1EDFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 999,
+                "border": {
+                  "corner_radius": 999
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 48
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "medium",
+                  "text": "Save Profile",
+                  "text_color": "#5A3BE0"
+                }
+              ],
+              "paddings": {
+                "left": 12,
+                "right": 12
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "copy_loyalty_id",
+                  "url": "tools://clipboard/copy",
+                  "payload": {
+                    "text": "@{cust.loyalty_id}"
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F1EDFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 999,
+                "border": {
+                  "corner_radius": 999
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 48
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "medium",
+                  "text": "Copy Loyalty ID",
+                  "text_color": "#5A3BE0"
+                }
+              ],
+              "paddings": {
+                "left": 12,
+                "right": 12
+              },
+              "margins": {
+                "left": 12
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "@{cust.profile_saved}",
+              "text_color": "#057A55"
+            }
+          ],
+          "margins": {
+            "top": 12
+          },
+          "visibility": "@{cust.profile_saved == '' ? 'gone' : 'visible'}",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 16,
+                "stroke": {
+                  "color": "#E6E8EF",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 16
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "regular",
+                  "line_height": 22,
+                  "text": "@{cust.history_count + ' saved receipts'}",
+                  "text_color": "#111319"
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Scan an owner QR to add another order.",
+                  "text_color": "#5B6070"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "left": 16,
+                "right": 16,
+                "top": 16,
+                "bottom": 16
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "top": 20
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "profile_open_scan",
+                  "url": "nav://push?id=customer_scan"
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_scan_input",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_input",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_scan_chunks_json",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_chunks_json",
+                  "value": {
+                    "type": "string",
+                    "value": "[]"
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_scan_count",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_count",
+                  "value": {
+                    "type": "integer",
+                    "value": "0"
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_scan_status",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_status",
+                  "value": {
+                    "type": "string",
+                    "value": "No chunks yet"
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_scan_reason",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_reason",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_reason",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_reason",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_payload",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_payload",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_order_id",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_order_id",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_shop",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_shop",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_terminal",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_terminal",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_total",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_total",
+                  "value": {
+                    "type": "integer",
+                    "value": "0"
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_received_items",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_items",
+                  "value": {
+                    "type": "integer",
+                    "value": "0"
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_saved_id",
+                  "type": "set_variable",
+                  "variable_name": "cust.saved_id",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "profile_scan_reset_cust_save_reason",
+                  "type": "set_variable",
+                  "variable_name": "cust.save_reason",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F1EDFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 999,
+                "border": {
+                  "corner_radius": 999
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 48
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "medium",
+                  "text": "Scan Order QR",
+                  "text_color": "#5A3BE0"
+                }
+              ],
+              "paddings": {
+                "left": 12,
+                "right": 12
+              }
+            }
+          ],
+          "margins": {
+            "top": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 20,
+        "right": 20,
+        "top": 36,
+        "bottom": 20
+      },
+      "width": {
+        "type": "match_parent"
+      }
+    }
+  ],
+  "orientation": "vertical",
+  "width": {
+    "type": "match_parent"
+  }
+}

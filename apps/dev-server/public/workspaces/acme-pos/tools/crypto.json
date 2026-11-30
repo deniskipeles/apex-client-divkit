@@ -5,13 +5,15 @@
     "stroke": {
       "color": "#334155",
       "width": 1
+    },
+    "border": {
+      "corner_radius": 14
     }
   },
   "items": [
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "items": [
         {
           "type": "text",
@@ -24,7 +26,10 @@
           "type": "text",
           "text": "Stateless primitives · nothing stored, nothing opinionated",
           "font_size": 11,
-          "text_color": "#CBD5E1"
+          "text_color": "#CBD5E1",
+          "margins": {
+            "top": 2
+          }
         }
       ]
     },
@@ -38,7 +43,6 @@
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -61,14 +65,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -91,17 +106,29 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "horizontal",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_digest",
             "url": "tools://crypto/digest",
@@ -127,12 +154,16 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_hmac",
             "url": "tools://crypto/hmac",
@@ -159,8 +190,14 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ]
@@ -168,10 +205,10 @@
     {
       "type": "container",
       "orientation": "horizontal",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_hkdf",
             "url": "tools://crypto/hkdf",
@@ -199,12 +236,16 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_encrypt",
             "url": "tools://crypto/encrypt",
@@ -232,8 +273,14 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ]
@@ -241,10 +288,10 @@
     {
       "type": "container",
       "orientation": "horizontal",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_decrypt",
             "url": "tools://crypto/decrypt",
@@ -273,12 +320,16 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_sign",
             "url": "tools://crypto/sign",
@@ -306,8 +357,14 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ]
@@ -315,10 +372,10 @@
     {
       "type": "container",
       "orientation": "horizontal",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_verify",
             "url": "tools://crypto/verify",
@@ -346,12 +403,16 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "action": {
             "log_id": "exec_tool_crypto_uuid",
             "url": "tools://crypto/random_uuid",
@@ -372,8 +433,14 @@
             "text_color": "#FFFFFF",
             "corner_radius": 12,
             "font_size": 13,
-            "font_weight": "bold",
+            "font_weight": "bold"
+          },
+          "width": {
+            "type": "match_parent",
             "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ]
@@ -381,7 +448,6 @@
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -404,14 +470,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -434,14 +511,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -464,14 +552,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -494,14 +593,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -524,14 +634,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -554,14 +675,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -584,14 +716,25 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "container",
       "orientation": "vertical",
-      "item_spacing": 2,
       "background_color": "#334155",
       "corner_radius": 10,
       "paddings": {
@@ -614,9 +757,21 @@
           "font_size": 11,
           "text_color": "#F8FAFC",
           "font_family": "monospace",
-          "max_lines": 3
+          "max_lines": 3,
+          "margins": {
+            "top": 2
+          }
         }
-      ]
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#334155"
+        }
+      ],
+      "border": {
+        "corner_radius": 10
+      }
     },
     {
       "type": "text",

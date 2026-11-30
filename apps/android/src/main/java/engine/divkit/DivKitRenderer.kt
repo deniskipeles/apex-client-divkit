@@ -13,6 +13,7 @@ import com.yandex.div.data.Variable
 import com.yandex.div.serialization.DivKitJsonParser
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
+import engine.state.WorkspaceVariableScope
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -71,7 +72,11 @@ class DivKitRenderer(
     /** Renders an already-themed DivKit document. */
     fun setDocument(document: JSONObject) {
         val card = JSONObject(document.toString())
-        adoptVariables(card)
+        val seeds = mutableMapOf<String, DivVariableValue>()
+        adoptVariables(card, seeds)
+        if (seeds.isNotEmpty()) {
+            EngineStateBridge.pushBatch(seeds.filterKeys(WorkspaceVariableScope::isValid))
+        }
         val data = runCatching { parser.deserializeData(card) }.getOrNull() ?: return
         pushVariables(EngineStateBridge.state.value)
         view.setData(data, tag)
@@ -84,24 +89,27 @@ class DivKitRenderer(
      * app pushes state into — so a card would keep rendering its authoring defaults. Declaring the
      * same names on the controller instead lets [pushVariables] drive them at runtime.
      */
-    private fun adoptVariables(node: JSONObject) {
+    private fun adoptVariables(node: JSONObject, seeds: MutableMap<String, DivVariableValue>) {
         (node.remove("variables") as? JSONArray)?.let { declared ->
             for (index in 0 until declared.length()) {
                 val entry = declared.optJSONObject(index) ?: continue
                 val name = entry.optString("name").takeIf { it.isNotEmpty() } ?: continue
                 if (controller.isDeclared(name)) continue
                 val variable = declaredVariable(name, entry.optString("type"), entry.opt("value")) ?: continue
+                if (!EngineStateBridge.state.value.containsKey(name)) {
+                    seeds[name] = variableValueToAppValue(variable.getValue())
+                }
                 runCatching { controller.declare(variable) }
             }
         }
         node.optJSONArray("states")?.let { states ->
             for (index in 0 until states.length()) {
-                states.optJSONObject(index)?.optJSONObject("div")?.let(::adoptVariables)
+                states.optJSONObject(index)?.optJSONObject("div")?.let { adoptVariables(it, seeds) }
             }
         }
         node.optJSONArray("items")?.let { items ->
             for (index in 0 until items.length()) {
-                items.optJSONObject(index)?.let(::adoptVariables)
+                items.optJSONObject(index)?.let { adoptVariables(it, seeds) }
             }
         }
     }
@@ -118,7 +126,7 @@ class DivKitRenderer(
     /** Applies the light/dark palette to a nested document the host composed itself. */
     fun setDocument(document: JSONObject, isDark: Boolean) {
         customBlocks.isDark.value = isDark
-        setDocument(DivThemePass.apply(document, isDark))
+        setDocument(DivThemePass.apply(DivDocument.normalizeDocument(document), isDark))
     }
 
     /**

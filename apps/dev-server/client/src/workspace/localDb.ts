@@ -113,7 +113,7 @@ async function runOperation(operation: string, payload: Record<string, unknown>,
       const limit = asNumber(payload.limit) ?? 100
       const offset = asNumber(payload.offset) ?? 0
       const rows = db.query(collection, {
-        where: payload.where ?? payload.filter,
+        where: normalizeWhere(payload.where ?? payload.filter),
         sort: asString(payload.sort) ?? asString(payload.order_by),
         limit,
         offset,
@@ -133,14 +133,14 @@ async function runOperation(operation: string, payload: Record<string, unknown>,
     case 'db.query_one':
     case 'records.get': {
       requireName(collection, 'collection')
-      const rows = db.query(collection, { where: payload.where, limit: 1 })
+      const rows = db.query(collection, { where: normalizeWhere(payload.where ?? payload.filter), limit: 1 })
       const first = rows[0]
       return { kind: 'row', row: first ? db.project(collection, asString(first.id) ?? '', first) : null }
     }
     case 'db.count':
     case 'records.count': {
       requireName(collection, 'collection')
-      return { kind: 'count', n: db.countRecords(collection, payload.where) }
+      return { kind: 'count', n: db.countRecords(collection, normalizeWhere(payload.where ?? payload.filter)) }
     }
     case 'db.delete':
     case 'records.delete': {
@@ -378,6 +378,36 @@ function asNumber(value: unknown): number | null {
 
 function asObject(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+const FILTER_OP_ALIASES: Record<string, string> = {
+  '=': 'eq',
+  '==': 'eq',
+  '!=': 'neq',
+  '<>': 'neq',
+  '>': 'gt',
+  '>=': 'gte',
+  '<': 'lt',
+  '<=': 'lte',
+}
+
+/**
+ * `EngineRegistry.parseFilters`: `db.count` / `db.query_one` accept
+ * `[{ field, op, value }]`, while `db.query` accepts Mongo-style objects.
+ */
+function normalizeWhere(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw
+  const filters = raw.flatMap((entry) => {
+    const filter = asObject(entry)
+    if (!filter) return []
+    const field = asString(filter.field)
+    if (!field) return []
+    const raw = (asString(filter.op) ?? 'eq').trim().toLowerCase().replace(/^\$/, '')
+    const op = FILTER_OP_ALIASES[raw] ?? raw
+    const value = filter.value
+    return [{ [field]: op === 'eq' ? value : { [op]: value } }]
+  })
+  return filters.length > 0 ? { $and: filters } : undefined
 }
 
 function asChunks(payload: Record<string, unknown>): string[] {

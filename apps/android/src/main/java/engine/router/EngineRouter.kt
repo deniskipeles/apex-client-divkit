@@ -66,6 +66,22 @@ class EngineRouter(
     }
 
     private suspend fun handleDivAction(url: String, payload: JsonObject?): ActionOutcome {
+        // `div-action://set_variable?name=…&value=…` is a card-local write; handle it here so the
+        // URL form works even when the action arrives through this router rather than DivKit.
+        if (url.startsWith("div-action://set_variable")) {
+            val params = url.substringAfter('?', "")
+                .split('&')
+                .mapNotNull { part ->
+                    val idx = part.indexOf('=')
+                    if (idx <= 0) null else decode(part.substring(0, idx)) to decode(part.substring(idx + 1))
+                }
+                .toMap()
+            val name = params["name"]
+            if (name != null && WorkspaceVariableScope.isValid(name)) {
+                EngineStateBridge.pushUpdate(name, DivVariableValue.Str(params["value"] ?: ""))
+                return ActionOutcome.Handled
+            }
+        }
         val ws = activeWorkspace()
         val ctx = engine.tools.ToolContext(workspaceId = ws)
         val result = engine.tools.TerminalApp.router.handle(
@@ -269,6 +285,9 @@ class EngineRouter(
     private fun requireVar(name: String) {
         WorkspaceVariableScope.requireValid(name)
     }
+
+    private fun decode(value: String): String =
+        runCatching { java.net.URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
 
 }
 

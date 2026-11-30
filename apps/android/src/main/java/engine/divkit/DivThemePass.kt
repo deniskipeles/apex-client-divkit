@@ -18,8 +18,16 @@ internal object DivDocument {
     fun parseCard(json: String, isDark: Boolean): JSONObject? {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
         val card = root.optJSONObject("card") ?: root
-        return DivThemePass.apply(normalize(card), isDark)
+        return DivThemePass.apply(normalizeDocument(card), isDark)
     }
+
+    /**
+     * Fills in the card envelope and rewrites kit shorthands. Custom blocks host their own
+     * DivKit content (nav pages, `json_list` row cards), so those documents pass through here
+     * too — the top-level parse cannot see inside `custom_props`.
+     */
+    fun normalizeDocument(card: JSONObject): JSONObject =
+        normalizeTree(normalize(card), parentOrientation = null) as JSONObject
 
     /**
      * DivKit wants a card: a `log_id` and a `states` list. Bundles ship the envelope, tool cards
@@ -36,6 +44,108 @@ internal object DivDocument {
             .put("log_id", "apex_card")
             .apply { if (variables != null) put("variables", variables) }
             .put("states", JSONArray().put(JSONObject().put("state_id", 0).put("div", node)))
+    }
+
+    /**
+     * Converts shorthand properties emitted by older generators (`background_color`,
+     * `corner_radius`, `item_spacing` on containers, top-level `weight`, `image.size`/`tint`)
+     * into standard DivKit 33 schema properties so `Div2View` renders every card cleanly.
+     */
+    private fun normalizeTree(value: Any?, parentOrientation: String?): Any? = when (value) {
+        is JSONArray -> JSONArray().also { out ->
+            for (i in 0 until value.length()) out.put(normalizeTree(value.opt(i), parentOrientation))
+        }
+        is JSONObject -> normalizeNode(value, parentOrientation)
+        else -> value
+    }
+
+    private fun normalizeNode(raw: JSONObject, parentOrientation: String?): JSONObject {
+        val type = raw.optString("type")
+        val out = JSONObject()
+        val ownOrientation = raw.optString("orientation").ifBlank { "vertical" }
+
+        for (key in raw.keys()) {
+            val child = raw.opt(key)
+            // Never rewrite inside custom_props; Compose blocks consume their own props.
+            if (key == "custom_props") {
+                out.put(key, child)
+                continue
+            }
+            out.put(
+                key,
+                when (key) {
+                    "items" -> normalizeItems(
+                        child as? JSONArray,
+                        if (type == "container") ownOrientation else null,
+                        if (type == "container") raw.optInt("item_spacing", 0) else 0
+                    )
+                    "div" -> normalizeTree(child, null)
+                    else -> normalizeTree(child, null)
+                }
+            )
+        }
+
+        // background_color -> background: [{ type: "solid", color }]
+        val bgColor = out.optString("background_color").takeIf { it.isNotBlank() }
+        if (bgColor != null && !out.has("background")) {
+            out.put("background", JSONArray().put(JSONObject().put("type", "solid").put("color", bgColor)))
+        }
+
+        // corner_radius -> border.corner_radius
+        if (out.has("corner_radius")) {
+            val radius = out.optInt("corner_radius", -1)
+            if (radius >= 0) {
+                val border = out.optJSONObject("border")?.let { JSONObject(it.toString()) } ?: JSONObject()
+                if (!border.has("corner_radius")) border.put("corner_radius", radius)
+                out.put("border", border)
+            }
+        }
+
+        // Top-level `weight` on container children -> weighted match_parent dimension
+        if (out.has("weight") && parentOrientation != null && type.isNotBlank()) {
+            val w = out.optDouble("weight", 1.0)
+            if (w > 0.0) {
+                val axis = if (parentOrientation == "horizontal") "width" else "height"
+                if (!out.has(axis)) {
+                    out.put(axis, JSONObject().put("type", "match_parent").put("weight", w))
+                }
+            }
+        }
+
+        // DivImage shorthands: size, preview_height, tint
+        if (type == "image") {
+            val size = out.optInt("size", 0)
+            if (size > 0) {
+                if (!out.has("width")) out.put("width", JSONObject().put("type", "fixed").put("value", size))
+                if (!out.has("height")) out.put("height", JSONObject().put("type", "fixed").put("value", size))
+            }
+            val previewH = out.optInt("preview_height", 0)
+            if (previewH > 0 && !out.has("height")) {
+                out.put("height", JSONObject().put("type", "fixed").put("value", previewH))
+            }
+            val tint = out.optString("tint").takeIf { it.isNotBlank() }
+            if (tint != null && !out.has("tint_color")) {
+                out.put("tint_color", tint)
+            }
+        }
+
+        return out
+    }
+
+    private fun normalizeItems(items: JSONArray?, orientation: String?, itemSpacing: Int): JSONArray? {
+        items ?: return null
+        val out = JSONArray()
+        for (i in 0 until items.length()) {
+            val item = normalizeTree(items.opt(i), orientation)
+            if (item is JSONObject && itemSpacing > 0 && i > 0) {
+                val margins = item.optJSONObject("margins")?.let { JSONObject(it.toString()) } ?: JSONObject()
+                val edge = if (orientation == "horizontal") "left" else "top"
+                if (!margins.has(edge)) margins.put(edge, itemSpacing)
+                item.put("margins", margins)
+            }
+            out.put(item)
+        }
+        return out
     }
 }
 
@@ -63,7 +173,7 @@ internal object DivThemePass {
         // `custom_props` belongs to a Compose block, which themes itself. Adapting here too would
         // apply the palette twice and darken an already-darkened colour.
         val out = JSONObject()
-        val ownSurface = adaptedSurface(node, isDark) ?: inheritedSurface
+        val ownSurface = adaptedSurface(node) ?: inheritedSurface
 
         for (key in node.keys()) {
             val child = node.opt(key)
@@ -72,8 +182,9 @@ internal object DivThemePass {
                 when (key) {
                     "custom_props" -> child
                     "background" -> adaptBackgrounds(child, isDark)
+                    "background_color" -> adaptColor(child, isDark, null, text = false)
                     "border" -> adaptBorder(child, isDark)
-                    "text_color", "hint_color" -> adaptColor(child, isDark, ownSurface, text = true)
+                    "text_color", "hint_color", "tint_color" -> adaptColor(child, isDark, ownSurface, text = true)
                     "placeholder_color" -> adaptColor(child, isDark, ownSurface, text = false)
                     "delimiter_style" -> adaptDelimiter(child, isDark)
                     else -> adapt(child, isDark, ownSurface)
@@ -83,7 +194,8 @@ internal object DivThemePass {
         return out
     }
 
-    private fun adaptedSurface(node: JSONObject, isDark: Boolean): String? {
+    private fun adaptedSurface(node: JSONObject): String? {
+        node.optString("background_color").takeIf { it.isNotBlank() }?.let { return it }
         val background = node.optJSONArray("background") ?: return null
         for (i in 0 until background.length()) {
             val entry = background.optJSONObject(i) ?: continue

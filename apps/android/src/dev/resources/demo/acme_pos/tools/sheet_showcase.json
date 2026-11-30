@@ -13,7 +13,6 @@
     "state_id": 0,
     "div": {
      "type": "container",
-     "item_spacing": 12,
      "items": [
       {
        "type": "text",
@@ -26,14 +25,20 @@
        "type": "text",
        "font_size": 13,
        "text": "This card is presented as a modal bottom sheet through the sheet:// navigation scheme. It is the same DivKit document the workspace host renders, so sheets can carry any card.",
-       "text_color": "#94A3B8"
+       "text_color": "#94A3B8",
+       "margins": {
+        "top": 12
+       }
       },
       {
        "type": "text",
        "font_family": "monospace",
        "font_size": 12,
        "text": "Present it again with sheet://present?card_id=sheet_showcase, or close it with sheet://dismiss.",
-       "text_color": "#94A3B8"
+       "text_color": "#94A3B8",
+       "margins": {
+        "top": 12
+       }
       },
       {
        "type": "text",
@@ -54,7 +59,10 @@
         "bottom": 14
        },
        "text": "Close sheet",
-       "text_color": "#FFFFFF"
+       "text_color": "#FFFFFF",
+       "margins": {
+        "top": 12
+       }
       }
      ],
      "orientation": "vertical"

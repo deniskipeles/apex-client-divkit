@@ -1,6 +1,5 @@
 {
   "type": "container",
-  "item_spacing": 10,
   "items": [
     {
       "type": "text",
@@ -13,11 +12,13 @@
       "type": "text",
       "font_size": 11,
       "text": "Base64, Base45, JSON validate/extract/stringify/chunk/assemble. Chunk envelopes are caller-sized and capped by max_chunks.",
-      "text_color": "#94A3B8"
+      "text_color": "#94A3B8",
+      "margins": {
+        "top": 10
+      }
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
@@ -58,10 +59,16 @@
             "background_color": "#059669",
             "text_color": "#ECFDF5",
             "corner_radius": 8
+          },
+          "margins": {
+            "left": 8
           }
         }
       ],
-      "orientation": "horizontal"
+      "orientation": "horizontal",
+      "margins": {
+        "top": 10
+      }
     }
   ],
   "orientation": "vertical",

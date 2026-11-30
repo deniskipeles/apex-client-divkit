@@ -1,0 +1,1037 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F7F8FB"
+    }
+  ],
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "alignment_vertical": "center",
+      "height": {
+        "type": "fixed",
+        "value": 48
+      },
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "scan_back",
+              "url": "nav://pop"
+            }
+          ],
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 48
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 16,
+              "font_weight": "regular",
+              "line_height": 22,
+              "text": "Cancel",
+              "text_color": "#5B6070"
+            }
+          ],
+          "paddings": {
+            "right": 16
+          }
+        },
+        {
+          "type": "container",
+          "items": [],
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          }
+        },
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "scan_header_reset_cust_scan_input",
+              "type": "set_variable",
+              "variable_name": "cust.scan_input",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_scan_chunks_json",
+              "type": "set_variable",
+              "variable_name": "cust.scan_chunks_json",
+              "value": {
+                "type": "string",
+                "value": "[]"
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_scan_count",
+              "type": "set_variable",
+              "variable_name": "cust.scan_count",
+              "value": {
+                "type": "integer",
+                "value": "0"
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_scan_status",
+              "type": "set_variable",
+              "variable_name": "cust.scan_status",
+              "value": {
+                "type": "string",
+                "value": "No chunks yet"
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_scan_reason",
+              "type": "set_variable",
+              "variable_name": "cust.scan_reason",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_reason",
+              "type": "set_variable",
+              "variable_name": "cust.received_reason",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_payload",
+              "type": "set_variable",
+              "variable_name": "cust.received_payload",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_order_id",
+              "type": "set_variable",
+              "variable_name": "cust.received_order_id",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_shop",
+              "type": "set_variable",
+              "variable_name": "cust.received_shop",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_terminal",
+              "type": "set_variable",
+              "variable_name": "cust.received_terminal",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_total",
+              "type": "set_variable",
+              "variable_name": "cust.received_total",
+              "value": {
+                "type": "integer",
+                "value": "0"
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_received_items",
+              "type": "set_variable",
+              "variable_name": "cust.received_items",
+              "value": {
+                "type": "integer",
+                "value": "0"
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_saved_id",
+              "type": "set_variable",
+              "variable_name": "cust.saved_id",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            },
+            {
+              "log_id": "scan_header_reset_cust_save_reason",
+              "type": "set_variable",
+              "variable_name": "cust.save_reason",
+              "value": {
+                "type": "string",
+                "value": ""
+              }
+            }
+          ],
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 48
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 16,
+              "font_weight": "regular",
+              "line_height": 22,
+              "text": "Start over",
+              "text_color": "#5A3BE0"
+            }
+          ]
+        }
+      ],
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#FEE2E2"
+        }
+      ],
+      "border": {
+        "corner_radius": 12,
+        "border": {
+          "corner_radius": 12
+        }
+      },
+      "id": "cust_scan_error",
+      "items": [
+        {
+          "type": "text",
+          "font_size": 13,
+          "line_height": 18,
+          "text": "@{cust.received_reason}",
+          "text_color": "#111319"
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 14,
+        "right": 14,
+        "top": 12,
+        "bottom": 12
+      },
+      "visibility": "@{cust.received_reason != '' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "text",
+          "font_size": 32,
+          "font_weight": "bold",
+          "line_height": 40,
+          "text": "Receive order",
+          "text_color": "#111319"
+        },
+        {
+          "type": "text",
+          "font_size": 13,
+          "font_weight": "medium",
+          "line_height": 18,
+          "text": "Add each chunk the owner screen shows",
+          "text_color": "#5B6070"
+        }
+      ],
+      "margins": {
+        "top": 16
+      },
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "Order chunk",
+              "text_color": "#111319"
+            },
+            {
+              "type": "container",
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E6E8EF",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "height": {
+                "type": "fixed",
+                "value": 52
+              },
+              "items": [
+                {
+                  "type": "input",
+                  "font_size": 16,
+                  "hint_color": "#5B6070",
+                  "hint_text": "Paste one chunk",
+                  "id": "cust_chunk_input",
+                  "keyboard_type": "single_line_text",
+                  "max_visible_lines": 1,
+                  "text_color": "#111319",
+                  "text_variable": "cust.scan_input",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "cust_append_chunk",
+                      "url": "local-db://op/doc.append",
+                      "payload": {
+                        "chunks_json": "@{cust.scan_chunks_json}",
+                        "chunk": "@{cust.scan_input}",
+                        "output": {
+                          "reason": "cust.scan_reason",
+                          "chunks_json": "cust.scan_chunks_json",
+                          "chunk_count": "cust.scan_count"
+                        },
+                        "error_variable": "cust.scan_reason"
+                      }
+                    }
+                  ],
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 48
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "medium",
+                      "text": "Add",
+                      "text_color": "#5A3BE0"
+                    }
+                  ],
+                  "paddings": {
+                    "left": 10,
+                    "right": 10
+                  }
+                }
+              ],
+              "margins": {
+                "top": 6
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "left": 14,
+                "right": 14,
+                "top": 8,
+                "bottom": 8
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "@{cust.scan_status}",
+              "text_color": "#5B6070"
+            }
+          ],
+          "margins": {
+            "bottom": 16
+          },
+          "orientation": "vertical",
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "margins": {
+        "top": 20
+      }
+    },
+    {
+      "type": "container",
+      "alignment_vertical": "center",
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#F1EDFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 999,
+            "border": {
+              "corner_radius": 999
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "@{'Chunks: ' + cust.scan_count}",
+              "text_color": "#5A3BE0"
+            }
+          ],
+          "paddings": {
+            "left": 10,
+            "right": 10,
+            "top": 4,
+            "bottom": 4
+          }
+        },
+        {
+          "type": "container",
+          "items": [],
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          }
+        },
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "cust_verify_chunks",
+              "url": "local-db://op/doc.unpack",
+              "payload": {
+                "chunks_json": "@{cust.scan_chunks_json}",
+                "output": {
+                  "reason": "cust.received_reason",
+                  "payload_json": "cust.received_payload",
+                  "id": "cust.received_order_id",
+                  "shop_name": "cust.received_shop",
+                  "shop_terminal": "cust.received_terminal",
+                  "total": "cust.received_total",
+                  "item_count": "cust.received_items"
+                },
+                "error_variable": "cust.received_reason"
+              }
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#F1EDFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 999,
+            "border": {
+              "corner_radius": 999
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 48
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 14,
+              "font_weight": "medium",
+              "text": "Verify",
+              "text_color": "#5A3BE0"
+            }
+          ],
+          "paddings": {
+            "left": 12,
+            "right": 12
+          }
+        }
+      ],
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 16,
+            "stroke": {
+              "color": "#E6E8EF",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 16
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "Transfer decoded",
+              "text_color": "#5B6070"
+            },
+            {
+              "type": "text",
+              "font_size": 22,
+              "font_weight": "bold",
+              "line_height": 28,
+              "text": "@{cust.received_shop}",
+              "text_color": "#111319"
+            },
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "@{cust.received_terminal}",
+              "text_color": "#5B6070"
+            },
+            {
+              "type": "separator",
+              "delimiter_style": {
+                "color": "#E6E8EF",
+                "orientation": "horizontal"
+              },
+              "margins": {
+                "top": 16,
+                "bottom": 16
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "medium",
+                      "line_height": 18,
+                      "text": "Items",
+                      "text_color": "#5B6070"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 16,
+                      "font_weight": "regular",
+                      "line_height": 22,
+                      "text": "@{cust.received_items}",
+                      "text_color": "#111319"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "medium",
+                      "line_height": 18,
+                      "text": "Total",
+                      "text_color": "#5B6070"
+                    },
+                    {
+                      "type": "text",
+                      "font_feature_settings": "tnum",
+                      "font_size": 22,
+                      "font_weight": "bold",
+                      "line_height": 28,
+                      "text": "@{'$' + cust.received_total}",
+                      "text_color": "#111319"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "@{'Order ' + cust.received_order_id}",
+                  "text_color": "#5B6070"
+                }
+              ],
+              "margins": {
+                "top": 12
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "cust_save_order",
+              "url": "local-db://op/db.insert",
+              "payload": {
+                "collection": "cust_history",
+                "data": {
+                  "shop_terminal": "@{cust.received_terminal}",
+                  "shop_name": "@{cust.received_shop}",
+                  "order_id": "@{cust.received_order_id}",
+                  "payload_json": "@{cust.received_payload}",
+                  "item_count": "@{cust.received_items}",
+                  "total": "@{cust.received_total}",
+                  "received_at": "@{format_date(now(), 'yyyy-MM-dd HH:mm')}"
+                },
+                "output": {
+                  "id": "cust.saved_id"
+                },
+                "error_variable": "cust.save_reason"
+              }
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#5A3BE0"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 56
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 16,
+              "font_weight": "bold",
+              "text": "Save to history",
+              "text_color": "#FFFFFF"
+            }
+          ],
+          "margins": {
+            "top": 16
+          },
+          "visibility": "@{cust.saved_id == '' ? 'visible' : 'gone'}",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#E6F6F0"
+            }
+          ],
+          "border": {
+            "corner_radius": 999,
+            "border": {
+              "corner_radius": 999
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 13,
+              "font_weight": "medium",
+              "line_height": 18,
+              "text": "✓ Receipt saved",
+              "text_color": "#057A55"
+            }
+          ],
+          "margins": {
+            "top": 12
+          },
+          "paddings": {
+            "left": 12,
+            "right": 12,
+            "top": 6,
+            "bottom": 6
+          },
+          "visibility": "@{cust.saved_id == '' ? 'gone' : 'visible'}",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "saved_open_history",
+              "url": "local-db://op/db.query",
+              "payload": {
+                "table": "cust_history",
+                "limit": 50,
+                "json_list_var": "cust.history",
+                "output": {
+                  "_count": "cust.history_count"
+                }
+              }
+            },
+            {
+              "log_id": "saved_open_history_nav",
+              "url": "nav://push?id=history"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 56
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 16,
+              "font_weight": "bold",
+              "text": "View history",
+              "text_color": "#5A3BE0"
+            }
+          ],
+          "margins": {
+            "top": 16
+          },
+          "visibility": "@{cust.saved_id == '' ? 'gone' : 'visible'}",
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "margins": {
+        "top": 20
+      },
+      "orientation": "vertical",
+      "visibility": "@{cust.received_payload == '' ? 'gone' : 'visible'}",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "text",
+          "font_size": 16,
+          "font_weight": "bold",
+          "text": "Advanced",
+          "text_color": "#111319"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "demo_verify",
+                  "url": "local-db://op/doc.unpack",
+                  "payload": {
+                    "chunks_json": "@{cust.scan_chunks_json}",
+                    "output": {
+                      "reason": "cust.received_reason",
+                      "payload_json": "cust.received_payload",
+                      "id": "cust.received_order_id",
+                      "shop_name": "cust.received_shop",
+                      "shop_terminal": "cust.received_terminal",
+                      "total": "cust.received_total",
+                      "item_count": "cust.received_items"
+                    },
+                    "error_variable": "cust.received_reason"
+                  }
+                }
+              ],
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 48
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Verify chunks",
+                  "text_color": "#5A3BE0"
+                }
+              ],
+              "paddings": {
+                "right": 16
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "demo_reset_cust_scan_input",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_input",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_scan_chunks_json",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_chunks_json",
+                  "value": {
+                    "type": "string",
+                    "value": "[]"
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_scan_count",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_count",
+                  "value": {
+                    "type": "integer",
+                    "value": "0"
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_scan_status",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_status",
+                  "value": {
+                    "type": "string",
+                    "value": "No chunks yet"
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_scan_reason",
+                  "type": "set_variable",
+                  "variable_name": "cust.scan_reason",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_reason",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_reason",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_payload",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_payload",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_order_id",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_order_id",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_shop",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_shop",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_terminal",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_terminal",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_total",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_total",
+                  "value": {
+                    "type": "integer",
+                    "value": "0"
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_received_items",
+                  "type": "set_variable",
+                  "variable_name": "cust.received_items",
+                  "value": {
+                    "type": "integer",
+                    "value": "0"
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_saved_id",
+                  "type": "set_variable",
+                  "variable_name": "cust.saved_id",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                },
+                {
+                  "log_id": "demo_reset_cust_save_reason",
+                  "type": "set_variable",
+                  "variable_name": "cust.save_reason",
+                  "value": {
+                    "type": "string",
+                    "value": ""
+                  }
+                }
+              ],
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 48
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "medium",
+                  "line_height": 18,
+                  "text": "Reset",
+                  "text_color": "#5B6070"
+                }
+              ]
+            }
+          ],
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      }
+    }
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 20,
+    "right": 20,
+    "top": 16,
+    "bottom": 24
+  },
+  "width": {
+    "type": "match_parent"
+  }
+}

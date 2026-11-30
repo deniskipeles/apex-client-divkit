@@ -230,12 +230,14 @@ internal fun isTransparentFill(hex: String): Boolean {
 internal fun adaptSurfaceColorForTheme(hexStr: String, isDark: Boolean): Color {
     if (isDark) return parseHexColor(hexStr)
     return when (hexStr.trim().uppercase()) {
-        "#1E293B", "#152033" -> Color(0xFFFFFFFF)
-        "#0F172A", "#0B1120" -> Color(0xFFF8FAFC)
+        "#1E293B", "#152033", "#111C2E", "#0F2744", "#111827", "#1F2937", "#1C1917" -> Color(0xFFFFFFFF)
+        "#0F172A", "#0B1120", "#071221", "#0B1220", "#0D0D0D", "#0C1F14", "#0A1A0F",
+        "#071B10", "#1A1200", "#0D0900", "#0C2B3A", "#1E1B4B", "#142834", "#1E1B2E",
+        "#0F291E", "#0B1F2A", "#2A1A2E", "#1A0A0A" -> Color(0xFFF8FAFC)
         // Tool cards paint their data panels this slate. Leaving it dark while
         // adaptTextColorForTheme maps the captions to light-theme greys renders
         // #475569 on #334155 (~1.5:1) - effectively invisible.
-        "#334155" -> Color(0xFFF1F5F9)
+        "#334155", "#16233A", "#0C1F3A" -> Color(0xFFF1F5F9)
         else -> parseHexColor(hexStr)
     }
 }
@@ -270,7 +272,9 @@ internal fun adaptTextColorForTheme(hexStr: String, isDark: Boolean, surfaceHex:
         "#F8FAFC", "#E2E8F0", "#FFFFFF" -> Color(0xFF0F172A)
         "#94A3B8", "#CBD5E1", "#64748B" -> Color(0xFF475569)
         "#38BDF8" -> Color(0xFF1D4ED8)
+        "#0284C7" -> Color(0xFF0369A1)
         "#34D399" -> Color(0xFF047857)
+        "#10B981" -> Color(0xFF047857)
         "#FBBF24" -> Color(0xFFB45309)
         "#F87171", "#FCA5A5" -> Color(0xFFB91C1C)
         else -> null

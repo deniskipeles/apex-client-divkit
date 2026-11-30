@@ -227,3 +227,15 @@ describe('expression edge cases match the device', () => {
     expect(evaluateExpression("'a\\nb'", vars(), {})).toBe('a\nb')
   })
 })
+
+describe('dict variable paths', () => {
+  it('resolves `owner.cart.id` against the `owner.cart` dict variable', () => {
+    expect(evaluateExpression('owner.cart.id', vars({ 'owner.cart': { id: 'cart_7' } }), {})).toBe('cart_7')
+    expect(evaluateExpression('user.customer.tier', vars({ 'user.customer': { tier: 'gold' } }), {})).toBe('gold')
+  })
+
+  it('resolves `item.address.city` against a row object', () => {
+    expect(evaluateExpression('item.address.city', vars(), { address: { city: 'Leeds' } })).toBe('Leeds')
+  })
+})
+

@@ -5,6 +5,9 @@
     "stroke": {
       "color": "#0284C7",
       "width": 2
+    },
+    "border": {
+      "corner_radius": 14
     }
   },
   "items": [
@@ -15,6 +18,9 @@
         "stroke": {
           "color": "#1E40AF",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -63,7 +69,6 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "container",
@@ -72,6 +77,9 @@
             "stroke": {
               "color": "#1E3A5F",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
           "content_alignment_horizontal": "center",
@@ -111,6 +119,9 @@
             "stroke": {
               "color": "#064E3B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
           "content_alignment_horizontal": "center",
@@ -141,6 +152,9 @@
             "right": 10,
             "top": 10,
             "bottom": 10
+          },
+          "margins": {
+            "left": 8
           }
         },
         {
@@ -150,6 +164,9 @@
             "stroke": {
               "color": "#78350F",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
           "content_alignment_horizontal": "center",
@@ -180,6 +197,9 @@
             "right": 10,
             "top": 10,
             "bottom": 10
+          },
+          "margins": {
+            "left": 8
           }
         }
       ],
@@ -467,13 +487,14 @@
         "stroke": {
           "color": "#1E293B",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 10
         }
       },
-      "item_spacing": 8,
       "items": [
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "input",
@@ -500,7 +521,10 @@
                 "bottom": 10
               },
               "text_color": "#F8FAFC",
-              "text_variable": "user.custom_item_price"
+              "text_variable": "user.custom_item_price",
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -565,6 +589,9 @@
             "text_color": "#F0F9FF",
             "background_color": "#0369A1",
             "corner_radius": 8
+          },
+          "margins": {
+            "top": 8
           }
         }
       ],
@@ -589,10 +616,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "paddings": {
             "left": 12,
             "right": 12,
@@ -626,7 +653,6 @@
           ],
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Refresh",
             "icon": "refresh",
             "font_size": 13,
@@ -634,6 +660,10 @@
             "text_color": "#BAE6FD",
             "background_color": "#1E3A5F",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
           }
         }
       ],
@@ -656,10 +686,12 @@
             "stroke": {
               "color": "#1E3A5F",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
           "content_alignment_vertical": "center",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -686,6 +718,7 @@
             },
             {
               "type": "custom",
+              "weight": 0.38,
               "paddings": {
                 "left": 10,
                 "right": 10,
@@ -730,7 +763,6 @@
               ],
               "custom_type": "button",
               "custom_props": {
-                "weight": 0.38,
                 "text": "Void",
                 "icon": "delete",
                 "font_size": 12,
@@ -738,6 +770,13 @@
                 "text_color": "#FCA5A5",
                 "background_color": "#450A0A",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 0.38
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -764,10 +803,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "weight": 1,
           "paddings": {
             "left": 12,
             "right": 12,
@@ -785,7 +824,6 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "List Collections",
             "icon": "stock",
             "font_size": 13,
@@ -793,10 +831,15 @@
             "text_color": "#BAE6FD",
             "background_color": "#1C3A5E",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
           }
         },
         {
           "type": "custom",
+          "weight": 1,
           "paddings": {
             "left": 12,
             "right": 12,
@@ -815,7 +858,6 @@
           },
           "custom_type": "button",
           "custom_props": {
-            "weight": 1,
             "text": "Count Orders",
             "icon": "numbers",
             "font_size": 13,
@@ -823,6 +865,13 @@
             "text_color": "#C4B5FD",
             "background_color": "#1C2E5E",
             "corner_radius": 8
+          },
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "margins": {
+            "left": 8
           }
         }
       ],
