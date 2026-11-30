@@ -1,0 +1,25 @@
+{
+  "name": "crypto-demo",
+  "package": "com.aistudio.sduiposengine.kmpdiv",
+  "activity": "com.example.MainActivity",
+  "steps": [
+    { "action": "launch", "settle": 25, "clear_data": true },
+    { "action": "wait_text", "contains": "Apex POS Terminal", "timeout": 90 },
+    { "action": "tap", "text": "Apex POS Terminal", "settle": 8 },
+    { "action": "wait_text", "contains": "ACTIVE TERMINAL CAPABILITIES", "timeout": 30 },
+    { "action": "scroll_to", "contains": "Web Crypto", "max_swipes": 15, "scroll_percent": 0.7 },
+    { "action": "tap", "contains": "Web Crypto", "scroll": false, "settle": 2 },
+    { "action": "wait_text", "contains": "Stateless primitives", "timeout": 20 },
+    { "action": "tap", "text": "SHA-256", "scroll": true, "settle": 2 },
+    { "action": "assert_text", "contains": "HMAC-SHA256", "scroll": true },
+    { "action": "tap", "text": "HMAC", "scroll": true, "settle": 2 },
+    { "action": "assert_text", "contains": "Derived key (HKDF", "scroll": true },
+    { "action": "tap", "text": "Derive key", "scroll": true, "settle": 2 },
+    { "action": "tap", "text": "Encrypt", "scroll": true, "settle": 2 },
+    { "action": "assert_text", "contains": "Ciphertext (AES-256-GCM)", "scroll": true },
+    { "action": "tap", "text": "Decrypt", "scroll": true, "settle": 2 },
+    { "action": "assert_text", "contains": "Decrypted plaintext", "scroll": true },
+    { "action": "tap", "text": "New UUID", "scroll": true, "settle": 2 },
+    { "action": "assert_no_crash" }
+  ]
+}

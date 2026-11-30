@@ -85,15 +85,19 @@ export const EXPECTATIONS: Record<string, Expect> = {
   'biometrics/refusing_sink_denies': { success: false, status: 'FAILED', errorContains: 'cancelled or denied' },
   'biometrics/accepting_sink_succeeds': { success: true, status: 'AUTHORIZED', data: { authenticated: { equals: true } } },
 
-  // --- libsignal -------------------------------------------------------
-  'libsignal/full_flow': { success: true, status: 'VERIFIED', data: { verified: { equals: true } } },
-  'libsignal/identity_keys_setup': { success: true, status: 'IDENTITY_READY', data: { identity_key: { nonEmpty: true } } },
-  'libsignal/status_reports_session': { success: true, status: 'ESTABLISHED', data: { session_id: { startsWith: 'sig_sess_' } } },
-  'libsignal/reset_clears_session': { success: true, status: 'NO_SESSION', data: { session_id: { equals: '' } } },
-  'libsignal/ratchet_advances': { success: true, status: 'ENCRYPTED', data: { ciphertext: { nonEmpty: true } } },
-  'libsignal/decrypt_without_session_fails': { success: false, status: 'FAILED', errorContains: 'authentication' },
-  'libsignal/verify_wrong_number_mismatches': { success: false, status: 'MISMATCH', data: { verified: { equals: false } } },
-
+  // --- crypto ----------------------------------------------------------
+  'crypto/digest_sha256': { success: true, status: 'OK', data: { hash: { equals: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' } } },
+  'crypto/hmac_sha256': { success: true, status: 'OK', data: { mac: { equals: 'f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8' } } },
+  'crypto/hkdf_rfc5869': { success: true, status: 'OK', data: { key: { equals: '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865' } } },
+  'crypto/pbkdf2_sha256': { success: true, status: 'OK', data: { key: { equals: '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b' } } },
+  'crypto/aes_gcm_round_trip': { success: true, status: 'OK', data: { plaintext: { equals: 'apex crypto round trip' } } },
+  'crypto/aes_gcm_wrong_key_fails': { success: false, status: 'FAILED' },
+  'crypto/x25519_shared_secret': { success: true, status: 'OK', data: { bits: { equals: '4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742' } } },
+  'crypto/ed25519_sign_verify': { success: true, status: 'VALID', data: { valid: { equals: true } } },
+  'crypto/hmac_sign_tampered_rejects': { success: false, status: 'INVALID', data: { valid: { equals: false } } },
+  'crypto/random_bytes': { success: true, status: 'OK', data: { bytes: { nonEmpty: true }, length: { equals: 32 } } },
+  'crypto/random_uuid': { success: true, status: 'OK', data: { uuid: { regex: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-' } } },
+  'crypto/unsupported_hash_fails': { success: false, status: 'FAILED', errorContains: 'unsupported hash' },
   // --- ml --------------------------------------------------------------
   'mobilenetv4/classify_without_image_fails_closed': { success: false, status: 'NO_INPUT' },
   'mobilenetv4/detect_alias_fails_closed': { success: false, status: 'NO_INPUT' },
@@ -175,13 +179,20 @@ export const EXPECTATIONS: Record<string, Expect> = {
 /** Step-level expectations where the interesting value is not the last step. */
 export const STEP_EXPECTATIONS: Record<string, Record<number, Expect>> = {
   // The plaintext must come back byte-for-byte, quotes and punctuation included.
-  'libsignal/full_flow': {
-    1: { success: true, status: 'ENCRYPTED', data: { ciphertext: { nonEmpty: true } } },
-    2: { success: true, status: 'DECRYPTED', data: { plaintext: { equals: 'Apex order #1042 - 2 items' } } },
-    3: { success: true, status: 'VERIFIED' },
+  'crypto/aes_gcm_round_trip': {
+    0: { success: true, status: 'OK', data: { key: { nonEmpty: true } } },
+    1: { success: true, status: 'OK', data: { ciphertext: { nonEmpty: true }, iv: { nonEmpty: true } } },
+    2: { success: true, status: 'OK', data: { plaintext: { equals: 'apex crypto round trip' } } },
   },
-  'libsignal/reset_clears_session': {
-    1: { success: true, status: 'SESSION_RESET', data: { session_id: { equals: '' } } },
+  'crypto/aes_gcm_wrong_key_fails': {
+    3: { success: false, status: 'FAILED' },
+  },
+  'crypto/ed25519_sign_verify': {
+    1: { success: true, status: 'OK', data: { signature: { nonEmpty: true } } },
+    2: { success: true, status: 'VALID', data: { valid: { equals: true } } },
+  },
+  'crypto/hmac_sign_tampered_rejects': {
+    2: { success: false, status: 'INVALID', data: { valid: { equals: false } } },
   },
   'net/hub_lifecycle': {
     0: { success: true, status: 'SERVING', data: { port: { equals: '8089' } } },

@@ -13,7 +13,7 @@
       "font_size": 11,
       "font_weight": "bold",
       "text": "🧠 MobileNetV4-Small INT8 IMAGE CLASSIFIER (tools://MobileNetV4-small)",
-      "text_color": "#A5B4FC"
+      "text_color": "#5B21B6"
     },
     {
       "type": "text",
@@ -34,14 +34,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_MobileNetV4-small_classify",
-              "text": "📷 Classify What The Camera Sees",
-              "subtitle": "Captures a frame, runs real INT8 inference",
-              "icon": "camera",
-              "background_color": "#4F46E5",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_MobileNetV4-small_classify",
                 "url": "tools://MobileNetV4-small/classify",
@@ -58,6 +52,15 @@
                     "source_image": "user.ai_source_image_uri"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "📷 Classify What The Camera Sees",
+                "subtitle": "Captures a frame, runs real INT8 inference",
+                "icon": "camera",
+                "background_color": "#4F46E5",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -66,14 +69,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_MobileNetV4-small_classify_file",
-              "text": "🖼 Classify A Photo",
-              "subtitle": "Pick an existing image",
-              "icon": "image",
-              "background_color": "#3730A3",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_MobileNetV4-small_classify_file",
                 "url": "tools://MobileNetV4-small/classify",
@@ -90,6 +87,15 @@
                     "source_image": "user.ai_source_image_uri"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "🖼 Classify A Photo",
+                "subtitle": "Pick an existing image",
+                "icon": "image",
+                "background_color": "#3730A3",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]

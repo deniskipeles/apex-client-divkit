@@ -96,7 +96,7 @@ object NativeToolsSuite {
                 "block_count" to "user.ocr_block_count"
             )
         ),
-        // Other generic system tools (haptics, beeper, libsignal, camera, biometrics, clipboard, etc.)
+        // Other generic system tools (haptics, beeper, crypto, camera, biometrics, clipboard, etc.)
         ToolSchema(
             toolId = "haptics",
             displayName = "Universal Haptics & Vibration Engine",
@@ -198,18 +198,31 @@ object NativeToolsSuite {
             defaultOutputMapping = mapOf("authenticated" to "user.biometric_authenticated")
         ),
         ToolSchema(
-            toolId = "libsignal",
-            displayName = "Signal E2EE Cryptographic Transport",
-            description = "Signal Protocol Double Ratchet sessions, prekeys, and end-to-end encrypted messaging between terminals.",
-            supportedOperations = listOf("setup_identity", "init_keys", "create_session", "encrypt", "decrypt", "status", "verify_identity", "reset_session"),
+            toolId = "crypto",
+            displayName = "Web Crypto Primitives",
+            description = "Stateless Web Crypto API: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH key agreement, key generation and random bytes. No key, session or counter is stored by the engine.",
+            supportedOperations = listOf(
+                "digest", "hmac", "hkdf", "pbkdf2",
+                "encrypt", "decrypt", "sign", "verify",
+                "derive_bits", "generate_key", "random", "random_uuid"
+            ),
             defaultOptions = emptyMap(),
             defaultOutputMapping = mapOf(
-                "status" to "user.signal_status",
-                "session_id" to "user.signal_session_id",
-                "ciphertext" to "user.signal_ciphertext",
-                "plaintext" to "user.signal_plaintext",
-                "safety_number" to "user.signal_fingerprint",
-                "fingerprint" to "user.signal_fingerprint"
+                "status" to "user.crypto_status",
+                "alg" to "user.crypto_alg",
+                "hash" to "user.crypto_hash",
+                "mac" to "user.crypto_mac",
+                "key" to "user.crypto_key",
+                "public_key" to "user.crypto_public_key",
+                "ciphertext" to "user.crypto_ciphertext",
+                "plaintext" to "user.crypto_plaintext",
+                "iv" to "user.crypto_iv",
+                "signature" to "user.crypto_signature",
+                "valid" to "user.crypto_valid",
+                "bits" to "user.crypto_bits",
+                "bytes" to "user.crypto_bytes",
+                "uuid" to "user.crypto_uuid",
+                "length" to "user.crypto_length"
             )
         ),
         ToolSchema(
@@ -423,7 +436,7 @@ object NativeToolsSuite {
                 executeImageManipulation(operation, options, payload, tenantId)
             "clipboard" -> executeClipboard(operation, options, payload)
             "biometrics" -> executeBiometrics(operation, options, payload)
-            "libsignal" -> executeLibSignal(operation, options, payload, tenantId)
+            "crypto", "webcrypto", "crypto.subtle", "web.crypto" -> executeCrypto(operation, options, payload)
             "mobilenetv4-small", "mobilenetv4" -> executeMobileNetV4(operation, options, payload, tenantId)
             "u-2-net.tflite", "u2net" -> executeU2Net(operation, options, payload, tenantId)
             "push" -> executePush(operation, options, payload)
@@ -495,7 +508,7 @@ object NativeToolsSuite {
         "embedding", "embeddings", "vectorize", "vector", "embed", "embed-text", "embed-image" -> "embedding"
         "clipboard", "device.clipboard" -> "clipboard"
         "biometrics", "auth.biometrics" -> "biometrics"
-        "libsignal", "signal", "secure.send", "secure.status", "secure.verify_identity" -> "libsignal"
+        "crypto", "webcrypto", "crypto.subtle", "web.crypto", "subtle" -> "crypto"
         "mobilenetv4-small", "mobilenetv4", "mobilenet", "vision.identify_product@1", "identify-product" -> "MobileNetV4-small"
         "u-2-net.tflite", "u-2-net", "u2net", "u2net.tflite", "vision.remove_background@1" -> "u-2-Net.tflite"
         "push", "network.push", "network.push@1", "alerts" -> "push"
@@ -1095,35 +1108,27 @@ object NativeToolsSuite {
     }
 
     // -------------------------------------------------------------------------
-    // SIGNAL PROTOCOL E2EE (OFFICIAL LIBRARY, ZERO CUSTOM CRYPTO)
+    // WEB CRYPTO PRIMITIVES (STATELESS)
     // -------------------------------------------------------------------------
-    private suspend fun executeLibSignal(
+    private suspend fun executeCrypto(
         operation: String,
         options: Map<String, String>,
-        payload: JsonObject,
-        tenantId: String
+        payload: JsonObject
     ): InternalToolResult {
         val mergedArgs = buildMap {
             putAll(options)
             put("op", operation)
-            payload.forEach { (k, v) -> put(k, jsonContent(v)) }
+            payload.forEach { (k, v) -> if (k != "output" && k != "options") put(k, jsonContent(v)) }
         }
-        val toolResult = engine.tools.impl.LibSignalTool().invoke(
+        val toolResult = engine.tools.impl.CryptoTool().invoke(
             args = ToolArgs(mergedArgs),
-            ctx = ToolContext(workspaceId = tenantId)
+            ctx = ToolContext(workspaceId = "crypto")
         )
-        val result = internalFromToolResult(
+        return internalFromToolResult(
             toolResult = toolResult,
-            label = "Signal E2EE",
-            successSummary = "Signal $operation completed"
+            label = "Crypto",
+            successSummary = "Crypto $operation completed"
         )
-        // A failed decrypt must not leave the previous plaintext on screen: the card would
-        // show ciphertext that "decrypted" to text while the badge says FAILED.
-        return if (toolResult is ToolResult.Success) {
-            result
-        } else {
-            result.copy(dataMap = result.dataMap + mapOf("plaintext" to ""))
-        }
     }
 
     // -------------------------------------------------------------------------

@@ -7,31 +7,34 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "text": "Back",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "#16233A",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "fixed",
-            "value": 80
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back"
@@ -106,7 +109,8 @@
           "id": "metric_status"
         },
         {
-          "type": "inline_banner",
+          "type": "custom",
+          "custom_type": "inline_banner",
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
@@ -124,181 +128,196 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Connect (no transport)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.realtime/connect",
-                  "payload": {
-                    "options": {
-                      "channel": "kitchen_stream",
-                      "url": "ws://127.0.0.1:1/stream"
-                    },
-                    "output": {
-                      "connection_state": "user.tools_result"
-                    }
-                  }
-                }
-              ],
-              "subtitle": "tools://network.realtime/connect",
-              "id": "tool_realtime-ws_connect_without_transport_fails",
-              "content_description": "realtime-ws connect"
-            },
-            {
-              "type": "button",
-              "text": "Connect (transport)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.realtime/connect",
-                  "payload": {
-                    "options": {
-                      "channel": "kitchen_stream",
-                      "url": "ws://127.0.0.1:1/stream"
-                    },
-                    "output": {
-                      "connection_state": "user.tools_result"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Connect (no transport)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://network.realtime/connect",
-              "id": "tool_realtime-ws_connect_with_transport_succeeds",
-              "content_description": "realtime-ws connect"
-            },
-            {
-              "type": "button",
-              "text": "Subscribe (no endpoint)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.realtime/subscribe",
-                  "payload": {
-                    "options": {
-                      "channel": "kitchen_stream"
-                    },
-                    "output": {
-                      "connection_state": "user.tools_result"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.realtime/connect",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream",
+                        "url": "ws://127.0.0.1:1/stream"
+                      },
+                      "output": {
+                        "connection_state": "user.tools_result"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://network.realtime/subscribe",
-              "id": "tool_realtime-ws_subscribe_without_endpoint_fails",
-              "content_description": "realtime-ws subscribe"
+                ],
+                "subtitle": "tools://network.realtime/connect",
+                "content_description": "realtime-ws connect"
+              },
+              "id": "tool_realtime-ws_connect_without_transport_fails"
             },
             {
-              "type": "button",
-              "text": "Send (no endpoint)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.realtime/send",
-                  "payload": {
-                    "options": {
-                      "channel": "kitchen_stream",
-                      "message": "ping"
-                    },
-                    "output": {
-                      "connection_state": "user.tools_result"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Connect (transport)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://network.realtime/send",
-              "id": "tool_realtime-ws_send_without_endpoint_fails",
-              "content_description": "realtime-ws send"
-            },
-            {
-              "type": "button",
-              "text": "Disconnect",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://network.realtime/disconnect",
-                  "payload": {
-                    "options": {
-                      "channel": "kitchen_stream"
-                    },
-                    "output": {
-                      "connection_state": "user.tools_result"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.realtime/connect",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream",
+                        "url": "ws://127.0.0.1:1/stream"
+                      },
+                      "output": {
+                        "connection_state": "user.tools_result"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://network.realtime/disconnect",
-              "id": "tool_realtime-ws_disconnect_is_safe",
-              "content_description": "realtime-ws disconnect"
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://network.realtime/connect",
+                "content_description": "realtime-ws connect"
+              },
+              "id": "tool_realtime-ws_connect_with_transport_succeeds"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Subscribe (no endpoint)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.realtime/subscribe",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream"
+                      },
+                      "output": {
+                        "connection_state": "user.tools_result"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://network.realtime/subscribe",
+                "content_description": "realtime-ws subscribe"
+              },
+              "id": "tool_realtime-ws_subscribe_without_endpoint_fails"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Send (no endpoint)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.realtime/send",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream",
+                        "message": "ping"
+                      },
+                      "output": {
+                        "connection_state": "user.tools_result"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://network.realtime/send",
+                "content_description": "realtime-ws send"
+              },
+              "id": "tool_realtime-ws_send_without_endpoint_fails"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Disconnect",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://network.realtime/disconnect",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream"
+                      },
+                      "output": {
+                        "connection_state": "user.tools_result"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://network.realtime/disconnect",
+                "content_description": "realtime-ws disconnect"
+              },
+              "id": "tool_realtime-ws_disconnect_is_safe"
             }
           ],
           "orientation": "vertical",
@@ -310,30 +329,33 @@
           }
         },
         {
-          "type": "button",
-          "text": "Back to tools",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "transparent",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "match_parent"
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back_footer"

@@ -48,7 +48,7 @@ describe('server tool registry', () => {
         'camera',
         'biometrics',
         'image-manipulation',
-        'libsignal',
+        'crypto',
         'realtime-ws',
         'code-generate',
         'MobileNetV4-small',
@@ -77,6 +77,78 @@ describe('server tool registry', () => {
     expect(report.status).toBe('unavailable')
     expect(report.reason).toBe('unknown-tool')
     expect(report.updates).toEqual({})
+  })
+})
+
+describe('crypto tool', () => {
+  it('matches the RFC vectors the device harness pins', async () => {
+    const digest = await invoke('crypto', 'digest', {
+      options: { alg: 'SHA-256', data: 'abc', encoding: 'utf8', output_encoding: 'hex' },
+      output: { hash: 'user.crypto_hash' },
+    })
+    expect(digest.status).toBe('ok')
+    expect(digest.data?.hash).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+    expect(digest.updates['user.crypto_hash']).toBe(digest.data?.hash)
+
+    const hkdf = await invoke('crypto', 'hkdf', {
+      options: {
+        hash: 'SHA-256',
+        ikm: '0b'.repeat(22),
+        encoding: 'hex',
+        salt: '000102030405060708090a0b0c',
+        salt_encoding: 'hex',
+        info: 'f0f1f2f3f4f5f6f7f8f9',
+        info_encoding: 'hex',
+        length: '42',
+        output_encoding: 'hex',
+      },
+    })
+    expect(hkdf.data?.key).toBe(
+      '3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865',
+    )
+  })
+
+  it('round-trips AES-GCM and refuses a wrong key', async () => {
+    const key = (await invoke('crypto', 'generate_key', { alg: 'AES-256', output_encoding: 'base64' })).data
+      ?.key as string
+    const sealed = await invoke('crypto', 'encrypt', {
+      alg: 'AES-GCM',
+      key,
+      key_encoding: 'base64',
+      data: 'handoff',
+      encoding: 'utf8',
+      output_encoding: 'base64',
+    })
+    const opened = await invoke('crypto', 'decrypt', {
+      alg: 'AES-GCM',
+      key,
+      key_encoding: 'base64',
+      iv: sealed.data?.iv,
+      data: sealed.data?.ciphertext,
+      encoding: 'base64',
+      output_encoding: 'utf8',
+    })
+    expect(opened.data?.plaintext).toBe('handoff')
+
+    const otherKey = (await invoke('crypto', 'generate_key', { alg: 'AES-256', output_encoding: 'base64' }))
+      .data?.key as string
+    const refused = await invoke('crypto', 'decrypt', {
+      alg: 'AES-GCM',
+      key: otherKey,
+      key_encoding: 'base64',
+      iv: sealed.data?.iv,
+      data: sealed.data?.ciphertext,
+      encoding: 'base64',
+      output_encoding: 'utf8',
+    })
+    expect(refused.status).toBe('failed')
+    expect(refused.data?.status).toBe('FAILED')
+  })
+
+  it('rejects an unsupported algorithm instead of inventing a result', async () => {
+    const report = await invoke('crypto', 'digest', { options: { alg: 'MD5', data: 'abc' } })
+    expect(report.status).toBe('failed')
+    expect(report.message).toContain('unsupported hash')
   })
 })
 

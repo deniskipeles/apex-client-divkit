@@ -66,7 +66,9 @@ apps/android/                               # Self-contained Gradle project (app
     engine/tools/TerminalApp.kt             # Android capability registry + shorthand aliases
     engine/tools/impl/HapticsTool.kt        # hardware.haptics@1 — Vibrator/VibratorManager
     engine/tools/impl/BeeperTool.kt         # hardware.beeper@1 — AudioToneSynthesizer PCM tones
-    engine/tools/impl/LibSignalTool.kt      # crypto.signal@1 — Signal Protocol sessions & prekeys
+    engine/tools/impl/CryptoTool.kt         # crypto@1 — stateless Web Crypto primitives
+    engine/tools/crypto/CryptoEngine.kt     # digest/HMAC/HKDF/PBKDF2/AEAD/sign/verify/ECDH + X25519
+
     engine/tools/impl/EmbeddingTool.kt      # embedding — text/image embedding bridge (vectorize alias)
     engine/tools/impl/NetTool.kt            # network.transfer@1 — Ktor HTTP client + LAN transfer hub
     engine/tools/impl/PrintTool.kt          # device.printer@1 — Bluetooth printer scan/connect/ESC-POS print
@@ -98,7 +100,6 @@ apps/ios/
   IosBeeperTool.swift                       # hardware.beeper@1 — AVAudioEngine PCM synthesis, profiles, sequences
   IosScannerTool.swift                      # vision.scan_code@1 — AVFoundation optical scanner
   IosCameraTool.swift                       # vision.capture_photo@1 — camera capture & torch
-  IosSignalTool.swift                       # crypto.signal@1 — deterministic session identity & safety number
   IosImageManipulationTool.swift            # vision.image_manipulation@1 — on-device image processing
   IosVectorizeTool.swift                    # vectorize — Vision/NaturalLanguage embeddings & OCR
   Sources/Contract/                         # Tool protocols + CanonicalJson/Envelope/Sync/Variables mirrors
@@ -287,7 +288,7 @@ Every tool is deliberately **unopinionated**: it exposes a generic capability co
 | `tools://image-manipulation` | **Universal Image Manipulation & Background Removal (`vision.remove_background@1`)** | `process`, `remove_background`, `smooth`, `adjust_color`, `crop`, `resize`, `threshold` | `op`, `encoding` (`uri`) | `user.processed_image_uri`, `user.image_processing_status` |
 | `tools://clipboard` | **System Clipboard Controller (`device.clipboard@1`)** | `copy`, `paste`, `clear` | `op` | `user.clipboard_content` |
 | `tools://biometrics` | **OS Biometric Authentication (`auth.biometrics@1`)** | `authenticate` | `prompt` | `user.biometric_authenticated` |
-| `tools://libsignal` | **Signal E2EE Cryptographic Transport (`secure.*@1`)** | `setup_identity`, `init_keys`, `create_session`, `encrypt`, `decrypt`, `status`, `verify_identity`, `reset_session` | `cipher`, `key_derivation`, `ratchet_steps` | `user.signal_status`, `user.signal_session_id`, `user.signal_ciphertext`, `user.signal_plaintext`, `user.signal_fingerprint` |
+| `tools://crypto` | **Stateless Web Crypto Primitives (`crypto@1`)** | `digest`, `hmac`, `hkdf`, `pbkdf2`, `encrypt`, `decrypt`, `sign`, `verify`, `derive_bits`, `generate_key`, `random`, `random_uuid` | `alg`, `hash`, `key`, `data`, `iv`, `aad`, `salt`, `info`, `iterations`, `length`, `encoding`, `output_encoding` | `user.crypto_status`, `user.crypto_hash`, `user.crypto_mac`, `user.crypto_key`, `user.crypto_ciphertext`, `user.crypto_iv`, `user.crypto_plaintext`, `user.crypto_signature`, `user.crypto_valid`, `user.crypto_bits` |
 | `tools://MobileNetV4-small` | **MobileNetV4 Image Classifier (`vision.identify_product@1`)** | `classify`, `detect`, `predict` | `top_k`, `min_confidence` | `user.ai_prediction_label`, `user.ai_prediction_sku`, `user.ai_confidence` |
 | `tools://u-2-Net.tflite` | **U-2-Net Salient Object Segmentation (`vision.remove_background@1`)** | `segment`, `infer`, `mask` | `tensor_input` (320x320x3), `saliency_cutoff` | `user.u2net_mask_uri`, `user.u2net_confidence` |
 | `tools://push` | **Background Alerts & Push Notifications (`network.push@1`)** | `send_alert`, `notify`, `send` | `channel`, `priority` | `user.push_notification_id`, `user.push_status` |
@@ -321,7 +322,7 @@ Every tool is deliberately **unopinionated**: it exposes a generic capability co
 >
 > **Bluetooth printing (`tools://print`).** Scans bonded and discoverable Bluetooth thermal printers / POS peers (name heuristics: `printer`, `thermal`, `pos`, `rpt`, `goojprt`, `xprinter`, …), bonds (`pair`), opens an RFCOMM SPP socket (`connect`), and writes ESC/POS receipt bytes (`print` with `align`, `bold`, `width`, `feed_lines`, `cut`). On Android 12+ it requires `BLUETOOTH_CONNECT`/`BLUETOOTH_SCAN`; on older releases it falls back to `BLUETOOTH`/`BLUETOOTH_ADMIN`.
 >
-> **Desktop parity.** The Tauri desktop POS is the same terminal as the mobile apps and mirrors the full inventory above, one Rust module per family in `apps/desktop/src-tauri/src/tools/`: `haptics`, `beeper`+`audio`, `scanner`, `camera`, `vision` (`embed_image`/`remove_background`/`u-2-Net`/`identify_product`/`image_manipulation`), `security` (`secure.*`+`biometrics`), `signal`+`libsignal`, `vectorize`, `session` (`push`/`offline_cache`/`realtime`), `net` (`reqwest` HTTP + in-memory LAN hub registry), `print` (ESC/POS), `code_generate`, `clipboard` and `support`. Device-model inference, camera frames, Bluetooth sockets and the hub server socket are platform concerns; the desktop modules reproduce the same observable result shapes so DivKit cards render identically.
+> **Desktop parity.** The Tauri desktop POS is the same terminal as the mobile apps and mirrors the full inventory above, one Rust module per family in `apps/desktop/src-tauri/src/tools/`: `haptics`, `beeper`+`audio`, `scanner`, `camera`, `vision` (`embed_image`/`remove_background`/`u-2-Net`/`identify_product`/`image_manipulation`), `security` (`biometrics`), `crypto` (SHA-2/HMAC/HKDF/PBKDF2/AES-GCM/Ed25519/X25519), `vectorize`, `session` (`push`/`offline_cache`/`realtime`), `net` (`reqwest` HTTP + in-memory LAN hub registry), `print` (ESC/POS), `code_generate`, `clipboard` and `support`. Device-model inference, camera frames, Bluetooth sockets and the hub server socket are platform concerns; the desktop modules reproduce the same observable result shapes so DivKit cards render identically.
 
 ---
 
@@ -330,7 +331,7 @@ Every tool is deliberately **unopinionated**: it exposes a generic capability co
 The terminal engine implements the zero-trust **Terminal Tool Architecture**:
 
 1. **Globally Versioned Capabilities**:
-   - Capabilities are declared and registered with strict version tags (e.g. `hardware.haptics@1`, `hardware.beeper@1`, `vision.scan_code@1`, `secure.send@1`).
+   - Capabilities are declared and registered with strict version tags (e.g. `hardware.haptics@1`, `hardware.beeper@1`, `vision.scan_code@1`, `crypto@1`).
    - Shorthand aliases (e.g. `device.haptics@1`, `haptics`, `beeper`, `scan`, `tools://haptics`) map to the primary capability handler; legacy ids such as `scan-barcode`/`scan-qr` resolve to the unified `scan` tool.
 2. **Action Invocations (`div-action://terminal.tool.invoke`)**:
    - `div-action://terminal.tool.invoke?tool=hardware.haptics@1&pattern=heavy&result_var=haptics_status`
@@ -343,7 +344,7 @@ The terminal engine implements the zero-trust **Terminal Tool Architecture**:
    - `ToolResult.Failed(capability, message)`: Unexpected runtime failure; writes `"failed"`.
 4. **Provenance & Access Control**:
    - `Provenance.Agency`: Full access to administrative, internal, and external capabilities.
-   - `Provenance.Publisher`: Restricted strictly to the pre-approved tenant capabilities in `ProvenanceChecker` (`hardware.haptics@1`, `hardware.beeper@1`, `vision.scan_code@1`, `vision.capture_photo@1`, `vision.identify_product@1`, `vision.embed_image@1`, `vision.remove_background@1`, `secure.send@1`, `secure.status@1`, `secure.verify_identity@1`, `auth.biometrics@1`, `device.clipboard@1`, `network.push@1`, `storage.offline_cache@1`, `network.realtime@1`, `network.transfer@1`, `device.printer@1`, `vision.generate_code@1`, `device.screen@1`).
+   - `Provenance.Publisher`: Restricted strictly to the pre-approved tenant capabilities in `ProvenanceChecker` (`hardware.haptics@1`, `hardware.beeper@1`, `vision.scan_code@1`, `vision.capture_photo@1`, `vision.identify_product@1`, `vision.embed_image@1`, `vision.remove_background@1`, `crypto@1`, `auth.biometrics@1`, `device.clipboard@1`, `network.push@1`, `storage.offline_cache@1`, `network.realtime@1`, `network.transfer@1`, `device.printer@1`, `vision.generate_code@1`, `device.screen@1`).
 5. **Unopinionated Platform Haptics & Tones**:
    - Haptics uses Android `Vibrator` / `VibratorManager` with `VibrationEffect.createPredefined` (Android 10+), dual-pulse waveforms (Android 8+), and legacy millisecond one-shots; iOS uses `UIFeedbackGenerator` (`UIImpactFeedbackGenerator`/`UINotificationFeedbackGenerator`).
    - The beeper synthesizes PCM tones (sine/square/triangle/sawtooth) with `AudioToneSynthesizer` on Android and `AVAudioEngine` on iOS. Both degrade gracefully when hardware or permissions are unavailable.

@@ -1,7 +1,14 @@
 {
-  "title": "Owner POS",
-  "subtitle": "Choose a screen",
+  "title": "APEX Owner",
+  "subtitle": "Point of sale and customer verification",
   "entries": [
+    {
+      "file": "home",
+      "label": "home",
+      "icon": "pos",
+      "accent_color": "#6D4AFF",
+      "subtitle": ""
+    },
     {
       "file": "owner_pos",
       "label": "owner pos",
@@ -40,6 +47,13 @@
     {
       "file": "owner_scan_sheet",
       "label": "owner scan sheet",
+      "icon": "pos",
+      "accent_color": "#6D4AFF",
+      "subtitle": ""
+    },
+    {
+      "file": "owner_pos_add_sheet",
+      "label": "owner pos add sheet",
       "icon": "pos",
       "accent_color": "#6D4AFF",
       "subtitle": ""

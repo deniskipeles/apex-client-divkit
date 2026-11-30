@@ -21,9 +21,6 @@ object TerminalApp {
             EmbedImageTool(),
             RemoveBackgroundTool(),
             ProductClassifierTool(),
-            SecureSendTool(),
-            SecureStatusTool(),
-            SecureVerifyIdentityTool(),
             BiometricsTool(),
             ClipboardTool(),
             PushAlertTool(),
@@ -33,7 +30,7 @@ object TerminalApp {
             NativeToolsSuite.printTool,
             CodeGenerateTool(),
             CodecTool(),
-            LibSignalTool(),
+            CryptoTool(),
             EmbeddingTool(),
             VectorizeTool(),
             KeepAwakeTool(),
@@ -79,18 +76,6 @@ object TerminalApp {
                     handlerMap["image-background-remove"] = h
                     handlerMap["u-2-Net.tflite"] = h
                 }
-                "secure.send@1" -> {
-                    handlerMap["libsignal"] = h
-                    handlerMap["secure_send"] = h
-                }
-                "secure.status@1" -> {
-                    handlerMap["secure_status"] = h
-                    handlerMap["signal_status"] = h
-                }
-                "secure.verify_identity@1" -> {
-                    handlerMap["secure_verify"] = h
-                    handlerMap["verify_identity"] = h
-                }
                 "auth.biometrics@1" -> {
                     handlerMap["biometrics"] = h
                     handlerMap["auth.biometrics"] = h
@@ -134,10 +119,6 @@ object TerminalApp {
                     handlerMap["qr-generate"] = h
                     handlerMap["vision.generate_code"] = h
                 }
-                "crypto.signal@1" -> {
-                    handlerMap["signal"] = h
-                    handlerMap["crypto.signal"] = h
-                }
                 "embedding" -> {
                     handlerMap["embedding"] = h
                     handlerMap["embeddings"] = h
@@ -147,6 +128,13 @@ object TerminalApp {
                     handlerMap["embed"] = h
                     handlerMap["embed-text"] = h
                     handlerMap["embed-image"] = h
+                }
+                "crypto@1" -> {
+                    handlerMap["crypto"] = h
+                    handlerMap["webcrypto"] = h
+                    handlerMap["crypto.subtle"] = h
+                    handlerMap["web.crypto"] = h
+                    handlerMap["subtle"] = h
                 }
                 "data.codec@1" -> {
                     handlerMap["codec"] = h

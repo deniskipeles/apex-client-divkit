@@ -3,14 +3,13 @@ pub mod beeper;
 pub mod camera;
 pub mod files;
 pub mod code_generate;
+pub mod crypto;
 pub mod haptics;
-pub mod libsignal;
 pub mod net;
 pub mod print;
 pub mod scanner;
 pub mod security;
 pub mod session;
-pub mod signal;
 pub mod support;
 pub mod vectorize;
 pub mod vision;
@@ -33,10 +32,7 @@ pub enum Route {
     RemoveBackground,
     IdentifyProduct,
     ImageManipulation,
-    SecureSend,
-    SecureStatus,
-    SecureVerifyIdentity,
-    Signal,
+    Crypto,
     Vectorize,
     Biometrics,
     Clipboard,
@@ -104,16 +100,8 @@ pub fn route(capability: &str) -> Route {
         }
         // vision.image_manipulation@1 (image-manipulation pipeline)
         "vision.image_manipulation@1" => Route::ImageManipulation,
-        // secure.send@1
-        "secure.send@1" | "libsignal" | "secure_send" => Route::SecureSend,
-        // secure.status@1
-        "secure.status@1" | "secure_status" | "signal_status" => Route::SecureStatus,
-        // secure.verify_identity@1
-        "secure.verify_identity@1" | "secure_verify" | "verify_identity" => {
-            Route::SecureVerifyIdentity
-        }
-        // crypto.signal@1
-        "crypto.signal@1" | "signal" | "crypto.signal" => Route::Signal,
+        // crypto@1
+        "crypto@1" | "crypto" | "webcrypto" | "crypto.subtle" | "web.crypto" => Route::Crypto,
         // vectorize
         "vectorize" | "vector" | "embed" | "embed-text" | "embed-image" => Route::Vectorize,
         // auth.biometrics@1
@@ -179,10 +167,7 @@ pub async fn dispatch(app: &AppHandle, capability: &str, args: Value) -> Result<
         Route::RemoveBackground => vision::dispatch_remove_background(app, capability, args).await,
         Route::IdentifyProduct => vision::dispatch_identify_product(app, args).await,
         Route::ImageManipulation => vision::dispatch_image_manipulation(app, args, &workspace).await,
-        Route::SecureSend => security::secure_send(app, args, &workspace).await,
-        Route::SecureStatus => security::secure_status(app, args, &workspace).await,
-        Route::SecureVerifyIdentity => security::secure_verify_identity(app, args, &workspace).await,
-        Route::Signal => signal::invoke(app, args).await,
+        Route::Crypto => crypto::invoke(&args),
         Route::Vectorize => vectorize::invoke(app, args).await,
         Route::Biometrics => security::biometrics(app, args).await,
         Route::Clipboard => clipboard(app, capability, args),
@@ -271,7 +256,7 @@ mod tests {
     fn desktop_mirrors_full_mobile_tool_inventory() {
         let tools: Value = serde_json::from_str(TOOLS_JSON).expect("tools.json parses");
         let capabilities = tools["capabilities"].as_array().expect("capabilities array");
-        assert_eq!(capabilities.len(), 22, "contract capability count changed");
+        assert_eq!(capabilities.len(), 19, "contract capability count changed");
 
         for capability in capabilities {
             let id = capability["id"].as_str().expect("id");
@@ -318,19 +303,11 @@ mod tests {
         assert!((score - 1.0).abs() < 1e-4, "identical inputs should score ~1.0");
     }
 
-    /// The libsignal mirror round-trips encrypt/decrypt and yields a stable 6-block safety number.
+    /// The crypto handler is stateless: two identical calls return identical bytes.
     #[test]
-    fn libsignal_round_trips_and_fingerprints() {
-        let engine = libsignal::LibSignalEngine::new();
-        let envelope = engine.encrypt("acme_pos", "peer_a", 1, "order-42");
-        let plaintext = engine
-            .decrypt("acme_pos", "peer_a", 1, &envelope.ciphertext_b64, 3)
-            .expect("decrypts");
-        assert_eq!(plaintext, "order-42");
-
-        let fp = libsignal::fingerprint("acme_pos", "peer_a");
-        assert_eq!(fp.split('-').count(), 6, "safety number must be 6 blocks");
-        assert_eq!(fp, libsignal::fingerprint("acme_pos", "peer_a"));
+    fn crypto_is_stateless_and_deterministic() {
+        let args = json!({ "op": "digest", "alg": "SHA-256", "data": "order-42", "output_encoding": "hex" });
+        assert_eq!(crypto::invoke(&args).unwrap(), crypto::invoke(&args).unwrap());
     }
 
     /// Haptics pattern defaults match the mobile tables.

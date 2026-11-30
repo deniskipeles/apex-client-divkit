@@ -73,11 +73,11 @@
    "subtitle": "Ask the OS for device-credential confirmation"
   },
   {
-   "file": "libsignal",
-   "label": "Libsignal",
+   "file": "crypto",
+   "label": "Web Crypto",
    "icon": "lock",
    "accent_color": "#0EA5E9",
-   "subtitle": "Establish a Double-Ratchet session, encrypt, decrypt and verify a 60-digit safety number"
+   "subtitle": "Stateless Web Crypto primitives: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH agreement, key generation and random bytes"
   },
   {
    "file": "mobilenetv4",

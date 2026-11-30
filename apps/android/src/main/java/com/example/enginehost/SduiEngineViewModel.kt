@@ -42,7 +42,6 @@ import engine.state.EngineStateBridge
 import engine.sync.BackgroundSyncScheduler
 import engine.sync.SyncEngine
 import engine.sync.SyncOutcome
-import engine.tools.libsignal.LibSignalEngine
 import engine.sync.createHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -352,7 +351,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                         signedEnvelope = env,
                         verifiedPayload = verified,
                         receivedAt = currentTimeMillis(),
-                        summary = "$DEMO_CARD_REVISION • POS Register + tools:// (libsignal, MobileNetV4, U-2-Net, Barcode/QR)"
+                        summary = "$DEMO_CARD_REVISION • POS Register + tools:// (crypto, MobileNetV4, U-2-Net, Barcode/QR)"
                     )
                 }
             }
@@ -641,22 +640,31 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                         // empty preview and claim a result the tool never produced.
                         "user.u2net_mask_uri" to DivVariableValue.Str(""),
                         "user.bg_remove_status" to DivVariableValue.Str("Not run yet"),
-                        // Nothing has been handshaked yet. Seeding ESTABLISHED plus a made-up
-                        // safety number made an untouched peer look verified.
-                        "user.signal_peer_id" to DivVariableValue.Str("acme_peer_01"),
-                        "user.signal_session_id" to DivVariableValue.Str(""),
-                        "user.signal_fingerprint" to DivVariableValue.Str(""),
-                        "user.signal_fingerprint_display" to DivVariableValue.Str(""),
-                        "user.signal_status" to DivVariableValue.Str("NO_SESSION"),
-                        "user.signal_verification" to DivVariableValue.Str("UNVERIFIED"),
-                        "user.signal_ciphertext" to DivVariableValue.Str(""),
-                        "user.signal_plaintext" to DivVariableValue.Str(""),
+                        // Crypto is stateless: nothing is derived, encrypted or signed until a
+                        // button runs, so every readout starts empty rather than seeded.
+                        "user.crypto_input" to DivVariableValue.Str("apex-pos handoff · order 4471"),
+                        "user.crypto_secret" to DivVariableValue.Str("pos-terminal-1-shared-secret"),
+                        "user.crypto_status" to DivVariableValue.Str("IDLE"),
+                        "user.crypto_alg" to DivVariableValue.Str("SHA-256"),
+                        "user.crypto_hash" to DivVariableValue.Str(""),
+                        "user.crypto_mac" to DivVariableValue.Str(""),
+                        "user.crypto_key" to DivVariableValue.Str(""),
+                        "user.crypto_public_key" to DivVariableValue.Str(""),
+                        "user.crypto_ciphertext" to DivVariableValue.Str(""),
+                        "user.crypto_plaintext" to DivVariableValue.Str(""),
+                        "user.crypto_iv" to DivVariableValue.Str(""),
+                        "user.crypto_signature" to DivVariableValue.Str(""),
+                        "user.crypto_valid" to DivVariableValue.Str(""),
+                        "user.crypto_bits" to DivVariableValue.Str(""),
+                        "user.crypto_bytes" to DivVariableValue.IntVal(0L),
+                        "user.crypto_uuid" to DivVariableValue.Str(""),
+                        "user.crypto_length" to DivVariableValue.IntVal(0L),
                         "user.tool_last_status" to DivVariableValue.Str("Ready"),
                         "user.tool_last_latency" to DivVariableValue.IntVal(0L),
                         "user.icon_name" to DivVariableValue.Str("cart"),
                         "user.icon_material" to DivVariableValue.Str("ShoppingCart"),
                         "user.icon_category" to DivVariableValue.Str("Commerce"),
-                    ) + seedSignalVariables(spec)
+                    )
                 )
 
                 // 6. Load the stored/cached verified DivKit JSON schema for this tenant
@@ -1022,30 +1030,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             EngineStateBridge.pushBatch(kioskSeedVariables(cardId, row))
         }
     }
-
-    /**
-     * Reports the persisted Signal session so a reopened card does not claim NO_SESSION while
-     * the ratchet and trust record are still on disk.
-     */
-    private fun seedSignalVariables(spec: TenantWorkspaceSpec): Map<String, DivVariableValue> =
-        runCatching {
-            val peer = "acme_peer_01"
-            val hasSession = LibSignalEngine.hasSession(spec.tenantId, peer)
-            if (!hasSession) return emptyMap()
-            val status = LibSignalEngine.verificationStatus(spec.tenantId, peer)
-            mapOf(
-                "user.signal_peer_id" to DivVariableValue.Str(peer),
-                "user.signal_status" to DivVariableValue.Str("ESTABLISHED"),
-                "user.signal_session_id" to DivVariableValue.Str(
-                    LibSignalEngine.createOrGetSession(spec.tenantId, peer, fresh = false).sessionId
-                ),
-                "user.signal_fingerprint" to DivVariableValue.Str(status.safetyNumber),
-                "user.signal_fingerprint_display" to DivVariableValue.Str(
-                    status.safetyNumber.filter { it.isDigit() }.chunked(5).joinToString(" ")
-                ),
-                "user.signal_verification" to DivVariableValue.Str(status.status)
-            )
-        }.getOrDefault(emptyMap())
 
     /**
      * Presents a registered card as a modal sheet over the workspace.

@@ -7,31 +7,34 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Back",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "#16233A",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "fixed",
-      "value": 80
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#F8FAFC",
+      "background_color": "#16233A",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "fixed",
+       "value": 80
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back"
@@ -95,7 +98,8 @@
        "text_color": "#34D399"
       },
       {
-       "type": "inline_banner",
+       "type": "custom",
+       "custom_type": "inline_banner",
        "custom_props": {
         "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
         "tone": "warn"
@@ -131,34 +135,37 @@
      "id": "samples_chart"
     },
     {
-     "type": "json_list",
-     "data_var": "user.samples_json",
-     "empty_text": "No records",
-     "row_card": {
-      "type": "container",
-      "orientation": "horizontal",
-      "item_spacing": 8,
-      "paddings": {
-       "left": 12,
-       "top": 8,
-       "right": 12,
-       "bottom": 8
-      },
-      "items": [
-       {
-        "type": "text",
-        "text": "@{item.name}",
-        "font_size": 14,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC"
+     "type": "custom",
+     "custom_type": "json_list",
+     "custom_props": {
+      "data_var": "user.samples_json",
+      "empty_text": "No records",
+      "row_card": {
+       "type": "container",
+       "orientation": "horizontal",
+       "item_spacing": 8,
+       "paddings": {
+        "left": 12,
+        "top": 8,
+        "right": 12,
+        "bottom": 8
        },
-       {
-        "type": "text",
-        "text": "@{item.note}",
-        "font_size": 12,
-        "text_color": "#94A3B8"
-       }
-      ]
+       "items": [
+        {
+         "type": "text",
+         "text": "@{item.name}",
+         "font_size": 14,
+         "font_weight": "bold",
+         "text_color": "#F8FAFC"
+        },
+        {
+         "type": "text",
+         "text": "@{item.note}",
+         "font_size": 12,
+         "text_color": "#94A3B8"
+        }
+       ]
+      }
      },
      "id": "samples_list"
     },
@@ -174,33 +181,36 @@
      "item_spacing": 8,
      "items": [
       {
-       "type": "button",
-       "text": "Refresh samples",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 44
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "local-db://op/db.query",
-         "payload": {
-          "collection": "samples",
-          "order_by": "id",
-          "limit": 50,
-          "output": {
-           "_json": "user.samples_json"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Refresh samples",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 44
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "local-db://op/db.query",
+          "payload": {
+           "collection": "samples",
+           "order_by": "id",
+           "limit": 50,
+           "output": {
+            "_json": "user.samples_json"
+           }
           }
          }
-        }
-       ],
+        ]
+       },
        "id": "data_refresh"
       }
      ],

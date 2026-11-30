@@ -1,0 +1,768 @@
+{
+  "_generated": "apps/dev-server/scripts/build-tool-cases.mjs",
+  "_doNotEdit": "Edit apps/dev-server/tests/tools/definitions.ts and rerun `pnpm tool-cases:build`.",
+  "toolId": "crypto",
+  "slug": "crypto",
+  "doc": "docs/tools/crypto.md",
+  "versionedCapability": "crypto@1",
+  "usage": "Stateless Web Crypto primitives: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH agreement, key generation and random bytes. Chain them in a card; the engine stores nothing.",
+  "operations": [
+    "digest",
+    "hmac",
+    "hkdf",
+    "pbkdf2",
+    "encrypt",
+    "decrypt",
+    "sign",
+    "verify",
+    "derive_bits",
+    "generate_key",
+    "random",
+    "random_uuid"
+  ],
+  "outputMapping": {
+    "status": "user.crypto_status",
+    "alg": "user.crypto_alg",
+    "hash": "user.crypto_hash",
+    "mac": "user.crypto_mac",
+    "key": "user.crypto_key",
+    "public_key": "user.crypto_public_key",
+    "ciphertext": "user.crypto_ciphertext",
+    "plaintext": "user.crypto_plaintext",
+    "iv": "user.crypto_iv",
+    "signature": "user.crypto_signature",
+    "valid": "user.crypto_valid",
+    "bits": "user.crypto_bits",
+    "bytes": "user.crypto_bytes",
+    "uuid": "user.crypto_uuid",
+    "length": "user.crypto_length"
+  },
+  "options": [
+    {
+      "name": "alg",
+      "type": "string",
+      "description": "Algorithm: SHA-256, AES-GCM, AES-CBC, AES-CTR, RSA-OAEP, HMAC, Ed25519, ECDSA-P256, RSASSA-PKCS1-v1_5, RSA-PSS, x25519, ecdh-p256"
+    },
+    {
+      "name": "data",
+      "type": "string",
+      "description": "Input bytes, decoded with encoding"
+    },
+    {
+      "name": "encoding",
+      "type": "string",
+      "default": "utf8",
+      "description": "utf8 | base64 | base64url | hex"
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "description": "Key material, decoded with key_encoding"
+    },
+    {
+      "name": "key_encoding",
+      "type": "string",
+      "default": "base64",
+      "description": "Encoding of key"
+    },
+    {
+      "name": "iv",
+      "type": "string",
+      "description": "Nonce/counter for AES modes"
+    },
+    {
+      "name": "aad",
+      "type": "string",
+      "description": "Additional authenticated data (AES-GCM)"
+    },
+    {
+      "name": "length",
+      "type": "string",
+      "default": "32",
+      "description": "Derived or random byte count"
+    },
+    {
+      "name": "output_encoding",
+      "type": "string",
+      "default": "hex",
+      "description": "Encoding of the returned bytes"
+    }
+  ],
+  "results": [
+    {
+      "name": "status",
+      "type": "string",
+      "description": "OK | VALID | INVALID | FAILED"
+    },
+    {
+      "name": "hash",
+      "type": "string",
+      "description": "Digest or MAC bytes"
+    },
+    {
+      "name": "key",
+      "type": "string",
+      "description": "Derived or generated secret"
+    },
+    {
+      "name": "public_key",
+      "type": "string",
+      "description": "Public half of a generated pair"
+    },
+    {
+      "name": "ciphertext",
+      "type": "string",
+      "description": "Ciphertext (AEAD tag included)"
+    },
+    {
+      "name": "plaintext",
+      "type": "string",
+      "description": "Recovered plaintext"
+    },
+    {
+      "name": "signature",
+      "type": "string",
+      "description": "Detached signature"
+    },
+    {
+      "name": "valid",
+      "type": "boolean",
+      "description": "Signature verification result"
+    },
+    {
+      "name": "bits",
+      "type": "string",
+      "description": "Shared secret from derive_bits"
+    },
+    {
+      "name": "uuid",
+      "type": "string",
+      "description": "random_uuid value"
+    }
+  ],
+  "statuses": [
+    {
+      "status": "OK",
+      "meaning": "Operation completed"
+    },
+    {
+      "status": "VALID",
+      "meaning": "Signature verified against the key"
+    },
+    {
+      "status": "INVALID",
+      "meaning": "Signature did not verify"
+    },
+    {
+      "status": "FAILED",
+      "meaning": "Arguments or key material were rejected"
+    }
+  ],
+  "cardActions": [
+    {
+      "url": "tools://crypto/digest",
+      "options": {
+        "alg": "SHA-256",
+        "data": "abc",
+        "encoding": "utf8",
+        "output_encoding": "hex"
+      }
+    },
+    {
+      "url": "tools://crypto/hmac",
+      "options": {
+        "hash": "SHA-256",
+        "key": "key",
+        "key_encoding": "utf8",
+        "data": "The quick brown fox jumps over the lazy dog",
+        "encoding": "utf8",
+        "output_encoding": "hex"
+      }
+    },
+    {
+      "url": "tools://crypto/hkdf",
+      "options": {
+        "hash": "SHA-256",
+        "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "encoding": "hex",
+        "salt": "000102030405060708090a0b0c",
+        "salt_encoding": "hex",
+        "info": "f0f1f2f3f4f5f6f7f8f9",
+        "info_encoding": "hex",
+        "length": "42",
+        "output_encoding": "hex"
+      }
+    },
+    {
+      "url": "tools://crypto/pbkdf2",
+      "options": {
+        "hash": "SHA-256",
+        "password": "password",
+        "encoding": "utf8",
+        "salt": "salt",
+        "salt_encoding": "utf8",
+        "iterations": "1",
+        "length": "32",
+        "output_encoding": "hex"
+      }
+    },
+    {
+      "url": "tools://crypto/generate_key",
+      "options": {
+        "alg": "AES-256",
+        "output_encoding": "base64"
+      }
+    },
+    {
+      "url": "tools://crypto/generate_key",
+      "options": {
+        "alg": "AES-256",
+        "output_encoding": "base64"
+      }
+    },
+    {
+      "url": "tools://crypto/derive_bits",
+      "options": {
+        "alg": "x25519",
+        "private_key": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+        "public_key": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+        "encoding": "hex",
+        "length": "32",
+        "output_encoding": "hex"
+      }
+    },
+    {
+      "url": "tools://crypto/generate_key",
+      "options": {
+        "alg": "Ed25519",
+        "output_encoding": "base64"
+      }
+    },
+    {
+      "url": "tools://crypto/hkdf",
+      "options": {
+        "hash": "SHA-256",
+        "ikm": "shared-secret",
+        "encoding": "utf8",
+        "salt": "apex",
+        "length": "32",
+        "output_encoding": "base64"
+      }
+    },
+    {
+      "url": "tools://crypto/random",
+      "options": {
+        "length": "32",
+        "output_encoding": "base64"
+      }
+    },
+    {
+      "url": "tools://crypto/random_uuid",
+      "options": {
+        "length": "16"
+      }
+    },
+    {
+      "url": "tools://crypto/digest",
+      "options": {
+        "alg": "MD5",
+        "data": "abc",
+        "encoding": "utf8"
+      }
+    }
+  ],
+  "notCovered": [],
+  "cases": [
+    {
+      "name": "digest_sha256",
+      "description": "SHA-256 digest",
+      "steps": [
+        {
+          "url": "tools://crypto/digest",
+          "payload": {
+            "options": {
+              "alg": "SHA-256",
+              "data": "abc",
+              "encoding": "utf8",
+              "output_encoding": "hex"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "hash": {
+            "equals": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+          }
+        }
+      }
+    },
+    {
+      "name": "hmac_sha256",
+      "description": "HMAC-SHA256",
+      "steps": [
+        {
+          "url": "tools://crypto/hmac",
+          "payload": {
+            "options": {
+              "hash": "SHA-256",
+              "key": "key",
+              "key_encoding": "utf8",
+              "data": "The quick brown fox jumps over the lazy dog",
+              "encoding": "utf8",
+              "output_encoding": "hex"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "mac": {
+            "equals": "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8"
+          }
+        }
+      }
+    },
+    {
+      "name": "hkdf_rfc5869",
+      "description": "HKDF (RFC 5869 case 1)",
+      "steps": [
+        {
+          "url": "tools://crypto/hkdf",
+          "payload": {
+            "options": {
+              "hash": "SHA-256",
+              "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+              "encoding": "hex",
+              "salt": "000102030405060708090a0b0c",
+              "salt_encoding": "hex",
+              "info": "f0f1f2f3f4f5f6f7f8f9",
+              "info_encoding": "hex",
+              "length": "42",
+              "output_encoding": "hex"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "key": {
+            "equals": "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"
+          }
+        }
+      }
+    },
+    {
+      "name": "pbkdf2_sha256",
+      "description": "PBKDF2-SHA256",
+      "steps": [
+        {
+          "url": "tools://crypto/pbkdf2",
+          "payload": {
+            "options": {
+              "hash": "SHA-256",
+              "password": "password",
+              "encoding": "utf8",
+              "salt": "salt",
+              "salt_encoding": "utf8",
+              "iterations": "1",
+              "length": "32",
+              "output_encoding": "hex"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "key": {
+            "equals": "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"
+          }
+        }
+      }
+    },
+    {
+      "name": "aes_gcm_round_trip",
+      "description": "AES-GCM round trip",
+      "steps": [
+        {
+          "url": "tools://crypto/generate_key",
+          "payload": {
+            "options": {
+              "alg": "AES-256",
+              "output_encoding": "base64"
+            }
+          },
+          "expect": {
+            "success": true,
+            "status": "OK",
+            "data": {
+              "key": {
+                "nonEmpty": true
+              }
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/encrypt",
+          "payload": {
+            "options": {
+              "alg": "AES-GCM",
+              "key": "$prev[0].key",
+              "key_encoding": "base64",
+              "data": "apex crypto round trip",
+              "encoding": "utf8",
+              "output_encoding": "base64"
+            }
+          },
+          "expect": {
+            "success": true,
+            "status": "OK",
+            "data": {
+              "ciphertext": {
+                "nonEmpty": true
+              },
+              "iv": {
+                "nonEmpty": true
+              }
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/decrypt",
+          "payload": {
+            "options": {
+              "alg": "AES-GCM",
+              "key": "$prev[0].key",
+              "key_encoding": "base64",
+              "iv": "$prev[1].iv",
+              "iv_encoding": "base64",
+              "data": "$prev[1].ciphertext",
+              "encoding": "base64",
+              "output_encoding": "utf8"
+            }
+          },
+          "expect": {
+            "success": true,
+            "status": "OK",
+            "data": {
+              "plaintext": {
+                "equals": "apex crypto round trip"
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "plaintext": {
+            "equals": "apex crypto round trip"
+          }
+        }
+      }
+    },
+    {
+      "name": "aes_gcm_wrong_key_fails",
+      "description": "AES-GCM wrong key",
+      "steps": [
+        {
+          "url": "tools://crypto/generate_key",
+          "payload": {
+            "options": {
+              "alg": "AES-256",
+              "output_encoding": "base64"
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/generate_key",
+          "payload": {
+            "options": {
+              "alg": "AES-256",
+              "output_encoding": "base64"
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/encrypt",
+          "payload": {
+            "options": {
+              "alg": "AES-GCM",
+              "key": "$prev[0].key",
+              "key_encoding": "base64",
+              "data": "secret",
+              "encoding": "utf8",
+              "output_encoding": "base64"
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/decrypt",
+          "payload": {
+            "options": {
+              "alg": "AES-GCM",
+              "key": "$prev[1].key",
+              "key_encoding": "base64",
+              "iv": "$prev[2].iv",
+              "iv_encoding": "base64",
+              "data": "$prev[2].ciphertext",
+              "encoding": "base64",
+              "output_encoding": "utf8"
+            }
+          },
+          "expect": {
+            "success": false,
+            "status": "FAILED"
+          }
+        }
+      ],
+      "expect": {
+        "success": false,
+        "status": "FAILED"
+      }
+    },
+    {
+      "name": "x25519_shared_secret",
+      "description": "X25519 (RFC 7748)",
+      "steps": [
+        {
+          "url": "tools://crypto/derive_bits",
+          "payload": {
+            "options": {
+              "alg": "x25519",
+              "private_key": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+              "public_key": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+              "encoding": "hex",
+              "length": "32",
+              "output_encoding": "hex"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "bits": {
+            "equals": "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
+          }
+        }
+      }
+    },
+    {
+      "name": "ed25519_sign_verify",
+      "description": "Ed25519 sign then verify",
+      "steps": [
+        {
+          "url": "tools://crypto/generate_key",
+          "payload": {
+            "options": {
+              "alg": "Ed25519",
+              "output_encoding": "base64"
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/sign",
+          "payload": {
+            "options": {
+              "alg": "Ed25519",
+              "key": "$prev[0].key",
+              "key_encoding": "base64",
+              "data": "receipt #1042",
+              "encoding": "utf8",
+              "output_encoding": "base64"
+            }
+          },
+          "expect": {
+            "success": true,
+            "status": "OK",
+            "data": {
+              "signature": {
+                "nonEmpty": true
+              }
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/verify",
+          "payload": {
+            "options": {
+              "alg": "Ed25519",
+              "key": "$prev[0].public_key",
+              "key_encoding": "base64",
+              "data": "receipt #1042",
+              "encoding": "utf8",
+              "signature": "$prev[1].signature",
+              "signature_encoding": "base64"
+            }
+          },
+          "expect": {
+            "success": true,
+            "status": "VALID",
+            "data": {
+              "valid": {
+                "equals": true
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "VALID",
+        "data": {
+          "valid": {
+            "equals": true
+          }
+        }
+      }
+    },
+    {
+      "name": "hmac_sign_tampered_rejects",
+      "description": "HMAC verify (tampered)",
+      "steps": [
+        {
+          "url": "tools://crypto/hkdf",
+          "payload": {
+            "options": {
+              "hash": "SHA-256",
+              "ikm": "shared-secret",
+              "encoding": "utf8",
+              "salt": "apex",
+              "length": "32",
+              "output_encoding": "base64"
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/sign",
+          "payload": {
+            "options": {
+              "alg": "HMAC",
+              "hash": "SHA-256",
+              "key": "$prev[0].key",
+              "key_encoding": "base64",
+              "data": "tamper probe",
+              "encoding": "utf8",
+              "output_encoding": "base64"
+            }
+          }
+        },
+        {
+          "url": "tools://crypto/verify",
+          "payload": {
+            "options": {
+              "alg": "HMAC",
+              "hash": "SHA-256",
+              "key": "$prev[0].key",
+              "key_encoding": "base64",
+              "data": "tamper probe!",
+              "encoding": "utf8",
+              "signature": "$prev[1].signature",
+              "signature_encoding": "base64"
+            }
+          },
+          "expect": {
+            "success": false,
+            "status": "INVALID",
+            "data": {
+              "valid": {
+                "equals": false
+              }
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": false,
+        "status": "INVALID",
+        "data": {
+          "valid": {
+            "equals": false
+          }
+        }
+      }
+    },
+    {
+      "name": "random_bytes",
+      "description": "Random bytes",
+      "steps": [
+        {
+          "url": "tools://crypto/random",
+          "payload": {
+            "options": {
+              "length": "32",
+              "output_encoding": "base64"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "bytes": {
+            "nonEmpty": true
+          },
+          "length": {
+            "equals": 32
+          }
+        }
+      }
+    },
+    {
+      "name": "random_uuid",
+      "description": "Random UUID",
+      "steps": [
+        {
+          "url": "tools://crypto/random_uuid",
+          "payload": {
+            "options": {
+              "length": "16"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": true,
+        "status": "OK",
+        "data": {
+          "uuid": {
+            "regex": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
+          }
+        }
+      }
+    },
+    {
+      "name": "unsupported_hash_fails",
+      "description": "Unsupported hash",
+      "steps": [
+        {
+          "url": "tools://crypto/digest",
+          "payload": {
+            "options": {
+              "alg": "MD5",
+              "data": "abc",
+              "encoding": "utf8"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "success": false,
+        "status": "FAILED",
+        "errorContains": "unsupported hash"
+      }
+    }
+  ]
+}

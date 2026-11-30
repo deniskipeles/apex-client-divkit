@@ -3,7 +3,7 @@
   "border": {
     "corner_radius": 12,
     "stroke": {
-      "color": "#10B981",
+      "color": "#047857",
       "width": 1
     }
   },
@@ -30,14 +30,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_clipboard_copy",
-              "text": "Copy Receipt",
-              "subtitle": "tools://clipboard/copy",
-              "icon": "copy",
-              "background_color": "#047857",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_clipboard_copy",
                 "url": "tools://clipboard/copy",
@@ -51,6 +45,15 @@
                     "length": "user.clipboard_length"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Copy Receipt",
+                "subtitle": "tools://clipboard/copy",
+                "icon": "copy",
+                "background_color": "#047857",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -59,14 +62,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_push_send_alert",
-              "text": "Kitchen Push Alert",
-              "subtitle": "tools://push/send_alert",
-              "icon": "bell",
-              "background_color": "#0D9488",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_push_send_alert",
                 "url": "tools://push/send_alert",
@@ -80,6 +77,15 @@
                     "message": "user.last_push_alert"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Kitchen Push Alert",
+                "subtitle": "tools://push/send_alert",
+                "icon": "bell",
+                "background_color": "#0D9488",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]

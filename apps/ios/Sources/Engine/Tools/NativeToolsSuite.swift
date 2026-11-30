@@ -100,14 +100,17 @@ public enum NativeToolsSuite {
             defaultOutputMapping: ["authenticated": "user.biometric_authenticated"]
         ),
         ToolSchema(
-            toolId: "libsignal",
-            displayName: "Signal E2EE Cryptographic Transport",
-            description: "Signal Protocol Double Ratchet sessions and E2EE messaging.",
-            supportedOperations: ["setup_identity", "init_keys", "create_session", "encrypt", "decrypt", "status", "verify_identity", "reset_session"],
+            toolId: "crypto",
+            displayName: "Web Crypto Primitives",
+            description: "Stateless Web Crypto API: digest, HMAC, HKDF, PBKDF2, AES-GCM, signatures, X25519 key agreement, key generation and random bytes. No key, session or counter is stored by the engine.",
+            supportedOperations: CryptoOps.operations,
             defaultOptions: [:],
             defaultOutputMapping: [
-                "status": "user.signal_status", "session_id": "user.signal_session_id", "ciphertext": "user.signal_ciphertext",
-                "plaintext": "user.signal_plaintext", "safety_number": "user.signal_fingerprint", "fingerprint": "user.signal_fingerprint"
+                "status": "user.crypto_status", "alg": "user.crypto_alg", "hash": "user.crypto_hash",
+                "mac": "user.crypto_mac", "key": "user.crypto_key", "public_key": "user.crypto_public_key",
+                "signature": "user.crypto_signature", "valid": "user.crypto_valid",
+                "bits": "user.crypto_bits", "ciphertext": "user.crypto_ciphertext", "iv": "user.crypto_iv",
+                "plaintext": "user.crypto_plaintext", "bytes": "user.crypto_bytes"
             ]
         ),
         ToolSchema(
@@ -207,6 +210,15 @@ public enum NativeToolsSuite {
         )
     ]
 
+    /// Statuses that mean the operation did not do what was asked. Mirrors the Android
+    /// `NativeToolsSuite.FAILURE_STATUSES` denylist, because tool statuses are domain-specific:
+    /// a successful `haptics/stop` reports `CANCELLED`, and a `crypto/verify` that does not
+    /// match reports `INVALID`.
+    private static let failureStatuses: Set<String> = [
+        "FAILED", "UNSUPPORTED", "NO_INPUT", "NO_CODE_FOUND", "FORMAT_MISMATCH",
+        "DENIED", "BLUETOOTH_OFF", "NO_DEVICE", "ERROR", "MISMATCH", "KEY_CHANGED", "INVALID",
+    ]
+
     private struct InternalToolResult {
         let summary: String
         let dataMap: [String: Any]
@@ -259,8 +271,8 @@ public enum NativeToolsSuite {
             outcome = executeClipboard(options: options, payload: payload)
         case "biometrics":
             outcome = executeBiometrics(options: options)
-        case "libsignal":
-            outcome = await executeLibSignal(operation: operation, options: options, payload: payload, tenantId: tenantId)
+        case "crypto", "webcrypto":
+            outcome = await executeCrypto(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "mobilenetv4-small", "mobilenetv4":
             outcome = executeMobileNetV4(options: options, payload: payload, tenantId: tenantId)
         case "u-2-net.tflite", "u2net":
@@ -296,7 +308,7 @@ public enum NativeToolsSuite {
         }
 
         return ToolExecutionOutcome(
-            success: outcome.dataMap["status"] as? String != "FORMAT_MISMATCH",
+            success: !failureStatuses.contains(outcome.dataMap["status"] as? String ?? ""),
             toolId: schema.toolId,
             operation: effectiveOperation,
             summary: outcome.summary,
@@ -315,7 +327,7 @@ public enum NativeToolsSuite {
         case "vectorize", "vector", "embed", "embed-text", "embed-image": return "vectorize"
         case "clipboard", "device.clipboard": return "clipboard"
         case "biometrics", "auth.biometrics": return "biometrics"
-        case "libsignal", "signal", "secure.send", "secure.status", "secure.verify_identity": return "libsignal"
+        case "crypto", "webcrypto", "crypto.subtle", "web.crypto", "crypto@1": return "crypto"
         case "mobilenetv4-small", "mobilenetv4", "mobilenet", "vision.identify_product@1", "identify-product": return "MobileNetV4-small"
         case "u-2-net.tflite", "u-2-net", "u2net", "u2net.tflite", "vision.remove_background@1": return "u-2-Net.tflite"
         case "push", "network.push", "network.push@1", "alerts": return "push"
@@ -444,12 +456,12 @@ public enum NativeToolsSuite {
         return InternalToolResult(summary: "Biometrics authorized", dataMap: data, resultJson: .object([("authenticated", .bool(true))]))
     }
 
-    private static func executeLibSignal(operation: String, options: [String: String], payload: JsonValue, tenantId: String) async -> InternalToolResult {
+    private static func executeCrypto(operation: String, options: [String: String], payload: JsonValue, tenantId: String) async -> InternalToolResult {
         var merged = options
         merged["op"] = operation
         for (k, v) in payload.asDictionary { merged[k] = v.contentOrNull ?? v.serialized }
-        let result = await LibSignalTool().invoke(args: ToolArgs(merged), ctx: ToolContext(workspaceId: tenantId))
-        return internalFromToolResult(result, label: "Signal E2EE", successSummary: "Signal \(operation) completed")
+        let result = await CryptoTool().invoke(args: ToolArgs(merged), ctx: ToolContext(workspaceId: tenantId))
+        return internalFromToolResult(result, label: "Web Crypto", successSummary: "crypto \(operation) completed")
     }
 
     private static func executeMobileNetV4(options: [String: String], payload: JsonValue, tenantId: String) -> InternalToolResult {

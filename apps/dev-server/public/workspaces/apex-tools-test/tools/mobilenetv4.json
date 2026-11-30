@@ -7,31 +7,34 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "text": "Back",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "#16233A",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "fixed",
-            "value": 80
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back"
@@ -106,7 +109,8 @@
           "id": "metric_status"
         },
         {
-          "type": "inline_banner",
+          "type": "custom",
+          "custom_type": "inline_banner",
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
@@ -124,101 +128,110 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Classify (no image)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://MobileNetV4-small/classify",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "subtitle": "tools://MobileNetV4-small/classify",
-              "id": "tool_mobilenetv4_classify_without_image_fails_closed",
-              "content_description": "MobileNetV4-small classify"
-            },
-            {
-              "type": "button",
-              "text": "Detect (no image)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://MobileNetV4-small/detect",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Classify (no image)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://MobileNetV4-small/detect",
-              "id": "tool_mobilenetv4_detect_alias_fails_closed",
-              "content_description": "MobileNetV4-small detect"
-            },
-            {
-              "type": "button",
-              "text": "Predict (no image)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://MobileNetV4-small/predict",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://MobileNetV4-small/classify",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://MobileNetV4-small/predict",
-              "id": "tool_mobilenetv4_predict_alias_fails_closed",
-              "content_description": "MobileNetV4-small predict"
+                ],
+                "subtitle": "tools://MobileNetV4-small/classify",
+                "content_description": "MobileNetV4-small classify"
+              },
+              "id": "tool_mobilenetv4_classify_without_image_fails_closed"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Detect (no image)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://MobileNetV4-small/detect",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://MobileNetV4-small/detect",
+                "content_description": "MobileNetV4-small detect"
+              },
+              "id": "tool_mobilenetv4_detect_alias_fails_closed"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Predict (no image)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://MobileNetV4-small/predict",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://MobileNetV4-small/predict",
+                "content_description": "MobileNetV4-small predict"
+              },
+              "id": "tool_mobilenetv4_predict_alias_fails_closed"
             }
           ],
           "orientation": "vertical",
@@ -230,30 +243,33 @@
           }
         },
         {
-          "type": "button",
-          "text": "Back to tools",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "transparent",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "match_parent"
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back_footer"

@@ -100,8 +100,8 @@ const catalog: ToolCatalog = {
       "accent_color": "#14B8A6"
     },
     {
-      "file": "libsignal",
-      "label": "Libsignal E2EE",
+      "file": "crypto",
+      "label": "Web Crypto",
       "icon": "lock",
       "accent_color": "#22C55E"
     },
@@ -208,7 +208,7 @@ const order = [
   "u2net",
   "image_manipulation",
   "embedding",
-  "libsignal",
+  "crypto",
   "biometrics",
   "haptics",
   "beeper",

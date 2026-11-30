@@ -12,7 +12,7 @@ python3 -m tools.android_ui_debug apk "apps/android/build/outputs/apk/debug/Apex
 python3 -m tools.android_ui_debug dump --limit 120
 
 python3 -m tools.android_ui_debug run \
-  tools/android_ui_debug/scenarios/libsignal.json \
+  tools/android_ui_debug/scenarios/crypto.json \
   --apk "apps/android/build/outputs/apk/debug/ApexClient Terminal-universal-debug.apk"
 
 # The scenarios clear app data first, so they always start at the tenant hub.
@@ -22,7 +22,7 @@ python3 -m tools.android_ui_debug run tools/android_ui_debug/scenarios/embedding
 Use the APK whose ABI matches the device. The x86_64 emulator has no MediaPipe text JNI;
 the embedding tool falls back to a lexical vector there.
 
-The full methodology, including the LibSignal case study and a new-tool checklist, is in
+The full methodology, including the chained-crypto case study and a new-tool checklist, is in
 [`docs/testing/android-apk-debugging.md`](../../docs/testing/android-apk-debugging.md).
 
 ## Layout
@@ -34,7 +34,7 @@ The full methodology, including the LibSignal case study and a new-tool checklis
 | `ui.py` | UIAutomator XML parser, bounds math, selector matching. |
 | `scenario.py` | JSON scenario runner with polling, scrolling, artifacts, and crash checks. |
 | `__main__.py` | `devices`, `apk`, `dump`, `tap`, `run` subcommands. |
-| `scenarios/libsignal.json` | The regression flow that proved the E2EE fix on device. |
+| `scenarios/crypto.json` | The regression flow that proves the stateless crypto primitives on device. |
 | `scenarios/embedding.json` | Text, text-similarity, and vector-similarity ops. |
 | `scenarios/embedding_image.json` | MobileNetV4 image descriptor (1000-d). |
 | `scenarios/embedding_image_text.json` | ML Kit OCR + text embedding, with an OCR assertion. |

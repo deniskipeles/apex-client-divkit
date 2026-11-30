@@ -58,7 +58,7 @@
     "embedding",
     "clipboard",
     "biometrics",
-    "libsignal",
+    "crypto",
     "mobilenetv4",
     "u2net",
     "push",
@@ -239,27 +239,77 @@
      "value": ""
     },
     {
-     "name": "user.signal_status",
+     "name": "user.crypto_status",
      "type": "string",
      "value": ""
     },
     {
-     "name": "user.signal_session_id",
+     "name": "user.crypto_alg",
      "type": "string",
      "value": ""
     },
     {
-     "name": "user.signal_ciphertext",
+     "name": "user.crypto_hash",
      "type": "string",
      "value": ""
     },
     {
-     "name": "user.signal_plaintext",
+     "name": "user.crypto_mac",
      "type": "string",
      "value": ""
     },
     {
-     "name": "user.signal_fingerprint",
+     "name": "user.crypto_key",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_public_key",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_ciphertext",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_plaintext",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_iv",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_signature",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_valid",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_bits",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_bytes",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_uuid",
+     "type": "string",
+     "value": ""
+    },
+    {
+     "name": "user.crypto_length",
      "type": "string",
      "value": ""
     },
@@ -981,7 +1031,7 @@
               "type": "custom",
               "custom_type": "button",
               "custom_props": {
-               "text": "Libsignal",
+               "text": "Web Crypto",
                "font_size": 12,
                "font_weight": "bold",
                "text_color": "#F8FAFC",
@@ -996,7 +1046,7 @@
                },
                "actions": [
                 {
-                 "url": "nav://push?id=libsignal"
+                 "url": "nav://push?id=crypto"
                 }
                ],
                "border": {
@@ -1007,7 +1057,7 @@
                 }
                }
               },
-              "id": "nav_libsignal"
+              "id": "nav_crypto"
              },
              {
               "type": "custom",
@@ -5325,7 +5375,7 @@
          }
         },
         {
-         "id": "libsignal",
+         "id": "crypto",
          "div": {
           "type": "container",
           "item_spacing": 8,
@@ -5374,14 +5424,14 @@
                 "type": "text",
                 "font_size": 18,
                 "font_weight": "bold",
-                "text": "libsignal",
+                "text": "crypto",
                 "text_color": "#F8FAFC"
                },
                {
                 "type": "text",
                 "font_size": 12,
                 "font_weight": "regular",
-                "text": "Establish a Double-Ratchet session, encrypt, decrypt and verify a 60-digit safety number. The fleet acceptance flow is establish, encrypt, decrypt, verify.",
+                "text": "Stateless Web Crypto primitives: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH agreement, key generation and random bytes. Chain them in a card; the engine stores nothing.",
                 "text_color": "#94A3B8"
                }
               ],
@@ -5459,7 +5509,7 @@
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Establish to verify · 1/4",
+                 "text": "SHA-256 digest",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#FFFFFF",
@@ -5474,10 +5524,13 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/create_session",
+                   "url": "tools://crypto/digest",
                    "payload": {
                     "options": {
-                     "peer_id": "apex-peer"
+                     "alg": "SHA-256",
+                     "data": "abc",
+                     "encoding": "utf8",
+                     "output_encoding": "hex"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5485,16 +5538,16 @@
                    }
                   }
                  ],
-                 "subtitle": "tools://libsignal/create_session",
-                 "content_description": "libsignal create_session"
+                 "subtitle": "tools://crypto/digest",
+                 "content_description": "crypto digest"
                 },
-                "id": "tool_libsignal_full_flow"
+                "id": "tool_crypto_digest_sha256"
                },
                {
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Identity keys · 1/2",
+                 "text": "HMAC-SHA256",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#F8FAFC",
@@ -5509,10 +5562,15 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/setup_identity",
+                   "url": "tools://crypto/hmac",
                    "payload": {
                     "options": {
-                     "peer_id": "apex-peer"
+                     "hash": "SHA-256",
+                     "key": "key",
+                     "key_encoding": "utf8",
+                     "data": "The quick brown fox jumps over the lazy dog",
+                     "encoding": "utf8",
+                     "output_encoding": "hex"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5527,16 +5585,16 @@
                    "width": 1
                   }
                  },
-                 "subtitle": "tools://libsignal/setup_identity",
-                 "content_description": "libsignal setup_identity"
+                 "subtitle": "tools://crypto/hmac",
+                 "content_description": "crypto hmac"
                 },
-                "id": "tool_libsignal_identity_keys_setup"
+                "id": "tool_crypto_hmac_sha256"
                },
                {
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Status · 1/2",
+                 "text": "HKDF (RFC 5869 case 1)",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#FFFFFF",
@@ -5551,10 +5609,18 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/create_session",
+                   "url": "tools://crypto/hkdf",
                    "payload": {
                     "options": {
-                     "peer_id": "apex-peer"
+                     "hash": "SHA-256",
+                     "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+                     "encoding": "hex",
+                     "salt": "000102030405060708090a0b0c",
+                     "salt_encoding": "hex",
+                     "info": "f0f1f2f3f4f5f6f7f8f9",
+                     "info_encoding": "hex",
+                     "length": "42",
+                     "output_encoding": "hex"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5562,16 +5628,16 @@
                    }
                   }
                  ],
-                 "subtitle": "tools://libsignal/create_session",
-                 "content_description": "libsignal create_session"
+                 "subtitle": "tools://crypto/hkdf",
+                 "content_description": "crypto hkdf"
                 },
-                "id": "tool_libsignal_status_reports_session"
+                "id": "tool_crypto_hkdf_rfc5869"
                },
                {
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Reset session · 1/3",
+                 "text": "PBKDF2-SHA256",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#F8FAFC",
@@ -5586,10 +5652,17 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/create_session",
+                   "url": "tools://crypto/pbkdf2",
                    "payload": {
                     "options": {
-                     "peer_id": "apex-peer"
+                     "hash": "SHA-256",
+                     "password": "password",
+                     "encoding": "utf8",
+                     "salt": "salt",
+                     "salt_encoding": "utf8",
+                     "iterations": "1",
+                     "length": "32",
+                     "output_encoding": "hex"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5604,16 +5677,16 @@
                    "width": 1
                   }
                  },
-                 "subtitle": "tools://libsignal/create_session",
-                 "content_description": "libsignal create_session"
+                 "subtitle": "tools://crypto/pbkdf2",
+                 "content_description": "crypto pbkdf2"
                 },
-                "id": "tool_libsignal_reset_clears_session"
+                "id": "tool_crypto_pbkdf2_sha256"
                },
                {
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Ratchet advances · 1/2",
+                 "text": "AES-GCM round trip · 1/3",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#FFFFFF",
@@ -5628,10 +5701,11 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/create_session",
+                   "url": "tools://crypto/generate_key",
                    "payload": {
                     "options": {
-                     "peer_id": "apex-peer"
+                     "alg": "AES-256",
+                     "output_encoding": "base64"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5639,16 +5713,16 @@
                    }
                   }
                  ],
-                 "subtitle": "tools://libsignal/create_session",
-                 "content_description": "libsignal create_session"
+                 "subtitle": "tools://crypto/generate_key",
+                 "content_description": "crypto generate_key"
                 },
-                "id": "tool_libsignal_ratchet_advances"
+                "id": "tool_crypto_aes_gcm_round_trip"
                },
                {
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Decrypt (no session)",
+                 "text": "AES-GCM wrong key · 1/4",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#F8FAFC",
@@ -5663,11 +5737,11 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/decrypt",
+                   "url": "tools://crypto/generate_key",
                    "payload": {
                     "options": {
-                     "peer_id": "ghost-peer",
-                     "ciphertext": "AAA"
+                     "alg": "AES-256",
+                     "output_encoding": "base64"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5682,16 +5756,16 @@
                    "width": 1
                   }
                  },
-                 "subtitle": "tools://libsignal/decrypt",
-                 "content_description": "libsignal decrypt"
+                 "subtitle": "tools://crypto/generate_key",
+                 "content_description": "crypto generate_key"
                 },
-                "id": "tool_libsignal_decrypt_without_session_fails"
+                "id": "tool_crypto_aes_gcm_wrong_key_fails"
                },
                {
                 "type": "custom",
                 "custom_type": "button",
                 "custom_props": {
-                 "text": "Verify (wrong number) · 1/2",
+                 "text": "X25519 (RFC 7748)",
                  "font_size": 12,
                  "font_weight": "bold",
                  "text_color": "#FFFFFF",
@@ -5706,10 +5780,15 @@
                  },
                  "actions": [
                   {
-                   "url": "tools://libsignal/create_session",
+                   "url": "tools://crypto/derive_bits",
                    "payload": {
                     "options": {
-                     "peer_id": "apex-peer"
+                     "alg": "x25519",
+                     "private_key": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+                     "public_key": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+                     "encoding": "hex",
+                     "length": "32",
+                     "output_encoding": "hex"
                     },
                     "output": {
                      "status": "user.tools_status"
@@ -5717,10 +5796,215 @@
                    }
                   }
                  ],
-                 "subtitle": "tools://libsignal/create_session",
-                 "content_description": "libsignal create_session"
+                 "subtitle": "tools://crypto/derive_bits",
+                 "content_description": "crypto derive_bits"
                 },
-                "id": "tool_libsignal_verify_wrong_number_mismatches"
+                "id": "tool_crypto_x25519_shared_secret"
+               },
+               {
+                "type": "custom",
+                "custom_type": "button",
+                "custom_props": {
+                 "text": "Ed25519 sign then verify · 1/3",
+                 "font_size": 12,
+                 "font_weight": "bold",
+                 "text_color": "#F8FAFC",
+                 "background_color": "#16233A",
+                 "corner_radius": 12,
+                 "height": {
+                  "type": "fixed",
+                  "value": 40
+                 },
+                 "width": {
+                  "type": "match_parent"
+                 },
+                 "actions": [
+                  {
+                   "url": "tools://crypto/generate_key",
+                   "payload": {
+                    "options": {
+                     "alg": "Ed25519",
+                     "output_encoding": "base64"
+                    },
+                    "output": {
+                     "status": "user.tools_status"
+                    }
+                   }
+                  }
+                 ],
+                 "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                   "color": "#1E293B",
+                   "width": 1
+                  }
+                 },
+                 "subtitle": "tools://crypto/generate_key",
+                 "content_description": "crypto generate_key"
+                },
+                "id": "tool_crypto_ed25519_sign_verify"
+               },
+               {
+                "type": "custom",
+                "custom_type": "button",
+                "custom_props": {
+                 "text": "HMAC verify (tampered) · 1/3",
+                 "font_size": 12,
+                 "font_weight": "bold",
+                 "text_color": "#FFFFFF",
+                 "background_color": "#7C3AED",
+                 "corner_radius": 12,
+                 "height": {
+                  "type": "fixed",
+                  "value": 40
+                 },
+                 "width": {
+                  "type": "match_parent"
+                 },
+                 "actions": [
+                  {
+                   "url": "tools://crypto/hkdf",
+                   "payload": {
+                    "options": {
+                     "hash": "SHA-256",
+                     "ikm": "shared-secret",
+                     "encoding": "utf8",
+                     "salt": "apex",
+                     "length": "32",
+                     "output_encoding": "base64"
+                    },
+                    "output": {
+                     "status": "user.tools_status"
+                    }
+                   }
+                  }
+                 ],
+                 "subtitle": "tools://crypto/hkdf",
+                 "content_description": "crypto hkdf"
+                },
+                "id": "tool_crypto_hmac_sign_tampered_rejects"
+               },
+               {
+                "type": "custom",
+                "custom_type": "button",
+                "custom_props": {
+                 "text": "Random bytes",
+                 "font_size": 12,
+                 "font_weight": "bold",
+                 "text_color": "#F8FAFC",
+                 "background_color": "#16233A",
+                 "corner_radius": 12,
+                 "height": {
+                  "type": "fixed",
+                  "value": 40
+                 },
+                 "width": {
+                  "type": "match_parent"
+                 },
+                 "actions": [
+                  {
+                   "url": "tools://crypto/random",
+                   "payload": {
+                    "options": {
+                     "length": "32",
+                     "output_encoding": "base64"
+                    },
+                    "output": {
+                     "status": "user.tools_status"
+                    }
+                   }
+                  }
+                 ],
+                 "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                   "color": "#1E293B",
+                   "width": 1
+                  }
+                 },
+                 "subtitle": "tools://crypto/random",
+                 "content_description": "crypto random"
+                },
+                "id": "tool_crypto_random_bytes"
+               },
+               {
+                "type": "custom",
+                "custom_type": "button",
+                "custom_props": {
+                 "text": "Random UUID",
+                 "font_size": 12,
+                 "font_weight": "bold",
+                 "text_color": "#FFFFFF",
+                 "background_color": "#7C3AED",
+                 "corner_radius": 12,
+                 "height": {
+                  "type": "fixed",
+                  "value": 40
+                 },
+                 "width": {
+                  "type": "match_parent"
+                 },
+                 "actions": [
+                  {
+                   "url": "tools://crypto/random_uuid",
+                   "payload": {
+                    "options": {
+                     "length": "16"
+                    },
+                    "output": {
+                     "status": "user.tools_status"
+                    }
+                   }
+                  }
+                 ],
+                 "subtitle": "tools://crypto/random_uuid",
+                 "content_description": "crypto random_uuid"
+                },
+                "id": "tool_crypto_random_uuid"
+               },
+               {
+                "type": "custom",
+                "custom_type": "button",
+                "custom_props": {
+                 "text": "Unsupported hash",
+                 "font_size": 12,
+                 "font_weight": "bold",
+                 "text_color": "#F8FAFC",
+                 "background_color": "#16233A",
+                 "corner_radius": 12,
+                 "height": {
+                  "type": "fixed",
+                  "value": 40
+                 },
+                 "width": {
+                  "type": "match_parent"
+                 },
+                 "actions": [
+                  {
+                   "url": "tools://crypto/digest",
+                   "payload": {
+                    "options": {
+                     "alg": "MD5",
+                     "data": "abc",
+                     "encoding": "utf8"
+                    },
+                    "output": {
+                     "status": "user.tools_status"
+                    }
+                   }
+                  }
+                 ],
+                 "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                   "color": "#1E293B",
+                   "width": 1
+                  }
+                 },
+                 "subtitle": "tools://crypto/digest",
+                 "content_description": "crypto digest"
+                },
+                "id": "tool_crypto_unsupported_hash_fails"
                }
               ],
               "orientation": "vertical",
@@ -10129,11 +10413,11 @@
     "subtitle": "Ask the OS for device-credential confirmation"
    },
    {
-    "file": "libsignal",
-    "label": "Libsignal",
+    "file": "crypto",
+    "label": "Web Crypto",
     "icon": "lock",
     "accent_color": "#0EA5E9",
-    "subtitle": "Establish a Double-Ratchet session, encrypt, decrypt and verify a 60-digit safety number"
+    "subtitle": "Stateless Web Crypto primitives: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH agreement, key generation and random bytes"
    },
    {
     "file": "mobilenetv4",
@@ -14159,7 +14443,7 @@
     "bottom": 16
    }
   },
-  "libsignal": {
+  "crypto": {
    "type": "container",
    "item_spacing": 8,
    "items": [
@@ -14207,14 +14491,14 @@
          "type": "text",
          "font_size": 18,
          "font_weight": "bold",
-         "text": "libsignal",
+         "text": "crypto",
          "text_color": "#F8FAFC"
         },
         {
          "type": "text",
          "font_size": 12,
          "font_weight": "regular",
-         "text": "Establish a Double-Ratchet session, encrypt, decrypt and verify a 60-digit safety number. The fleet acceptance flow is establish, encrypt, decrypt, verify.",
+         "text": "Stateless Web Crypto primitives: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH agreement, key generation and random bytes. Chain them in a card; the engine stores nothing.",
          "text_color": "#94A3B8"
         }
        ],
@@ -14292,7 +14576,7 @@
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Establish to verify · 1/4",
+          "text": "SHA-256 digest",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#FFFFFF",
@@ -14307,10 +14591,13 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/create_session",
+            "url": "tools://crypto/digest",
             "payload": {
              "options": {
-              "peer_id": "apex-peer"
+              "alg": "SHA-256",
+              "data": "abc",
+              "encoding": "utf8",
+              "output_encoding": "hex"
              },
              "output": {
               "status": "user.tools_status"
@@ -14318,16 +14605,16 @@
             }
            }
           ],
-          "subtitle": "tools://libsignal/create_session",
-          "content_description": "libsignal create_session"
+          "subtitle": "tools://crypto/digest",
+          "content_description": "crypto digest"
          },
-         "id": "tool_libsignal_full_flow"
+         "id": "tool_crypto_digest_sha256"
         },
         {
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Identity keys · 1/2",
+          "text": "HMAC-SHA256",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#F8FAFC",
@@ -14342,10 +14629,15 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/setup_identity",
+            "url": "tools://crypto/hmac",
             "payload": {
              "options": {
-              "peer_id": "apex-peer"
+              "hash": "SHA-256",
+              "key": "key",
+              "key_encoding": "utf8",
+              "data": "The quick brown fox jumps over the lazy dog",
+              "encoding": "utf8",
+              "output_encoding": "hex"
              },
              "output": {
               "status": "user.tools_status"
@@ -14360,16 +14652,16 @@
             "width": 1
            }
           },
-          "subtitle": "tools://libsignal/setup_identity",
-          "content_description": "libsignal setup_identity"
+          "subtitle": "tools://crypto/hmac",
+          "content_description": "crypto hmac"
          },
-         "id": "tool_libsignal_identity_keys_setup"
+         "id": "tool_crypto_hmac_sha256"
         },
         {
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Status · 1/2",
+          "text": "HKDF (RFC 5869 case 1)",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#FFFFFF",
@@ -14384,10 +14676,18 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/create_session",
+            "url": "tools://crypto/hkdf",
             "payload": {
              "options": {
-              "peer_id": "apex-peer"
+              "hash": "SHA-256",
+              "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+              "encoding": "hex",
+              "salt": "000102030405060708090a0b0c",
+              "salt_encoding": "hex",
+              "info": "f0f1f2f3f4f5f6f7f8f9",
+              "info_encoding": "hex",
+              "length": "42",
+              "output_encoding": "hex"
              },
              "output": {
               "status": "user.tools_status"
@@ -14395,16 +14695,16 @@
             }
            }
           ],
-          "subtitle": "tools://libsignal/create_session",
-          "content_description": "libsignal create_session"
+          "subtitle": "tools://crypto/hkdf",
+          "content_description": "crypto hkdf"
          },
-         "id": "tool_libsignal_status_reports_session"
+         "id": "tool_crypto_hkdf_rfc5869"
         },
         {
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Reset session · 1/3",
+          "text": "PBKDF2-SHA256",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#F8FAFC",
@@ -14419,10 +14719,17 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/create_session",
+            "url": "tools://crypto/pbkdf2",
             "payload": {
              "options": {
-              "peer_id": "apex-peer"
+              "hash": "SHA-256",
+              "password": "password",
+              "encoding": "utf8",
+              "salt": "salt",
+              "salt_encoding": "utf8",
+              "iterations": "1",
+              "length": "32",
+              "output_encoding": "hex"
              },
              "output": {
               "status": "user.tools_status"
@@ -14437,16 +14744,16 @@
             "width": 1
            }
           },
-          "subtitle": "tools://libsignal/create_session",
-          "content_description": "libsignal create_session"
+          "subtitle": "tools://crypto/pbkdf2",
+          "content_description": "crypto pbkdf2"
          },
-         "id": "tool_libsignal_reset_clears_session"
+         "id": "tool_crypto_pbkdf2_sha256"
         },
         {
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Ratchet advances · 1/2",
+          "text": "AES-GCM round trip · 1/3",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#FFFFFF",
@@ -14461,10 +14768,11 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/create_session",
+            "url": "tools://crypto/generate_key",
             "payload": {
              "options": {
-              "peer_id": "apex-peer"
+              "alg": "AES-256",
+              "output_encoding": "base64"
              },
              "output": {
               "status": "user.tools_status"
@@ -14472,16 +14780,16 @@
             }
            }
           ],
-          "subtitle": "tools://libsignal/create_session",
-          "content_description": "libsignal create_session"
+          "subtitle": "tools://crypto/generate_key",
+          "content_description": "crypto generate_key"
          },
-         "id": "tool_libsignal_ratchet_advances"
+         "id": "tool_crypto_aes_gcm_round_trip"
         },
         {
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Decrypt (no session)",
+          "text": "AES-GCM wrong key · 1/4",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#F8FAFC",
@@ -14496,11 +14804,11 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/decrypt",
+            "url": "tools://crypto/generate_key",
             "payload": {
              "options": {
-              "peer_id": "ghost-peer",
-              "ciphertext": "AAA"
+              "alg": "AES-256",
+              "output_encoding": "base64"
              },
              "output": {
               "status": "user.tools_status"
@@ -14515,16 +14823,16 @@
             "width": 1
            }
           },
-          "subtitle": "tools://libsignal/decrypt",
-          "content_description": "libsignal decrypt"
+          "subtitle": "tools://crypto/generate_key",
+          "content_description": "crypto generate_key"
          },
-         "id": "tool_libsignal_decrypt_without_session_fails"
+         "id": "tool_crypto_aes_gcm_wrong_key_fails"
         },
         {
          "type": "custom",
          "custom_type": "button",
          "custom_props": {
-          "text": "Verify (wrong number) · 1/2",
+          "text": "X25519 (RFC 7748)",
           "font_size": 12,
           "font_weight": "bold",
           "text_color": "#FFFFFF",
@@ -14539,10 +14847,15 @@
           },
           "actions": [
            {
-            "url": "tools://libsignal/create_session",
+            "url": "tools://crypto/derive_bits",
             "payload": {
              "options": {
-              "peer_id": "apex-peer"
+              "alg": "x25519",
+              "private_key": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+              "public_key": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+              "encoding": "hex",
+              "length": "32",
+              "output_encoding": "hex"
              },
              "output": {
               "status": "user.tools_status"
@@ -14550,10 +14863,215 @@
             }
            }
           ],
-          "subtitle": "tools://libsignal/create_session",
-          "content_description": "libsignal create_session"
+          "subtitle": "tools://crypto/derive_bits",
+          "content_description": "crypto derive_bits"
          },
-         "id": "tool_libsignal_verify_wrong_number_mismatches"
+         "id": "tool_crypto_x25519_shared_secret"
+        },
+        {
+         "type": "custom",
+         "custom_type": "button",
+         "custom_props": {
+          "text": "Ed25519 sign then verify · 1/3",
+          "font_size": 12,
+          "font_weight": "bold",
+          "text_color": "#F8FAFC",
+          "background_color": "#16233A",
+          "corner_radius": 12,
+          "height": {
+           "type": "fixed",
+           "value": 40
+          },
+          "width": {
+           "type": "match_parent"
+          },
+          "actions": [
+           {
+            "url": "tools://crypto/generate_key",
+            "payload": {
+             "options": {
+              "alg": "Ed25519",
+              "output_encoding": "base64"
+             },
+             "output": {
+              "status": "user.tools_status"
+             }
+            }
+           }
+          ],
+          "border": {
+           "corner_radius": 12,
+           "stroke": {
+            "color": "#1E293B",
+            "width": 1
+           }
+          },
+          "subtitle": "tools://crypto/generate_key",
+          "content_description": "crypto generate_key"
+         },
+         "id": "tool_crypto_ed25519_sign_verify"
+        },
+        {
+         "type": "custom",
+         "custom_type": "button",
+         "custom_props": {
+          "text": "HMAC verify (tampered) · 1/3",
+          "font_size": 12,
+          "font_weight": "bold",
+          "text_color": "#FFFFFF",
+          "background_color": "#7C3AED",
+          "corner_radius": 12,
+          "height": {
+           "type": "fixed",
+           "value": 40
+          },
+          "width": {
+           "type": "match_parent"
+          },
+          "actions": [
+           {
+            "url": "tools://crypto/hkdf",
+            "payload": {
+             "options": {
+              "hash": "SHA-256",
+              "ikm": "shared-secret",
+              "encoding": "utf8",
+              "salt": "apex",
+              "length": "32",
+              "output_encoding": "base64"
+             },
+             "output": {
+              "status": "user.tools_status"
+             }
+            }
+           }
+          ],
+          "subtitle": "tools://crypto/hkdf",
+          "content_description": "crypto hkdf"
+         },
+         "id": "tool_crypto_hmac_sign_tampered_rejects"
+        },
+        {
+         "type": "custom",
+         "custom_type": "button",
+         "custom_props": {
+          "text": "Random bytes",
+          "font_size": 12,
+          "font_weight": "bold",
+          "text_color": "#F8FAFC",
+          "background_color": "#16233A",
+          "corner_radius": 12,
+          "height": {
+           "type": "fixed",
+           "value": 40
+          },
+          "width": {
+           "type": "match_parent"
+          },
+          "actions": [
+           {
+            "url": "tools://crypto/random",
+            "payload": {
+             "options": {
+              "length": "32",
+              "output_encoding": "base64"
+             },
+             "output": {
+              "status": "user.tools_status"
+             }
+            }
+           }
+          ],
+          "border": {
+           "corner_radius": 12,
+           "stroke": {
+            "color": "#1E293B",
+            "width": 1
+           }
+          },
+          "subtitle": "tools://crypto/random",
+          "content_description": "crypto random"
+         },
+         "id": "tool_crypto_random_bytes"
+        },
+        {
+         "type": "custom",
+         "custom_type": "button",
+         "custom_props": {
+          "text": "Random UUID",
+          "font_size": 12,
+          "font_weight": "bold",
+          "text_color": "#FFFFFF",
+          "background_color": "#7C3AED",
+          "corner_radius": 12,
+          "height": {
+           "type": "fixed",
+           "value": 40
+          },
+          "width": {
+           "type": "match_parent"
+          },
+          "actions": [
+           {
+            "url": "tools://crypto/random_uuid",
+            "payload": {
+             "options": {
+              "length": "16"
+             },
+             "output": {
+              "status": "user.tools_status"
+             }
+            }
+           }
+          ],
+          "subtitle": "tools://crypto/random_uuid",
+          "content_description": "crypto random_uuid"
+         },
+         "id": "tool_crypto_random_uuid"
+        },
+        {
+         "type": "custom",
+         "custom_type": "button",
+         "custom_props": {
+          "text": "Unsupported hash",
+          "font_size": 12,
+          "font_weight": "bold",
+          "text_color": "#F8FAFC",
+          "background_color": "#16233A",
+          "corner_radius": 12,
+          "height": {
+           "type": "fixed",
+           "value": 40
+          },
+          "width": {
+           "type": "match_parent"
+          },
+          "actions": [
+           {
+            "url": "tools://crypto/digest",
+            "payload": {
+             "options": {
+              "alg": "MD5",
+              "data": "abc",
+              "encoding": "utf8"
+             },
+             "output": {
+              "status": "user.tools_status"
+             }
+            }
+           }
+          ],
+          "border": {
+           "corner_radius": 12,
+           "stroke": {
+            "color": "#1E293B",
+            "width": 1
+           }
+          },
+          "subtitle": "tools://crypto/digest",
+          "content_description": "crypto digest"
+         },
+         "id": "tool_crypto_unsupported_hash_fails"
         }
        ],
        "orientation": "vertical",
@@ -18857,7 +19375,7 @@
   "embedding",
   "clipboard",
   "biometrics",
-  "libsignal",
+  "crypto",
   "mobilenetv4",
   "u2net",
   "push",

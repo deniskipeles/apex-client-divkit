@@ -3,7 +3,7 @@
   "border": {
     "corner_radius": 12,
     "stroke": {
-      "color": "#10B981",
+      "color": "#047857",
       "width": 2
     }
   },
@@ -14,7 +14,7 @@
       "border": {
         "corner_radius": 10,
         "stroke": {
-          "color": "#10B981",
+          "color": "#047857",
           "width": 1
         }
       },
@@ -24,7 +24,7 @@
           "font_size": 13,
           "font_weight": "bold",
           "text": "📷 SCANNER — ML Kit + ZXing Live Camera (tools://scan)",
-          "text_color": "#10B981"
+          "text_color": "#047857"
         },
         {
           "type": "text",
@@ -117,15 +117,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_scan_live_barcode",
-              "text": "Barcode",
-              "font_size": 12,
-              "subtitle": "Camera",
-              "icon": "scanner",
-              "background_color": "#047857",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_scan_live_barcode",
                 "url": "tools://scan/scan",
@@ -142,6 +135,16 @@
                     "status": "user.scan_status"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Barcode",
+                "font_size": 12,
+                "subtitle": "Camera",
+                "icon": "scanner",
+                "background_color": "#047857",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -150,15 +153,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_scan_live_qr",
-              "text": "QR code",
-              "font_size": 12,
-              "subtitle": "Camera",
-              "icon": "qr_code",
-              "background_color": "#0D9488",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_scan_live_qr",
                 "url": "tools://scan/scan",
@@ -175,6 +171,16 @@
                     "status": "user.scan_status"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "QR code",
+                "font_size": 12,
+                "subtitle": "Camera",
+                "icon": "qr_code",
+                "background_color": "#0D9488",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -183,15 +189,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_scan_live_both",
-              "text": "Both",
-              "font_size": 12,
-              "subtitle": "Auto",
-              "icon": "scanner",
-              "background_color": "#065F46",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_scan_live_both",
                 "url": "tools://scan/scan",
@@ -208,6 +207,16 @@
                     "status": "user.scan_status"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Both",
+                "font_size": 12,
+                "subtitle": "Auto",
+                "icon": "scanner",
+                "background_color": "#065F46",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -230,14 +239,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_scan_ocr_camera",
-              "text": "Camera OCR",
-              "subtitle": "Live ML Kit text scan",
-              "icon": "search",
-              "background_color": "#0369A1",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_scan_ocr_camera",
                 "url": "tools://scan/ocr",
@@ -253,6 +256,15 @@
                     "source_image": "user.scan_image_uri"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Camera OCR",
+                "subtitle": "Live ML Kit text scan",
+                "icon": "search",
+                "background_color": "#0369A1",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -261,14 +273,8 @@
           "type": "container",
           "items": [
             {
-              "type": "button",
+              "type": "custom",
               "id": "tool_scan_ocr_photo",
-              "text": "Photo OCR",
-              "subtitle": "Pick from gallery",
-              "icon": "search",
-              "background_color": "#1D4ED8",
-              "text_color": "#FFFFFF",
-              "corner_radius": 10,
               "action": {
                 "log_id": "exec_tool_scan_ocr_photo",
                 "url": "tools://scan/ocr",
@@ -284,6 +290,15 @@
                     "source_image": "user.scan_image_uri"
                   }
                 }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Photo OCR",
+                "subtitle": "Pick from gallery",
+                "icon": "search",
+                "background_color": "#1D4ED8",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
               }
             }
           ]
@@ -317,15 +332,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_scan",
-                  "text": "Sample barcode",
-                  "font_size": 12,
-                  "subtitle": "EAN-13 file",
-                  "icon": "barcode",
-                  "background_color": "#064E3B",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_scan",
                     "url": "tools://scan/scan",
@@ -342,6 +350,16 @@
                         "status": "user.scan_status"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Sample barcode",
+                    "font_size": 12,
+                    "subtitle": "EAN-13 file",
+                    "icon": "barcode",
+                    "background_color": "#064E3B",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]
@@ -350,15 +368,8 @@
               "type": "container",
               "items": [
                 {
-                  "type": "button",
+                  "type": "custom",
                   "id": "tool_scan_scan_qr",
-                  "text": "Sample QR",
-                  "font_size": 12,
-                  "subtitle": "QR file",
-                  "icon": "qr_code",
-                  "background_color": "#065F46",
-                  "text_color": "#FFFFFF",
-                  "corner_radius": 10,
                   "action": {
                     "log_id": "exec_tool_scan_scan_qr",
                     "url": "tools://scan/scan",
@@ -375,6 +386,16 @@
                         "status": "user.scan_status"
                       }
                     }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Sample QR",
+                    "font_size": 12,
+                    "subtitle": "QR file",
+                    "icon": "qr_code",
+                    "background_color": "#065F46",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
                   }
                 }
               ]

@@ -51,9 +51,9 @@ public final class WorkspaceDatabase {
     /// Alias used by the sync engine and UI telemetry.
     public var workspaceQueries: GenericDatabaseQueries { queries }
 
-    /// Workspace DDL, mirroring `WorkspaceDatabase.Schema` (version 4).
+    /// Workspace DDL, mirroring `WorkspaceDatabase.Schema` (version 5).
     public struct Schema: SqlSchema {
-        public static let versionValue: Int64 = 4
+        public static let versionValue: Int64 = 5
 
         public init() {}
 
@@ -218,6 +218,20 @@ public final class WorkspaceDatabase {
                     FROM records
                     WHERE id GLOB '[0-9]*' AND id NOT GLOB '*[^0-9]*'
                     """, parameters: 0, binders: nil)
+            }
+
+            // 5. Drop the tables the removed Signal capability created for itself. They were
+            //    never part of the workspace schema, so a workspace could not see or export
+            //    them; leaving them behind would keep dead key material on disk.
+            for table in [
+                "signal_identities",
+                "signal_trusted_keys",
+                "signal_prekeys",
+                "signal_signed_prekeys",
+                "signal_sessions",
+                "signal_verifications",
+            ] {
+                driver.executeUpdate(identifier: nil, sql: "DROP TABLE IF EXISTS \(table)", parameters: 0, binders: nil)
             }
         }
 

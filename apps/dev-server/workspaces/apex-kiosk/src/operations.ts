@@ -184,6 +184,15 @@ export interface Storage {
   }): Promise<string>
 }
 
+/** Suggests the next free SKU by bumping a trailing number (`LAT-01` -> `LAT-02`). */
+export function nextFreeSku(sku: string): string {
+  const match = /^(.*?)(\d+)$/.exec(sku)
+  if (!match) return `${sku}-2`
+  const digits = match[2]
+  const bumped = String(Number(digits) + 1).padStart(digits.length, '0')
+  return `${match[1]}${bumped}`
+}
+
 export function createOperationRegistry(db: Storage, existing: ExistingOps) {
   const scanBuffer = {
     total: 0,
@@ -266,6 +275,45 @@ export function createOperationRegistry(db: Storage, existing: ExistingOps) {
         received_at: new Date().toISOString(),
       })
       return { ok: true, id }
+    },
+
+    'inventory.list': async (args: { filter?: string } = {}) => ({
+      ok: true,
+      products: await db.listProducts(args.filter),
+    }),
+
+    'inventory.upsert': async (args: { product: ProductRecord }) => {
+      const product = args.product
+      const sku = (product.sku ?? '').trim().toUpperCase()
+      const price = String(product.price ?? '').trim()
+      const errors: Record<string, string> = {}
+      if (!sku) errors.sku = 'SKU is required.'
+      if (!/^\d+(\.\d{1,2})?$/.test(price)) {
+        errors.price = 'Price must be a decimal amount such as 4.50.'
+      }
+      if (Object.keys(errors).length > 0) return { ok: false, errors }
+
+      const taken = await db.findProductByBarcodeOrSku(sku)
+      if (taken && taken.id !== product.id) {
+        errors.sku = `SKU ${sku} is already used by ${taken.name}. Try ${nextFreeSku(sku)}.`
+        return { ok: false, errors }
+      }
+
+      const saved = await db.upsertProduct({
+        ...product,
+        sku,
+        price,
+        priceCents: Math.round(Number(price) * 100),
+      })
+      return { ok: true, product: saved }
+    },
+
+    'inventory.delete': async (args: { id: string }) => {
+      if (await db.isProductReferencedInOrders(args.id)) {
+        return { ok: false, reason: 'This product appears in past orders, so it cannot be deleted.' }
+      }
+      await db.deleteProduct(args.id)
+      return { ok: true }
     },
 
     'inventory.scan_resolve': async (args: { raw: string }) => {

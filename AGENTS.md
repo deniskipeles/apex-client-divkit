@@ -465,8 +465,8 @@ modules. None renders another's UI. `apps/android` and `apps/ios` are untouched.
   `apps/ios` — it mirrors the **full** mobile tool inventory, one module per family:
   `haptics`, `beeper`, `audio` (shared tone synthesizer), `scanner`, `camera`, `vision`
   (`embed_image` / `remove_background` / `u-2-Net` / `identify_product` / `image_manipulation`),
-  `security` (`secure.send` / `secure.status` / `secure.verify_identity` / `biometrics`),
-  `signal` + `libsignal` (Double-Ratchet mirror), `vectorize`, `session` (`push` /
+  `security` (`biometrics`), `crypto` (SHA-2/SHA-3 digests, HMAC, HKDF, PBKDF2, AES-GCM,
+  ed25519 sign/verify, X25519 ECDH, UUID v4), `vectorize`, `session` (`push` /
   `offline_cache` / `realtime`), `net` (`reqwest` HTTP + in-memory LAN hub registry), `print`
   (ESC/POS), `code_generate` and `support` (shared helpers). Device-model inference, camera
   frames, Bluetooth sockets and the hub server socket are platform concerns; the desktop
@@ -549,7 +549,7 @@ See `docs/tool-cases/README.md`.
   `docs/testing/android-apk-debugging.md`. The harness drives the real APK through
   `adb` + `uiautomator dump`, parses the XML tree, taps bounds centers, polls async
   results, and writes UI/logcat artifacts on failure. Do not rely on screenshots.
-  `scenarios/libsignal.json` and `scenarios/embedding.json` are the device regression
+  `scenarios/crypto.json` and `scenarios/embedding.json` are the device regression
   flows; `python3 -m tools.android_ui_debug run <scenario> --apk <apk>` exits non-zero
   on failure.
 - **Embedding tool naming.** The user-facing capability is `tools://embedding`
@@ -629,19 +629,17 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
 
 - `splits.abi.include(...)` in `app/build.gradle.kts` only constrains the **per-ABI split
   APKs**. It does not filter the **universal** APK, which packages every ABI found in
-  dependencies. `curve25519-android` (transitive via `signal-protocol-android`) ships dead
-  `armeabi`/`mips`/`x86` libraries, so `ndk.abiFilters` is also set to keep them out of all
-  outputs. Do not remove it or the universal APK balloons (~+26 MB).
+  dependencies. `ndk.abiFilters` therefore also restricts the universal APK to the shipped
+  ABIs; without it x86 (emulator-only) creeps back in and the universal APK grows ~25 MB.
 - Release builds run R8 with `isMinifyEnabled`. Ktor's debugger detector references JVM-only
   `java.lang.management` types, so `proguard-rules.pro` carries matching `-dontwarn` rules;
   without them `minifyReleaseWithR8` fails with "Missing class" errors.
-- `-repackageclasses` is enabled, so anything loaded **by name** must have a keep rule.
-  `org.whispersystems.curve25519.**` is the important one: `Curve25519.constructClass` does
-  `Class.forName("org.whispersystems.curve25519.NativeCurve25519Provider")`, so R8 sees no
-  reference and strips the providers. The debug APK works and the release APK throws
-  `NoClassDefFoundError` on the first `tools://libsignal` call. When adding a dependency that
-  loads classes reflectively, add a keep rule and confirm the class is still in the minified
-  dex (`unzip -p app-release.apk classes.dex | strings | grep <name>`).
+- `-repackageclasses` is enabled, so anything loaded **by name** must have a keep rule. The
+  former `org.whispersystems.curve25519.**` providers were the example: `Curve25519` resolved
+  `NativeCurve25519Provider` with `Class.forName`, so R8 stripped it and the release APK threw
+  `NoClassDefFoundError` while the debug APK worked. When adding a dependency that loads
+  classes reflectively, add a keep rule and confirm the class is still in the minified dex
+  (`unzip -p app-release.apk classes.dex | strings | grep <name>`).
 - Keep rules pulled in for classes that are only *referenced* (not reflectively loaded) can
   break the build: `-keep class com.google.mediapipe.framework.Graph { *; }` dragged in
   `com.google.mediapipe.proto.GraphTemplateProto$CalculatorGraphTemplate`, which is not on the
@@ -701,9 +699,9 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
   asserts every `NativeToolsSuite.registeredSchemas` toolId appears as a `tools://<id>/` trigger.
   Adding a tool to the registry without a demo block fails that test.
 - `resolveJsonExpressions` coerces only short numeric literals (`isSafeNumericLiteral`).
-  A 60-digit Signal safety number is an identifier: parsing it as a `Double` rounds it, so
-  `verify_identity` reports `MISMATCH` for the number the card just displayed.
-  `DemoCardRenderTest.libsignalVerifyPayloadKeepsLongSafetyNumberAsText` pins this.
+  A long digit-only identifier is an identifier: parsing it as a `Double` rounds it, so a card
+  that displays an id and then acts on it sends a different value.
+  `DemoCardRenderTest.longNumericIdentifierReachesTheActionAsText` pins this.
 
 ## Camera and hardware capabilities
 
@@ -839,7 +837,8 @@ The server registry is `server/utils/tools/`:
 - `impl/*.ts` — real implementations for codec (same pure module as the browser), scan
   (injected code), files, offline-cache, clipboard, push (ledger), embedding (hashed
   512-d), net (fetch + a real loopback HTTP hub), print (ESC/POS encoder), screen
-  (keep-awake). Hardware/ML/libsignal/realtime/code-generation/image-manipulation refuse
+  (keep-awake) and crypto (the same pure primitives). Hardware/ML/realtime/code-generation/
+  image-manipulation refuse
   with `UNSUPPORTED` and a reason; they never fabricate a result.
 - `custom.ts` — `EchoTool`, the worked example. Add a workspace-specific tool here and
   append it to `REGISTRY` in `registry.ts`; no client change is needed.

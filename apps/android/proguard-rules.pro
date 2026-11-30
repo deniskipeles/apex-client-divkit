@@ -23,7 +23,7 @@
 -keep class com.example.enginehost.** { *; }
 -keepclassmembers class com.example.enginehost.** { *; }
 
-# Native Tools Suite (libsignal, TFLite models, barcode/QR scanner)
+# Native Tools Suite (crypto, TFLite models, barcode/QR scanner)
 -keep class engine.tools.** { *; }
 -keepclassmembers class engine.tools.** { *; }
 
@@ -31,12 +31,6 @@
 -keep class javax.crypto.** { *; }
 -keep class java.security.** { *; }
 -keep class org.bouncycastle.** { *; }
-
-# libsignal's curve25519 providers are instantiated by name inside
-# `Curve25519.constructClass` via `Class.forName`, so R8 cannot see the reference
-# and strips them — the release APK then throws NoClassDefFoundError the first
-# time an E2EE session is opened.
--keep class org.whispersystems.curve25519.** { *; }
 
 # 4. Room & androidx.startup: reflectively instantiated components
 # Room's generated `<Database>_Impl` classes are created by

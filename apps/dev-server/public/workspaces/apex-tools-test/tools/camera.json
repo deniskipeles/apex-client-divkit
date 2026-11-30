@@ -7,31 +7,34 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "text": "Back",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "#16233A",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "fixed",
-            "value": 80
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back"
@@ -106,7 +109,8 @@
           "id": "metric_status"
         },
         {
-          "type": "inline_banner",
+          "type": "custom",
+          "custom_type": "inline_banner",
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
@@ -124,103 +128,112 @@
           "item_spacing": 8,
           "items": [
             {
-              "type": "button",
-              "text": "Capture (no host)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://camera/capture",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "subtitle": "tools://camera/capture",
-              "id": "tool_camera_capture_without_host_fails_closed",
-              "content_description": "camera capture"
-            },
-            {
-              "type": "button",
-              "text": "Torch (no host)",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#F8FAFC",
-              "background_color": "#16233A",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://camera/torch_toggle",
-                  "payload": {
-                    "options": {
-                      "torch": "on"
-                    },
-                    "output": {
-                      "status": "user.tools_status"
-                    }
-                  }
-                }
-              ],
-              "border": {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Capture (no host)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
                 "corner_radius": 12,
-                "stroke": {
-                  "color": "#1E293B",
-                  "width": 1
-                }
-              },
-              "subtitle": "tools://camera/torch_toggle",
-              "id": "tool_camera_torch_without_host_fails_closed",
-              "content_description": "camera torch_toggle"
-            },
-            {
-              "type": "button",
-              "text": "Status",
-              "font_size": 12,
-              "font_weight": "bold",
-              "text_color": "#FFFFFF",
-              "background_color": "#7C3AED",
-              "corner_radius": 12,
-              "height": {
-                "type": "fixed",
-                "value": 40
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "actions": [
-                {
-                  "url": "tools://camera/get_status",
-                  "payload": {
-                    "options": {},
-                    "output": {
-                      "status": "user.tools_status"
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://camera/capture",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
                     }
                   }
-                }
-              ],
-              "subtitle": "tools://camera/get_status",
-              "id": "tool_camera_status_reports",
-              "content_description": "camera get_status"
+                ],
+                "subtitle": "tools://camera/capture",
+                "content_description": "camera capture"
+              },
+              "id": "tool_camera_capture_without_host_fails_closed"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Torch (no host)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://camera/torch_toggle",
+                    "payload": {
+                      "options": {
+                        "torch": "on"
+                      },
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  }
+                },
+                "subtitle": "tools://camera/torch_toggle",
+                "content_description": "camera torch_toggle"
+              },
+              "id": "tool_camera_torch_without_host_fails_closed"
+            },
+            {
+              "type": "custom",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Status",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "actions": [
+                  {
+                    "url": "tools://camera/get_status",
+                    "payload": {
+                      "options": {},
+                      "output": {
+                        "status": "user.tools_status"
+                      }
+                    }
+                  }
+                ],
+                "subtitle": "tools://camera/get_status",
+                "content_description": "camera get_status"
+              },
+              "id": "tool_camera_status_reports"
             }
           ],
           "orientation": "vertical",
@@ -232,30 +245,33 @@
           }
         },
         {
-          "type": "button",
-          "text": "Back to tools",
-          "font_size": 12,
-          "font_weight": "bold",
-          "text_color": "#F8FAFC",
-          "background_color": "transparent",
-          "corner_radius": 12,
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "width": {
-            "type": "match_parent"
-          },
-          "actions": [
-            {
-              "url": "nav://pop"
-            }
-          ],
-          "border": {
+          "type": "custom",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
             "corner_radius": 12,
-            "stroke": {
-              "color": "#1E293B",
-              "width": 1
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "actions": [
+              {
+                "url": "nav://pop"
+              }
+            ],
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              }
             }
           },
           "id": "btn_back_footer"

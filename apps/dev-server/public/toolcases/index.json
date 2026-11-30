@@ -47,9 +47,9 @@
       "caseCount": 3
     },
     {
-      "slug": "libsignal",
-      "toolId": "libsignal",
-      "caseCount": 7
+      "slug": "crypto",
+      "toolId": "crypto",
+      "caseCount": 12
     },
     {
       "slug": "mobilenetv4",

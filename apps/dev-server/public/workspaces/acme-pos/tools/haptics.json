@@ -33,14 +33,8 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "weight": 1,
+          "type": "custom",
           "id": "haptic_click",
-          "text": "Click",
-          "icon": "haptics",
-          "background_color": "#374151",
-          "text_color": "#F9FAFB",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_click",
             "url": "tools://haptics/click",
@@ -51,17 +45,20 @@
                 "duration_ms": "user.haptic_duration"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Click",
+            "icon": "haptics",
+            "background_color": "#374151",
+            "text_color": "#F9FAFB",
+            "corner_radius": 8
           }
         },
         {
-          "type": "button",
-          "weight": 1,
+          "type": "custom",
           "id": "haptic_heavy",
-          "text": "Heavy",
-          "icon": "haptics",
-          "background_color": "#D97706",
-          "text_color": "#FFFFFF",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_heavy",
             "url": "tools://haptics/heavy",
@@ -72,17 +69,20 @@
                 "duration_ms": "user.haptic_duration"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Heavy",
+            "icon": "haptics",
+            "background_color": "#D97706",
+            "text_color": "#FFFFFF",
+            "corner_radius": 8
           }
         },
         {
-          "type": "button",
-          "weight": 1,
+          "type": "custom",
           "id": "haptic_success",
-          "text": "Success",
-          "icon": "check",
-          "background_color": "#059669",
-          "text_color": "#FFFFFF",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_success",
             "url": "tools://haptics/success",
@@ -93,6 +93,15 @@
                 "duration_ms": "user.haptic_duration"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Success",
+            "icon": "check",
+            "background_color": "#059669",
+            "text_color": "#FFFFFF",
+            "corner_radius": 8
           }
         }
       ],
@@ -103,14 +112,8 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "weight": 1,
+          "type": "custom",
           "id": "haptic_warning",
-          "text": "Warning",
-          "icon": "notification",
-          "background_color": "#B45309",
-          "text_color": "#FFFFFF",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_warning",
             "url": "tools://haptics/warning",
@@ -121,17 +124,20 @@
                 "duration_ms": "user.haptic_duration"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Warning",
+            "icon": "notification",
+            "background_color": "#B45309",
+            "text_color": "#FFFFFF",
+            "corner_radius": 8
           }
         },
         {
-          "type": "button",
-          "weight": 1,
+          "type": "custom",
           "id": "haptic_error",
-          "text": "Error Buzz",
-          "icon": "clear",
-          "background_color": "#DC2626",
-          "text_color": "#FFFFFF",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_error",
             "url": "tools://haptics/error",
@@ -142,17 +148,20 @@
                 "duration_ms": "user.haptic_duration"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Error Buzz",
+            "icon": "clear",
+            "background_color": "#DC2626",
+            "text_color": "#FFFFFF",
+            "corner_radius": 8
           }
         },
         {
-          "type": "button",
-          "weight": 1,
+          "type": "custom",
           "id": "haptic_tick",
-          "text": "Tick",
-          "icon": "haptics",
-          "background_color": "#4B5563",
-          "text_color": "#F9FAFB",
-          "corner_radius": 8,
           "action": {
             "log_id": "haptic_tick",
             "url": "tools://haptics/tick",
@@ -163,20 +172,23 @@
                 "duration_ms": "user.haptic_duration"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Tick",
+            "icon": "haptics",
+            "background_color": "#4B5563",
+            "text_color": "#F9FAFB",
+            "corner_radius": 8
           }
         }
       ],
       "orientation": "horizontal"
     },
     {
-      "type": "button",
+      "type": "custom",
       "id": "haptic_stop",
-      "text": "Stop vibration",
-      "subtitle": "tools://haptics/stop",
-      "icon": "clear",
-      "background_color": "#334155",
-      "text_color": "#FFFFFF",
-      "corner_radius": 8,
       "action": {
         "log_id": "haptic_stop",
         "url": "tools://haptics/stop",
@@ -185,6 +197,15 @@
             "status": "user.haptic_state"
           }
         }
+      },
+      "custom_type": "button",
+      "custom_props": {
+        "text": "Stop vibration",
+        "subtitle": "tools://haptics/stop",
+        "icon": "clear",
+        "background_color": "#334155",
+        "text_color": "#FFFFFF",
+        "corner_radius": 8
       }
     }
   ],

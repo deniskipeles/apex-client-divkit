@@ -7,31 +7,34 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Back",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "#16233A",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "fixed",
-      "value": 80
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#F8FAFC",
+      "background_color": "#16233A",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "fixed",
+       "value": 80
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back"
@@ -106,7 +109,8 @@
      "id": "metric_status"
     },
     {
-     "type": "inline_banner",
+     "type": "custom",
+     "custom_type": "inline_banner",
      "custom_props": {
       "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
       "tone": "warn"
@@ -124,242 +128,263 @@
      "item_spacing": 8,
      "items": [
       {
-       "type": "button",
-       "text": "Scan printers",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/scan",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "subtitle": "tools://device.printer/scan",
-       "id": "tool_print_scan_reports_adapter_state",
-       "content_description": "print scan"
-      },
-      {
-       "type": "button",
-       "text": "Status",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/status",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Scan printers",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.printer/status",
-       "id": "tool_print_status_reports_ready",
-       "content_description": "print status"
-      },
-      {
-       "type": "button",
-       "text": "Connect (no MAC)",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/connect",
-         "payload": {
-          "options": {
-           "mac": "00:11:22:33:44:55"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/scan",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.printer/connect",
-       "id": "tool_print_connect_without_device_fails",
-       "content_description": "print connect"
+        ],
+        "subtitle": "tools://device.printer/scan",
+        "content_description": "print scan"
+       },
+       "id": "tool_print_scan_reports_adapter_state"
       },
       {
-       "type": "button",
-       "text": "Print (no receipt)",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/print",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Status",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.printer/print",
-       "id": "tool_print_print_without_receipt_fails",
-       "content_description": "print print"
-      },
-      {
-       "type": "button",
-       "text": "Print (no printer)",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/print",
-         "payload": {
-          "options": {
-           "receipt": "APEX ORDER 1042",
-           "address": "00:11:22:33:44:55"
-          },
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/status",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.printer/print",
-       "id": "tool_print_print_without_printer_fails",
-       "content_description": "print print"
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.printer/status",
+        "content_description": "print status"
+       },
+       "id": "tool_print_status_reports_ready"
       },
       {
-       "type": "button",
-       "text": "Pair (no MAC)",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/pair",
-         "payload": {
-          "options": {
-           "mac": "00:11:22:33:44:55"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "border": {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Connect (no MAC)",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
         "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
-        }
-       },
-       "subtitle": "tools://device.printer/pair",
-       "id": "tool_print_pair_without_device_fails",
-       "content_description": "print pair"
-      },
-      {
-       "type": "button",
-       "text": "Disconnect",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 40
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "tools://device.printer/disconnect",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/connect",
+          "payload": {
+           "options": {
+            "mac": "00:11:22:33:44:55"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
           }
          }
-        }
-       ],
-       "subtitle": "tools://device.printer/disconnect",
-       "id": "tool_print_disconnect_is_safe",
-       "content_description": "print disconnect"
+        ],
+        "subtitle": "tools://device.printer/connect",
+        "content_description": "print connect"
+       },
+       "id": "tool_print_connect_without_device_fails"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Print (no receipt)",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/print",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.printer/print",
+        "content_description": "print print"
+       },
+       "id": "tool_print_print_without_receipt_fails"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Print (no printer)",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/print",
+          "payload": {
+           "options": {
+            "receipt": "APEX ORDER 1042",
+            "address": "00:11:22:33:44:55"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://device.printer/print",
+        "content_description": "print print"
+       },
+       "id": "tool_print_print_without_printer_fails"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Pair (no MAC)",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/pair",
+          "payload": {
+           "options": {
+            "mac": "00:11:22:33:44:55"
+           },
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
+        },
+        "subtitle": "tools://device.printer/pair",
+        "content_description": "print pair"
+       },
+       "id": "tool_print_pair_without_device_fails"
+      },
+      {
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Disconnect",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 40
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "tools://device.printer/disconnect",
+          "payload": {
+           "options": {},
+           "output": {
+            "status": "user.tools_status"
+           }
+          }
+         }
+        ],
+        "subtitle": "tools://device.printer/disconnect",
+        "content_description": "print disconnect"
+       },
+       "id": "tool_print_disconnect_is_safe"
       }
      ],
      "orientation": "vertical",
@@ -371,30 +396,33 @@
      }
     },
     {
-     "type": "button",
-     "text": "Back to tools",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "transparent",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "match_parent"
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back to tools",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#0B1120",
+      "background_color": "transparent",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "match_parent"
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back_footer"

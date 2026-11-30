@@ -107,22 +107,60 @@ final class NativeToolsSuiteTests: XCTestCase {
         XCTAssertEqual(CodeGenerateTool.kindOf("QR_CODE"), "2D")
     }
 
-    func testLibSignalEncryptDecryptRoundTrip() async {
-        let encrypted = await NativeToolsSuite.execute(
-            url: "tools://libsignal/encrypt",
-            payload: .object([("data", .string("secret payload"))]),
+    func testCryptoDigestMatchesTheRfcVectorOrRefuses() async {
+        let report = await NativeToolsSuite.execute(
+            url: "tools://crypto/digest",
+            payload: .object([
+                ("data", .string("abc")),
+                ("alg", .string("SHA-256")),
+                ("output_encoding", .string("hex")),
+            ]),
             tenantId: "acme_pos"
         )
-        XCTAssertTrue(encrypted.success)
-        guard let ciphertext = encrypted.resultData["ciphertext"]?.stringOrNull else { return XCTFail("missing ciphertext") }
+        #if canImport(CryptoKit)
+        XCTAssertTrue(report.success)
+        XCTAssertEqual(
+            report.resultData["hash"]?.stringOrNull,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        )
+        #else
+        // CryptoKit is Apple-only: the tool must say so instead of inventing a digest.
+        XCTAssertFalse(report.success)
+        XCTAssertTrue(report.summary.contains("CryptoKit"), "summary: \(report.summary)")
+        #endif
+    }
 
-        let decrypted = await NativeToolsSuite.execute(
-            url: "tools://libsignal/decrypt",
-            payload: .object([("ciphertext", .string(ciphertext))]),
+    func testCryptoAesGcmRoundTrip() async {
+        #if canImport(CryptoKit)
+        let key = await NativeToolsSuite.execute(
+            url: "tools://crypto/generate_key",
+            payload: .object([("alg", .string("AES-256")), ("output_encoding", .string("base64"))]),
             tenantId: "acme_pos"
         )
-        XCTAssertTrue(decrypted.success)
-        XCTAssertEqual(decrypted.resultData["plaintext"]?.stringOrNull, "secret payload")
+        guard let material = key.resultData["key"]?.stringOrNull else { return XCTFail("missing key") }
+        let sealed = await NativeToolsSuite.execute(
+            url: "tools://crypto/encrypt",
+            payload: .object([
+                ("alg", .string("AES-GCM")), ("key", .string(material)),
+                ("key_encoding", .string("base64")), ("data", .string("handoff")),
+                ("output_encoding", .string("base64")),
+            ]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertTrue(sealed.success)
+        guard let ciphertext = sealed.resultData["ciphertext"]?.stringOrNull,
+              let iv = sealed.resultData["iv"]?.stringOrNull else { return XCTFail("missing envelope") }
+        let opened = await NativeToolsSuite.execute(
+            url: "tools://crypto/decrypt",
+            payload: .object([
+                ("alg", .string("AES-GCM")), ("key", .string(material)),
+                ("key_encoding", .string("base64")), ("iv", .string(iv)),
+                ("data", .string(ciphertext)), ("encoding", .string("base64")),
+            ]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertEqual(opened.resultData["plaintext"]?.stringOrNull, "handoff")
+        #endif
     }
 
     func testPrinterEscPosPayloadContainsInitAndCut() {

@@ -224,8 +224,9 @@ Every `tools://` action goes through `dispatchWorkspaceUrl`. The toolbar's
   `POST /api/tools/invoke` (same origin). The registry in `server/utils/tools/` owns a
   real implementation for codec, scan, files, offline-cache, clipboard, push, embedding,
   net (HTTP + loopback hub), print (ESC/POS encoder), screen (keep-awake) and an example
-  `echo` tool. Hardware-only families (camera, haptics, beeper, biometrics, ML, libsignal,
-  realtime, code generation, image manipulation) answer `UNSUPPORTED` with a reason.
+  `echo` tool. Hardware-only families (camera, haptics, beeper, biometrics, ML, realtime,
+  code generation, image manipulation) answer `UNSUPPORTED` with a reason. `crypto` runs in
+  Node via Web Crypto, so digest/HMAC/HKDF/PBKDF2/AES-GCM/Ed25519/X25519 are real server-side.
 - A tool the server does not know (`status: 'unavailable'`, `reason: 'unknown-tool'`) falls
   back to the local implementation. A static build has no API route, so it always falls
   back. `GET /api/tools` lists the server inventory (`supported: false` marks the hardware

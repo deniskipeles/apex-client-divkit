@@ -7,31 +7,34 @@
    "item_spacing": 8,
    "items": [
     {
-     "type": "button",
-     "text": "Back",
-     "font_size": 12,
-     "font_weight": "bold",
-     "text_color": "#F8FAFC",
-     "background_color": "#16233A",
-     "corner_radius": 12,
-     "height": {
-      "type": "fixed",
-      "value": 40
-     },
-     "width": {
-      "type": "fixed",
-      "value": 80
-     },
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "border": {
+     "type": "custom",
+     "custom_type": "button",
+     "custom_props": {
+      "text": "Back",
+      "font_size": 12,
+      "font_weight": "bold",
+      "text_color": "#F8FAFC",
+      "background_color": "#16233A",
       "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
+      "height": {
+       "type": "fixed",
+       "value": 40
+      },
+      "width": {
+       "type": "fixed",
+       "value": 80
+      },
+      "actions": [
+       {
+        "url": "nav://pop"
+       }
+      ],
+      "border": {
+       "corner_radius": 12,
+       "stroke": {
+        "color": "#1E293B",
+        "width": 1
+       }
       }
      },
      "id": "btn_back"
@@ -115,138 +118,150 @@
      "item_spacing": 8,
      "items": [
       {
-       "type": "button",
-       "text": "Insert sample",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#7C3AED",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 44
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "local-db://op/db.insert",
-         "payload": {
-          "collection": "samples",
-          "data": {
-           "name": "Probe item",
-           "note": "inserted from card"
-          },
-          "output": {
-           "id": "user.db_result"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Insert sample",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#7C3AED",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 44
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "local-db://op/db.insert",
+          "payload": {
+           "collection": "samples",
+           "data": {
+            "name": "Probe item",
+            "note": "inserted from card"
+           },
+           "output": {
+            "id": "user.db_result"
+           }
           }
          }
-        }
-       ],
+        ]
+       },
        "id": "db_insert"
       },
       {
-       "type": "button",
-       "text": "Query samples",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 44
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "local-db://op/db.query",
-         "payload": {
-          "collection": "samples",
-          "order_by": "id",
-          "limit": 50,
-          "output": {
-           "_json": "user.samples_json"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Query samples",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 44
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "local-db://op/db.query",
+          "payload": {
+           "collection": "samples",
+           "order_by": "id",
+           "limit": 50,
+           "output": {
+            "_json": "user.samples_json"
+           }
           }
          }
-        }
-       ],
-       "border": {
-        "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
         }
        },
        "id": "db_query"
       },
       {
-       "type": "button",
-       "text": "Count samples",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#F8FAFC",
-       "background_color": "#16233A",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 44
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "local-db://op/db.count",
-         "payload": {
-          "collection": "samples",
-          "output": {
-           "count": "user.samples_count"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Count samples",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#F8FAFC",
+        "background_color": "#16233A",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 44
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "local-db://op/db.count",
+          "payload": {
+           "collection": "samples",
+           "output": {
+            "count": "user.samples_count"
+           }
           }
          }
-        }
-       ],
-       "border": {
-        "corner_radius": 12,
-        "stroke": {
-         "color": "#1E293B",
-         "width": 1
+        ],
+        "border": {
+         "corner_radius": 12,
+         "stroke": {
+          "color": "#1E293B",
+          "width": 1
+         }
         }
        },
        "id": "db_count"
       },
       {
-       "type": "button",
-       "text": "Delete inserted",
-       "font_size": 12,
-       "font_weight": "bold",
-       "text_color": "#FFFFFF",
-       "background_color": "#EF4444",
-       "corner_radius": 12,
-       "height": {
-        "type": "fixed",
-        "value": 44
-       },
-       "width": {
-        "type": "match_parent"
-       },
-       "actions": [
-        {
-         "url": "local-db://op/db.delete",
-         "payload": {
-          "collection": "samples",
-          "where": {
-           "note": "inserted from card"
-          },
-          "output": {
-           "deleted": "user.db_result"
+       "type": "custom",
+       "custom_type": "button",
+       "custom_props": {
+        "text": "Delete inserted",
+        "font_size": 12,
+        "font_weight": "bold",
+        "text_color": "#FFFFFF",
+        "background_color": "#B91C1C",
+        "corner_radius": 12,
+        "height": {
+         "type": "fixed",
+         "value": 44
+        },
+        "width": {
+         "type": "match_parent"
+        },
+        "actions": [
+         {
+          "url": "local-db://op/db.delete",
+          "payload": {
+           "collection": "samples",
+           "where": {
+            "note": "inserted from card"
+           },
+           "output": {
+            "deleted": "user.db_result"
+           }
           }
          }
-        }
-       ],
+        ]
+       },
        "id": "db_delete"
       }
      ],

@@ -23,13 +23,13 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    // `splits.abi.include` only constrains the per-ABI split APKs; the universal APK
-    // still packages every ABI found in dependencies. curve25519-android (pulled in by
-    // signal-protocol-android) ships dead armeabi/mips/x86 libraries, so filter the ABIs
-    // here to keep them out of all outputs, universal included.
+    // `splits.abi.include` only constrains the per-ABI split APKs; the universal APK still
+    // packages every ABI found in dependencies. Keep it to the shipped ABIs: x86 is
+    // emulator-only and adds ~25 MB to the universal APK.
     ndk {
       abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
+
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -164,7 +164,6 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.json)
-  implementation(libs.libsignal)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.okhttp)
   testImplementation(libs.androidx.compose.ui.test.junit4)
@@ -201,14 +200,6 @@ dependencies {
   // the `custom` blocks DivKit has no primitive for (charts, json_list, the icon button).
   implementation(libs.divkit)
 
-}
-
-configurations.all {
-  // libsignal 2.8.1 ships protoc-3.10 generated classes that are binary-incompatible
-  // with protobuf-javalite >= 3.12 (MessageSchema layout changed). MediaPipe pulls in a
-  // newer protobuf, so pin to the version libsignal requires; MediaPipe's proto layer
-  // still works at this version.
-  resolutionStrategy.force(libs.protobuf.javalite)
 }
 
 // ---- workspace packaging (dev plaintext -> prod encrypted) -----------------------------

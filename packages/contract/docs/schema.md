@@ -1,8 +1,8 @@
-# Workspace Database Schema (v4)
+# Workspace Database Schema (v5)
 
 Per-workspace SQLite schema. Copied verbatim from `WorkspaceDatabase.Schema.create()` in
 `apps/android/src/main/java/engine/db/WorkspaceDatabase.kt` (mirrored by
-`apps/ios/Sources/Engine/DB/WorkspaceDatabase.swift`). Schema version: `4`.
+`apps/ios/Sources/Engine/DB/WorkspaceDatabase.swift`). Schema version: `5`.
 
 ```sql
 CREATE TABLE IF NOT EXISTS collections (
@@ -136,3 +136,16 @@ that reference it.
    `(origin_rec_id, target_rec_id)` and dropping `origin_col_id`, `target_col_id` and `rel_name`.
 3. `_unique_values` is dropped; uniqueness is provided by the expression indexes.
 4. `_record_id_sequence` is seeded above the highest numeric-looking record id.
+
+## Migration (v4 → v5)
+
+The Signal session capability was removed, so the six tables it created for itself are dropped:
+`signal_identities`, `signal_trusted_keys`, `signal_prekeys`, `signal_signed_prekeys`,
+`signal_sessions` and `signal_verifications`. None of them were ever part of the workspace
+schema — a workspace could not read, query or export them — so the drop is safe on every
+installation, and dropping them removes stale key material.
+
+`tools://crypto` replaces the capability as stateless primitives (`digest`, `hmac`, `hkdf`,
+`pbkdf2`, `encrypt`/`decrypt`, `sign`/`verify`, `derive_bits`, `generate_key`, `random`,
+`random_uuid`) that keep no state, so a workspace that wants a session protocol stores it in its
+own collection. See `docs/tools/crypto.md`.

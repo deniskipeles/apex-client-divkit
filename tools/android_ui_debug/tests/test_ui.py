@@ -12,7 +12,7 @@ SAMPLE = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
   <node index="0" text="" resource-id="" class="android.widget.FrameLayout"
         package="com.example" content-desc="" clickable="false" enabled="true"
         focused="false" selected="false" bounds="[0,0][1080,1920]">
-    <node index="0" text="Libsignal E2EE" resource-id="com.example:id/nav_libsignal"
+    <node index="0" text="Web Crypto" resource-id="com.example:id/nav_crypto"
           class="android.widget.Button" package="com.example" content-desc="Open card"
           clickable="true" enabled="true" focused="false" selected="false"
           bounds="[100,200][500,300]" />

@@ -1,104 +1,6 @@
 import Foundation
 import Contract
 
-/// Signal E2EE capability ("crypto.signal@1"). Mirrors Android `LibSignalTool`.
-public final class LibSignalTool: ToolHandler {
-    public let capability = "crypto.signal@1"
-    public let requiredPermissions: Set<String> = []
-
-    public init() {}
-
-    public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
-        let op = (args["op"] ?? args["action"] ?? args["operation"] ?? "encrypt").lowercased()
-        let peerId = args["peer_id"] ?? args["recipient"] ?? "default_peer"
-        let deviceId = args.getInt("device_id", default: 1)
-        let tenantId = ctx.workspaceId
-        let engine = LibSignalEngine.shared
-
-        do {
-            switch op {
-            case "setup_identity", "init_keys":
-                let identity = engine.setupIdentity(tenantId)
-                return ToolSupport.success([
-                    "status": "IDENTITY_READY",
-                    "registration_id": identity.registrationId,
-                    "identity_key": identity.identityKey,
-                    "signed_prekey": LibSignalEngine.fnv1a("spk::\(tenantId)"),
-                    "library": "org.whispersystems:signal-protocol-android:2.8.1"
-                ])
-            case "export_bundle", "get_prekey_bundle":
-                let identity = engine.setupIdentity(tenantId)
-                return ToolSupport.success([
-                    "registration_id": identity.registrationId,
-                    "identity_key": identity.identityKey,
-                    "signed_prekey": LibSignalEngine.fnv1a("spk::\(tenantId)"),
-                    "signed_prekey_sig": LibSignalEngine.fnv1a("spksig::\(tenantId)"),
-                    "prekey_id": 1,
-                    "prekey": LibSignalEngine.fnv1a("pk::\(tenantId)")
-                ])
-            case "create_session", "establish_session":
-                let session = engine.createOrGetSession(tenantId, peerId: peerId, deviceId: deviceId)
-                return ToolSupport.success([
-                    "status": "ESTABLISHED",
-                    "session_id": session.sessionId,
-                    "peer_id": peerId,
-                    "device_id": deviceId,
-                    "safety_number": session.fingerprint,
-                    "fingerprint": session.fingerprint,
-                    "cipher": "DoubleRatchet + X3DH + Curve25519"
-                ])
-            case "encrypt", "send":
-                guard let data = args["data"] ?? args["payload"] ?? args["message"] else {
-                    return .failed(tool: capability, message: "Missing 'data' or 'payload' to encrypt")
-                }
-                let envelope = engine.encrypt(tenantId, peerId: peerId, deviceId: deviceId, plaintext: data)
-                let safetyNumber = engine.getSafetyNumber(tenantId, peerId: peerId, deviceId: deviceId)
-                return ToolSupport.success([
-                    "status": "ENCRYPTED",
-                    "type": envelope.type,
-                    "ciphertext": envelope.ciphertextB64,
-                    "peer_id": peerId,
-                    "safety_number": safetyNumber
-                ])
-            case "decrypt", "receive":
-                guard let ciphertext = args["ciphertext"] ?? args["payload"] else {
-                    return .failed(tool: capability, message: "Missing 'ciphertext' to decrypt")
-                }
-                let type = args.getInt("type", default: 3)
-                let plaintext = try engine.decrypt(tenantId, peerId: peerId, deviceId: deviceId, ciphertextB64: ciphertext, messageType: type)
-                let safetyNumber = engine.getSafetyNumber(tenantId, peerId: peerId, deviceId: deviceId)
-                return ToolSupport.success([
-                    "status": "DECRYPTED",
-                    "plaintext": plaintext,
-                    "peer_id": peerId,
-                    "safety_number": safetyNumber
-                ])
-            case "status", "safety_numbers":
-                let safetyNumber = engine.getSafetyNumber(tenantId, peerId: peerId, deviceId: deviceId)
-                let hasSession = engine.hasSession(tenantId, peerId: peerId, deviceId: deviceId)
-                return ToolSupport.success([
-                    "status": hasSession ? "ESTABLISHED" : "NO_SESSION",
-                    "peer_id": peerId,
-                    "safety_number": safetyNumber
-                ])
-            case "reset_session":
-                engine.resetSession(tenantId, peerId: peerId, deviceId: deviceId)
-                return ToolSupport.success(["status": "SESSION_RESET", "peer_id": peerId])
-            default:
-                return .failed(tool: capability, message: "Unknown operation '\(op)'")
-            }
-        } catch {
-            return .failed(tool: capability, message: "\(error)")
-        }
-    }
-}
-
-/// Text & image vector embedding ("vectorize"). Mirrors Android `VectorizeTool`.
-///
-/// The Android implementation delegates to on-device models (ML Kit + MobileNetV4/USE-Lite).
-/// Those models are not available in the portable target, so embeddings are produced
-/// deterministically from the input text so the tool's shape, dimension and cosine-similarity
-/// behaviour match.
 public final class VectorizeTool: ToolHandler {
     public let capability = "vectorize"
     public let requiredPermissions: Set<String> = []
@@ -240,12 +142,22 @@ public final class CodeGenerateTool: ToolHandler {
         }
     }
 
+    /// FNV-1a over the payload, so a generated symbol is stable for the same input.
+    static func fnv1a(_ text: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        return String(hash, radix: 16)
+    }
+
     /// Deterministic module matrix: a pseudo-random but input-derived pattern with a quiet
     /// margin, rendered as '1' (dark) / '0' (light) rows.
     static func renderMatrix(content: String, size: Int, height: Int, margin: Int) -> [String] {
         let inner = max(size - margin * 2, 1)
         let rows = max(height - margin * 2, 1)
-        let seed = LibSignalEngine.fnv1a(content)
+        let seed = CodeGenerateTool.fnv1a(content)
         var state = UInt64(seed, radix: 16) ?? 0x9E37_79B9_7F4A_7C15
         var out: [String] = []
         let blank = String(repeating: "0", count: size)

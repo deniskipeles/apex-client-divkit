@@ -45,7 +45,7 @@ object DemoCardRepository {
         "u2net",
         "image_manipulation",
         "embedding",
-        "libsignal",
+        "crypto",
         "biometrics",
         "haptics",
         "beeper",

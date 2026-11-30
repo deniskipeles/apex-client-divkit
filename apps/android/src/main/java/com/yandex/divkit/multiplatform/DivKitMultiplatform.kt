@@ -524,7 +524,7 @@ private fun actionArrayValue(
     else -> divValueFromJson(element)
 }
 
-private fun resolveJsonExpressions(
+internal fun resolveJsonExpressions(
     el: JsonElement,
     variables: Map<String, DivVariableValue>,
     rowContext: Map<String, Any?>

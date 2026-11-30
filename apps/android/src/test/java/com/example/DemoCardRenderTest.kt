@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.example.enginehost.WorkspaceProvisioner
 import com.example.enginehost.demo.DemoCardRepository
+import com.yandex.divkit.multiplatform.resolveJsonExpressions
 import engine.divkit.DivKitRenderer
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
@@ -16,6 +17,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -143,17 +145,17 @@ class DemoCardRenderTest {
     }
 
     @Test
-    fun libsignalCardRendersDecryptedPlaintext() {
-        val plaintext = """{"order":"#1042","total":"18.50","terminal":"till-07"}"""
+    fun cryptoCardRendersDecryptedPlaintext() {
+        val plaintext = "apex-pos handoff · order 4471"
         EngineStateBridge.pushBatch(
             mapOf(
-                "user.signal_status" to DivVariableValue.Str("DECRYPTED"),
-                "user.signal_ciphertext" to DivVariableValue.Str("MwgDEiEF"),
-                "user.signal_plaintext" to DivVariableValue.Str(plaintext)
+                "user.crypto_status" to DivVariableValue.Str("OK"),
+                "user.crypto_ciphertext" to DivVariableValue.Str("9rQ0Y2h4"),
+                "user.crypto_plaintext" to DivVariableValue.Str(plaintext)
             )
         )
-        val card = DemoCardRepository.toolCardDocument(spec, "libsignal")
-            ?: error("missing libsignal tool card")
+        val card = DemoCardRepository.toolCardDocument(spec, "crypto")
+            ?: error("missing crypto tool card")
 
         val renderer = render(DemoCardRepository.encode(card))
         val rendered = texts(renderer.view)
@@ -162,22 +164,63 @@ class DemoCardRenderTest {
     }
 
     @Test
-    fun libsignalSafetyNumberIsStackedUnderItsLabel() {
+    fun cryptoDerivedKeyIsStackedUnderItsLabel() {
         val card = Json.parseToJsonElement(
             javaClass.classLoader!!
-                .getResourceAsStream("demo/acme_pos/tools/libsignal.json")!!
+                .getResourceAsStream("demo/acme_pos/tools/crypto.json")!!
                 .bufferedReader()
                 .use { it.readText() }
         ).jsonObject
-        // Side by side with a weighted label, the 60-digit value takes its intrinsic width and
-        // the row grows to most of the screen height.
-        val holder = containerHolding(card, "Safety number")!!
+        // Side by side with a weighted label, the base64 key takes its intrinsic width and the
+        // row grows to most of the screen height.
+        val holder = containerHolding(card, "Derived key (HKDF · base64)")!!
         assertEquals("vertical", holder["orientation"]?.jsonPrimitive?.contentOrNull)
         val texts = holder["items"]!!.jsonArray.map {
             it.jsonObject["text"]?.jsonPrimitive?.contentOrNull ?: ""
         }
-        assertTrue(texts.contains("Safety number"))
-        assertTrue(texts.any { it.contains("signal_fingerprint_display") })
+        assertTrue(texts.contains("Derived key (HKDF · base64)"))
+        assertTrue(texts.any { it.contains("crypto_key") })
+    }
+
+    @Test
+    fun cryptoVerifyActionPassesTheSignatureVariable() {
+        EngineStateBridge.pushUpdate("user.crypto_signature", DivVariableValue.Str("q83vEjRWeJq83vA="))
+        val card = DemoCardRepository.toolCardDocument(spec, "crypto")
+            ?: error("missing crypto tool card")
+
+        val verify = Json.parseToJsonElement(DemoCardRepository.encode(card)).toString().replace(" ", "")
+        assertTrue(
+            "the verify action no longer targets the crypto capability: $verify",
+            verify.contains("tools://crypto/verify")
+        )
+        assertTrue(
+            "the verify action no longer passes the signature",
+            verify.contains("\"signature\":\"@{user.crypto_signature}\"")
+        )
+        val probe = """{"type":"container","items":[{"type":"text","text":"@{user.crypto_signature}"}]}"""
+        val rendered = texts(render(probe).view)
+        assertTrue("signature was not rendered verbatim: $rendered", "q83vEjRWeJq83vA=" in rendered)
+    }
+
+    /**
+     * A long digit-only identifier must reach the tool as text. Coercing it to a Double rounds
+     * it, so a card that displays an id and then acts on it would send a different value.
+     */
+    @Test
+    fun longNumericIdentifierReachesTheActionAsText() {
+        val identifier = "133650570450770696718167269354915747401852798198450987416227"
+        val payload = Json.parseToJsonElement("""{"key":"@{user.crypto_key}","qty":"@{user.qty}"}""")
+        val resolved = resolveJsonExpressions(
+            payload,
+            mapOf(
+                "user.crypto_key" to DivVariableValue.Str(identifier),
+                "user.qty" to DivVariableValue.Str("2")
+            ),
+            emptyMap()
+        ).jsonObject
+
+        assertEquals(identifier, resolved["key"]!!.jsonPrimitive.content)
+        assertEquals(JsonPrimitive(2), resolved["qty"])
     }
 
     private fun containerHolding(node: JsonElement, text: String): JsonObject? {
@@ -197,31 +240,6 @@ class DemoCardRenderTest {
         }
         children.forEach { child -> containerHolding(child, text)?.let { return it } }
         return null
-    }
-
-    @Test
-    fun libsignalVerifyActionKeepsLongSafetyNumberAsText() {
-        val safety = "133650570450770696718167269354915747401852798198450987416227"
-        EngineStateBridge.pushUpdate("user.signal_fingerprint", DivVariableValue.Str(safety))
-        val card = DemoCardRepository.toolCardDocument(spec, "libsignal")
-            ?: error("missing libsignal tool card")
-
-        // The Verify control is a Compose custom block, so the assertion runs where the value is
-        // produced: the payload must reference the variable, and the variable must render the 60
-        // digits verbatim - DivKit coerces only short numeric literals, not identifiers.
-        val verify = Json.parseToJsonElement(DemoCardRepository.encode(card)).toString().replace(" ", "")
-        assertTrue(
-            "the verify action no longer passes the fingerprint: $verify",
-            verify.contains("tools://libsignal/verify_identity")
-        )
-        assertTrue(
-            "the verify action no longer passes the fingerprint",
-            verify.contains("\"safety_number\":\"@{user.signal_fingerprint}\"")
-        )
-
-        val probe = """{"type":"container","items":[{"type":"text","text":"@{user.signal_fingerprint}"}]}"""
-        val rendered = texts(render(probe).view)
-        assertTrue("safety number was rounded when rendered: $rendered", safety in rendered)
     }
 
     @Test

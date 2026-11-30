@@ -204,13 +204,7 @@
       "column_count": 2,
       "items": [
         {
-          "type": "button",
-          "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#F0F9FF",
-          "background_color": "#0C4A6E",
-          "corner_radius": 10,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -259,16 +253,19 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#F0F9FF",
+            "background_color": "#0C4A6E",
+            "corner_radius": 10
+          }
         },
         {
-          "type": "button",
-          "text": "Truffle Parmesan Fries\n$8.00  •  ACM-102",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#F0FFF4",
-          "background_color": "#064E3B",
-          "corner_radius": 10,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -317,16 +314,19 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Truffle Parmesan Fries\n$8.00  •  ACM-102",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#F0FFF4",
+            "background_color": "#064E3B",
+            "corner_radius": 10
+          }
         },
         {
-          "type": "button",
-          "text": "Artisan Cold Brew\n$5.50  •  ACM-204",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#EEF2FF",
-          "background_color": "#312E81",
-          "corner_radius": 10,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -375,16 +375,19 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Artisan Cold Brew\n$5.50  •  ACM-204",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#EEF2FF",
+            "background_color": "#312E81",
+            "corner_radius": 10
+          }
         },
         {
-          "type": "button",
-          "text": "Wood-Fired Margherita\n$18.00  •  ACM-109",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#FFFBEB",
-          "background_color": "#78350F",
-          "corner_radius": 10,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -433,7 +436,16 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Wood-Fired Margherita\n$18.00  •  ACM-109",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#FFFBEB",
+            "background_color": "#78350F",
+            "corner_radius": 10
+          }
         }
       ]
     },
@@ -494,14 +506,7 @@
           "orientation": "horizontal"
         },
         {
-          "type": "button",
-          "text": "+ Insert @{user.custom_item_name} at $@{user.custom_item_price}",
-          "icon": "add",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#F0F9FF",
-          "background_color": "#0369A1",
-          "corner_radius": 8,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -550,7 +555,17 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "text": "+ Insert @{user.custom_item_name} at $@{user.custom_item_price}",
+            "icon": "add",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#F0F9FF",
+            "background_color": "#0369A1",
+            "corner_radius": 8
+          }
         }
       ],
       "orientation": "vertical",
@@ -577,15 +592,7 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "weight": 1,
-          "text": "Refresh",
-          "icon": "refresh",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#BAE6FD",
-          "background_color": "#1E3A5F",
-          "corner_radius": 8,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -616,18 +623,21 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Refresh",
+            "icon": "refresh",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#BAE6FD",
+            "background_color": "#1E3A5F",
+            "corner_radius": 8
+          }
         },
         {
-          "type": "button",
-          "weight": 1,
-          "text": "Clear All",
-          "icon": "delete",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#FCA5A5",
-          "background_color": "#7F1D1D",
-          "corner_radius": 8,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -669,7 +679,18 @@
                 }
               }
             }
-          ]
+          ],
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Clear All",
+            "icon": "delete",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#FCA5A5",
+            "background_color": "#7F1D1D",
+            "corner_radius": 8
+          }
         }
       ],
       "margins": {
@@ -678,111 +699,117 @@
       "orientation": "horizontal"
     },
     {
-      "type": "json_list",
-      "data_var": "user.orders_json",
-      "empty_text": "No active orders — tap a catalog item above to insert one",
-      "item_spacing": 6,
-      "row_card": {
-        "type": "container",
-        "border": {
-          "corner_radius": 10,
-          "stroke": {
-            "color": "#1E3A5F",
-            "width": 1
-          }
-        },
-        "content_alignment_vertical": "center",
-        "item_spacing": 8,
-        "items": [
-          {
-            "type": "container",
-            "items": [
-              {
-                "type": "text",
-                "font_size": 14,
-                "font_weight": "bold",
-                "text": "#@{item.id}  @{item.item_name}",
-                "text_color": "#F8FAFC"
-              },
-              {
-                "type": "text",
-                "font_family": "monospace",
-                "font_size": 12,
-                "margins": {
-                  "top": 2
-                },
-                "text": "SKU: @{item.sku}  •  $@{item.price} × @{item.qty}  •  @{item.status}",
-                "text_color": "#94A3B8"
-              }
-            ],
-            "orientation": "vertical"
+      "type": "custom",
+      "custom_type": "json_list",
+      "custom_props": {
+        "data_var": "user.orders_json",
+        "empty_text": "No active orders — tap a catalog item above to insert one",
+        "item_spacing": 6,
+        "row_card": {
+          "type": "container",
+          "border": {
+            "corner_radius": 10,
+            "stroke": {
+              "color": "#1E3A5F",
+              "width": 1
+            }
           },
-          {
-            "type": "button",
-            "weight": 0.38,
-            "text": "Void",
-            "icon": "delete",
-            "font_size": 12,
-            "font_weight": "bold",
-            "text_color": "#FCA5A5",
-            "background_color": "#450A0A",
-            "corner_radius": 8,
-            "paddings": {
-              "left": 10,
-              "right": 10,
-              "top": 8,
-              "bottom": 8
-            },
-            "actions": [
-              {
-                "type": "action",
-                "url": "local-db://op/db.delete",
-                "payload": {
-                  "table": "orders",
-                  "where": [
-                    {
-                      "field": "id",
-                      "op": "eq",
-                      "value": "@{item.id}"
-                    }
-                  ],
-                  "output": {
-                    "count": "user.last_deleted_count"
-                  }
-                }
-              },
-              {
-                "type": "action",
-                "url": "local-db://op/db.query",
-                "payload": {
-                  "table": "orders",
-                  "order_by": "id",
-                  "limit": 50,
-                  "output": {
-                    "_json": "user.orders_json"
+          "content_alignment_vertical": "center",
+          "item_spacing": 8,
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "text": "#@{item.id}  @{item.item_name}",
+                  "text_color": "#F8FAFC"
+                },
+                {
+                  "type": "text",
+                  "font_family": "monospace",
+                  "font_size": 12,
+                  "margins": {
+                    "top": 2
                   },
-                  "json_list_var": "user.orders_json"
+                  "text": "SKU: @{item.sku}  •  $@{item.price} × @{item.qty}  •  @{item.status}",
+                  "text_color": "#94A3B8"
                 }
+              ],
+              "orientation": "vertical"
+            },
+            {
+              "type": "custom",
+              "paddings": {
+                "left": 10,
+                "right": 10,
+                "top": 8,
+                "bottom": 8
               },
-              {
-                "type": "action",
-                "url": "local-db://op/db.count",
-                "payload": {
-                  "table": "orders",
-                  "output": {
-                    "count": "user.order_count"
+              "actions": [
+                {
+                  "type": "action",
+                  "url": "local-db://op/db.delete",
+                  "payload": {
+                    "table": "orders",
+                    "where": [
+                      {
+                        "field": "id",
+                        "op": "eq",
+                        "value": "@{item.id}"
+                      }
+                    ],
+                    "output": {
+                      "count": "user.last_deleted_count"
+                    }
+                  }
+                },
+                {
+                  "type": "action",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "table": "orders",
+                    "order_by": "id",
+                    "limit": 50,
+                    "output": {
+                      "_json": "user.orders_json"
+                    },
+                    "json_list_var": "user.orders_json"
+                  }
+                },
+                {
+                  "type": "action",
+                  "url": "local-db://op/db.count",
+                  "payload": {
+                    "table": "orders",
+                    "output": {
+                      "count": "user.order_count"
+                    }
                   }
                 }
+              ],
+              "custom_type": "button",
+              "custom_props": {
+                "weight": 0.38,
+                "text": "Void",
+                "icon": "delete",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FCA5A5",
+                "background_color": "#450A0A",
+                "corner_radius": 8
               }
-            ]
+            }
+          ],
+          "orientation": "horizontal",
+          "paddings": {
+            "left": 12,
+            "right": 8,
+            "top": 10,
+            "bottom": 10
           }
-        ],
-        "orientation": "horizontal",
-        "paddings": {
-          "left": 12,
-          "right": 8,
-          "top": 10,
-          "bottom": 10
         }
       }
     },
@@ -802,15 +829,7 @@
       "item_spacing": 8,
       "items": [
         {
-          "type": "button",
-          "weight": 1,
-          "text": "List Collections",
-          "icon": "stock",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#BAE6FD",
-          "background_color": "#1C3A5E",
-          "corner_radius": 8,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -825,18 +844,21 @@
                 "_json": "user.orders_json"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "List Collections",
+            "icon": "stock",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#BAE6FD",
+            "background_color": "#1C3A5E",
+            "corner_radius": 8
           }
         },
         {
-          "type": "button",
-          "weight": 1,
-          "text": "Count Orders",
-          "icon": "numbers",
-          "font_size": 13,
-          "font_weight": "bold",
-          "text_color": "#A5B4FC",
-          "background_color": "#1C2E5E",
-          "corner_radius": 8,
+          "type": "custom",
           "paddings": {
             "left": 12,
             "right": 12,
@@ -852,6 +874,17 @@
                 "count": "user.order_count"
               }
             }
+          },
+          "custom_type": "button",
+          "custom_props": {
+            "weight": 1,
+            "text": "Count Orders",
+            "icon": "numbers",
+            "font_size": 13,
+            "font_weight": "bold",
+            "text_color": "#C4B5FD",
+            "background_color": "#1C2E5E",
+            "corner_radius": 8
           }
         }
       ],

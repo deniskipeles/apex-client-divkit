@@ -1,6 +1,6 @@
 {
   "name": "toolcases",
-  "comment": "Walks the apex_tools_test harness card. A card tap runs the first step of a case, so multi-step cases are labelled '· 1/N'; the full sequences run in ToolConformanceTest and in scenarios/libsignal.json.",
+  "comment": "Walks the apex_tools_test harness card. A card tap runs the first step of a case, so multi-step cases are labelled '· 1/N'; the full sequences run in ToolConformanceTest and in scenarios/crypto.json.",
   "package": "com.aistudio.sduiposengine.kmpdiv",
   "activity": "com.example.MainActivity",
   "steps": [

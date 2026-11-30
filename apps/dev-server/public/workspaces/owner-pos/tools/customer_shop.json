@@ -127,7 +127,7 @@
                       "font_weight": "regular",
                       "line_height": 22,
                       "text": "View",
-                      "text_color": "#6D4AFF"
+                      "text_color": "#5A3BE0"
                     }
                   ],
                   "margins": {
@@ -184,45 +184,48 @@
                       "text_color": "#111319"
                     },
                     {
-                      "type": "json_list",
-                      "data_var": "cust.catalog_preview",
-                      "empty_text": "No records",
-                      "item_spacing": 4,
-                      "row_card": {
-                        "type": "container",
-                        "items": [
-                          {
-                            "type": "text",
-                            "font_size": 16,
-                            "font_weight": "regular",
-                            "line_height": 22,
-                            "text": "@{item.name}",
-                            "text_color": "#111319"
-                          },
-                          {
-                            "type": "container",
-                            "items": [],
-                            "width": {
-                              "type": "match_parent",
-                              "weight": 1
+                      "type": "custom",
+                      "custom_type": "json_list",
+                      "custom_props": {
+                        "data_var": "cust.catalog_preview",
+                        "empty_text": "No records",
+                        "item_spacing": 4,
+                        "row_card": {
+                          "type": "container",
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 16,
+                              "font_weight": "regular",
+                              "line_height": 22,
+                              "text": "@{item.name}",
+                              "text_color": "#111319"
+                            },
+                            {
+                              "type": "container",
+                              "items": [],
+                              "width": {
+                                "type": "match_parent",
+                                "weight": 1
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "font_size": 16,
+                              "font_weight": "regular",
+                              "line_height": 22,
+                              "text": "@{item.price_display}",
+                              "text_color": "#111319"
                             }
+                          ],
+                          "orientation": "horizontal",
+                          "paddings": {
+                            "top": 10,
+                            "bottom": 10
                           },
-                          {
-                            "type": "text",
-                            "font_size": 16,
-                            "font_weight": "regular",
-                            "line_height": 22,
-                            "text": "@{item.price_display}",
-                            "text_color": "#111319"
+                          "width": {
+                            "type": "match_parent"
                           }
-                        ],
-                        "orientation": "horizontal",
-                        "paddings": {
-                          "top": 10,
-                          "bottom": 10
-                        },
-                        "width": {
-                          "type": "match_parent"
                         }
                       }
                     }
@@ -254,7 +257,8 @@
           }
         },
         {
-          "type": "fab",
+          "type": "custom",
+          "custom_type": "fab",
           "custom_props": {
             "label": "Scan order",
             "icon": "qr_code_scanner",
@@ -272,9 +276,10 @@
       }
     },
     {
-      "type": "bottom_tabs",
+      "type": "custom",
+      "custom_type": "bottom_tabs",
       "custom_props": {
-        "active_value": "cust.tab",
+        "active_value": "@{cust.tab}",
         "items": [
           {
             "value": "shop",

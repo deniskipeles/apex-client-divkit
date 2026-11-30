@@ -45,7 +45,7 @@ class WorkspaceDatabase(val driver: SqlDriver) {
     val workspaceQueries: GenericDatabaseQueries get() = queries
 
     object Schema : SqlSchema {
-        override val version: Long = 4L
+        override val version: Long = 5L
 
         override fun create(driver: SqlDriver) {
             // 1. Collections Store
@@ -316,6 +316,20 @@ class WorkspaceDatabase(val driver: SqlDriver) {
                     """.trimIndent(),
                     0
                 )
+            }
+
+            // 5. Drop the tables the removed Signal capability created for itself. They were
+            //    never part of the workspace schema, so a workspace could not see or export
+            //    them; leaving them behind would keep dead key material on disk.
+            listOf(
+                "signal_identities",
+                "signal_trusted_keys",
+                "signal_prekeys",
+                "signal_signed_prekeys",
+                "signal_sessions",
+                "signal_verifications"
+            ).forEach { table ->
+                driver.executeUpdate(null, "DROP TABLE IF EXISTS $table", 0)
             }
         }
 

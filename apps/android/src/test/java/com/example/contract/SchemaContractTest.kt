@@ -48,8 +48,8 @@ class SchemaContractTest {
     }
 
     @Test
-    fun schemaDeclaresVersion4() {
-        assertEquals(4L, engine.db.WorkspaceDatabase.Schema.version)
+    fun schemaDeclaresVersion5() {
+        assertEquals(5L, engine.db.WorkspaceDatabase.Schema.version)
     }
 
     @Test

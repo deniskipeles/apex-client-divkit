@@ -22,7 +22,7 @@ dispatch contract and the provenance gate.
 | [mobilenetv4-small.md](mobilenetv4-small.md) | `tools://MobileNetV4-small` | `vision.identify_product@1` | On-device INT8 image classification / SKU. |
 | [u-2-net.md](u-2-net.md) | `tools://u-2-Net.tflite` | `vision.remove_background@1` | Salient object segmentation (alpha matte). |
 | [embedding.md](embedding.md) | `tools://embedding` (alias `tools://vectorize`) | — | Text/image/OCR embeddings + cosine similarity. |
-| [libsignal.md](libsignal.md) | `tools://libsignal` | `secure.send@1`, `secure.status@1`, `secure.verify_identity@1` | Signal E2EE Double Ratchet transport. |
+| [crypto.md](crypto.md) | `tools://crypto` | `crypto@1` | Stateless Web Crypto primitives (digest, HMAC, HKDF, PBKDF2, AES-GCM, signatures, X25519). |
 | [biometrics.md](biometrics.md) | `tools://biometrics` | `auth.biometrics@1` | Biometric / PIN authorization gate. |
 | [clipboard.md](clipboard.md) | `tools://clipboard` | `device.clipboard@1` | System clipboard copy/paste/clear. |
 | [push.md](push.md) | `tools://push` | `network.push@1` | Background alerts & push notifications. |

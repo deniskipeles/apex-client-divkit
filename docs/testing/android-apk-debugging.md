@@ -1,6 +1,6 @@
 # Debugging the Real Android APK (text-only, no screenshots)
 
-This is the workflow used to find and fix the LibSignal E2EE failures, and then the
+This is the workflow used to find and fix the chained-tool failures, and then the
 embedding-tool gaps, on the built APK. It needs only `adb`, the APK, and a device or
 emulator. Everything is observed through the UIAutomator XML tree and `logcat`; no image
 analysis is required.
@@ -126,7 +126,7 @@ tap leaves the screen unchanged, tap the parent's bounds center, or use an expli
 
 ## 5. Wait for asynchronous work
 
-Embedding, OCR, and LibSignal calls are asynchronous. A dump taken immediately after the
+Embedding, OCR, and ML calls are asynchronous. A dump taken immediately after the
 tap still shows the previous variable values. Poll the XML until the expected text
 appears (or disappears), with a timeout:
 
@@ -168,65 +168,37 @@ The tool result is also rendered in the card. A failed tool usually sets
 
 ---
 
-## 7. The LibSignal case study
+## 7. The chained-crypto case study
 
-What the XML showed after the four buttons:
+The demo card chains stateless primitives, so one card exercises several dispatches:
 
 ```
-Status: ESTABLISHED
-Ciphertext: MwgDEiEF...
-Decrypted: {"order":"#1042","total":"18.50","terminal":"till-07"}
-Safety number: 133650570450770696718167269354915747401852798198450987416227
-Verification: VERIFIED
+Status: OK
+SHA-256: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+HMAC-SHA256: f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+Derived key (HKDF · base64): gCPhXc1E2nV6cQ8r9oJ0uA==
+Ciphertext (AES-256-GCM): 9rQ0Y2h4...
+Decrypted plaintext: apex-pos handoff · order 4471
+Verify: VALID
 ```
 
 The bugs found with this loop:
 
-1. **Long numeric action arguments were coerced to numbers.** The safety number is a
-   60-digit string; `DivKitMultiplatform` parsed it as a number, lost precision, and sent
-   a different value to `verify_identity`. Fix: keep long digit-only action args as text.
+1. **Long numeric action arguments were coerced to numbers.** A 60-digit identifier parsed as
+   a Double, lost precision, and reached the tool as a different value. Fix: keep long
+   digit-only action args as text (`isSafeNumericLiteral`). `DemoCardRenderTest
+   .longNumericIdentifierReachesTheActionAsText` pins it.
 2. **Tool failures were reported as handled.** `EngineRouter` treated `FAILED`,
    `UNSUPPORTED`, and `DENIED` as `Handled`, so the card showed stale values and no error.
    Fix: map those statuses to the error path and publish `user.engine_error`.
-3. **`verify_identity` minted a fingerprint for a nonexistent session.** Fix: refuse when
-   there is no session; `setupIdentity` was also fixed.
+3. **A tool that owned state could invent it.** The former session capability minted a
+   fingerprint for a session that never existed. The replacement keeps no state at all: a
+   `verify` with no key or signature is a `FAILED` result, not a `VALID` one.
 
-The regression tests pin the text-preservation rule:
-`DemoCardRenderTest.libsignalVerifyPayloadKeepsLongSafetyNumberAsText`.
-
-The device regression is `tools/android_ui_debug/scenarios/libsignal.json`; it launches
-with clean data, opens the demo tenant, scrolls to the LibSignal card, runs establish ->
-encrypt -> decrypt -> verify, asserts the plaintext and `VERIFIED`, and checks logcat for
-crashes. A full run takes about three minutes on a TCG emulator.
-
-### The embedding case study
-
-The embedding card initially showed `Embedding failed: com.google.mediapipe.tasks.text...`
-in the card's status line. The UI XML was enough to locate the failure; `logcat` gave the
-cause:
-
-```
-UnsatisfiedLinkError: ... couldn't find "libmediapipe_tasks_text_jni.so"
-  at com.google.mediapipe.tasks.text.textembedder.TextEmbedder.<clinit>
-  at engine.tools.NativeToolsSuite.executeEmbedding(NativeToolsSuite.kt:823)
-```
-
-MediaPipe `tasks-text` 0.10.14 ships the text JNI for arm64-v8a and armeabi-v7a only, so
-the x86_64 emulator cannot load it. The APK was not broken: the arm64 split contains the
-library. Two lessons:
-
-- Check the APK's ABI libs before blaming the code:
-  `python3 -m tools.android_ui_debug apk "$APK"` plus a zip listing of `lib/`.
-- A missing optional native library must not turn every call into a failure. The tool now
-  latches the load failure once and falls back to `HashedTextEmbedding`, a deterministic
-  512-d word-unigram + character-trigram vector. The output's `model` field says
-  `Hashed lexical fallback (512-d FNV-1a)`; arm devices still report `MediaPipe USE-Lite`.
-  The fallback is a real lexical similarity vector, not a fabricated semantic score.
-
-The device regression is `tools/android_ui_debug/scenarios/embedding.json`: it checks the
-text vector, text-to-text cosine, and the current-vector cosine, then checks logcat.
-
----
+The device regression is `tools/android_ui_debug/scenarios/crypto.json`; it launches with
+clean data, opens the demo tenant, scrolls to the Web Crypto card, runs digest -> HMAC ->
+derive -> encrypt -> decrypt -> UUID, and checks logcat for crashes. A full run takes about
+three minutes on a TCG emulator.
 
 ## 8. Automate it with the Python toolkit
 
@@ -239,11 +211,11 @@ python3 -m tools.android_ui_debug apk "apps/android/build/outputs/apk/debug/Apex
 python3 -m tools.android_ui_debug dump --limit 120
 
 # Tap by text (no coordinates, no screenshots)
-python3 -m tools.android_ui_debug tap --contains "Libsignal E2EE"
+python3 -m tools.android_ui_debug tap --contains "Web Crypto"
 
-# Run the full LibSignal regression scenario
+# Run the full crypto regression scenario
 python3 -m tools.android_ui_debug run \
-  tools/android_ui_debug/scenarios/libsignal.json \
+  tools/android_ui_debug/scenarios/crypto.json \
   --apk "apps/android/build/outputs/apk/debug/ApexClient Terminal-universal-debug.apk"
 
 # Embedding regression

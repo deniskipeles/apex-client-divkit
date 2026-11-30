@@ -2761,384 +2761,702 @@ export const cards: Record<string, DivNode> = {
       },
     ],
   } as any),
-  "libsignal": new DivContainer({
-    "variables": [
-      {
-        "name": "user.signal_peer_id",
-        "type": "string",
-        "value": "acme_peer_01",
-      },
-      {
-        "name": "user.signal_session_id",
-        "type": "string",
-        "value": "",
-      },
-      {
-        "name": "user.signal_fingerprint",
-        "type": "string",
-        "value": "",
-      },
-      {
-        "name": "user.signal_fingerprint_display",
-        "type": "string",
-        "value": "",
-      },
-      {
-        "name": "user.signal_status",
-        "type": "string",
-        "value": "NO_SESSION",
-      },
-      {
-        "name": "user.signal_verification",
-        "type": "string",
-        "value": "UNVERIFIED",
-      },
-      {
-        "name": "user.signal_ciphertext",
-        "type": "string",
-        "value": "",
-      },
-      {
-        "name": "user.signal_plaintext",
-        "type": "string",
-        "value": "",
-      },
-    ],
-    "orientation": "vertical",
-    "background_color": "#1E293B",
+  "crypto": new DivContainer({
+  "variables": [
+    {
+      "name": "user.crypto_input",
+      "type": "string",
+      "value": "apex-pos handoff · order 4471"
+    },
+    {
+      "name": "user.crypto_secret",
+      "type": "string",
+      "value": "pos-terminal-1-shared-secret"
+    },
+    {
+      "name": "user.crypto_status",
+      "type": "string",
+      "value": "IDLE"
+    },
+    {
+      "name": "user.crypto_alg",
+      "type": "string",
+      "value": "SHA-256"
+    },
+    {
+      "name": "user.crypto_hash",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_mac",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_key",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_public_key",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_ciphertext",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_plaintext",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_iv",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_signature",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_valid",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_bits",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_uuid",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "name": "user.crypto_length",
+      "type": "string",
+      "value": "0"
+    }
+  ],
+  "orientation": "vertical",
+  "background_color": "#1E293B",
+  "corner_radius": 14,
+  "paddings": {
+    "left": 16,
+    "right": 16,
+    "top": 16,
+    "bottom": 16
+  },
+  "border": {
     "corner_radius": 14,
-    "paddings": {
-      "left": 16,
-      "right": 16,
-      "top": 16,
-      "bottom": 16,
+    "stroke": {
+      "color": "#334155",
+      "width": 1
+    }
+  },
+  "items": [
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "items": [
+        {
+          "type": "text",
+          "text": "Web Crypto",
+          "font_size": 18,
+          "text_color": "#F8FAFC",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "Stateless primitives · nothing stored, nothing opinionated",
+          "font_size": 11,
+          "text_color": "#CBD5E1"
+        }
+      ]
     },
-    "border": {
-      "corner_radius": 14,
-      "stroke": {
-        "color": "#334155",
-        "width": 1,
-      },
+    {
+      "type": "text",
+      "text": "@{user.crypto_status}",
+      "font_size": 11,
+      "text_color": "#F8FAFC",
+      "font_weight": "bold"
     },
-    "items": [
-      new DivContainer({
-        "orientation": "horizontal",
-        "item_spacing": 10,
-        "items": [
-          new DivContainer({
-            "orientation": "vertical",
-            "item_spacing": 2,
-            "items": [
-              new DivText({
-                "text": "Libsignal E2EE",
-                "font_size": 18,
-                "text_color": "#F8FAFC",
-                "font_weight": "bold",
-              } as any),
-              new DivText({
-                "text": "Signal Protocol · Double Ratchet · X3DH",
-                "font_size": 11,
-                "text_color": "#CBD5E1",
-              } as any),
-            ],
-            "weight": 1,
-          } as any),
-        ],
-      } as any),
-      new DivText({
-        "text": "@{user.signal_status}",
-        "font_size": 11,
-        "text_color": "#F8FAFC",
-        "font_weight": "bold",
-        "background_color": "#334155",
-        "corner_radius": 20,
-        "paddings": {
-          "left": 10,
-          "right": 10,
-          "top": 5,
-          "bottom": 5,
-        },
-        "margins": {
-          "top": 6,
-        },
-      } as any),
-      new DivText({
-        "text": "Peer @{user.signal_peer_id} · @{(user.signal_session_id == '') ? ('no session') : (user.signal_session_id)}",
-        "font_size": 10,
-        "text_color": "#CBD5E1",
-        "font_family": "monospace",
-      } as any),
-      new DivContainer({
-        "orientation": "vertical",
-        "item_spacing": 2,
-        "items": [
-          new DivText({
-            "text": "Safety number",
-            "font_size": 10,
-            "text_color": "#CBD5E1",
-            "font_weight": "bold",
-          } as any),
-          new DivText({
-            "text": "@{(user.signal_fingerprint_display == '') ? ('—') : (user.signal_fingerprint_display)}",
-            "font_size": 12,
-            "text_color": "#F8FAFC",
-            "font_weight": "bold",
-            "font_family": "monospace",
-            "max_lines": 3,
-          } as any),
-        ],
-      } as any),
-      new DivContainer({
-        "orientation": "vertical",
-        "item_spacing": 2,
-        "items": [
-          new DivText({
-            "text": "Verification",
-            "font_size": 10,
-            "text_color": "#CBD5E1",
-            "font_weight": "bold",
-          } as any),
-          new DivText({
-            "text": "@{user.signal_verification}",
-            "font_size": 12,
-            "text_color": "@{(user.signal_verification == 'VERIFIED') ? ('#34D399') : ('#F87171')}",
-            "font_weight": "bold",
-          } as any),
-        ],
-      } as any),
-      new DivContainer({
-        "orientation": "horizontal",
-        "item_spacing": 8,
-        "items": [
-          {
-            "type": "button",
-            "text": "Establish",
-            "icon": "lock",
-            "background_color": "#7C3AED",
-            "text_color": "#FFFFFF",
-            "corner_radius": 12,
-            "font_size": 14,
-            "font_weight": "bold",
-            "weight": 1,
-            "action": {
-              "log_id": "exec_tool_libsignal_create_session",
-              "url": "tools://libsignal/create_session",
-              "payload": {
-                "peer_id": "@{user.signal_peer_id}",
-                "output": {
-                  "status": "user.signal_status",
-                  "session_id": "user.signal_session_id",
-                  "fingerprint": "user.signal_fingerprint",
-                  "safety_number_display": "user.signal_fingerprint_display",
-                  "verification_status": "user.signal_verification",
-                  "ciphertext": "user.signal_ciphertext",
-                  "plaintext": "user.signal_plaintext",
-                },
-              },
-            },
-            "id": "tool_libsignal_create_session",
-          },
-          {
-            "type": "button",
-            "text": "Encrypt",
-            "icon": "e2ee",
-            "background_color": "#6D28D9",
-            "text_color": "#FFFFFF",
-            "corner_radius": 12,
-            "font_size": 14,
-            "font_weight": "bold",
-            "weight": 1,
-            "action": {
-              "log_id": "exec_tool_libsignal_encrypt",
-              "url": "tools://libsignal/encrypt",
-              "payload": {
-                "peer_id": "@{user.signal_peer_id}",
-                "data": "{\"order\":\"#1042\",\"total\":\"18.50\",\"terminal\":\"till-07\"}",
-                "output": {
-                  "status": "user.signal_status",
-                  "ciphertext": "user.signal_ciphertext",
-                  "safety_number": "user.signal_fingerprint",
-                  "safety_number_display": "user.signal_fingerprint_display",
-                },
-              },
-            },
-            "id": "tool_libsignal_encrypt",
-          },
-        ],
-      } as any),
-      new DivContainer({
-        "orientation": "horizontal",
-        "item_spacing": 8,
-        "items": [
-          {
-            "type": "button",
-            "text": "Decrypt",
-            "icon": "shield",
-            "background_color": "#5B21B6",
-            "text_color": "#FFFFFF",
-            "corner_radius": 12,
-            "font_size": 14,
-            "font_weight": "bold",
-            "weight": 1,
-            "action": {
-              "log_id": "exec_tool_libsignal_decrypt",
-              "url": "tools://libsignal/decrypt",
-              "payload": {
-                "peer_id": "@{user.signal_peer_id}",
-                "ciphertext": "@{user.signal_ciphertext}",
-                "output": {
-                  "status": "user.signal_status",
-                  "plaintext": "user.signal_plaintext",
-                  "safety_number_display": "user.signal_fingerprint_display",
-                },
-              },
-            },
-            "id": "tool_libsignal_decrypt",
-          },
-          {
-            "type": "button",
-            "text": "Verify identity",
-            "icon": "verified",
-            "background_color": "#4C1D95",
-            "text_color": "#FFFFFF",
-            "corner_radius": 12,
-            "font_size": 13,
-            "font_weight": "bold",
-            "weight": 1,
-            "action": {
-              "log_id": "exec_tool_libsignal_verify_identity",
-              "url": "tools://libsignal/verify_identity",
-              "payload": {
-                "peer_id": "@{user.signal_peer_id}",
-                "safety_number": "@{user.signal_fingerprint}",
-                "output": {
-                  "status": "user.signal_verification",
-                  "safety_number": "user.signal_fingerprint",
-                  "safety_number_display": "user.signal_fingerprint_display",
-                },
-              },
-            },
-            "id": "tool_libsignal_verify_identity",
-          },
-        ],
-      } as any),
-      new DivContainer({
-        "orientation": "vertical",
-        "item_spacing": 4,
-        "items": [
-          new DivText({
-            "text": "@{(user.signal_ciphertext == '') ? ('Ciphertext') : ('Ciphertext · ' + len(user.signal_ciphertext) + ' chars (3-line preview)')}",
-            "font_size": 11,
-            "text_color": "#CBD5E1",
-            "font_weight": "bold",
-          } as any),
-          new DivText({
-            "text": "@{(user.signal_ciphertext == '') ? ('Nothing encrypted yet.') : (user.signal_ciphertext)}",
-            "font_size": 11,
-            "text_color": "#CBD5E1",
-            "font_family": "monospace",
-            "max_lines": 3,
-          } as any),
-        ],
-        "background_color": "#334155",
-        "corner_radius": 10,
-        "paddings": {
-          "left": 12,
-          "right": 12,
-          "top": 10,
-          "bottom": 10,
-        },
-      } as any),
-      new DivContainer({
-        "orientation": "vertical",
-        "item_spacing": 4,
-        "items": [
-          new DivText({
-            "text": "Decrypted plaintext",
-            "font_size": 11,
-            "text_color": "#CBD5E1",
-            "font_weight": "bold",
-          } as any),
-          new DivText({
-            "text": "@{(user.signal_plaintext == '') ? ('Nothing decrypted yet.') : (user.signal_plaintext)}",
-            "font_size": 11,
-            "text_color": "#F8FAFC",
-            "font_family": "monospace",
-            "max_lines": 3,
-          } as any),
-        ],
-        "background_color": "#334155",
-        "corner_radius": 10,
-        "paddings": {
-          "left": 12,
-          "right": 12,
-          "top": 10,
-          "bottom": 10,
-        },
-      } as any),
-      new DivText({
-        "text": "@{(user.engine_error != '') ? ('Error: ' + user.engine_error) : ((user.signal_status == 'NO_SESSION') ? ('Ready — establish a session to begin.') : ((user.signal_status == 'VERIFIED') ? ('Round trip verified · identity trusted for this peer.') : ((user.signal_status == 'DECRYPTED') ? ('Round trip confirmed · plaintext matches the payload.') : ('Session live · encrypt then decrypt to confirm the round trip.'))))}",
-        "font_size": 11,
-        "text_color": "@{(user.engine_error == '') ? ('#64748B') : ('#F87171')}",
-        "font_family": "monospace",
-        "max_lines": 3,
-      } as any),
-      {
-        "type": "button",
-        "text": "Tamper test",
-        "icon": "warning",
-        "background_color": "#7F1D1D",
-        "text_color": "#FFFFFF",
-        "corner_radius": 12,
-        "font_size": 14,
-        "font_weight": "bold",
-        "weight": 1,
-        "action": {
-          "log_id": "exec_tool_libsignal_tamper_decrypt",
-          "url": "tools://libsignal/decrypt",
-          "payload": {
-            "peer_id": "@{user.signal_peer_id}",
-            "ciphertext": "@{user.signal_ciphertext}",
-            "output": {
-              "status": "user.signal_status",
-              "plaintext": "user.signal_plaintext",
-              "safety_number_display": "user.signal_fingerprint_display",
-            },
-            "tamper": "1",
-          },
-        },
-        "id": "tool_libsignal_tamper",
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
       },
-      {
-        "type": "button",
-        "text": "Reset session",
-        "icon": "refresh",
-        "background_color": "#334155",
-        "text_color": "#F8FAFC",
-        "corner_radius": 12,
-        "font_size": 12,
-        "font_weight": "bold",
-        "weight": 1,
-        "action": {
-          "log_id": "exec_tool_libsignal_reset_session",
-          "url": "tools://libsignal/reset_session",
-          "payload": {
-            "peer_id": "@{user.signal_peer_id}",
-            "output": {
-              "status": "user.signal_status",
-              "session_id": "user.signal_session_id",
-              "fingerprint": "user.signal_fingerprint",
-              "safety_number_display": "user.signal_fingerprint_display",
-              "verification_status": "user.signal_verification",
-              "ciphertext": "user.signal_ciphertext",
-              "plaintext": "user.signal_plaintext",
-            },
-          },
+      "items": [
+        {
+          "type": "text",
+          "text": "Input",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
         },
-        "id": "tool_libsignal_reset_session",
+        {
+          "type": "text",
+          "text": "@{user.crypto_input}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
       },
-    ],
-  } as any),
+      "items": [
+        {
+          "type": "text",
+          "text": "Secret",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{user.crypto_secret}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "horizontal",
+      "item_spacing": 8,
+      "items": [
+        {
+          "type": "button",
+          "text": "SHA-256",
+          "icon": "lock",
+          "background_color": "#7C3AED",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_digest",
+            "url": "tools://crypto/digest",
+            "payload": {
+              "alg": "SHA-256",
+              "data": "@{user.crypto_input}",
+              "encoding": "utf8",
+              "output_encoding": "hex",
+              "output": {
+                "status": "user.crypto_status",
+                "alg": "user.crypto_alg",
+                "hash": "user.crypto_hash",
+                "bytes": "user.crypto_bytes"
+              }
+            }
+          },
+          "id": "tool_crypto_digest"
+        },
+        {
+          "type": "button",
+          "text": "HMAC",
+          "icon": "shield",
+          "background_color": "#6D28D9",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_hmac",
+            "url": "tools://crypto/hmac",
+            "payload": {
+              "hash": "SHA-256",
+              "key": "@{user.crypto_secret}",
+              "key_encoding": "utf8",
+              "data": "@{user.crypto_input}",
+              "encoding": "utf8",
+              "output_encoding": "hex",
+              "output": {
+                "status": "user.crypto_status",
+                "mac": "user.crypto_mac",
+                "bytes": "user.crypto_bytes"
+              }
+            }
+          },
+          "id": "tool_crypto_hmac"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "horizontal",
+      "item_spacing": 8,
+      "items": [
+        {
+          "type": "button",
+          "text": "Derive key",
+          "icon": "lock",
+          "background_color": "#5B21B6",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_hkdf",
+            "url": "tools://crypto/hkdf",
+            "payload": {
+              "hash": "SHA-256",
+              "ikm": "@{user.crypto_secret}",
+              "encoding": "utf8",
+              "salt": "apex-pos",
+              "info": "aes-gcm",
+              "length": "32",
+              "output_encoding": "base64",
+              "output": {
+                "status": "user.crypto_status",
+                "key": "user.crypto_key",
+                "length": "user.crypto_length"
+              }
+            }
+          },
+          "id": "tool_crypto_hkdf"
+        },
+        {
+          "type": "button",
+          "text": "Encrypt",
+          "icon": "e2ee",
+          "background_color": "#6D28D9",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_encrypt",
+            "url": "tools://crypto/encrypt",
+            "payload": {
+              "alg": "AES-GCM",
+              "key": "@{user.crypto_key}",
+              "key_encoding": "base64",
+              "data": "@{user.crypto_input}",
+              "encoding": "utf8",
+              "output_encoding": "base64",
+              "output": {
+                "status": "user.crypto_status",
+                "ciphertext": "user.crypto_ciphertext",
+                "iv": "user.crypto_iv",
+                "bytes": "user.crypto_bytes"
+              }
+            }
+          },
+          "id": "tool_crypto_encrypt"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "horizontal",
+      "item_spacing": 8,
+      "items": [
+        {
+          "type": "button",
+          "text": "Decrypt",
+          "icon": "shield",
+          "background_color": "#5B21B6",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_decrypt",
+            "url": "tools://crypto/decrypt",
+            "payload": {
+              "alg": "AES-GCM",
+              "key": "@{user.crypto_key}",
+              "key_encoding": "base64",
+              "iv": "@{user.crypto_iv}",
+              "iv_encoding": "base64",
+              "data": "@{user.crypto_ciphertext}",
+              "encoding": "base64",
+              "output_encoding": "utf8",
+              "output": {
+                "status": "user.crypto_status",
+                "plaintext": "user.crypto_plaintext",
+                "bytes": "user.crypto_bytes"
+              }
+            }
+          },
+          "id": "tool_crypto_decrypt"
+        },
+        {
+          "type": "button",
+          "text": "Sign",
+          "icon": "verified",
+          "background_color": "#4C1D95",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_sign",
+            "url": "tools://crypto/sign",
+            "payload": {
+              "alg": "HMAC",
+              "hash": "SHA-256",
+              "key": "@{user.crypto_key}",
+              "key_encoding": "base64",
+              "data": "@{user.crypto_input}",
+              "encoding": "utf8",
+              "output_encoding": "base64",
+              "output": {
+                "status": "user.crypto_status",
+                "signature": "user.crypto_signature",
+                "bytes": "user.crypto_bytes"
+              }
+            }
+          },
+          "id": "tool_crypto_sign"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "horizontal",
+      "item_spacing": 8,
+      "items": [
+        {
+          "type": "button",
+          "text": "Verify",
+          "icon": "verified",
+          "background_color": "#4C1D95",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_verify",
+            "url": "tools://crypto/verify",
+            "payload": {
+              "alg": "HMAC",
+              "hash": "SHA-256",
+              "key": "@{user.crypto_key}",
+              "key_encoding": "base64",
+              "data": "@{user.crypto_input}",
+              "encoding": "utf8",
+              "signature": "@{user.crypto_signature}",
+              "signature_encoding": "base64",
+              "output": {
+                "status": "user.crypto_status",
+                "valid": "user.crypto_valid"
+              }
+            }
+          },
+          "id": "tool_crypto_verify"
+        },
+        {
+          "type": "button",
+          "text": "New UUID",
+          "icon": "refresh",
+          "background_color": "#334155",
+          "text_color": "#FFFFFF",
+          "corner_radius": 12,
+          "font_size": 13,
+          "font_weight": "bold",
+          "weight": 1,
+          "action": {
+            "log_id": "exec_tool_crypto_uuid",
+            "url": "tools://crypto/random_uuid",
+            "payload": {
+              "length": "16",
+              "output": {
+                "status": "user.crypto_status",
+                "uuid": "user.crypto_uuid"
+              }
+            }
+          },
+          "id": "tool_crypto_uuid"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "SHA-256",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_hash == '') ? ('—') : (user.crypto_hash)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "HMAC-SHA256",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_mac == '') ? ('—') : (user.crypto_mac)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "Derived key (HKDF · base64)",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_key == '') ? ('—') : (user.crypto_key)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "Ciphertext (AES-256-GCM)",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_ciphertext == '') ? ('—') : (user.crypto_ciphertext)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "Decrypted plaintext",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_plaintext == '') ? ('—') : (user.crypto_plaintext)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "Signature",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_signature == '') ? ('—') : (user.crypto_signature)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "Verify",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_valid == '') ? ('—') : (user.crypto_valid)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "orientation": "vertical",
+      "item_spacing": 2,
+      "background_color": "#334155",
+      "corner_radius": 10,
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      },
+      "items": [
+        {
+          "type": "text",
+          "text": "UUID",
+          "font_size": 10,
+          "text_color": "#CBD5E1",
+          "font_weight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "@{(user.crypto_uuid == '') ? ('—') : (user.crypto_uuid)}",
+          "font_size": 11,
+          "text_color": "#F8FAFC",
+          "font_family": "monospace",
+          "max_lines": 3
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "Chain the primitives: Derive key → Encrypt → Decrypt, or Sign → Verify. Every step is a pure function, so the protocol lives in the card, not the engine.",
+      "font_size": 11,
+      "text_color": "#64748B",
+      "font_family": "monospace",
+      "max_lines": 3
+    }
+  ]
+} as any),
   "biometrics": new DivContainer({
     "orientation": "vertical",
     "background_color": "#0D0D0D",

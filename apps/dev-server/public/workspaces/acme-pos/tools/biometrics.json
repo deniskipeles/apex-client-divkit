@@ -3,7 +3,7 @@
   "border": {
     "corner_radius": 14,
     "stroke": {
-      "color": "#EF4444",
+      "color": "#B91C1C",
       "width": 2
     }
   },
@@ -14,7 +14,7 @@
       "border": {
         "corner_radius": 10,
         "stroke": {
-          "color": "#EF4444",
+          "color": "#B91C1C",
           "width": 1
         }
       },
@@ -25,7 +25,7 @@
           "font_size": 14,
           "font_weight": "bold",
           "text": "🛡️ SUPERVISOR CREDENTIAL GATE",
-          "text_color": "#EF4444"
+          "text_color": "#B91C1C"
         },
         {
           "type": "text",
@@ -68,7 +68,7 @@
           "font_size": 10,
           "font_weight": "bold",
           "text": "CURRENT AUTH STATE",
-          "text_color": "#9CA3AF"
+          "text_color": "#4B5563"
         },
         {
           "type": "text",
@@ -101,17 +101,11 @@
       "font_size": 10,
       "font_weight": "bold",
       "text": "SUPERVISOR ACTIONS",
-      "text_color": "#9CA3AF"
+      "text_color": "#4B5563"
     },
     {
-      "type": "button",
+      "type": "custom",
       "id": "tool_biometrics_authenticate",
-      "text": "Authenticate Supervisor (Biometric / PIN)",
-      "subtitle": "Triggers real OS device-credential prompt — denies when unverified",
-      "icon": "fingerprint",
-      "background_color": "#991B1B",
-      "text_color": "#FFFFFF",
-      "corner_radius": 10,
       "action": {
         "log_id": "exec_tool_biometrics_authenticate",
         "url": "tools://biometrics/authenticate",
@@ -126,17 +120,20 @@
             "method": "user.supervisor_auth_method"
           }
         }
+      },
+      "custom_type": "button",
+      "custom_props": {
+        "text": "Authenticate Supervisor (Biometric / PIN)",
+        "subtitle": "Triggers real OS device-credential prompt — denies when unverified",
+        "icon": "fingerprint",
+        "background_color": "#991B1B",
+        "text_color": "#FFFFFF",
+        "corner_radius": 10
       }
     },
     {
-      "type": "button",
+      "type": "custom",
       "id": "tool_biometrics_authorize_void",
-      "text": "Authorize Void / Refund",
-      "subtitle": "Requires supervisor credential for void or refund operations",
-      "icon": "lock",
-      "background_color": "#7C3AED",
-      "text_color": "#FFFFFF",
-      "corner_radius": 10,
       "action": {
         "log_id": "exec_tool_biometrics_authorize_void",
         "url": "tools://biometrics/authenticate",
@@ -152,17 +149,20 @@
             "method": "user.supervisor_auth_method"
           }
         }
+      },
+      "custom_type": "button",
+      "custom_props": {
+        "text": "Authorize Void / Refund",
+        "subtitle": "Requires supervisor credential for void or refund operations",
+        "icon": "lock",
+        "background_color": "#7C3AED",
+        "text_color": "#FFFFFF",
+        "corner_radius": 10
       }
     },
     {
-      "type": "button",
+      "type": "custom",
       "id": "tool_biometrics_lock",
-      "text": "Lock Terminal",
-      "subtitle": "Clears supervisor session — requires re-auth for protected operations",
-      "icon": "lock",
-      "background_color": "#374151",
-      "text_color": "#D1D5DB",
-      "corner_radius": 10,
       "action": {
         "log_id": "exec_tool_biometrics_lock",
         "url": "tools://biometrics/lock",
@@ -176,6 +176,15 @@
             "role": "user.supervisor_role"
           }
         }
+      },
+      "custom_type": "button",
+      "custom_props": {
+        "text": "Lock Terminal",
+        "subtitle": "Clears supervisor session — requires re-auth for protected operations",
+        "icon": "lock",
+        "background_color": "#374151",
+        "text_color": "#D1D5DB",
+        "corner_radius": 10
       }
     }
   ],

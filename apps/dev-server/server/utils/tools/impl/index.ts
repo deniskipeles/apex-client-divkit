@@ -8,7 +8,7 @@ import { EmbeddingTool } from './embedding.ts'
 import { FilesTool } from './files.ts'
 import { BeeperTool, HapticsTool } from './hapticsBeeper.ts'
 import { ImageManipulationTool } from './imageManipulation.ts'
-import { LibSignalTool } from './libsignal.ts'
+import { CryptoTool } from './crypto.ts'
 import { MobileNetV4Tool, U2NetTool } from './ml.ts'
 import { NetTool } from './net.ts'
 import { OfflineCacheTool } from './offlineCache.ts'
@@ -36,7 +36,7 @@ export const TOOLS: ServerTool[] = [
   new CameraTool(),
   new BiometricsTool(),
   new ImageManipulationTool(),
-  new LibSignalTool(),
+  new CryptoTool(),
   new RealtimeTool(),
   new CodeGenerateTool(),
   new MobileNetV4Tool(),
