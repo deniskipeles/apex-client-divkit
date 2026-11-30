@@ -153,8 +153,7 @@ with the audit and `validate.ts` as the contract.
 - DivKit's published schema replaces `divkit-subset/schema.json`; unknown properties surface at
   authoring time instead of rendering as nothing.
 - iOS and Android custom blocks converge on one extension model (`DivCustomBlockFactory`).
-- ~6.4k LOC of interpreter + port deleted; `docs/kiosk-audits/dev-server-android-parity.md`
-  becomes historical.
+- ~6.4k LOC of interpreter + port deleted; the parity audit lives in git history.
 
 **Negative**
 - DivKit is a View library: Compose screens must host it, and Compose state must be pushed through
@@ -191,7 +190,7 @@ only. Phase 3 is the point of no return and lands only after phase 2 is green on
 The claim "the device matches the preview" must be falsifiable:
 
 - **Golden cards:** every generated card renders on device and in the preview; screenshots and
-  `uiautomator` XML are captured per card (the `docs/kiosk-audits` convention).
+  `uiautomator` XML are captured per card.
 - **Tool cases:** `ToolConformanceTest` + `apps/dev-server/tests/toolcases.test.ts` already pin
   every `tools://` operation; they stay green through the migration.
 - **Static gate:** the device-surface audit (ops, schemes, targets, required args, declared

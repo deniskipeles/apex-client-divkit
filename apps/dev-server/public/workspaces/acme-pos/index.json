@@ -561,7 +561,6 @@
           "state_id": 0,
           "div": {
             "type": "container",
-            "item_spacing": 12,
             "items": [
               {
                 "type": "container",
@@ -570,6 +569,9 @@
                   "stroke": {
                     "color": "#0284C7",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 14
                   }
                 },
                 "items": [
@@ -704,6 +706,9 @@
                   "background_color": "#0284C7",
                   "text_color": "#F8FAFC",
                   "corner_radius": 12
+                },
+                "margins": {
+                  "top": 12
                 }
               },
               {
@@ -720,6 +725,9 @@
                   "background_color": "#8B5CF6",
                   "text_color": "#F8FAFC",
                   "corner_radius": 12
+                },
+                "margins": {
+                  "top": 12
                 }
               },
               {
@@ -745,6 +753,9 @@
                   "right": 12,
                   "top": 10,
                   "bottom": 10
+                },
+                "margins": {
+                  "top": 12
                 }
               },
               {
@@ -815,14 +826,20 @@
                       "corner_radius": 10
                     }
                   }
-                ]
+                ],
+                "margins": {
+                  "top": 12
+                }
               },
               {
                 "type": "text",
                 "font_size": 11,
                 "text": "🔽 All native tool cards below — tap to open",
                 "text_alignment_horizontal": "center",
-                "text_color": "#64748B"
+                "text_color": "#64748B",
+                "margins": {
+                  "top": 12
+                }
               }
             ],
             "orientation": "vertical",
@@ -1229,6 +1246,9 @@
         "stroke": {
           "color": "#0284C7",
           "width": 2
+        },
+        "border": {
+          "corner_radius": 14
         }
       },
       "items": [
@@ -1239,6 +1259,9 @@
             "stroke": {
               "color": "#1E40AF",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 12
             }
           },
           "items": [
@@ -1287,7 +1310,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -1296,6 +1318,9 @@
                 "stroke": {
                   "color": "#1E3A5F",
                   "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
                 }
               },
               "content_alignment_horizontal": "center",
@@ -1335,6 +1360,9 @@
                 "stroke": {
                   "color": "#064E3B",
                   "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
                 }
               },
               "content_alignment_horizontal": "center",
@@ -1365,6 +1393,9 @@
                 "right": 10,
                 "top": 10,
                 "bottom": 10
+              },
+              "margins": {
+                "left": 8
               }
             },
             {
@@ -1374,6 +1405,9 @@
                 "stroke": {
                   "color": "#78350F",
                   "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
                 }
               },
               "content_alignment_horizontal": "center",
@@ -1404,6 +1438,9 @@
                 "right": 10,
                 "top": 10,
                 "bottom": 10
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -1691,13 +1728,14 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
-              "item_spacing": 8,
               "items": [
                 {
                   "type": "input",
@@ -1724,7 +1762,10 @@
                     "bottom": 10
                   },
                   "text_color": "#F8FAFC",
-                  "text_variable": "user.custom_item_price"
+                  "text_variable": "user.custom_item_price",
+                  "margins": {
+                    "left": 8
+                  }
                 }
               ],
               "orientation": "horizontal"
@@ -1789,6 +1830,9 @@
                 "text_color": "#F0F9FF",
                 "background_color": "#0369A1",
                 "corner_radius": 8
+              },
+              "margins": {
+                "top": 8
               }
             }
           ],
@@ -1813,10 +1857,10 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -1850,7 +1894,6 @@
               ],
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Refresh",
                 "icon": "refresh",
                 "font_size": 13,
@@ -1858,6 +1901,10 @@
                 "text_color": "#BAE6FD",
                 "background_color": "#1E3A5F",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             }
           ],
@@ -1880,10 +1927,12 @@
                 "stroke": {
                   "color": "#1E3A5F",
                   "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
                 }
               },
               "content_alignment_vertical": "center",
-              "item_spacing": 8,
               "items": [
                 {
                   "type": "container",
@@ -1910,6 +1959,7 @@
                 },
                 {
                   "type": "custom",
+                  "weight": 0.38,
                   "paddings": {
                     "left": 10,
                     "right": 10,
@@ -1954,7 +2004,6 @@
                   ],
                   "custom_type": "button",
                   "custom_props": {
-                    "weight": 0.38,
                     "text": "Void",
                     "icon": "delete",
                     "font_size": 12,
@@ -1962,6 +2011,13 @@
                     "text_color": "#FCA5A5",
                     "background_color": "#450A0A",
                     "corner_radius": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 0.38
+                  },
+                  "margins": {
+                    "left": 8
                   }
                 }
               ],
@@ -1988,10 +2044,10 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -2009,7 +2065,6 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "List Collections",
                 "icon": "stock",
                 "font_size": 13,
@@ -2017,10 +2072,15 @@
                 "text_color": "#BAE6FD",
                 "background_color": "#1C3A5E",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "paddings": {
                 "left": 12,
                 "right": 12,
@@ -2039,7 +2099,6 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Count Orders",
                 "icon": "numbers",
                 "font_size": 13,
@@ -2047,6 +2106,13 @@
                 "text_color": "#C4B5FD",
                 "background_color": "#1C2E5E",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -2068,9 +2134,11 @@
         "stroke": {
           "color": "#047857",
           "width": 2
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
-      "item_spacing": 10,
       "items": [
         {
           "type": "container",
@@ -2079,6 +2147,9 @@
             "stroke": {
               "color": "#047857",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
           "items": [
@@ -2113,9 +2184,11 @@
             "stroke": {
               "color": "#064E3B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
-          "item_spacing": 4,
           "items": [
             {
               "type": "text",
@@ -2130,28 +2203,40 @@
               "font_family": "monospace",
               "font_size": 12,
               "text": "FORMAT  @{user.scanned_format}  •  TYPE  @{user.scanned_type}",
-              "text_color": "#6EE7B7"
+              "text_color": "#6EE7B7",
+              "margins": {
+                "top": 4
+              }
             },
             {
               "type": "text",
               "font_family": "monospace",
               "font_size": 11,
               "text": "STATUS  @{user.scan_status}",
-              "text_color": "#A7F3D0"
+              "text_color": "#A7F3D0",
+              "margins": {
+                "top": 4
+              }
             },
             {
               "type": "text",
               "font_family": "monospace",
               "font_size": 11,
               "text": "OCR  @{user.ocr_text}",
-              "text_color": "#A7F3D0"
+              "text_color": "#A7F3D0",
+              "margins": {
+                "top": 4
+              }
             },
             {
               "type": "text",
               "font_family": "monospace",
               "font_size": 11,
               "text": "CONF  @{user.ocr_confidence}  •  BLOCKS  @{user.ocr_block_count}",
-              "text_color": "#6EE7B7"
+              "text_color": "#6EE7B7",
+              "margins": {
+                "top": 4
+              }
             }
           ],
           "paddings": {
@@ -2159,22 +2244,30 @@
             "right": 12,
             "top": 10,
             "bottom": 10
+          },
+          "margins": {
+            "top": 10
           }
         },
         {
           "type": "image",
-          "image_url": "@{user.scan_image_uri}"
+          "image_url": "@{user.scan_image_uri}",
+          "margins": {
+            "top": 10
+          }
         },
         {
           "type": "text",
           "font_size": 11,
           "font_weight": "bold",
           "text": "LIVE — opens viewfinder and decodes what you point at",
-          "text_color": "#A7F3D0"
+          "text_color": "#A7F3D0",
+          "margins": {
+            "top": 10
+          }
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -2246,7 +2339,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             },
             {
               "type": "container",
@@ -2282,21 +2378,29 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
-          "orientation": "horizontal"
+          "orientation": "horizontal",
+          "margins": {
+            "top": 10
+          }
         },
         {
           "type": "text",
           "font_size": 11,
           "font_weight": "bold",
           "text": "OCR — ML Kit text recognition",
-          "text_color": "#A7F3D0"
+          "text_color": "#A7F3D0",
+          "margins": {
+            "top": 10
+          }
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -2364,10 +2468,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
-          "orientation": "horizontal"
+          "orientation": "horizontal",
+          "margins": {
+            "top": 10
+          }
         },
         {
           "type": "container",
@@ -2376,9 +2486,11 @@
             "stroke": {
               "color": "#064E3B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
-          "item_spacing": 8,
           "items": [
             {
               "type": "text",
@@ -2389,7 +2501,6 @@
             },
             {
               "type": "container",
-              "item_spacing": 8,
               "items": [
                 {
                   "type": "container",
@@ -2461,10 +2572,16 @@
                         "corner_radius": 10
                       }
                     }
-                  ]
+                  ],
+                  "margins": {
+                    "left": 8
+                  }
                 }
               ],
-              "orientation": "horizontal"
+              "orientation": "horizontal",
+              "margins": {
+                "top": 8
+              }
             }
           ],
           "paddings": {
@@ -2472,6 +2589,9 @@
             "right": 12,
             "top": 10,
             "bottom": 10
+          },
+          "margins": {
+            "top": 10
           }
         }
       ],
@@ -2490,6 +2610,9 @@
         "stroke": {
           "color": "#F59E0B",
           "width": 2
+        },
+        "border": {
+          "corner_radius": 14
         }
       },
       "items": [
@@ -2583,7 +2706,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -2660,7 +2782,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "margins": {
@@ -2670,7 +2795,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -2746,7 +2870,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "margins": {
@@ -2790,7 +2917,6 @@
     },
     "codec": {
       "type": "container",
-      "item_spacing": 10,
       "items": [
         {
           "type": "text",
@@ -2803,11 +2929,13 @@
           "type": "text",
           "font_size": 11,
           "text": "Base64, Base45, JSON validate/extract/stringify/chunk/assemble. Chunk envelopes are caller-sized and capped by max_chunks.",
-          "text_color": "#94A3B8"
+          "text_color": "#94A3B8",
+          "margins": {
+            "top": 10
+          }
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
@@ -2848,10 +2976,16 @@
                 "background_color": "#059669",
                 "text_color": "#ECFDF5",
                 "corner_radius": 8
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
-          "orientation": "horizontal"
+          "orientation": "horizontal",
+          "margins": {
+            "top": 10
+          }
         }
       ],
       "orientation": "vertical",
@@ -2869,6 +3003,9 @@
         "stroke": {
           "color": "#22D3EE",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -2906,7 +3043,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -2972,14 +3108,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3041,7 +3179,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3062,6 +3203,9 @@
         "stroke": {
           "color": "#6366F1",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -3085,7 +3229,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3155,7 +3298,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3176,6 +3322,9 @@
         "stroke": {
           "color": "#06B6D4",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -3199,7 +3348,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3265,7 +3413,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3286,6 +3437,9 @@
         "stroke": {
           "color": "#A78BFA",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -3340,7 +3494,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3414,7 +3567,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3428,7 +3584,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3504,7 +3659,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3518,7 +3676,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3593,14 +3750,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3674,7 +3833,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3688,7 +3850,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3766,14 +3927,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -3848,7 +4011,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -3913,6 +4079,9 @@
         "stroke": {
           "color": "#38BDF8",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -4109,13 +4278,15 @@
         "stroke": {
           "color": "#334155",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 14
         }
       },
       "items": [
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "items": [
             {
               "type": "text",
@@ -4128,7 +4299,10 @@
               "type": "text",
               "text": "Stateless primitives · nothing stored, nothing opinionated",
               "font_size": 11,
-              "text_color": "#CBD5E1"
+              "text_color": "#CBD5E1",
+              "margins": {
+                "top": 2
+              }
             }
           ]
         },
@@ -4142,7 +4316,6 @@
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4165,14 +4338,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4195,17 +4379,29 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "horizontal",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_digest",
                 "url": "tools://crypto/digest",
@@ -4231,12 +4427,16 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_hmac",
                 "url": "tools://crypto/hmac",
@@ -4263,8 +4463,14 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ]
@@ -4272,10 +4478,10 @@
         {
           "type": "container",
           "orientation": "horizontal",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_hkdf",
                 "url": "tools://crypto/hkdf",
@@ -4303,12 +4509,16 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_encrypt",
                 "url": "tools://crypto/encrypt",
@@ -4336,8 +4546,14 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ]
@@ -4345,10 +4561,10 @@
         {
           "type": "container",
           "orientation": "horizontal",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_decrypt",
                 "url": "tools://crypto/decrypt",
@@ -4377,12 +4593,16 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_sign",
                 "url": "tools://crypto/sign",
@@ -4410,8 +4630,14 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ]
@@ -4419,10 +4645,10 @@
         {
           "type": "container",
           "orientation": "horizontal",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_verify",
                 "url": "tools://crypto/verify",
@@ -4450,12 +4676,16 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "action": {
                 "log_id": "exec_tool_crypto_uuid",
                 "url": "tools://crypto/random_uuid",
@@ -4476,8 +4706,14 @@
                 "text_color": "#FFFFFF",
                 "corner_radius": 12,
                 "font_size": 13,
-                "font_weight": "bold",
+                "font_weight": "bold"
+              },
+              "width": {
+                "type": "match_parent",
                 "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ]
@@ -4485,7 +4721,6 @@
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4508,14 +4743,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4538,14 +4784,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4568,14 +4825,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4598,14 +4866,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4628,14 +4907,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4658,14 +4948,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4688,14 +4989,25 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 2,
           "background_color": "#334155",
           "corner_radius": 10,
           "paddings": {
@@ -4718,9 +5030,21 @@
               "font_size": 11,
               "text_color": "#F8FAFC",
               "font_family": "monospace",
-              "max_lines": 3
+              "max_lines": 3,
+              "margins": {
+                "top": 2
+              }
             }
-          ]
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#334155"
+            }
+          ],
+          "border": {
+            "corner_radius": 10
+          }
         },
         {
           "type": "text",
@@ -4828,9 +5152,11 @@
         "stroke": {
           "color": "#B91C1C",
           "width": 2
+        },
+        "border": {
+          "corner_radius": 14
         }
       },
-      "item_spacing": 12,
       "items": [
         {
           "type": "container",
@@ -4839,9 +5165,11 @@
             "stroke": {
               "color": "#B91C1C",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
-          "item_spacing": 6,
           "items": [
             {
               "type": "text",
@@ -4855,7 +5183,10 @@
               "font_family": "monospace",
               "font_size": 10,
               "text": "tools://biometrics • auth.biometrics@1",
-              "text_color": "#F87171"
+              "text_color": "#F87171",
+              "margins": {
+                "top": 6
+              }
             },
             {
               "type": "text",
@@ -4881,9 +5212,11 @@
             "stroke": {
               "color": "#7F1D1D",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 10
             }
           },
-          "item_spacing": 6,
           "items": [
             {
               "type": "text",
@@ -4900,7 +5233,10 @@
               "font_size": 22,
               "font_weight": "bold",
               "text": "@{user.supervisor_authenticated}",
-              "text_color": "#34D399"
+              "text_color": "#34D399",
+              "margins": {
+                "top": 6
+              }
             },
             {
               "type": "text",
@@ -4908,7 +5244,10 @@
               "font_family": "monospace",
               "font_size": 11,
               "text": "Role: @{user.supervisor_role}  •  Method: @{user.supervisor_auth_method}",
-              "text_color": "#6EE7B7"
+              "text_color": "#6EE7B7",
+              "margins": {
+                "top": 6
+              }
             }
           ],
           "paddings": {
@@ -4916,6 +5255,9 @@
             "right": 12,
             "top": 12,
             "bottom": 12
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
@@ -4924,7 +5266,10 @@
           "font_size": 10,
           "font_weight": "bold",
           "text": "SUPERVISOR ACTIONS",
-          "text_color": "#4B5563"
+          "text_color": "#4B5563",
+          "margins": {
+            "top": 12
+          }
         },
         {
           "type": "custom",
@@ -4952,6 +5297,9 @@
             "background_color": "#991B1B",
             "text_color": "#FFFFFF",
             "corner_radius": 10
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
@@ -4981,6 +5329,9 @@
             "background_color": "#7C3AED",
             "text_color": "#FFFFFF",
             "corner_radius": 10
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
@@ -5014,6 +5365,9 @@
             "background_color": "#374151",
             "text_color": "#D1D5DB",
             "corner_radius": 10
+          },
+          "margins": {
+            "top": 12
           }
         }
       ],
@@ -5032,6 +5386,9 @@
         "stroke": {
           "color": "#F59E0B",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5057,10 +5414,10 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "id": "haptic_click",
               "action": {
                 "log_id": "haptic_click",
@@ -5075,16 +5432,20 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Click",
                 "icon": "haptics",
                 "background_color": "#374151",
                 "text_color": "#F9FAFB",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "haptic_heavy",
               "action": {
                 "log_id": "haptic_heavy",
@@ -5099,16 +5460,23 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Heavy",
                 "icon": "haptics",
                 "background_color": "#D97706",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "haptic_success",
               "action": {
                 "log_id": "haptic_success",
@@ -5123,12 +5491,18 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Success",
                 "icon": "check",
                 "background_color": "#059669",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -5136,10 +5510,10 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "id": "haptic_warning",
               "action": {
                 "log_id": "haptic_warning",
@@ -5154,16 +5528,20 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Warning",
                 "icon": "notification",
                 "background_color": "#B45309",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "haptic_error",
               "action": {
                 "log_id": "haptic_error",
@@ -5178,16 +5556,23 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Error Buzz",
                 "icon": "clear",
                 "background_color": "#DC2626",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "haptic_tick",
               "action": {
                 "log_id": "haptic_tick",
@@ -5202,12 +5587,18 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Tick",
                 "icon": "haptics",
                 "background_color": "#4B5563",
                 "text_color": "#F9FAFB",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -5251,6 +5642,9 @@
         "stroke": {
           "color": "#818CF8",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5276,10 +5670,10 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "id": "beeper_ring",
               "action": {
                 "log_id": "beeper_ring",
@@ -5297,16 +5691,20 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Ring (1200Hz)",
                 "icon": "volume",
                 "background_color": "#4338CA",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "beeper_alert",
               "action": {
                 "log_id": "beeper_alert",
@@ -5325,16 +5723,23 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Alert (2400Hz)",
                 "icon": "beeper",
                 "background_color": "#D97706",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "beeper_error",
               "action": {
                 "log_id": "beeper_error",
@@ -5352,12 +5757,18 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Error (600Hz)",
                 "icon": "notification",
                 "background_color": "#DC2626",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -5365,10 +5776,10 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "weight": 1,
               "id": "beeper_chime",
               "action": {
                 "log_id": "beeper_chime",
@@ -5384,16 +5795,20 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Chime (rising)",
                 "icon": "check",
                 "background_color": "#0F766E",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
               "type": "custom",
+              "weight": 1,
               "id": "beeper_stop",
               "action": {
                 "log_id": "beeper_stop",
@@ -5406,12 +5821,18 @@
               },
               "custom_type": "button",
               "custom_props": {
-                "weight": 1,
                 "text": "Stop",
                 "icon": "clear",
                 "background_color": "#334155",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
               }
             }
           ],
@@ -5433,6 +5854,9 @@
         "stroke": {
           "color": "#047857",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5452,7 +5876,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -5516,7 +5939,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -5537,6 +5963,9 @@
         "stroke": {
           "color": "#A8A29E",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5556,7 +5985,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -5622,7 +6050,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -5643,6 +6074,9 @@
         "stroke": {
           "color": "#2DD4BF",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5662,7 +6096,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -5726,7 +6159,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -5747,6 +6183,9 @@
         "stroke": {
           "color": "#60A5FA",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5779,7 +6218,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -5841,14 +6279,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -5907,7 +6347,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -5952,6 +6395,9 @@
         "stroke": {
           "color": "#E879F9",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -5971,7 +6417,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6037,7 +6482,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -6058,6 +6506,9 @@
         "stroke": {
           "color": "#22D3EE",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -6077,7 +6528,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6133,14 +6583,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6195,14 +6647,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6242,7 +6696,10 @@
                   "text": "Last file: @{user.screen_media_uri}",
                   "text_color": "#A5F3FC"
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -6263,6 +6720,9 @@
         "stroke": {
           "color": "#38BDF8",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -6302,7 +6762,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6368,7 +6827,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -6382,7 +6844,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6450,7 +6911,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -6464,7 +6928,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6532,14 +6995,16 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6605,7 +7070,10 @@
                     "corner_radius": 10
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -6654,6 +7122,9 @@
         "stroke": {
           "color": "#818CF8",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 12
         }
       },
       "items": [
@@ -6673,7 +7144,6 @@
         },
         {
           "type": "container",
-          "item_spacing": 10,
           "items": [
             {
               "type": "image",
@@ -6681,38 +7151,58 @@
             },
             {
               "type": "image",
-              "image_url": "icons://native/bell"
+              "image_url": "icons://native/bell",
+              "margins": {
+                "left": 10
+              }
             },
             {
               "type": "image",
-              "image_url": "icons://native/receipt"
+              "image_url": "icons://native/receipt",
+              "margins": {
+                "left": 10
+              }
             },
             {
               "type": "image",
-              "image_url": "icons://native/payment"
+              "image_url": "icons://native/payment",
+              "margins": {
+                "left": 10
+              }
             },
             {
               "type": "image",
-              "image_url": "icons://native/stock"
+              "image_url": "icons://native/stock",
+              "margins": {
+                "left": 10
+              }
             },
             {
               "type": "image",
-              "image_url": "icons://native/printer"
+              "image_url": "icons://native/printer",
+              "margins": {
+                "left": 10
+              }
             },
             {
               "type": "image",
-              "image_url": "icons://native/scan"
+              "image_url": "icons://native/scan",
+              "margins": {
+                "left": 10
+              }
             },
             {
               "type": "image",
-              "image_url": "icons://native/warehouse"
+              "image_url": "icons://native/warehouse",
+              "margins": {
+                "left": 10
+              }
             }
           ],
           "orientation": "horizontal"
         },
         {
           "type": "container",
-          "item_spacing": 8,
           "items": [
             {
               "type": "container",
@@ -6754,7 +7244,10 @@
                     "corner_radius": 8
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             },
             {
               "type": "container",
@@ -6775,7 +7268,10 @@
                     "corner_radius": 8
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             },
             {
               "type": "container",
@@ -6796,7 +7292,10 @@
                     "corner_radius": 8
                   }
                 }
-              ]
+              ],
+              "margins": {
+                "left": 8
+              }
             }
           ],
           "orientation": "horizontal"
@@ -6812,7 +7311,6 @@
     },
     "catalog_list": {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "text",
@@ -6834,6 +7332,9 @@
                 "stroke": {
                   "color": "#1E293B",
                   "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
                 }
               },
               "items": [
@@ -6859,6 +7360,7 @@
                 },
                 {
                   "type": "custom",
+                  "weight": 0.4,
                   "actions": [
                     {
                       "log_id": "insert_order",
@@ -6904,11 +7406,14 @@
                   ],
                   "custom_type": "button",
                   "custom_props": {
-                    "weight": 0.4,
                     "text": "+1 Order",
                     "background_color": "#065F46",
                     "text_color": "#A7F3D0",
                     "corner_radius": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 0.4
                   }
                 }
               ],
@@ -6920,6 +7425,9 @@
                 "bottom": 8
               }
             }
+          },
+          "margins": {
+            "top": 8
           }
         }
       ],
@@ -6927,6 +7435,8 @@
     },
     "hourly_chart": {
       "type": "custom",
+      "id": "onfly_hourly_area_acme_pos",
+      "custom_type": "sdui_chart",
       "custom_props": {
         "chart_type": "area",
         "title": "HOURLY POS THROUGHPUT (POS-TERM-01)",
@@ -6974,12 +7484,12 @@
             "subtitle": "Window 19:00"
           }
         ]
-      },
-      "custom_type": "sdui_chart",
-      "id": "onfly_hourly_area_acme_pos"
+      }
     },
     "sdui_chart": {
       "type": "custom",
+      "id": "onfly_chart_bar_orders",
+      "custom_type": "sdui_chart",
       "custom_props": {
         "chart_type": "bar",
         "title": "LIVE REVENUE BY SKU (POS-TERM-01)",
@@ -6994,9 +7504,7 @@
         "show_grid": true,
         "show_legend": true,
         "interactive": true
-      },
-      "custom_type": "sdui_chart",
-      "id": "onfly_chart_bar_orders"
+      }
     },
     "sheet_showcase": {
       "card": {
@@ -7013,7 +7521,6 @@
             "state_id": 0,
             "div": {
               "type": "container",
-              "item_spacing": 12,
               "items": [
                 {
                   "type": "text",
@@ -7026,14 +7533,20 @@
                   "type": "text",
                   "font_size": 13,
                   "text": "This card is presented as a modal bottom sheet through the sheet:// navigation scheme. It is the same DivKit document the workspace host renders, so sheets can carry any card.",
-                  "text_color": "#94A3B8"
+                  "text_color": "#94A3B8",
+                  "margins": {
+                    "top": 12
+                  }
                 },
                 {
                   "type": "text",
                   "font_family": "monospace",
                   "font_size": 12,
                   "text": "Present it again with sheet://present?card_id=sheet_showcase, or close it with sheet://dismiss.",
-                  "text_color": "#94A3B8"
+                  "text_color": "#94A3B8",
+                  "margins": {
+                    "top": 12
+                  }
                 },
                 {
                   "type": "text",
@@ -7054,7 +7567,10 @@
                     "bottom": 14
                   },
                   "text": "Close sheet",
-                  "text_color": "#FFFFFF"
+                  "text_color": "#FFFFFF",
+                  "margins": {
+                    "top": 12
+                  }
                 }
               ],
               "orientation": "vertical"

@@ -1,13 +1,12 @@
 {
   "type": "container",
-  "item_spacing": 8,
   "items": [
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
             "text": "Back",
@@ -34,10 +33,12 @@
               "stroke": {
                 "color": "#1E293B",
                 "width": 1
+              },
+              "border": {
+                "corner_radius": 12
               }
             }
-          },
-          "id": "btn_back"
+          }
         },
         {
           "type": "container",
@@ -57,7 +58,10 @@
               "text_color": "#94A3B8"
             }
           ],
-          "orientation": "vertical"
+          "orientation": "vertical",
+          "margins": {
+            "left": 8
+          }
         }
       ],
       "orientation": "horizontal",
@@ -70,12 +74,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 12,
       "items": [
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 4,
           "paddings": {
             "left": 12,
             "top": 8,
@@ -88,6 +90,9 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 12
             }
           },
           "items": [
@@ -103,10 +108,19 @@
               "text": "@{user.tools_status}",
               "font_size": 18,
               "font_weight": "bold",
-              "text_color": "#34D399"
+              "text_color": "#34D399",
+              "margins": {
+                "top": 4
+              }
             }
           ],
-          "id": "metric_status"
+          "id": "metric_status",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#16233A"
+            }
+          ]
         },
         {
           "type": "custom",
@@ -114,6 +128,9 @@
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
@@ -123,12 +140,15 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 16
             }
           },
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "id": "tool_crypto_digest_sha256",
               "custom_type": "button",
               "custom_props": {
                 "text": "SHA-256 digest",
@@ -162,11 +182,11 @@
                 ],
                 "subtitle": "tools://crypto/digest",
                 "content_description": "crypto digest"
-              },
-              "id": "tool_crypto_digest_sha256"
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_hmac_sha256",
               "custom_type": "button",
               "custom_props": {
                 "text": "HMAC-SHA256",
@@ -205,15 +225,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://crypto/hmac",
                 "content_description": "crypto hmac"
               },
-              "id": "tool_crypto_hmac_sha256"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_hkdf_rfc5869",
               "custom_type": "button",
               "custom_props": {
                 "text": "HKDF (RFC 5869 case 1)",
@@ -253,10 +279,13 @@
                 "subtitle": "tools://crypto/hkdf",
                 "content_description": "crypto hkdf"
               },
-              "id": "tool_crypto_hkdf_rfc5869"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_pbkdf2_sha256",
               "custom_type": "button",
               "custom_props": {
                 "text": "PBKDF2-SHA256",
@@ -297,15 +326,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://crypto/pbkdf2",
                 "content_description": "crypto pbkdf2"
               },
-              "id": "tool_crypto_pbkdf2_sha256"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_aes_gcm_round_trip",
               "custom_type": "button",
               "custom_props": {
                 "text": "AES-GCM round trip · 1/3",
@@ -338,10 +373,13 @@
                 "subtitle": "tools://crypto/generate_key",
                 "content_description": "crypto generate_key"
               },
-              "id": "tool_crypto_aes_gcm_round_trip"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_aes_gcm_wrong_key_fails",
               "custom_type": "button",
               "custom_props": {
                 "text": "AES-GCM wrong key · 1/4",
@@ -376,15 +414,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://crypto/generate_key",
                 "content_description": "crypto generate_key"
               },
-              "id": "tool_crypto_aes_gcm_wrong_key_fails"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_x25519_shared_secret",
               "custom_type": "button",
               "custom_props": {
                 "text": "X25519 (RFC 7748)",
@@ -421,10 +465,13 @@
                 "subtitle": "tools://crypto/derive_bits",
                 "content_description": "crypto derive_bits"
               },
-              "id": "tool_crypto_x25519_shared_secret"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_ed25519_sign_verify",
               "custom_type": "button",
               "custom_props": {
                 "text": "Ed25519 sign then verify · 1/3",
@@ -459,15 +506,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://crypto/generate_key",
                 "content_description": "crypto generate_key"
               },
-              "id": "tool_crypto_ed25519_sign_verify"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_hmac_sign_tampered_rejects",
               "custom_type": "button",
               "custom_props": {
                 "text": "HMAC verify (tampered) · 1/3",
@@ -504,10 +557,13 @@
                 "subtitle": "tools://crypto/hkdf",
                 "content_description": "crypto hkdf"
               },
-              "id": "tool_crypto_hmac_sign_tampered_rejects"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_random_bytes",
               "custom_type": "button",
               "custom_props": {
                 "text": "Random bytes",
@@ -542,15 +598,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://crypto/random",
                 "content_description": "crypto random"
               },
-              "id": "tool_crypto_random_bytes"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_random_uuid",
               "custom_type": "button",
               "custom_props": {
                 "text": "Random UUID",
@@ -582,10 +644,13 @@
                 "subtitle": "tools://crypto/random_uuid",
                 "content_description": "crypto random_uuid"
               },
-              "id": "tool_crypto_random_uuid"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_crypto_unsupported_hash_fails",
               "custom_type": "button",
               "custom_props": {
                 "text": "Unsupported hash",
@@ -621,12 +686,17 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://crypto/digest",
                 "content_description": "crypto digest"
               },
-              "id": "tool_crypto_unsupported_hash_fails"
+              "margins": {
+                "top": 8
+              }
             }
           ],
           "orientation": "vertical",
@@ -635,10 +705,14 @@
             "top": 12,
             "right": 12,
             "bottom": 12
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
           "type": "custom",
+          "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
             "text": "Back to tools",
@@ -664,10 +738,15 @@
               "stroke": {
                 "color": "#1E293B",
                 "width": 1
+              },
+              "border": {
+                "corner_radius": 12
               }
             }
           },
-          "id": "btn_back_footer"
+          "margins": {
+            "top": 12
+          }
         }
       ],
       "orientation": "vertical",
@@ -676,6 +755,9 @@
         "top": 0,
         "right": 16,
         "bottom": 0
+      },
+      "margins": {
+        "top": 8
       }
     }
   ],

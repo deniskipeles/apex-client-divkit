@@ -21,7 +21,10 @@
                   }
                 ],
                 "border": {
-                  "corner_radius": 12
+                  "corner_radius": 12,
+                  "border": {
+                    "corner_radius": 12
+                  }
                 },
                 "content_alignment_horizontal": "center",
                 "content_alignment_vertical": "center",
@@ -33,7 +36,10 @@
                   {
                     "type": "image",
                     "border": {
-                      "corner_radius": 12
+                      "corner_radius": 12,
+                      "border": {
+                        "corner_radius": 12
+                      }
                     },
                     "height": {
                       "type": "fixed",
@@ -89,13 +95,15 @@
                   "stroke": {
                     "color": "@{product.errors.name != '' ? '#C81E1E' : '#E6E8EF'}",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -171,13 +179,15 @@
                   "stroke": {
                     "color": "@{product.errors.price != '' ? '#C81E1E' : '#E6E8EF'}",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "text",
@@ -262,13 +272,15 @@
                   "stroke": {
                     "color": "@{product.errors.stock != '' ? '#C81E1E' : '#E6E8EF'}",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -344,13 +356,15 @@
                   "stroke": {
                     "color": "@{product.errors.code != '' ? '#C81E1E' : '#E6E8EF'}",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -376,7 +390,10 @@
                       }
                     ],
                     "border": {
-                      "corner_radius": 999
+                      "corner_radius": 999,
+                      "border": {
+                        "corner_radius": 999
+                      }
                     },
                     "items": [
                       {
@@ -413,7 +430,10 @@
                       }
                     ],
                     "border": {
-                      "corner_radius": 10
+                      "corner_radius": 10,
+                      "border": {
+                        "corner_radius": 10
+                      }
                     },
                     "content_alignment_horizontal": "center",
                     "content_alignment_vertical": "center",
@@ -487,7 +507,10 @@
               }
             ],
             "border": {
-              "corner_radius": 12
+              "corner_radius": 12,
+              "border": {
+                "corner_radius": 12
+              }
             },
             "id": "save_error_banner",
             "items": [
@@ -568,13 +591,15 @@
                   "stroke": {
                     "color": "@{product.errors.sku != '' ? '#C81E1E' : '#E6E8EF'}",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",
@@ -650,13 +675,15 @@
                   "stroke": {
                     "color": "#E6E8EF",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "height": {
                   "type": "fixed",
                   "value": 52
                 },
-                "item_spacing": 0,
                 "items": [
                   {
                     "type": "input",

@@ -5,6 +5,9 @@
         "stroke": {
             "color": "#2DD4BF",
             "width": 1
+        },
+        "border": {
+            "corner_radius": 12
         }
     },
     "items": [
@@ -24,7 +27,6 @@
         },
         {
             "type": "container",
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "container",
@@ -88,7 +90,10 @@
                                 "corner_radius": 10
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 }
             ],
             "orientation": "horizontal"

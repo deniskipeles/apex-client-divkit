@@ -188,9 +188,28 @@ class Parser {
     if (name === 'true') return true
     if (name === 'false') return false
     if (name === 'null') return null
-    if (name.startsWith('item.')) return this.row[name.slice('item.'.length)]
-    if (name.startsWith('user.item.')) return this.row[name.slice('user.item.'.length)]
-    return this.vars[name] ?? null
+    if (name.startsWith('item.')) return this.resolvePath(this.row, name.slice('item.'.length))
+    if (name.startsWith('user.item.')) return this.resolvePath(this.row, name.slice('user.item.'.length))
+    const direct = this.vars[name]
+    if (direct !== undefined) return direct
+    return this.resolvePath(this.vars, name)
+  }
+
+  /** Android resolves `owner.cart.id` against a `dict` variable named `owner.cart`. */
+  private resolvePath(root: Record<string, unknown>, path: string): unknown {
+    const parts = path.split('.')
+    for (let split = parts.length - 1; split > 0; split -= 1) {
+      const base = root[parts.slice(0, split).join('.')]
+      if (base === undefined || base === null) continue
+      let value: unknown = base
+      for (const key of parts.slice(split)) {
+        if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+        value = (value as Record<string, unknown>)[key]
+        if (value === undefined) return null
+      }
+      return value
+    }
+    return root[path] ?? null
   }
 
   private skipWhitespace(): void {

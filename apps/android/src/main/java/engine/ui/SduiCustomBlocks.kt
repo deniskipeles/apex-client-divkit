@@ -1,5 +1,6 @@
 package engine.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,19 +9,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +54,7 @@ import com.yandex.divkit.multiplatform.resolveVariable
 import com.yandex.divkit.multiplatform.RenderDivChartBlock
 import engine.state.DivVariableValue
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -106,8 +115,14 @@ object SduiCustomBlocks {
             if (actions.isNotEmpty()) scope.launch { dispatchAllActions(actions, variables, rowContext, send) }
         }
 
-        fun actionsOf(key: String): List<JsonObject> =
-            props[key]?.let { runCatching { extractActions(it.jsonObject) }.getOrNull() } ?: emptyList()
+        fun actionsOf(key: String): List<JsonObject> {
+            val el = props[key] ?: return emptyList()
+            return when (el) {
+                is JsonArray -> el.mapNotNull { it as? JsonObject }
+                is JsonObject -> extractActions(el)
+                else -> emptyList()
+            }
+        }
 
         val sized = modifier.then(props.sizeModifier())
 
@@ -130,6 +145,8 @@ object SduiCustomBlocks {
                 val label = text("text", "Action")
                 val subtitle = text("subtitle")
                 val icon = props.text("icon").takeIf { it.isNotBlank() }
+                val buttonActions = actionsOf("actions").ifEmpty { actionsOf("action") }
+                val widthModifier = if (props.containsKey("width")) sized else sized.fillMaxWidth()
                 Surface(
                     color = bg,
                     shape = RoundedCornerShape(radius.dp),
@@ -138,9 +155,9 @@ object SduiCustomBlocks {
                     } else {
                         null
                     },
-                    modifier = sized
+                    modifier = widthModifier
                         .defaultMinSize(minHeight = 48.dp)
-                        .clickable { run(actionsOf("actions")) }
+                        .let { if (buttonActions.isNotEmpty()) it.clickable { run(buttonActions) } else it }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -283,6 +300,7 @@ private fun JsonListBlock(
 ) {
     val dataVar = props.text("data_var", "user.items")
     val emptyText = props.text("empty_text", "No records")
+    val itemSpacing = props.text("item_spacing").toIntOrNull() ?: 8
     val rowCard = props["row_card"]?.let { runCatching { it.jsonObject }.getOrNull() }
     val rows = remember(variables, dataVar) { parseJsonListVariable(resolveVariable(variables, dataVar)) }
 
@@ -290,7 +308,7 @@ private fun JsonListBlock(
         when {
             rows.isEmpty() && emptyText.isNotBlank() -> EmptyListRow(emptyText)
             rowCard != null -> NestedDivDocument(
-                document = jsonListDocument(rows, rowCard),
+                document = jsonListDocument(rows, rowCard, itemSpacing),
                 dispatch = dispatch,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -330,40 +348,111 @@ private fun SduiNavBlock(
     dispatch: (url: String, payload: String?) -> Unit,
     modifier: Modifier,
 ) {
-    val pages = remember(props) {
-        props.items("cards").associateBy { it.text("id") }
-    }
+    val scope = rememberCoroutineScope()
+    val send: suspend (String, String?) -> Unit = { url, payload -> dispatch(url, payload) }
+    val pages = remember(props) { props.items("cards").associateBy { it.text("id") } }
+    val tabs = remember(props) { props.items("tabs") }
+    val tabIds = remember(tabs) { tabs.map { it.text("id") }.toSet() }
     val initialId = props.text("initial").ifBlank { pages.keys.firstOrNull().orEmpty() }
     var stack by remember(initialId) { mutableStateOf(listOf(initialId)) }
-    val activeDiv = pages[stack.lastOrNull()]?.get("div")?.let { runCatching { it.jsonObject }.getOrNull() }
+    val currentId = stack.lastOrNull().orEmpty()
+    val activeDiv = pages[currentId]?.get("div")?.let { runCatching { it.jsonObject }.getOrNull() }
 
-    val navDispatch: (String, String?) -> Unit = { url, payload ->
-        val targetId = url.substringAfter("id=", "").substringBefore('&')
-        val handled = when {
-            url.startsWith("nav://push?id=") && pages.containsKey(targetId) -> {
-                stack = stack + targetId
-                true
-            }
-            url == "nav://pop" -> {
-                if (stack.size > 1) stack = stack.dropLast(1)
-                true
-            }
-            url.startsWith("nav://replace?id=") && pages.containsKey(targetId) -> {
-                stack = stack.dropLast(1) + targetId
-                true
-            }
-            url.startsWith("nav://reset?id=") && pages.containsKey(targetId) -> {
-                stack = listOf(targetId)
-                true
-            }
-            else -> false
-        }
-        if (!handled) dispatch(url, payload)
+    BackHandler(enabled = stack.size > 1) {
+        if (stack.size > 1) stack = stack.dropLast(1)
     }
 
-    if (activeDiv != null) {
-        key(stack.last()) {
-            NestedDiv(listOf(activeDiv), navDispatch, modifier)
+    val navDispatch: (String, String?) -> Unit = { url, payload ->
+        val parsed = engine.navigation.NavigationUrlParser.parse(url)
+        when (parsed) {
+            is engine.navigation.NavOp.Push -> if (pages.containsKey(parsed.cardId)) {
+                stack = stack + parsed.cardId
+                Unit
+            } else dispatch(url, payload)
+            engine.navigation.NavOp.Pop -> if (stack.size > 1) {
+                stack = stack.dropLast(1)
+            } else dispatch(url, payload)
+            is engine.navigation.NavOp.Replace -> if (pages.containsKey(parsed.cardId)) {
+                stack = stack.dropLast(1) + parsed.cardId
+            } else dispatch(url, payload)
+            is engine.navigation.NavOp.Reset -> if (pages.containsKey(parsed.cardId)) {
+                stack = listOf(parsed.cardId)
+            } else dispatch(url, payload)
+            else -> dispatch(url, payload)
+        }
+    }
+
+    val rootModifier = if (tabs.isNotEmpty()) modifier.fillMaxSize() else modifier.fillMaxWidth()
+    val pageScroll = rememberScrollState()
+    LaunchedEffect(currentId) { pageScroll.scrollTo(0) }
+
+    Column(modifier = rootModifier) {
+        if (activeDiv != null) {
+            val isMatchParent =
+                activeDiv["height"]?.let { runCatching { it.jsonObject.text("type") }.getOrNull() } == "match_parent"
+            Box(
+                modifier = if (tabs.isNotEmpty()) {
+                    Modifier.weight(1f).fillMaxWidth()
+                } else {
+                    Modifier.fillMaxWidth()
+                }
+            ) {
+                key(currentId) {
+                    if (isMatchParent || tabs.isEmpty()) {
+                        NestedDiv(
+                            items = listOf(activeDiv),
+                            dispatch = navDispatch,
+                            modifier = if (isMatchParent) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                            matchParentHeight = isMatchParent,
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(pageScroll)
+                        ) {
+                            NestedDiv(
+                                items = listOf(activeDiv),
+                                dispatch = navDispatch,
+                                modifier = Modifier.fillMaxWidth(),
+                                matchParentHeight = false,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Pin footer navigation tabs on root tab screens; hide on pushed sub-pages (modals/details).
+        if (tabs.isNotEmpty() && (currentId in tabIds || stack.size == 1)) {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                tonalElevation = 4.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("sdui_nav_footer_tabs")
+            ) {
+                tabs.forEach { tab ->
+                    val id = tab.text("id")
+                    val label = tab.text("label", id)
+                    val icon = tab.text("icon", "home")
+                    val selected = currentId == id
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            stack = listOf(id)
+                            val actions = extractActions(tab)
+                            if (actions.isNotEmpty()) {
+                                val vars = engine.state.EngineStateBridge.state.value
+                                scope.launch { dispatchAllActions(actions, vars, emptyMap(), send) }
+                            }
+                        },
+                        icon = { Icon(imageVector = resolveIcon(icon), contentDescription = label) },
+                        label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        modifier = Modifier.testTag("sdui_nav_tab_$id")
+                    )
+                }
+            }
         }
     }
 }
@@ -387,18 +476,24 @@ private fun chunkList(variables: Map<String, DivVariableValue>, name: String): L
  * `item_<row>_<field>` strings and the row card's `item.<field>` references are pointed at them.
  * The names carry the row index because every row container shares one variable controller.
  */
-private fun jsonListDocument(rows: List<Map<String, Any?>>, rowCard: JsonObject): JSONObject {
+private fun jsonListDocument(
+    rows: List<Map<String, Any?>>,
+    rowCard: JsonObject,
+    itemSpacing: Int = 8,
+): JSONObject {
     val items = JSONArray()
     for ((rowIndex, row) in rows.withIndex()) {
         val prefix = "item_${rowIndex}_"
         val variables = JSONArray()
         for ((field, value) in row) variables.put(rowVariable(prefix + field, value))
-        items.put(
-            JSONObject()
-                .put("type", "container")
-                .put("variables", variables)
-                .put("items", JSONArray().put(flattenRowRefs(rowCard, prefix)))
-        )
+        val rowContainer = JSONObject()
+            .put("type", "container")
+            .put("variables", variables)
+            .put("items", JSONArray().put(flattenRowRefs(rowCard, prefix)))
+        if (itemSpacing > 0 && rowIndex > 0) {
+            rowContainer.put("margins", JSONObject().put("top", itemSpacing))
+        }
+        items.put(rowContainer)
     }
     return containerDocument(items)
 }

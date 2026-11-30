@@ -478,7 +478,6 @@
     "state_id": 0,
     "div": {
      "type": "container",
-     "item_spacing": 12,
      "items": [
       {
        "type": "container",
@@ -487,6 +486,9 @@
         "stroke": {
          "color": "#0284C7",
          "width": 1
+        },
+        "border": {
+         "corner_radius": 14
         }
        },
        "items": [
@@ -621,6 +623,9 @@
         "background_color": "#0284C7",
         "text_color": "#F8FAFC",
         "corner_radius": 12
+       },
+       "margins": {
+        "top": 12
        }
       },
       {
@@ -637,6 +642,9 @@
         "background_color": "#8B5CF6",
         "text_color": "#F8FAFC",
         "corner_radius": 12
+       },
+       "margins": {
+        "top": 12
        }
       },
       {
@@ -662,6 +670,9 @@
         "right": 12,
         "top": 10,
         "bottom": 10
+       },
+       "margins": {
+        "top": 12
        }
       },
       {
@@ -732,14 +743,20 @@
           "corner_radius": 10
          }
         }
-       ]
+       ],
+       "margins": {
+        "top": 12
+       }
       },
       {
        "type": "text",
        "font_size": 11,
        "text": "🔽 All native tool cards below — tap to open",
        "text_alignment_horizontal": "center",
-       "text_color": "#64748B"
+       "text_color": "#64748B",
+       "margins": {
+        "top": 12
+       }
       }
      ],
      "orientation": "vertical",

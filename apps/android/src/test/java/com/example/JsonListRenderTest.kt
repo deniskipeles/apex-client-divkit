@@ -74,8 +74,8 @@ class JsonListRenderTest {
     @Test
     fun customerShopCatalogRendersQueryRows() {
         val card = WorkspaceRepository.loadAll(filesDir = null).bundles
-            .first { it.id == "owner_pos" }
-            .cards.first { it.name == "customer_shop" }
+            .first { it.id == "customer_pos" }
+            .cards.first { it.name == "products" }
 
         EngineStateBridge.pushBatch(
             mapOf(

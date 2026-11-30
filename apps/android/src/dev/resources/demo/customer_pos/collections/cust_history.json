@@ -1,0 +1,67 @@
+{
+  "name": "cust_history",
+  "schema": {
+    "fields": {
+      "shop_terminal": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_history_shop_terminal"
+      },
+      "shop_name": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_history_shop_name"
+      },
+      "order_id": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_history_order_id"
+      },
+      "payload_json": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_history_payload_json"
+      },
+      "checksum": {
+        "type": "string",
+        "uid": "cust_history_checksum"
+      },
+      "item_count": {
+        "type": "number",
+        "min": 0,
+        "uid": "cust_history_item_count"
+      },
+      "total": {
+        "type": "string",
+        "uid": "cust_history_total"
+      },
+      "received_at": {
+        "type": "string",
+        "uid": "cust_history_received_at"
+      }
+    }
+  },
+  "seed": [
+    {
+      "shop_terminal": "Register",
+      "shop_name": "APEX Market",
+      "order_id": "ORD-1042",
+      "payload_json": "{}",
+      "checksum": "demo-1",
+      "item_count": 3,
+      "total": "12.40",
+      "received_at": "2026-11-28 09:14"
+    },
+    {
+      "shop_terminal": "Register",
+      "shop_name": "APEX Market",
+      "order_id": "ORD-1041",
+      "payload_json": "{}",
+      "checksum": "demo-2",
+      "item_count": 2,
+      "total": "7.20",
+      "received_at": "2026-11-27 18:02"
+    }
+  ],
+  "id": 2
+}

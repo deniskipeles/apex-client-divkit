@@ -111,7 +111,13 @@ export const orders = {
       child_count_key: 'item_count',
     },
   },
-  seed: [],
+  // Seeded so the Analytics tab renders a real chart and recent-order list immediately.
+  seed: [
+    { status: 'paid', total: 12.4, item_count: 3, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-1', payload_json: '{}' },
+    { status: 'paid', total: 7.2, item_count: 2, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-2', payload_json: '{}' },
+    { status: 'submitted', total: 21.5, item_count: 5, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-3', payload_json: '{}' },
+    { status: 'void', total: 3.6, item_count: 1, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-4', payload_json: '{}' },
+  ],
 }
 
 export const custHistory = {
@@ -130,7 +136,31 @@ export const custHistory = {
       received_at: { type: 'string' },
     },
   },
-  seed: [],
+  seed: [
+    { shop_terminal: 'Register', shop_name: 'APEX Market', order_id: 'ORD-1042', payload_json: '{}', checksum: 'demo-1', item_count: 3, total: '12.40', received_at: '2026-11-28 09:14' },
+    { shop_terminal: 'Register', shop_name: 'APEX Market', order_id: 'ORD-1041', payload_json: '{}', checksum: 'demo-2', item_count: 2, total: '7.20', received_at: '2026-11-27 18:02' },
+  ],
 }
 
-export const collections = [inventory, orders, orderLines, custHistory]
+export const custProfile = {
+  name: 'cust_profile',
+  schema: {
+    fields: {
+      customer_name: { type: 'string', required: true },
+      loyalty_id: { type: 'string', unique: true },
+      preferred_store: { type: 'string' },
+      loyalty_tier: { type: 'string' },
+    },
+    policies: {
+      read: 'public',
+      create: 'public',
+      update: 'public',
+      delete: 'public',
+    },
+  },
+  seed: [
+    { customer_name: 'Ava Thompson', loyalty_id: 'LOY-1001', preferred_store: 'APEX Market · Register', loyalty_tier: 'Gold' },
+  ],
+}
+
+export const collections = [inventory, orders, orderLines, custHistory, custProfile]

@@ -5,9 +5,11 @@
     "stroke": {
       "color": "#B91C1C",
       "width": 2
+    },
+    "border": {
+      "corner_radius": 14
     }
   },
-  "item_spacing": 12,
   "items": [
     {
       "type": "container",
@@ -16,9 +18,11 @@
         "stroke": {
           "color": "#B91C1C",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 10
         }
       },
-      "item_spacing": 6,
       "items": [
         {
           "type": "text",
@@ -32,7 +36,10 @@
           "font_family": "monospace",
           "font_size": 10,
           "text": "tools://biometrics • auth.biometrics@1",
-          "text_color": "#F87171"
+          "text_color": "#F87171",
+          "margins": {
+            "top": 6
+          }
         },
         {
           "type": "text",
@@ -58,9 +65,11 @@
         "stroke": {
           "color": "#7F1D1D",
           "width": 1
+        },
+        "border": {
+          "corner_radius": 10
         }
       },
-      "item_spacing": 6,
       "items": [
         {
           "type": "text",
@@ -77,7 +86,10 @@
           "font_size": 22,
           "font_weight": "bold",
           "text": "@{user.supervisor_authenticated}",
-          "text_color": "#34D399"
+          "text_color": "#34D399",
+          "margins": {
+            "top": 6
+          }
         },
         {
           "type": "text",
@@ -85,7 +97,10 @@
           "font_family": "monospace",
           "font_size": 11,
           "text": "Role: @{user.supervisor_role}  •  Method: @{user.supervisor_auth_method}",
-          "text_color": "#6EE7B7"
+          "text_color": "#6EE7B7",
+          "margins": {
+            "top": 6
+          }
         }
       ],
       "paddings": {
@@ -93,6 +108,9 @@
         "right": 12,
         "top": 12,
         "bottom": 12
+      },
+      "margins": {
+        "top": 12
       }
     },
     {
@@ -101,7 +119,10 @@
       "font_size": 10,
       "font_weight": "bold",
       "text": "SUPERVISOR ACTIONS",
-      "text_color": "#4B5563"
+      "text_color": "#4B5563",
+      "margins": {
+        "top": 12
+      }
     },
     {
       "type": "custom",
@@ -129,6 +150,9 @@
         "background_color": "#991B1B",
         "text_color": "#FFFFFF",
         "corner_radius": 10
+      },
+      "margins": {
+        "top": 12
       }
     },
     {
@@ -158,6 +182,9 @@
         "background_color": "#7C3AED",
         "text_color": "#FFFFFF",
         "corner_radius": 10
+      },
+      "margins": {
+        "top": 12
       }
     },
     {
@@ -191,6 +218,9 @@
         "background_color": "#374151",
         "text_color": "#D1D5DB",
         "corner_radius": 10
+      },
+      "margins": {
+        "top": 12
       }
     }
   ],

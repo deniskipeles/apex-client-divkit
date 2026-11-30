@@ -1,14 +1,7 @@
 {
   "title": "APEX Owner",
-  "subtitle": "Point of sale and customer verification",
+  "subtitle": "Point of sale, inventory and analytics",
   "entries": [
-    {
-      "file": "home",
-      "label": "home",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
     {
       "file": "owner_pos",
       "label": "owner pos",
@@ -19,6 +12,13 @@
     {
       "file": "owner_inventory",
       "label": "owner inventory",
+      "icon": "pos",
+      "accent_color": "#6D4AFF",
+      "subtitle": ""
+    },
+    {
+      "file": "owner_analytics",
+      "label": "owner analytics",
       "icon": "pos",
       "accent_color": "#6D4AFF",
       "subtitle": ""
@@ -54,34 +54,6 @@
     {
       "file": "owner_pos_add_sheet",
       "label": "owner pos add sheet",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "customer_shop",
-      "label": "customer shop",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "customer_history",
-      "label": "customer history",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "customer_history_detail",
-      "label": "customer history detail",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "customer_scan",
-      "label": "customer scan",
       "icon": "pos",
       "accent_color": "#6D4AFF",
       "subtitle": ""

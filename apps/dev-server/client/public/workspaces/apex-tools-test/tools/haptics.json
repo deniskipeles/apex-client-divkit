@@ -1,13 +1,12 @@
 {
  "type": "container",
- "item_spacing": 8,
  "items": [
   {
    "type": "container",
-   "item_spacing": 8,
    "items": [
     {
      "type": "custom",
+     "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
       "text": "Back",
@@ -34,10 +33,12 @@
        "stroke": {
         "color": "#1E293B",
         "width": 1
+       },
+       "border": {
+        "corner_radius": 12
        }
       }
-     },
-     "id": "btn_back"
+     }
     },
     {
      "type": "container",
@@ -57,7 +58,10 @@
        "text_color": "#94A3B8"
       }
      ],
-     "orientation": "vertical"
+     "orientation": "vertical",
+     "margins": {
+      "left": 8
+     }
     }
    ],
    "orientation": "horizontal",
@@ -70,12 +74,10 @@
   },
   {
    "type": "container",
-   "item_spacing": 12,
    "items": [
     {
      "type": "container",
      "orientation": "vertical",
-     "item_spacing": 4,
      "paddings": {
       "left": 12,
       "top": 8,
@@ -88,6 +90,9 @@
       "stroke": {
        "color": "#1E293B",
        "width": 1
+      },
+      "border": {
+       "corner_radius": 12
       }
      },
      "items": [
@@ -103,10 +108,19 @@
        "text": "@{user.tools_status}",
        "font_size": 18,
        "font_weight": "bold",
-       "text_color": "#34D399"
+       "text_color": "#34D399",
+       "margins": {
+        "top": 4
+       }
       }
      ],
-     "id": "metric_status"
+     "id": "metric_status",
+     "background": [
+      {
+       "type": "solid",
+       "color": "#16233A"
+      }
+     ]
     },
     {
      "type": "custom",
@@ -114,6 +128,9 @@
      "custom_props": {
       "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
       "tone": "warn"
+     },
+     "margins": {
+      "top": 12
      }
     },
     {
@@ -123,12 +140,15 @@
       "stroke": {
        "color": "#1E293B",
        "width": 1
+      },
+      "border": {
+       "corner_radius": 16
       }
      },
-     "item_spacing": 8,
      "items": [
       {
        "type": "custom",
+       "id": "tool_haptics_click_plays",
        "custom_type": "button",
        "custom_props": {
         "text": "Click",
@@ -159,11 +179,11 @@
         ],
         "subtitle": "tools://device.haptics/click",
         "content_description": "haptics click"
-       },
-       "id": "tool_haptics_click_plays"
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_heavy_plays",
        "custom_type": "button",
        "custom_props": {
         "text": "Heavy impact",
@@ -195,15 +215,21 @@
          "stroke": {
           "color": "#1E293B",
           "width": 1
+         },
+         "border": {
+          "corner_radius": 12
          }
         },
         "subtitle": "tools://device.haptics/heavy",
         "content_description": "haptics heavy"
        },
-       "id": "tool_haptics_heavy_plays"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_vibrate_one_shot",
        "custom_type": "button",
        "custom_props": {
         "text": "Vibrate 40ms",
@@ -236,10 +262,13 @@
         "subtitle": "tools://device.haptics/vibrate",
         "content_description": "haptics vibrate"
        },
-       "id": "tool_haptics_vibrate_one_shot"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_stop_cancels",
        "custom_type": "button",
        "custom_props": {
         "text": "Stop",
@@ -271,15 +300,21 @@
          "stroke": {
           "color": "#1E293B",
           "width": 1
+         },
+         "border": {
+          "corner_radius": 12
          }
         },
         "subtitle": "tools://device.haptics/stop",
         "content_description": "haptics stop"
        },
-       "id": "tool_haptics_stop_cancels"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_status_reports_ready",
        "custom_type": "button",
        "custom_props": {
         "text": "Status",
@@ -309,10 +344,13 @@
         "subtitle": "tools://device.haptics/status",
         "content_description": "haptics status"
        },
-       "id": "tool_haptics_status_reports_ready"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_perform_pattern",
        "custom_type": "button",
        "custom_props": {
         "text": "Perform",
@@ -346,15 +384,21 @@
          "stroke": {
           "color": "#1E293B",
           "width": 1
+         },
+         "border": {
+          "corner_radius": 12
          }
         },
         "subtitle": "tools://device.haptics/perform",
         "content_description": "haptics perform"
        },
-       "id": "tool_haptics_perform_pattern"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_tick_plays",
        "custom_type": "button",
        "custom_props": {
         "text": "Tick",
@@ -384,10 +428,13 @@
         "subtitle": "tools://device.haptics/tick",
         "content_description": "haptics tick"
        },
-       "id": "tool_haptics_tick_plays"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_success_plays",
        "custom_type": "button",
        "custom_props": {
         "text": "Success",
@@ -419,15 +466,21 @@
          "stroke": {
           "color": "#1E293B",
           "width": 1
+         },
+         "border": {
+          "corner_radius": 12
          }
         },
         "subtitle": "tools://device.haptics/success",
         "content_description": "haptics success"
        },
-       "id": "tool_haptics_success_plays"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_warning_plays",
        "custom_type": "button",
        "custom_props": {
         "text": "Warning",
@@ -457,10 +510,13 @@
         "subtitle": "tools://device.haptics/warning",
         "content_description": "haptics warning"
        },
-       "id": "tool_haptics_warning_plays"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_error_plays",
        "custom_type": "button",
        "custom_props": {
         "text": "Error",
@@ -492,15 +548,21 @@
          "stroke": {
           "color": "#1E293B",
           "width": 1
+         },
+         "border": {
+          "corner_radius": 12
          }
         },
         "subtitle": "tools://device.haptics/error",
         "content_description": "haptics error"
        },
-       "id": "tool_haptics_error_plays"
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
+       "id": "tool_haptics_repeat_is_stable",
        "custom_type": "button",
        "custom_props": {
         "text": "Repeat click",
@@ -532,7 +594,9 @@
         "subtitle": "tools://device.haptics/click",
         "content_description": "haptics click"
        },
-       "id": "tool_haptics_repeat_is_stable"
+       "margins": {
+        "top": 8
+       }
       }
      ],
      "orientation": "vertical",
@@ -541,10 +605,14 @@
       "top": 12,
       "right": 12,
       "bottom": 12
+     },
+     "margins": {
+      "top": 12
      }
     },
     {
      "type": "custom",
+     "id": "btn_back_footer",
      "custom_type": "button",
      "custom_props": {
       "text": "Back to tools",
@@ -570,10 +638,15 @@
        "stroke": {
         "color": "#1E293B",
         "width": 1
+       },
+       "border": {
+        "corner_radius": 12
        }
       }
      },
-     "id": "btn_back_footer"
+     "margins": {
+      "top": 12
+     }
     }
    ],
    "orientation": "vertical",
@@ -582,6 +655,9 @@
     "top": 0,
     "right": 16,
     "bottom": 0
+   },
+   "margins": {
+    "top": 8
    }
   }
  ],

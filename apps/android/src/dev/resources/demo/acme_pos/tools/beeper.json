@@ -5,6 +5,9 @@
         "stroke": {
             "color": "#818CF8",
             "width": 1
+        },
+        "border": {
+            "corner_radius": 12
         }
     },
     "items": [
@@ -30,10 +33,10 @@
         },
         {
             "type": "container",
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "custom",
+                    "weight": 1,
                     "id": "beeper_ring",
                     "action": {
                         "log_id": "beeper_ring",
@@ -51,16 +54,20 @@
                     },
                     "custom_type": "button",
                     "custom_props": {
-                        "weight": 1,
                         "text": "Ring (1200Hz)",
                         "icon": "volume",
                         "background_color": "#4338CA",
                         "text_color": "#FFFFFF",
                         "corner_radius": 8
+                    },
+                    "width": {
+                        "type": "match_parent",
+                        "weight": 1
                     }
                 },
                 {
                     "type": "custom",
+                    "weight": 1,
                     "id": "beeper_alert",
                     "action": {
                         "log_id": "beeper_alert",
@@ -79,16 +86,23 @@
                     },
                     "custom_type": "button",
                     "custom_props": {
-                        "weight": 1,
                         "text": "Alert (2400Hz)",
                         "icon": "beeper",
                         "background_color": "#D97706",
                         "text_color": "#FFFFFF",
                         "corner_radius": 8
+                    },
+                    "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                    },
+                    "margins": {
+                        "left": 8
                     }
                 },
                 {
                     "type": "custom",
+                    "weight": 1,
                     "id": "beeper_error",
                     "action": {
                         "log_id": "beeper_error",
@@ -106,12 +120,18 @@
                     },
                     "custom_type": "button",
                     "custom_props": {
-                        "weight": 1,
                         "text": "Error (600Hz)",
                         "icon": "notification",
                         "background_color": "#DC2626",
                         "text_color": "#FFFFFF",
                         "corner_radius": 8
+                    },
+                    "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                    },
+                    "margins": {
+                        "left": 8
                     }
                 }
             ],
@@ -119,10 +139,10 @@
         },
         {
             "type": "container",
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "custom",
+                    "weight": 1,
                     "id": "beeper_chime",
                     "action": {
                         "log_id": "beeper_chime",
@@ -138,16 +158,20 @@
                     },
                     "custom_type": "button",
                     "custom_props": {
-                        "weight": 1,
                         "text": "Chime (rising)",
                         "icon": "check",
                         "background_color": "#0F766E",
                         "text_color": "#FFFFFF",
                         "corner_radius": 8
+                    },
+                    "width": {
+                        "type": "match_parent",
+                        "weight": 1
                     }
                 },
                 {
                     "type": "custom",
+                    "weight": 1,
                     "id": "beeper_stop",
                     "action": {
                         "log_id": "beeper_stop",
@@ -160,12 +184,18 @@
                     },
                     "custom_type": "button",
                     "custom_props": {
-                        "weight": 1,
                         "text": "Stop",
                         "icon": "clear",
                         "background_color": "#334155",
                         "text_color": "#FFFFFF",
                         "corner_radius": 8
+                    },
+                    "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                    },
+                    "margins": {
+                        "left": 8
                     }
                 }
             ],

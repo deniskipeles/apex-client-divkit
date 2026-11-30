@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   adaptBorderColorForTheme,
   adaptButtonBgForTheme,
@@ -6,6 +6,8 @@ import {
   adaptSurfaceColorForTheme,
   adaptTextColorForTheme,
   buildCardModel,
+  luminance,
+  parseHexColor,
   runActions,
   type ActionHost,
   type BlockProps,
@@ -16,6 +18,7 @@ import {
   type NavNode,
   type RenderAction,
   type RenderNode,
+  type SizeSpec,
 } from '@apex/pos-ui/android-runtime'
 import { IconGlyph } from './IconGlyph'
 
@@ -66,7 +69,7 @@ export function AndroidCard({ card, variables, getVariables, isDark = true, onAc
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto px-3 py-3">
+    <div className="h-full w-full overflow-y-auto px-3 py-3" style={{ position: 'relative' }}>
       <NodeView node={model} variables={variables} isDark={isDark} fire={fire} host={host} onSetVariable={onSetVariable} />
     </div>
   )
@@ -82,6 +85,19 @@ interface NodeProps {
   onSetVariable: (name: string, value: DivValue) => void
 }
 
+function applyDimension(size: SizeSpec | undefined, axis: 'width' | 'height', style: CSSProperties) {
+  if (!size) return
+  if (size.type === 'fixed') style[axis] = `${size.value}px`
+  else if (size.type === 'match_parent') style[axis] = '100%'
+  else if (size.type === 'wrap_content') style[axis] = 'fit-content'
+  else if (size.type === 'weighted') {
+    style.flexGrow = size.weight
+    style.flexBasis = 0
+    if (axis === 'width') style.minWidth = 0
+    else style.minHeight = 0
+  }
+}
+
 function boxStyle(box: BoxStyle, isDark: boolean): CSSProperties {
   const style: CSSProperties = {}
   if (box.margin) style.margin = `${box.margin.top}px ${box.margin.right}px ${box.margin.bottom}px ${box.margin.left}px`
@@ -93,7 +109,13 @@ function boxStyle(box: BoxStyle, isDark: boolean): CSSProperties {
   } else if (box.radius) {
     style.borderRadius = `${box.radius}px`
   }
-  if (box.weight) style.flexGrow = box.weight
+  applyDimension(box.width, 'width', style)
+  applyDimension(box.height, 'height', style)
+  if (box.weight) {
+    style.flexGrow = box.weight
+    style.flexBasis = 0
+    style.minWidth = 0
+  }
   return style
 }
 
@@ -116,7 +138,18 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
               : { display: 'flex', flexDirection: 'row', overflowX: 'auto' }
             : {}
       return (
-        <div style={{ ...style, ...flow, ...grid, gap: `${node.spacing}px` } as CSSProperties}>
+        <div
+          onClick={node.actions.length > 0 ? () => fire(node.actions) : undefined}
+          style={
+            {
+              ...style,
+              ...flow,
+              ...grid,
+              gap: `${node.spacing}px`,
+              cursor: node.actions.length > 0 ? 'pointer' : undefined,
+            } as CSSProperties
+          }
+        >
           {node.children.map((child) => (
             <NodeView
               key={child.key}
@@ -171,7 +204,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             gap: 8,
             padding: style.padding ?? '12px 14px',
             cursor: 'pointer',
-            width: '100%',
+            width: node.box.width ? undefined : '100%',
             textAlign: 'left',
           }}
         >
@@ -183,7 +216,9 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
         </button>
       )
     }
-    case 'input':
+    case 'input': {
+      const inputSurface = adaptSurfaceColorForTheme(nodeSurface ?? '#FFFFFF', isDark)
+      const onLight = luminance(parseHexColor(inputSurface)) > 0.5
       return (
         <label style={{ ...style, display: 'block' }}>
           <input
@@ -193,15 +228,16 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             style={{
               width: '100%',
               borderRadius: 10,
-              border: `1px solid ${adaptBorderColorForTheme('#334155', isDark)}`,
-              background: adaptSurfaceColorForTheme('#152033', isDark),
-              color: adaptTextColorForTheme('#F8FAFC', isDark),
+              border: `1px solid ${adaptBorderColorForTheme(onLight ? '#E6E8EF' : '#334155', isDark)}`,
+              background: inputSurface,
+              color: adaptTextColorForTheme(onLight ? '#111319' : '#F8FAFC', isDark, nodeSurface),
               padding: '10px 12px',
               fontSize: 14,
             }}
           />
         </label>
       )
+    }
     case 'separator':
       return <div style={{ ...style, height: 1, background: adaptBorderColorForTheme('#1E293B', isDark) }} />
     case 'image':
@@ -230,7 +266,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
       )
     case 'json_list':
       return (
-        <div style={{ ...style, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ ...style, display: 'flex', flexDirection: 'column', gap: `${node.itemSpacing}px` }}>
           {node.rows.length === 0 ? (
             <div style={{ color: adaptTextColorForTheme('#64748B', isDark, nodeSurface), fontSize: 12 }}>{node.emptyText}</div>
           ) : (
@@ -276,7 +312,15 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
         />
       )
     case 'chart':
-      return <ChartView spec={node.spec} isDark={isDark} style={style} surfaceHex={nodeSurface} />
+      return (
+        <ChartView
+          spec={node.spec}
+          isDark={isDark}
+          style={style}
+          surfaceHex={nodeSurface}
+          onSetVariable={onSetVariable}
+        />
+      )
     case 'block':
       return (
         <BlockView
@@ -322,6 +366,10 @@ function NavView({
   const pages = new Map(node.pages.map((page) => [page.id, page.node]))
   const activeId = stack[stack.length - 1] ?? initial
   const active = pages.get(activeId)
+  const pageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    pageRef.current?.scrollTo({ top: 0 })
+  }, [activeId])
 
   const navHost: ActionHost = {
     getVariables: () => host.getVariables(),
@@ -351,17 +399,74 @@ function NavView({
 
   const fire = (actions: RenderAction[]) => void runActions(actions, navHost)
   if (!active) return null
+  const onTab = node.tabs.some((tab) => tab.id === activeId)
+  // Sub-pages pushed on top of a tab are modal/details views; the footer belongs to the root.
+  const showTabs = node.tabs.length > 0 && (onTab || stack.length === 1)
   return (
-    <div style={style}>
-      <NodeView
-        node={active}
-        variables={variables}
-        isDark={isDark}
-        surfaceHex={surfaceHex}
-        fire={fire}
-        host={navHost}
-        onSetVariable={onSetVariable}
-      />
+    <div
+      style={{
+        ...style,
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+      }}
+    >
+      <div ref={pageRef} style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <NodeView
+          node={active}
+          variables={variables}
+          isDark={isDark}
+          surfaceHex={surfaceHex}
+          fire={fire}
+          host={navHost}
+          onSetVariable={onSetVariable}
+        />
+      </div>
+      {showTabs ? (
+        <div
+          style={{
+            display: 'flex',
+            gap: 4,
+            padding: '6px 4px',
+            minHeight: 56,
+            borderTop: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
+            background: adaptSurfaceColorForTheme('#152033', isDark),
+          }}
+        >
+          {node.tabs.map((tab) => {
+            const selected = tab.id === activeId
+            const color = selected
+              ? adaptTextColorForTheme('#38BDF8', isDark, surfaceHex)
+              : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex)
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setStack([tab.id])
+                  fire(tab.actions)
+                }}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: '6px 2px',
+                  border: 'none',
+                  background: 'transparent',
+                  color,
+                  fontSize: 11,
+                  fontWeight: selected ? 700 : 500,
+                }}
+              >
+                <IconGlyph reference={tab.icon} size={20} color={color} />
+                <span>{tab.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -403,10 +508,11 @@ function BlockView({
   switch (block.type) {
     case 'sticky_footer':
       return (
-        <div style={{ ...style, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {inner(block.body)}
+        <div style={{ ...style, display: 'flex', flexDirection: 'column', height: style.height ?? '100%', gap: 0 }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{inner(block.body)}</div>
           <div
             style={{
+              flexShrink: 0,
               borderTop: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
               paddingTop: 8,
               display: 'flex',
@@ -421,7 +527,17 @@ function BlockView({
     case 'segmented':
     case 'bottom_tabs':
       return (
-        <div style={{ ...style, display: 'flex', gap: 6 }}>
+        <div
+          style={{
+            ...style,
+            display: 'flex',
+            gap: 6,
+            justifyContent: block.type === 'bottom_tabs' ? 'space-evenly' : undefined,
+            padding: block.type === 'bottom_tabs' ? '6px 4px' : undefined,
+            background:
+              block.type === 'bottom_tabs' ? adaptSurfaceColorForTheme('#152033', isDark) : style.background,
+          }}
+        >
           {block.items.map((item) => {
             const active = item.value === block.activeValue
             return (
@@ -431,6 +547,10 @@ function BlockView({
                 onClick={() => fire(item.actions)}
                 style={{
                   flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
                   padding: '8px 10px',
                   borderRadius: block.type === 'bottom_tabs' ? 12 : 999,
                   background: active
@@ -441,6 +561,13 @@ function BlockView({
                   fontWeight: 600,
                 }}
               >
+                {item.icon ? (
+                  <IconGlyph
+                    reference={item.icon}
+                    size={16}
+                    color={active ? '#FFFFFF' : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex)}
+                  />
+                ) : null}
                 {item.label}
               </button>
             )
@@ -501,41 +628,55 @@ function BlockView({
           />
         </label>
       )
-    case 'scan_chips':
+    case 'scan_chips': {
+      const total = block.expected > 0 ? block.expected : Math.max(block.chunks.length, 1)
       return (
-        <div style={{ ...style, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          {block.chunks.length === 0 ? <span style={caption}>No chunks scanned</span> : null}
-          {block.chunks.map((chunk, index) => (
-            <span
-              key={`${chunk}-${index}`}
-              style={{
-                padding: '4px 8px',
-                borderRadius: 999,
-                background: adaptSurfaceColorForTheme('#152033', isDark),
-                color: adaptTextColorForTheme('#34D399', isDark, surfaceHex),
-                fontFamily: 'ui-monospace, monospace',
-                fontSize: 10,
-                border: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
-              }}
-            >
-              {chunk || '·'}
-            </span>
-          ))}
+        <div style={{ ...style, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', gap: 4, width: '100%' }}>
+            {Array.from({ length: total }, (_unused, index) => {
+              const filled = index < block.chunks.length
+              return (
+                <div
+                  key={index}
+                  title={block.chunks[index] ?? ''}
+                  style={{
+                    flex: 1,
+                    height: 8,
+                    borderRadius: 8,
+                    background: filled
+                      ? adaptButtonBgForTheme('#0EA5E9', isDark)
+                      : adaptSurfaceColorForTheme('#152033', isDark),
+                  }}
+                />
+              )
+            })}
+          </div>
           <span style={caption}>
             {block.chunks.length} / {block.expected || '?'}
           </span>
         </div>
       )
+    }
     case 'qr_controls':
       return (
         <div style={{ ...style, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <button type="button" onClick={() => fire(block.prev)} style={controlButton(isDark)}>
-            Prev
+          <button
+            type="button"
+            onClick={() => fire(block.prev)}
+            disabled={block.index <= 1}
+            style={{ ...controlButton(isDark), opacity: block.index <= 1 ? 0.45 : 1 }}
+          >
+            Previous
           </button>
           <span style={{ ...caption, fontFamily: 'ui-monospace, monospace', fontSize: 12 }}>
-            {block.index} / {block.count}
+            {Math.max(1, block.index)} of {Math.max(1, block.count)}
           </span>
-          <button type="button" onClick={() => fire(block.next)} style={controlButton(isDark)}>
+          <button
+            type="button"
+            onClick={() => fire(block.next)}
+            disabled={block.index >= block.count}
+            style={{ ...controlButton(isDark), opacity: block.index >= block.count ? 0.45 : 1 }}
+          >
             Next
           </button>
         </div>
@@ -560,21 +701,33 @@ function BlockView({
         </div>
       )
     case 'toast':
+      if (!block.text.trim()) return null
       return (
         <div
           style={{
             ...style,
             background: adaptSurfaceColorForTheme('#1E293B', isDark),
             color: adaptTextColorForTheme('#E2E8F0', isDark, surfaceHex),
-            borderRadius: 10,
-            padding: '10px 12px',
+            borderRadius: 999,
+            padding: '10px 16px',
             fontSize: 12,
           }}
         >
           {block.text}
         </div>
       )
-    case 'inline_banner':
+    case 'inline_banner': {
+      if (!block.text.trim()) return null
+      const tone = block.tone.trim().toLowerCase()
+      const tones: Record<string, { bg: string; fg: string }> = {
+        success: { bg: '#0C1F14', fg: '#34D399' },
+        warn: { bg: '#1A1200', fg: '#FBBF24' },
+        warning: { bg: '#1A1200', fg: '#FBBF24' },
+        error: { bg: '#3F1D24', fg: '#F87171' },
+        danger: { bg: '#3F1D24', fg: '#F87171' },
+        info: { bg: '#152033', fg: '#38BDF8' },
+      }
+      const palette = tones[tone] ?? tones.info
       return (
         <div
           style={{
@@ -582,86 +735,115 @@ function BlockView({
             borderRadius: 10,
             padding: '10px 12px',
             fontSize: 12,
-            background: adaptSurfaceColorForTheme(block.tone === 'error' ? '#3F1D24' : '#152033', isDark),
-            color: adaptTextColorForTheme(block.tone === 'error' ? '#F87171' : '#38BDF8', isDark, surfaceHex),
+            background: adaptSurfaceColorForTheme(palette.bg, isDark),
+            color: adaptTextColorForTheme(palette.fg, isDark, surfaceHex),
             border: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
           }}
         >
           {block.text}
         </div>
       )
+    }
     case 'camera_viewfinder':
       return (
         <div
           style={{
             ...style,
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            minHeight: 140,
-            borderRadius: 14,
-            border: `1px dashed ${adaptBorderColorForTheme('#334155', isDark)}`,
-            background: adaptSurfaceColorForTheme('#0F172A', isDark),
-            color: adaptTextColorForTheme('#94A3B8', isDark, surfaceHex),
-            fontSize: 11,
+            minHeight: 220,
+            gap: 14,
+            borderRadius: 16,
+            background: '#0F172A',
+            color: '#E2E8F0',
+            fontSize: 12,
             textAlign: 'center',
-            padding: 12,
+            padding: 16,
           }}
         >
-          {block.hint || 'Camera preview needs the device camera'}
+          <div
+            style={{
+              width: '72%',
+              height: 110,
+              border: '2px solid rgba(56,189,248,0.85)',
+              borderRadius: 12,
+            }}
+          />
+          <span>{block.hint || 'Point the camera at the code'}</span>
         </div>
       )
     case 'form_modal':
-    case 'bottom_sheet':
+    case 'bottom_sheet': {
       if (!block.visible) return null
+      const sheet = block.type === 'bottom_sheet'
       return (
         <div
           style={{
-            ...style,
+            position: 'absolute',
+            inset: 0,
+            zIndex: 50,
             display: 'flex',
+            justifyContent: sheet ? 'flex-end' : 'center',
+            alignItems: sheet ? 'stretch' : 'center',
             flexDirection: 'column',
-            gap: 10,
-            borderRadius: 16,
-            padding: 14,
-            background: adaptSurfaceColorForTheme('#152033', isDark),
-            border: `1px solid ${adaptBorderColorForTheme('#334155', isDark)}`,
+            background: 'rgba(0,0,0,0.5)',
+            padding: 16,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex) }}>
-              {block.title}
-            </span>
-            <button type="button" onClick={() => fire(block.dismissActions)} style={controlButton(isDark)}>
-              ✕
-            </button>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{inner(block.body)}</div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {block.secondaryLabel ? (
-              <button type="button" onClick={() => fire(block.secondaryActions)} style={{ ...controlButton(isDark), flex: 1 }}>
-                {block.secondaryLabel}
+          <div
+            style={{
+              ...style,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+              maxHeight: '90%',
+              borderRadius: sheet ? '20px 20px 0 0' : 20,
+              padding: 14,
+              background: adaptSurfaceColorForTheme('#152033', isDark),
+              border: `1px solid ${adaptBorderColorForTheme('#334155', isDark)}`,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex) }}>
+                {block.title}
+              </span>
+              <button type="button" onClick={() => fire(block.dismissActions)} style={controlButton(isDark)}>
+                ✕
               </button>
-            ) : null}
-            {block.primaryLabel ? (
-              <button
-                type="button"
-                onClick={() => fire(block.primaryActions)}
-                style={{
-                  flex: 1,
-                  borderRadius: 10,
-                  padding: '10px 12px',
-                  background: adaptButtonBgForTheme('#0EA5E9', isDark),
-                  color: '#FFFFFF',
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                {block.primaryLabel}
-              </button>
-            ) : null}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', minHeight: 0 }}>
+              {inner(block.body)}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {block.secondaryLabel ? (
+                <button type="button" onClick={() => fire(block.secondaryActions)} style={{ ...controlButton(isDark), flex: 1 }}>
+                  {block.secondaryLabel}
+                </button>
+              ) : null}
+              {block.primaryLabel ? (
+                <button
+                  type="button"
+                  onClick={() => fire(block.primaryActions)}
+                  style={{
+                    flex: 1,
+                    borderRadius: 10,
+                    padding: '10px 12px',
+                    background: adaptButtonBgForTheme('#0EA5E9', isDark),
+                    color: '#FFFFFF',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {block.primaryLabel}
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       )
+    }
     default:
       return null
   }
@@ -684,30 +866,48 @@ function ChartView({
   isDark,
   style,
   surfaceHex,
+  onSetVariable,
 }: {
   spec: ChartSpec
   isDark: boolean
   style: CSSProperties
   surfaceHex?: string
+  onSetVariable: (name: string, value: DivValue) => void
 }) {
+  const [chartType, setChartType] = useState<ChartSpec['chartType']>(spec.chartType)
+  const [selected, setSelected] = useState<number | null>(null)
+  useEffect(() => {
+    setChartType(spec.chartType)
+    setSelected(null)
+  }, [spec.id, spec.chartType])
+
   const width = 280
   const height = Math.max(120, spec.heightDp - 60)
   const max = Math.max(1, ...spec.points.map((point) => point.value))
+  const total = spec.points.reduce((sum, point) => sum + point.value, 0)
   const axis = adaptBorderColorForTheme('#1E293B', isDark)
   const label = adaptTextColorForTheme('#94A3B8', isDark, surfaceHex)
 
+  const selectPoint = (index: number) => {
+    setSelected(index)
+    const point = spec.points[index]
+    if (point && spec.selectionVar.startsWith('user.')) {
+      onSetVariable(spec.selectionVar, `${point.label}: ${spec.valuePrefix}${point.value}${spec.valueSuffix}`)
+    }
+  }
+
   const body = (() => {
-    if (spec.chartType === 'donut' || spec.chartType === 'pie') {
-      const total = spec.points.reduce((sum, point) => sum + point.value, 0) || 1
+    if (chartType === 'donut' || chartType === 'pie') {
+      const sum = spec.points.reduce((acc, point) => acc + point.value, 0) || 1
       let angle = -Math.PI / 2
       const radius = Math.min(width, height) / 2 - 4
       const cx = width / 2
       const cy = height / 2
-      const inner = spec.chartType === 'donut' ? radius * 0.55 : 0
+      const inner = chartType === 'donut' ? radius * 0.55 : 0
       return (
         <svg width={width} height={height}>
-          {spec.points.map((point) => {
-            const slice = (point.value / total) * Math.PI * 2
+          {spec.points.map((point, index) => {
+            const slice = (point.value / sum) * Math.PI * 2
             const x1 = cx + radius * Math.cos(angle)
             const y1 = cy + radius * Math.sin(angle)
             const start = angle
@@ -723,7 +923,17 @@ function ChartView({
               inner > 0
                 ? `M ${x1} ${y1} A ${radius} ${radius} 0 ${large} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${inner} ${inner} 0 ${large} 0 ${ix1} ${iy1} Z`
                 : `M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 ${large} 1 ${x2} ${y2} Z`
-            return <path key={point.id} d={d} fill={point.colorHex} stroke={adaptSurfaceColorForTheme('#0B1120', isDark)} strokeWidth={1} />
+            return (
+              <path
+                key={point.id}
+                d={d}
+                fill={point.colorHex}
+                stroke={selected === index ? '#FFFFFF' : adaptSurfaceColorForTheme('#0B1120', isDark)}
+                strokeWidth={selected === index ? 2 : 1}
+                onClick={() => selectPoint(index)}
+                style={{ cursor: 'pointer' }}
+              />
+            )
           })}
         </svg>
       )
@@ -738,8 +948,8 @@ function ChartView({
     return (
       <svg width={width} height={height}>
         <line x1={0} y1={height - 16} x2={width} y2={height - 16} stroke={axis} strokeWidth={1} />
-        {spec.chartType === 'bar'
-          ? points.map((entry) => (
+        {chartType === 'bar'
+          ? points.map((entry, index) => (
               <rect
                 key={entry.point.id}
                 x={entry.x - step * 0.3}
@@ -748,22 +958,50 @@ function ChartView({
                 height={Math.max(1, height - 16 - entry.y)}
                 rx={3}
                 fill={entry.point.colorHex}
+                stroke={selected === index ? '#FFFFFF' : undefined}
+                strokeWidth={selected === index ? 2 : undefined}
+                onClick={() => selectPoint(index)}
+                style={{ cursor: 'pointer' }}
               />
             ))
           : null}
-        {spec.chartType === 'area' ? (
+        {chartType === 'area' ? (
           <path
             d={`${path} L ${points.at(-1)?.x ?? 0} ${height - 16} L ${points[0]?.x ?? 0} ${height - 16} Z`}
             fill={spec.accentHex}
             opacity={0.18}
           />
         ) : null}
-        {spec.chartType === 'line' || spec.chartType === 'area' ? (
+        {chartType === 'line' || chartType === 'area' ? (
           <path d={path} fill="none" stroke={spec.accentHex} strokeWidth={2} />
         ) : null}
+        {chartType !== 'bar'
+          ? points.map((entry, index) => (
+              <circle
+                key={`${entry.point.id}-dot`}
+                cx={entry.x}
+                cy={entry.y}
+                r={selected === index ? 5 : 3}
+                fill={selected === index ? '#FFFFFF' : entry.point.colorHex}
+                stroke={entry.point.colorHex}
+                strokeWidth={2}
+                onClick={() => selectPoint(index)}
+                style={{ cursor: 'pointer' }}
+              />
+            ))
+          : null}
       </svg>
     )
   })()
+
+  const switchable: Array<{ type: ChartSpec['chartType']; label: string }> = [
+    { type: 'bar', label: 'Bar' },
+    { type: 'line', label: 'Line' },
+    { type: 'area', label: 'Area' },
+    { type: 'donut', label: 'Donut' },
+  ]
+  const activeSwitch = chartType === 'pie' ? 'donut' : chartType
+  const selectedPoint = selected === null ? null : spec.points[selected]
 
   return (
     <div
@@ -777,16 +1015,81 @@ function ChartView({
     >
       <div style={{ fontSize: 12, fontWeight: 700, color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex) }}>{spec.title}</div>
       <div style={{ fontSize: 10, color: label, marginBottom: 6 }}>{spec.subtitle}</div>
+      {spec.allowTypeSwitch ? (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+          {switchable.map((entry) => {
+            const on = entry.type === activeSwitch
+            return (
+              <button
+                key={entry.type}
+                type="button"
+                onClick={() => setChartType(entry.type)}
+                style={{
+                  flex: 1,
+                  height: 30,
+                  borderRadius: 8,
+                  border: `1px solid ${on ? adaptButtonBgForTheme('#0EA5E9', isDark) : axis}`,
+                  background: on
+                    ? adaptButtonBgForTheme('#0EA5E9', isDark)
+                    : adaptSurfaceColorForTheme('#0B1120', isDark),
+                  color: on ? '#FFFFFF' : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex),
+                  fontSize: 10,
+                  fontWeight: 700,
+                }}
+              >
+                {entry.label}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+      <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+        <Kpi label="TOTAL" value={`${spec.valuePrefix}${total}${spec.valueSuffix}`} tone={adaptTextColorForTheme('#38BDF8', isDark, surfaceHex)} />
+        <Kpi label="PEAK" value={`${spec.valuePrefix}${Math.max(0, ...spec.points.map((point) => point.value))}${spec.valueSuffix}`} tone={adaptTextColorForTheme('#34D399', isDark, surfaceHex)} />
+        {selectedPoint ? (
+          <Kpi
+            label="SELECTED"
+            value={`${selectedPoint.label} ${spec.valuePrefix}${selectedPoint.value}${spec.valueSuffix}`}
+            tone={adaptTextColorForTheme('#FBBF24', isDark, surfaceHex)}
+          />
+        ) : null}
+      </div>
       {body}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-        {spec.points.map((point) => (
-          <span key={point.id} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: label }}>
+        {spec.points.map((point, index) => (
+          <button
+            key={point.id}
+            type="button"
+            onClick={() => selectPoint(index)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: 10,
+              color: label,
+              border: 'none',
+              background: 'transparent',
+              padding: 0,
+              cursor: 'pointer',
+            }}
+          >
             <span style={{ width: 8, height: 8, borderRadius: 2, background: point.colorHex }} />
             {point.label} {spec.valuePrefix}
             {point.value}
             {spec.valueSuffix}
-          </span>
+          </button>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function Kpi({ label, value, tone }: { label: string; value: string; tone: string }) {
+  return (
+    <div style={{ flex: 1, borderRadius: 10, padding: '6px 8px', background: 'rgba(148,163,184,0.12)', minWidth: 0 }}>
+      <div style={{ fontSize: 8, fontWeight: 700, letterSpacing: 0.6, color: '#64748B' }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: tone, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {value}
       </div>
     </div>
   )

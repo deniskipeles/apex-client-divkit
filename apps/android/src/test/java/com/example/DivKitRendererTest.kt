@@ -57,15 +57,50 @@ class DivKitRendererTest {
     }
 
     @Test
-    fun ownerPosHubRendersItsCopy() {
+    fun ownerPosHubExposesFooterTabsAndEachTabRenders() {
         val bundle = WorkspaceRepository.loadAll(filesDir = null).bundles
             .firstOrNull { it.id == "owner_pos" }
         assertTrue("owner_pos is not packaged", bundle != null)
 
-        val rendered = texts(render(bundle!!.hub.toString()).view)
-        assertTrue("DivKit rendered no text at all", rendered.isNotEmpty())
-        for (expected in listOf("Owner Operations", "Point of Sale", "Inventory", "QR Handoff")) {
-            assertTrue("DivKit did not render \"$expected\": $rendered", rendered.any { it == expected })
+        val hub = bundle!!.hub.toString()
+        assertTrue("hub must be an sdui_nav document", hub.contains("\"custom_type\":\"sdui_nav\""))
+        for (tab in listOf("POS", "Inventory", "Analytics")) {
+            assertTrue("hub is missing the \"$tab\" footer tab: $hub", hub.contains("\"label\":\"$tab\""))
+        }
+
+        val tabPages = listOf(
+            "owner_pos" to "Point of Sale",
+            "owner_inventory" to "Inventory",
+            "owner_analytics" to "Analytics",
+        )
+        for ((name, copy) in tabPages) {
+            val card = bundle.cards.first { it.name == name }
+            val rendered = texts(render(card.body.toString()).view)
+            assertTrue("DivKit did not render \"$copy\" for $name: $rendered", rendered.any { it == copy })
+        }
+    }
+
+    @Test
+    fun customerPosHubExposesFooterTabsAndEachTabRenders() {
+        val bundle = WorkspaceRepository.loadAll(filesDir = null).bundles
+            .firstOrNull { it.id == "customer_pos" }
+        assertTrue("customer_pos is not packaged", bundle != null)
+
+        val hub = bundle!!.hub.toString()
+        assertTrue("hub must be an sdui_nav document", hub.contains("\"custom_type\":\"sdui_nav\""))
+        for (tab in listOf("Products", "History", "Profile")) {
+            assertTrue("hub is missing the \"$tab\" footer tab: $hub", hub.contains("\"label\":\"$tab\""))
+        }
+
+        // The products page reads `cust.shop_name`, which the hub declares; the bare page card
+        // carries no variables of its own.
+        val products = texts(render(bundle.hub.toString()).view)
+        assertTrue("DivKit did not render the active products page: $products", products.any { it == "APEX Market" })
+
+        for ((name, copy) in listOf("history" to "History", "profile" to "Profile")) {
+            val card = bundle.cards.first { it.name == name }
+            val rendered = texts(render(card.body.toString()).view)
+            assertTrue("DivKit did not render \"$copy\" for $name: $rendered", rendered.any { it == copy })
         }
     }
 

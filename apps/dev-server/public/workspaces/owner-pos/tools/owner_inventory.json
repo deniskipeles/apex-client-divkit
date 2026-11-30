@@ -13,8 +13,8 @@
     {
       "id": "global_toast",
       "type": "custom",
-      "custom_type": "toast",
       "visibility": "@{owner.toast_visible ? 'visible' : 'gone'}",
+      "custom_type": "toast",
       "custom_props": {
         "text": "@{owner.toast_msg}",
         "severity_var": "owner.toast_severity",
@@ -85,7 +85,10 @@
                     }
                   ],
                   "border": {
-                    "corner_radius": 999
+                    "corner_radius": 999,
+                    "border": {
+                      "corner_radius": 999
+                    }
                   },
                   "content_alignment_horizontal": "center",
                   "content_alignment_vertical": "center",
@@ -163,13 +166,15 @@
                         "stroke": {
                           "color": "#E6E8EF",
                           "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 12
                         }
                       },
                       "height": {
                         "type": "fixed",
                         "value": 52
                       },
-                      "item_spacing": 0,
                       "items": [
                         {
                           "type": "input",
@@ -216,7 +221,7 @@
                           },
                           "font_size": 16,
                           "hint_color": "#5B6070",
-                          "hint_text": "Search name, SKU, or code",
+                          "hint_text": "Search products",
                           "id": "inv_search",
                           "keyboard_type": "single_line_text",
                           "max_visible_lines": 1,
@@ -323,7 +328,6 @@
             },
             {
               "type": "container",
-              "item_spacing": 8,
               "items": [
                 {
                   "type": "container",
@@ -381,6 +385,9 @@
                     "stroke": {
                       "color": "@{owner.inv_category == 'All' ? '#5A3BE0' : '#E6E8EF'}",
                       "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 999
                     }
                   },
                   "content_alignment_horizontal": "center",
@@ -469,6 +476,9 @@
                     "stroke": {
                       "color": "@{owner.inv_category == 'Low stock' ? '#5A3BE0' : '#E6E8EF'}",
                       "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 999
                     }
                   },
                   "content_alignment_horizontal": "center",
@@ -490,6 +500,9 @@
                   "paddings": {
                     "left": 14,
                     "right": 14
+                  },
+                  "margins": {
+                    "left": 8
                   }
                 },
                 {
@@ -557,6 +570,9 @@
                     "stroke": {
                       "color": "@{owner.inv_category == 'Out of stock' ? '#5A3BE0' : '#E6E8EF'}",
                       "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 999
                     }
                   },
                   "content_alignment_horizontal": "center",
@@ -578,6 +594,9 @@
                   "paddings": {
                     "left": 14,
                     "right": 14
+                  },
+                  "margins": {
+                    "left": 8
                   }
                 },
                 {
@@ -586,6 +605,9 @@
                   "width": {
                     "type": "match_parent",
                     "weight": 1
+                  },
+                  "margins": {
+                    "left": 8
                   }
                 },
                 {
@@ -711,7 +733,10 @@
                     }
                   ],
                   "border": {
-                    "corner_radius": 999
+                    "corner_radius": 999,
+                    "border": {
+                      "corner_radius": 999
+                    }
                   },
                   "content_alignment_horizontal": "center",
                   "content_alignment_vertical": "center",
@@ -731,6 +756,9 @@
                   "paddings": {
                     "left": 14,
                     "right": 14
+                  },
+                  "margins": {
+                    "left": 8
                   }
                 }
               ],
@@ -891,7 +919,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 12
+                        "corner_radius": 12,
+                        "border": {
+                          "corner_radius": 12
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -1017,7 +1048,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 12
+                        "corner_radius": 12,
+                        "border": {
+                          "corner_radius": 12
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -1196,6 +1230,9 @@
                     "stroke": {
                       "color": "#E6E8EF",
                       "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 16
                     }
                   },
                   "height": {
@@ -1212,7 +1249,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 12
+                        "corner_radius": 12,
+                        "border": {
+                          "corner_radius": 12
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -1224,7 +1264,10 @@
                         {
                           "type": "image",
                           "border": {
-                            "corner_radius": 12
+                            "corner_radius": 12,
+                            "border": {
+                              "corner_radius": 12
+                            }
                           },
                           "height": {
                             "type": "fixed",
@@ -1304,7 +1347,10 @@
                             }
                           ],
                           "border": {
-                            "corner_radius": 999
+                            "corner_radius": 999,
+                            "border": {
+                              "corner_radius": 999
+                            }
                           },
                           "items": [
                             {
@@ -1345,7 +1391,7 @@
           "paddings": {
             "left": 20,
             "right": 20,
-            "top": 16,
+            "top": 36,
             "bottom": 96
           },
           "width": {

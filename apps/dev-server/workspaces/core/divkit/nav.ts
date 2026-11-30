@@ -18,6 +18,14 @@ export interface NavPage {
   div: DivNode
 }
 
+/** A footer tab pinned by `sdui_nav`; its id must also be one of the pages. */
+export interface NavTab {
+  id: string
+  label: string
+  icon: string
+  actions?: DivNode[]
+}
+
 /**
  * jsonbuilder classes keep optional props as own keys set to `undefined`. The
  * authoring validator walks `Object.keys`, so normalise to the exact JSON shape
@@ -29,6 +37,8 @@ export interface NavOptions {
   /** Page shown first. Must be one of `cards`. */
   initial: string
   cards: NavPage[]
+  /** Footer navigation tabs. Omitted for a plain push/pop stack. */
+  tabs?: NavTab[]
   id?: string
 }
 
@@ -37,11 +47,20 @@ export const nav = (opts: NavOptions): DivNode => {
   const ids = opts.cards.map((page) => page.id)
   if (new Set(ids).size !== ids.length) throw new Error('nav: duplicate page ids')
   if (!ids.includes(opts.initial)) throw new Error(`nav: initial page "${opts.initial}" is not in cards`)
+  for (const tab of opts.tabs ?? []) {
+    if (!ids.includes(tab.id)) throw new Error(`nav: tab "${tab.id}" is not in cards`)
+  }
 
   const node = new DivCustom({
     custom_type: 'sdui_nav',
-    custom_props: { initial: opts.initial, cards: opts.cards },
-  })
+    width: { type: 'match_parent' },
+    height: { type: 'match_parent' },
+    custom_props: {
+      initial: opts.initial,
+      cards: opts.cards,
+      ...(opts.tabs ? { tabs: opts.tabs } : {}),
+    },
+  } as any)
   if (opts.id) (node as unknown as { id: string }).id = opts.id
   return plain(node)
 }

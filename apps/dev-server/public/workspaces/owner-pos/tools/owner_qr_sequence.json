@@ -13,8 +13,8 @@
     {
       "id": "global_toast",
       "type": "custom",
-      "custom_type": "toast",
       "visibility": "@{owner.toast_visible ? 'visible' : 'gone'}",
+      "custom_type": "toast",
       "custom_props": {
         "text": "@{owner.toast_msg}",
         "severity_var": "owner.toast_severity",
@@ -88,7 +88,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 999
+                        "corner_radius": 999,
+                        "border": {
+                          "corner_radius": 999
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -163,7 +166,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 12
+                        "corner_radius": 12,
+                        "border": {
+                          "corner_radius": 12
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -223,6 +229,9 @@
                     "stroke": {
                       "color": "#E6E8EF",
                       "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 16
                     }
                   },
                   "items": [
@@ -243,7 +252,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 16
+                        "corner_radius": 16,
+                        "border": {
+                          "corner_radius": 16
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -420,7 +432,10 @@
                         }
                       ],
                       "border": {
-                        "corner_radius": 12
+                        "corner_radius": 12,
+                        "border": {
+                          "corner_radius": 12
+                        }
                       },
                       "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
@@ -579,7 +594,7 @@
           "paddings": {
             "left": 20,
             "right": 20,
-            "top": 16,
+            "top": 36,
             "bottom": 96
           },
           "width": {

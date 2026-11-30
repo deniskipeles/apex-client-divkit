@@ -42,6 +42,8 @@ export const ownerVariables = () => [
   new ArrayVariable({ name: 'owner.inv_categories', value: ['All'] }),
   new ArrayVariable({ name: 'owner.inv_items', value: [] }),
   new NumberVariable({ name: 'owner.inv_count', value: 0 }),
+  new ArrayVariable({ name: 'owner.orders_json', value: [] }),
+  new NumberVariable({ name: 'owner.orders_count', value: 0 }),
   new StringVariable({ name: 'owner.highlighted_product_id', value: '' }),
   new BooleanVariable({ name: 'owner.toast_visible', value: false }),
   new StringVariable({ name: 'owner.toast_msg', value: '' }),
@@ -92,9 +94,15 @@ export const productFormVariables = () => [
  * no host-side operations behind it. Types match what those ops emit.
  */
 export const customerVariables = () => [
-  new StringVariable({ name: 'cust.tab', value: 'shop' }),
+  new StringVariable({ name: 'cust.tab', value: 'products' }),
   new StringVariable({ name: 'cust.shop_name', value: 'APEX Market' }),
   new StringVariable({ name: 'cust.shop_terminal', value: 'Register' }),
+  new StringVariable({ name: 'cust.search_query', value: '' }),
+  new StringVariable({ name: 'cust.customer_name', value: 'Ava Thompson' }),
+  new StringVariable({ name: 'cust.loyalty_id', value: 'LOY-1001' }),
+  new StringVariable({ name: 'cust.preferred_store', value: 'APEX Market · Register' }),
+  new StringVariable({ name: 'cust.loyalty_tier', value: 'Gold' }),
+  new StringVariable({ name: 'cust.profile_saved', value: '' }),
   new ArrayVariable({ name: 'cust.catalog_preview', value: [] }),
   new NumberVariable({ name: 'cust.catalog_count', value: 0 }),
   new ArrayVariable({ name: 'cust.history', value: [] }),

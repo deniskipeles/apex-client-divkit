@@ -85,8 +85,8 @@ function walk(
     return
   }
 
+  const customType = type === 'custom' && typeof node.custom_type === 'string' ? node.custom_type : ''
   if (type === 'custom') {
-    const customType = typeof node.custom_type === 'string' ? node.custom_type : ''
     if (!customType) {
       report.errors.push(`${path}: "custom" needs a custom_type`)
     } else if (renderability(type, customType) !== 'rendered') {
@@ -95,40 +95,41 @@ function walk(
       )
     }
   }
+  const effectiveType = type === 'custom' ? customType : type
 
-  checkProps(node, type, path, report)
-  checkVariableReferenceProps(node, type, path, report)
+  checkProps(node, effectiveType, path, report)
+  checkVariableReferenceProps(node, effectiveType, path, report)
   checkActions(node, path, report, declared)
 
   const children: unknown[] = []
   // Only descend where the device renders child divs. `segmented.items`,
   // `qr_controls.prev/next` and `fab.actions` hold descriptors/actions, not divs,
   // and `items` on a chart is meaningless.
-  const structuralItems = type === 'container' || type === 'gallery' || type === 'grid'
+  const structuralItems = effectiveType === 'container' || effectiveType === 'gallery' || effectiveType === 'grid'
   if (structuralItems && Array.isArray(node.items)) children.push(...node.items)
 
   const customProps = node.custom_props as Record<string, unknown> | undefined
   const props = customProps ?? node
-  if (type === 'json_list') pushObject(children, props.row_card)
-  if (type === 'state' && Array.isArray(node.states)) {
+  if (effectiveType === 'json_list') pushObject(children, props.row_card)
+  if (effectiveType === 'state' && Array.isArray(node.states)) {
     for (const entry of node.states) {
       if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
         pushObject(children, (entry as Record<string, unknown>).div)
       }
     }
   }
-  if (type === 'custom' && node.custom_type === 'sdui_nav' && Array.isArray(customProps?.cards)) {
+  if (effectiveType === 'sdui_nav' && Array.isArray(customProps?.cards)) {
     for (const page of customProps!.cards) {
       if (page && typeof page === 'object' && !Array.isArray(page)) {
         pushObject(children, (page as Record<string, unknown>).div)
       }
     }
   }
-  if (type === 'sticky_footer') {
+  if (effectiveType === 'sticky_footer') {
     pushArray(children, props.body)
     pushArray(children, props.footer)
   }
-  if (type === 'form_modal' || type === 'bottom_sheet') pushArray(children, props.body)
+  if (effectiveType === 'form_modal' || effectiveType === 'bottom_sheet') pushArray(children, props.body)
 
   children.forEach((child, index) => {
     if (child && typeof child === 'object' && !Array.isArray(child)) {

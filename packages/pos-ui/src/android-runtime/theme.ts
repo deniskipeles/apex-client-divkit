@@ -20,13 +20,15 @@ export function parseHexColor(hexStr: string): Rgba {
   const clean = hexStr.trim().replace('#', '')
   if (clean.length !== 6 && clean.length !== 8) return parseHexColor(FALLBACK)
   if (!/^[0-9a-fA-F]+$/.test(clean)) return parseHexColor(FALLBACK)
+  // Android's `Color(long)` reads eight digits as AARRGGBB, so six-digit input gets an
+  // opaque alpha prefix rather than an alpha suffix.
   const value = clean.length === 6 ? `ff${clean}` : clean
   const int = Number.parseInt(value, 16)
   return {
-    r: (int >>> 24) & 0xff,
-    g: (int >>> 16) & 0xff,
-    b: (int >>> 8) & 0xff,
-    a: int & 0xff,
+    a: (int >>> 24) & 0xff,
+    r: (int >>> 16) & 0xff,
+    g: (int >>> 8) & 0xff,
+    b: int & 0xff,
   }
 }
 
@@ -56,11 +58,34 @@ export function adaptSurfaceColorForTheme(hexStr: string, isDark: boolean): stri
   switch (hexStr.trim().toUpperCase()) {
     case '#1E293B':
     case '#152033':
+    case '#111C2E':
+    case '#0F2744':
+    case '#111827':
+    case '#1F2937':
+    case '#1C1917':
       return toCss(parseHexColor('#FFFFFF'))
     case '#0F172A':
     case '#0B1120':
+    case '#071221':
+    case '#0B1220':
+    case '#0D0D0D':
+    case '#0C1F14':
+    case '#0A1A0F':
+    case '#071B10':
+    case '#1A1200':
+    case '#0D0900':
+    case '#0C2B3A':
+    case '#1E1B4B':
+    case '#142834':
+    case '#1E1B2E':
+    case '#0F291E':
+    case '#0B1F2A':
+    case '#2A1A2E':
+    case '#1A0A0A':
       return toCss(parseHexColor('#F8FAFC'))
     case '#334155':
+    case '#16233A':
+    case '#0C1F3A':
       return toCss(parseHexColor('#F1F5F9'))
     default:
       return toCss(parseHexColor(hexStr))
@@ -113,6 +138,8 @@ export function adaptTextColorForTheme(hexStr: string, isDark: boolean, surfaceH
     ['#CBD5E1', '#475569'],
     ['#64748B', '#475569'],
     ['#38BDF8', '#1D4ED8'],
+    ['#0284C7', '#0369A1'],
+    ['#10B981', '#047857'],
     ['#34D399', '#047857'],
     ['#FBBF24', '#B45309'],
     ['#F87171', '#B91C1C'],

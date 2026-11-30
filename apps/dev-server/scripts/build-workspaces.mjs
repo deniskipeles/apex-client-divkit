@@ -167,6 +167,9 @@ if (!only) {
       merged.push(entry.manifestId)
     }
   }
+  // The packaged index is the workspace list Android walks; keep it deterministic so adding a
+  // workspace is a generated diff, not an insertion-order surprise.
+  merged.sort()
   if (merged.length > 0) emit(androidIndex, serialize({ workspaces: merged }, androidIndex))
 }
 

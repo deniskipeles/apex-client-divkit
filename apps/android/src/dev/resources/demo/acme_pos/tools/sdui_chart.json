@@ -1,5 +1,7 @@
 {
     "type": "custom",
+    "id": "onfly_chart_bar_orders",
+    "custom_type": "sdui_chart",
     "custom_props": {
         "chart_type": "bar",
         "title": "LIVE REVENUE BY SKU (POS-TERM-01)",
@@ -14,7 +16,5 @@
         "show_grid": true,
         "show_legend": true,
         "interactive": true
-    },
-    "custom_type": "sdui_chart",
-    "id": "onfly_chart_bar_orders"
+    }
 }

@@ -5,6 +5,9 @@
         "stroke": {
             "color": "#818CF8",
             "width": 1
+        },
+        "border": {
+            "corner_radius": 12
         }
     },
     "items": [
@@ -24,7 +27,6 @@
         },
         {
             "type": "container",
-            "item_spacing": 10,
             "items": [
                 {
                     "type": "image",
@@ -32,38 +34,58 @@
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/bell"
+                    "image_url": "icons://native/bell",
+                    "margins": {
+                        "left": 10
+                    }
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/receipt"
+                    "image_url": "icons://native/receipt",
+                    "margins": {
+                        "left": 10
+                    }
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/payment"
+                    "image_url": "icons://native/payment",
+                    "margins": {
+                        "left": 10
+                    }
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/stock"
+                    "image_url": "icons://native/stock",
+                    "margins": {
+                        "left": 10
+                    }
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/printer"
+                    "image_url": "icons://native/printer",
+                    "margins": {
+                        "left": 10
+                    }
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/scan"
+                    "image_url": "icons://native/scan",
+                    "margins": {
+                        "left": 10
+                    }
                 },
                 {
                     "type": "image",
-                    "image_url": "icons://native/warehouse"
+                    "image_url": "icons://native/warehouse",
+                    "margins": {
+                        "left": 10
+                    }
                 }
             ],
             "orientation": "horizontal"
         },
         {
             "type": "container",
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "container",
@@ -105,7 +127,10 @@
                                 "corner_radius": 8
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 },
                 {
                     "type": "container",
@@ -126,7 +151,10 @@
                                 "corner_radius": 8
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 },
                 {
                     "type": "container",
@@ -147,7 +175,10 @@
                                 "corner_radius": 8
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 }
             ],
             "orientation": "horizontal"

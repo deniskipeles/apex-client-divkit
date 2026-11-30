@@ -1,13 +1,12 @@
 {
   "type": "container",
-  "item_spacing": 8,
   "items": [
     {
       "type": "container",
-      "item_spacing": 8,
       "items": [
         {
           "type": "custom",
+          "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
             "text": "Back",
@@ -34,10 +33,12 @@
               "stroke": {
                 "color": "#1E293B",
                 "width": 1
+              },
+              "border": {
+                "corner_radius": 12
               }
             }
-          },
-          "id": "btn_back"
+          }
         },
         {
           "type": "container",
@@ -57,7 +58,10 @@
               "text_color": "#94A3B8"
             }
           ],
-          "orientation": "vertical"
+          "orientation": "vertical",
+          "margins": {
+            "left": 8
+          }
         }
       ],
       "orientation": "horizontal",
@@ -70,12 +74,10 @@
     },
     {
       "type": "container",
-      "item_spacing": 12,
       "items": [
         {
           "type": "container",
           "orientation": "vertical",
-          "item_spacing": 4,
           "paddings": {
             "left": 12,
             "top": 8,
@@ -88,6 +90,9 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 12
             }
           },
           "items": [
@@ -103,10 +108,19 @@
               "text": "@{user.tools_status}",
               "font_size": 18,
               "font_weight": "bold",
-              "text_color": "#34D399"
+              "text_color": "#34D399",
+              "margins": {
+                "top": 4
+              }
             }
           ],
-          "id": "metric_status"
+          "id": "metric_status",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#16233A"
+            }
+          ]
         },
         {
           "type": "custom",
@@ -114,6 +128,9 @@
           "custom_props": {
             "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
             "tone": "warn"
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
@@ -123,12 +140,15 @@
             "stroke": {
               "color": "#1E293B",
               "width": 1
+            },
+            "border": {
+              "corner_radius": 16
             }
           },
-          "item_spacing": 8,
           "items": [
             {
               "type": "custom",
+              "id": "tool_code-generate_qr_renders",
               "custom_type": "button",
               "custom_props": {
                 "text": "QR",
@@ -160,11 +180,11 @@
                 ],
                 "subtitle": "tools://code-generate/generate",
                 "content_description": "code-generate generate"
-              },
-              "id": "tool_code-generate_qr_renders"
+              }
             },
             {
               "type": "custom",
+              "id": "tool_code-generate_ean13_renders",
               "custom_type": "button",
               "custom_props": {
                 "text": "EAN-13",
@@ -201,15 +221,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://code-generate/barcode",
                 "content_description": "code-generate barcode"
               },
-              "id": "tool_code-generate_ean13_renders"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_code-generate_code128_renders",
               "custom_type": "button",
               "custom_props": {
                 "text": "Code 128",
@@ -242,10 +268,13 @@
                 "subtitle": "tools://code-generate/barcode",
                 "content_description": "code-generate barcode"
               },
-              "id": "tool_code-generate_code128_renders"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_code-generate_qr_alias_renders",
               "custom_type": "button",
               "custom_props": {
                 "text": "QR alias",
@@ -279,15 +308,21 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://code-generate/qr",
                 "content_description": "code-generate qr"
               },
-              "id": "tool_code-generate_qr_alias_renders"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_code-generate_render_alias",
               "custom_type": "button",
               "custom_props": {
                 "text": "Render",
@@ -320,10 +355,13 @@
                 "subtitle": "tools://code-generate/render",
                 "content_description": "code-generate render"
               },
-              "id": "tool_code-generate_render_alias"
+              "margins": {
+                "top": 8
+              }
             },
             {
               "type": "custom",
+              "id": "tool_code-generate_missing_content_fails",
               "custom_type": "button",
               "custom_props": {
                 "text": "No content",
@@ -357,12 +395,17 @@
                   "stroke": {
                     "color": "#1E293B",
                     "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
                   }
                 },
                 "subtitle": "tools://code-generate/generate",
                 "content_description": "code-generate generate"
               },
-              "id": "tool_code-generate_missing_content_fails"
+              "margins": {
+                "top": 8
+              }
             }
           ],
           "orientation": "vertical",
@@ -371,10 +414,14 @@
             "top": 12,
             "right": 12,
             "bottom": 12
+          },
+          "margins": {
+            "top": 12
           }
         },
         {
           "type": "custom",
+          "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
             "text": "Back to tools",
@@ -400,10 +447,15 @@
               "stroke": {
                 "color": "#1E293B",
                 "width": 1
+              },
+              "border": {
+                "corner_radius": 12
               }
             }
           },
-          "id": "btn_back_footer"
+          "margins": {
+            "top": 12
+          }
         }
       ],
       "orientation": "vertical",
@@ -412,6 +464,9 @@
         "top": 0,
         "right": 16,
         "bottom": 0
+      },
+      "margins": {
+        "top": 8
       }
     }
   ],

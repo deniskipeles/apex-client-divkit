@@ -53,7 +53,22 @@ import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.ui.EngineScreen
 import engine.ui.rememberDivKitDependencies
+import org.json.JSONObject
 import kotlin.math.abs
+
+/**
+ * A hub that pins footer tabs owns the viewport, so it must not sit inside an outer
+ * `verticalScroll` (which measures children with unbounded height). Tool cards keep scrolling.
+ */
+private fun isFullViewportCard(json: String): Boolean {
+    if (json.contains("sdui_nav")) return true
+    return runCatching {
+        val root = JSONObject(json)
+        val card = root.optJSONObject("card") ?: root
+        val div = card.optJSONArray("states")?.optJSONObject(0)?.optJSONObject("div") ?: card
+        div.optJSONObject("height")?.optString("type") == "match_parent"
+    }.getOrDefault(false)
+}
 
 private enum class ActiveHostOverlay {
     NONE,
@@ -146,66 +161,116 @@ fun PosTerminalTab(
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .pointerInput(isAppBarExpanded) {
-                        if (!isAppBarExpanded) return@pointerInput
-                        awaitEachGesture {
-                            val down = awaitFirstDown(
-                                requireUnconsumed = false,
-                                pass = PointerEventPass.Initial
-                            )
-                            val downPos = down.position
-                            val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                            if (up != null) {
-                                val dx = abs(up.position.x - downPos.x)
-                                val dy = abs(up.position.y - downPos.y)
-                                if (dx < viewConfiguration.touchSlop && dy < viewConfiguration.touchSlop) {
-                                    isAppBarExpanded = false
+            // A2. Dynamic DivKit SDUI card. Route index 0 is the entry hub; tool cards are
+            //    pushed on top of it through nav://push, so only the visible card renders here.
+            val visibleCardJson = uiState.activeCardJson.ifBlank { uiState.verifiedDivKitJson }
+            // A `sdui_nav` hub (or any card that declares a match_parent root) owns the whole
+            // viewport: its pinned footer tabs cannot stick when an outer scroll measures it with
+            // unbounded height. Those cards render flush; tool cards keep the padded scroll.
+            val isFullViewport = isFullViewportCard(visibleCardJson)
+
+            if (isFullViewport) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .pointerInput(isAppBarExpanded) {
+                            if (!isAppBarExpanded) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial
+                                )
+                                val downPos = down.position
+                                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                                if (up != null) {
+                                    val dx = abs(up.position.x - downPos.x)
+                                    val dy = abs(up.position.y - downPos.y)
+                                    if (dx < viewConfiguration.touchSlop && dy < viewConfiguration.touchSlop) {
+                                        isAppBarExpanded = false
+                                    }
                                 }
                             }
                         }
-                    }
-                    .verticalScroll(workspaceScrollState)
-                    .padding(
-                        start = 14.dp,
-                        end = 14.dp,
-                        // The collapsed state floats the 48dp standout pill over the scroll area,
-                        // so the landing card has to start below it or the pill lands on the
-                        // title. A pushed card already sits under the breadcrumb, which clears
-                        // the pill, so it keeps the tighter inset.
-                        top = when {
-                            isAppBarExpanded -> 68.dp
-                            uiState.cardStack.size > 1 -> 12.dp
-                            else -> 44.dp
-                        },
-                        bottom = 24.dp
-                    ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // A2. Dynamic DivKit SDUI card. Route index 0 is the entry hub; tool cards are
-                //    pushed on top of it through nav://push, so only the visible card renders here.
-                val visibleCardJson = uiState.activeCardJson.ifBlank { uiState.verifiedDivKitJson }
-                if (visibleCardJson.isNotBlank()) {
-                    key(
-                        uiState.activeSchemaVersion?.versionId ?: 0L,
-                        uiState.activeCardId,
-                        visibleCardJson.hashCode()
-                    ) {
-                        EngineScreen(
-                            divKitDependencies = divKitDeps,
-                            initialJson = visibleCardJson,
-                            cardId = uiState.activeCardId.ifBlank {
-                                "pos_card_${spec.tenantId}_$activeSchemaTag"
-                            },
-                            onAction = { url, payload ->
-                                viewModel.dispatchDivKitActionAwait(url, payload)
-                            }
-                        )
+                ) {
+                    if (visibleCardJson.isNotBlank()) {
+                        key(
+                            uiState.activeSchemaVersion?.versionId ?: 0L,
+                            uiState.activeCardId,
+                            visibleCardJson.hashCode()
+                        ) {
+                            EngineScreen(
+                                divKitDependencies = divKitDeps,
+                                initialJson = visibleCardJson,
+                                cardId = uiState.activeCardId.ifBlank {
+                                    "pos_card_${spec.tenantId}_$activeSchemaTag"
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                                onAction = { url, payload ->
+                                    viewModel.dispatchDivKitActionAwait(url, payload)
+                                }
+                            )
+                        }
                     }
                 }
-
+            } else {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .pointerInput(isAppBarExpanded) {
+                            if (!isAppBarExpanded) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial
+                                )
+                                val downPos = down.position
+                                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                                if (up != null) {
+                                    val dx = abs(up.position.x - downPos.x)
+                                    val dy = abs(up.position.y - downPos.y)
+                                    if (dx < viewConfiguration.touchSlop && dy < viewConfiguration.touchSlop) {
+                                        isAppBarExpanded = false
+                                    }
+                                }
+                            }
+                        }
+                        .verticalScroll(workspaceScrollState)
+                        .padding(
+                            start = 14.dp,
+                            end = 14.dp,
+                            // The collapsed state floats the 48dp standout pill over the scroll area,
+                            // so the landing card has to start below it or the pill lands on the
+                            // title. A pushed card already sits under the breadcrumb, which clears
+                            // the pill, so it keeps the tighter inset.
+                            top = when {
+                                isAppBarExpanded -> 68.dp
+                                uiState.cardStack.size > 1 -> 12.dp
+                                else -> 44.dp
+                            },
+                            bottom = 24.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (visibleCardJson.isNotBlank()) {
+                        key(
+                            uiState.activeSchemaVersion?.versionId ?: 0L,
+                            uiState.activeCardId,
+                            visibleCardJson.hashCode()
+                        ) {
+                            EngineScreen(
+                                divKitDependencies = divKitDeps,
+                                initialJson = visibleCardJson,
+                                cardId = uiState.activeCardId.ifBlank {
+                                    "pos_card_${spec.tenantId}_$activeSchemaTag"
+                                },
+                                onAction = { url, payload ->
+                                    viewModel.dispatchDivKitActionAwait(url, payload)
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
 

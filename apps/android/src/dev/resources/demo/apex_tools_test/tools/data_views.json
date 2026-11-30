@@ -1,13 +1,12 @@
 {
  "type": "container",
- "item_spacing": 8,
  "items": [
   {
    "type": "container",
-   "item_spacing": 8,
    "items": [
     {
      "type": "custom",
+     "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
       "text": "Back",
@@ -34,10 +33,12 @@
        "stroke": {
         "color": "#1E293B",
         "width": 1
+       },
+       "border": {
+        "corner_radius": 12
        }
       }
-     },
-     "id": "btn_back"
+     }
     },
     {
      "type": "container",
@@ -57,7 +58,10 @@
        "text_color": "#94A3B8"
       }
      ],
-     "orientation": "vertical"
+     "orientation": "vertical",
+     "margins": {
+      "left": 8
+     }
     }
    ],
    "orientation": "horizontal",
@@ -70,7 +74,6 @@
   },
   {
    "type": "container",
-   "item_spacing": 12,
    "items": [
     {
      "type": "container",
@@ -79,9 +82,11 @@
       "stroke": {
        "color": "#1E293B",
        "width": 1
+      },
+      "border": {
+       "corner_radius": 16
       }
      },
-     "item_spacing": 8,
      "items": [
       {
        "type": "text",
@@ -95,7 +100,10 @@
        "font_size": 26,
        "font_weight": "bold",
        "text": "@{user.samples_count}",
-       "text_color": "#34D399"
+       "text_color": "#34D399",
+       "margins": {
+        "top": 8
+       }
       },
       {
        "type": "custom",
@@ -103,6 +111,9 @@
        "custom_props": {
         "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
         "tone": "warn"
+       },
+       "margins": {
+        "top": 8
        }
       }
      ],
@@ -116,6 +127,8 @@
     },
     {
      "type": "custom",
+     "id": "samples_chart",
+     "custom_type": "sdui_chart",
      "custom_props": {
       "chart_type": "bar",
       "title": "POS Analytics Chart",
@@ -131,11 +144,13 @@
       "interactive": true,
       "data_var": "user.chart_json"
      },
-     "custom_type": "sdui_chart",
-     "id": "samples_chart"
+     "margins": {
+      "top": 12
+     }
     },
     {
      "type": "custom",
+     "id": "samples_list",
      "custom_type": "json_list",
      "custom_props": {
       "data_var": "user.samples_json",
@@ -143,7 +158,6 @@
       "row_card": {
        "type": "container",
        "orientation": "horizontal",
-       "item_spacing": 8,
        "paddings": {
         "left": 12,
         "top": 8,
@@ -162,12 +176,17 @@
          "type": "text",
          "text": "@{item.note}",
          "font_size": 12,
-         "text_color": "#94A3B8"
+         "text_color": "#94A3B8",
+         "margins": {
+          "left": 8
+         }
         }
        ]
       }
      },
-     "id": "samples_list"
+     "margins": {
+      "top": 12
+     }
     },
     {
      "type": "container",
@@ -176,12 +195,15 @@
       "stroke": {
        "color": "#1E293B",
        "width": 1
+      },
+      "border": {
+       "corner_radius": 16
       }
      },
-     "item_spacing": 8,
      "items": [
       {
        "type": "custom",
+       "id": "data_refresh",
        "custom_type": "button",
        "custom_props": {
         "text": "Refresh samples",
@@ -210,8 +232,7 @@
           }
          }
         ]
-       },
-       "id": "data_refresh"
+       }
       }
      ],
      "orientation": "vertical",
@@ -220,6 +241,9 @@
       "top": 12,
       "right": 12,
       "bottom": 12
+     },
+     "margins": {
+      "top": 12
      }
     }
    ],
@@ -229,6 +253,9 @@
     "top": 0,
     "right": 16,
     "bottom": 0
+   },
+   "margins": {
+    "top": 8
    }
   }
  ],

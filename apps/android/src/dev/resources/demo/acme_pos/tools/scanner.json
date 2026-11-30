@@ -5,9 +5,11 @@
         "stroke": {
             "color": "#047857",
             "width": 2
+        },
+        "border": {
+            "corner_radius": 12
         }
     },
-    "item_spacing": 10,
     "items": [
         {
             "type": "container",
@@ -16,6 +18,9 @@
                 "stroke": {
                     "color": "#047857",
                     "width": 1
+                },
+                "border": {
+                    "corner_radius": 10
                 }
             },
             "items": [
@@ -50,9 +55,11 @@
                 "stroke": {
                     "color": "#064E3B",
                     "width": 1
+                },
+                "border": {
+                    "corner_radius": 10
                 }
             },
-            "item_spacing": 4,
             "items": [
                 {
                     "type": "text",
@@ -67,28 +74,40 @@
                     "font_family": "monospace",
                     "font_size": 12,
                     "text": "FORMAT  @{user.scanned_format}  •  TYPE  @{user.scanned_type}",
-                    "text_color": "#6EE7B7"
+                    "text_color": "#6EE7B7",
+                    "margins": {
+                        "top": 4
+                    }
                 },
                 {
                     "type": "text",
                     "font_family": "monospace",
                     "font_size": 11,
                     "text": "STATUS  @{user.scan_status}",
-                    "text_color": "#A7F3D0"
+                    "text_color": "#A7F3D0",
+                    "margins": {
+                        "top": 4
+                    }
                 },
                 {
                     "type": "text",
                     "font_family": "monospace",
                     "font_size": 11,
                     "text": "OCR  @{user.ocr_text}",
-                    "text_color": "#A7F3D0"
+                    "text_color": "#A7F3D0",
+                    "margins": {
+                        "top": 4
+                    }
                 },
                 {
                     "type": "text",
                     "font_family": "monospace",
                     "font_size": 11,
                     "text": "CONF  @{user.ocr_confidence}  •  BLOCKS  @{user.ocr_block_count}",
-                    "text_color": "#6EE7B7"
+                    "text_color": "#6EE7B7",
+                    "margins": {
+                        "top": 4
+                    }
                 }
             ],
             "paddings": {
@@ -96,22 +115,30 @@
                 "right": 12,
                 "top": 10,
                 "bottom": 10
+            },
+            "margins": {
+                "top": 10
             }
         },
         {
             "type": "image",
-            "image_url": "@{user.scan_image_uri}"
+            "image_url": "@{user.scan_image_uri}",
+            "margins": {
+                "top": 10
+            }
         },
         {
             "type": "text",
             "font_size": 11,
             "font_weight": "bold",
             "text": "LIVE — opens viewfinder and decodes what you point at",
-            "text_color": "#A7F3D0"
+            "text_color": "#A7F3D0",
+            "margins": {
+                "top": 10
+            }
         },
         {
             "type": "container",
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "container",
@@ -183,7 +210,10 @@
                                 "corner_radius": 10
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 },
                 {
                     "type": "container",
@@ -219,21 +249,29 @@
                                 "corner_radius": 10
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 }
             ],
-            "orientation": "horizontal"
+            "orientation": "horizontal",
+            "margins": {
+                "top": 10
+            }
         },
         {
             "type": "text",
             "font_size": 11,
             "font_weight": "bold",
             "text": "OCR — ML Kit text recognition",
-            "text_color": "#A7F3D0"
+            "text_color": "#A7F3D0",
+            "margins": {
+                "top": 10
+            }
         },
         {
             "type": "container",
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "container",
@@ -301,10 +339,16 @@
                                 "corner_radius": 10
                             }
                         }
-                    ]
+                    ],
+                    "margins": {
+                        "left": 8
+                    }
                 }
             ],
-            "orientation": "horizontal"
+            "orientation": "horizontal",
+            "margins": {
+                "top": 10
+            }
         },
         {
             "type": "container",
@@ -313,9 +357,11 @@
                 "stroke": {
                     "color": "#064E3B",
                     "width": 1
+                },
+                "border": {
+                    "corner_radius": 10
                 }
             },
-            "item_spacing": 8,
             "items": [
                 {
                     "type": "text",
@@ -326,7 +372,6 @@
                 },
                 {
                     "type": "container",
-                    "item_spacing": 8,
                     "items": [
                         {
                             "type": "container",
@@ -398,10 +443,16 @@
                                         "corner_radius": 10
                                     }
                                 }
-                            ]
+                            ],
+                            "margins": {
+                                "left": 8
+                            }
                         }
                     ],
-                    "orientation": "horizontal"
+                    "orientation": "horizontal",
+                    "margins": {
+                        "top": 8
+                    }
                 }
             ],
             "paddings": {
@@ -409,6 +460,9 @@
                 "right": 12,
                 "top": 10,
                 "bottom": 10
+            },
+            "margins": {
+                "top": 10
             }
         }
     ],

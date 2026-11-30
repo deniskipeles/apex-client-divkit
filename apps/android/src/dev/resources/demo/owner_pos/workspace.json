@@ -30,7 +30,7 @@
       "slug": "owner-pos"
     }
   },
-  "schemaVersion": "1.5",
+  "schemaVersion": "1.6",
   "unread": 0,
   "hub": "card.json",
   "catalog": "tool_catalog.json",
@@ -39,25 +39,20 @@
     "files": [
       "inventory.json",
       "orders.json",
-      "order_lines.json",
-      "cust_history.json"
+      "order_lines.json"
     ]
   },
   "cards": {
     "dir": "tools",
     "order": [
-      "home",
       "owner_pos",
       "owner_inventory",
+      "owner_analytics",
       "owner_checkout_sheet",
       "owner_qr_sequence",
       "product_modal",
       "owner_scan_sheet",
       "owner_pos_add_sheet",
-      "customer_shop",
-      "customer_history",
-      "customer_history_detail",
-      "customer_scan",
       "map_barcode_picker",
       "confirm_delete_product"
     ]

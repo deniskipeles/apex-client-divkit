@@ -5,6 +5,9 @@
     "stroke": {
       "color": "#38BDF8",
       "width": 1
+    },
+    "border": {
+      "corner_radius": 12
     }
   },
   "items": [

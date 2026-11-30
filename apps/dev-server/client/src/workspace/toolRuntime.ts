@@ -1,6 +1,7 @@
 import {
   applyOutputMapping,
   codec,
+  isValidVariableName,
   outputMappingOf,
   resolveJsonExpressions,
   type DivValue,
@@ -153,6 +154,7 @@ async function runTool(
           operation,
           { status: remote.status, message: remote.message, data: remote.data },
           mapping,
+          args,
         )
       }
     } catch {
@@ -162,17 +164,20 @@ async function runTool(
   }
 
   if (CODEC_ALIASES.has(tool)) {
-    return finish(url, tool, operation, await codec(operation, args), mapping)
+    return finish(url, tool, operation, await codec(operation, args), mapping, args)
   }
 
-  return {
-    url,
-    tool,
-    operation,
-    status: 'unavailable',
-    message: `\`${rawTool}\` is a native capability with no browser implementation`,
-    updates: {},
-  }
+  return withToolError(
+    {
+      url,
+      tool,
+      operation,
+      status: 'unavailable',
+      message: `\`${rawTool}\` is a native capability with no browser implementation`,
+      updates: {},
+    },
+    args,
+  )
 }
 
 type ToolOutcome = { status: ToolRuntimeStatus; message?: string; data?: Record<string, unknown> }
@@ -183,16 +188,33 @@ function finish(
   operation: string,
   outcome: ToolOutcome,
   mapping: Record<string, string>,
+  args: Record<string, unknown>,
 ): ToolRuntimeReport {
-  return {
-    url,
-    tool,
-    operation,
-    status: outcome.status,
-    message: outcome.message,
-    data: outcome.data,
-    updates: applyOutputMapping(outcome.data ?? {}, mapping),
+  return withToolError(
+    {
+      url,
+      tool,
+      operation,
+      status: outcome.status,
+      message: outcome.message,
+      data: outcome.data,
+      updates: applyOutputMapping(outcome.data ?? {}, mapping),
+    },
+    args,
+  )
+}
+
+/** `EngineRouter.handleTools` mirrors failures into `user.engine_error` and `error_variable`. */
+function withToolError(report: ToolRuntimeReport, args: Record<string, unknown>): ToolRuntimeReport {
+  const updates = { ...report.updates }
+  if (report.status === 'ok') {
+    updates['user.engine_error'] = ''
+  } else if (report.message) {
+    updates['user.engine_error'] = report.message
+    const errorVariable = typeof args.error_variable === 'string' ? args.error_variable : ''
+    if (errorVariable && isValidVariableName(errorVariable)) updates[errorVariable] = report.message
   }
+  return { ...report, updates }
 }
 
 /**

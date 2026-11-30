@@ -1,5 +1,7 @@
 {
   "type": "custom",
+  "id": "onfly_hourly_area_acme_pos",
+  "custom_type": "sdui_chart",
   "custom_props": {
     "chart_type": "area",
     "title": "HOURLY POS THROUGHPUT (POS-TERM-01)",
@@ -47,7 +49,5 @@
         "subtitle": "Window 19:00"
       }
     ]
-  },
-  "custom_type": "sdui_chart",
-  "id": "onfly_hourly_area_acme_pos"
+  }
 }

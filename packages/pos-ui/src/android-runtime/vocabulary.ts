@@ -203,9 +203,16 @@ export type Renderability = 'rendered' | 'renders-nothing'
 export function renderability(type: string, customType?: string | null): Renderability {
   if (isNodeType(type)) {
     if (type !== 'custom') return 'rendered'
-    const custom = customType ?? ''
-    if (custom === 'json_list' || isChartCustomType(custom)) return 'rendered'
-    if ((NAV_TYPES as readonly string[]).includes(custom)) return 'rendered'
+    const custom = (customType ?? '').trim()
+    if (
+      custom === 'button' ||
+      custom === 'json_list' ||
+      isBlockType(custom) ||
+      isChartCustomType(custom) ||
+      (NAV_TYPES as readonly string[]).includes(custom)
+    ) {
+      return 'rendered'
+    }
     return 'renders-nothing'
   }
   return 'renders-nothing'

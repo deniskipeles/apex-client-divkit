@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "collections": [
+    "inventory.json",
+    "cust_history.json",
+    "cust_profile.json"
+  ]
+}
