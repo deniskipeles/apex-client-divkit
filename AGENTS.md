@@ -138,7 +138,7 @@ so adding a workspace is a folder plus `demo/workspaces.json`, never a Kotlin ch
 ### Dev-server authoring (TypeScript-only)
 
 `apps/dev-server/workspaces/**` is the single source for `acme_pos`, `apex_tools_test`,
-`motorbike` and `owner_pos`. It contains no `.json` sources or imports; the
+`customer_pos`, `motorbike` and `owner_pos`. It contains no `.json` sources or imports; the
 `build-workspaces.mjs` guard fails the build if either appears. Shared infrastructure lives in
 `workspaces/core/` (`types.ts`, `registry.ts`, `build.ts`, `kit/`, `divkit/`). Each workspace is
 `workspaces/<slug>/index.ts` plus a `src/` tree for its cards, collections and variables.
@@ -149,7 +149,15 @@ generated bundle is the output. `hub` is a full `DivCard`;
 each `cards[].card` is a raw div body, which `DemoCardRepository.toolCardDocument` wraps
 under a Back button. Multi-page navigation uses `sdui_nav` (`nav://push|pop`) and simple
 switching uses native `state`; both render in `DivKitMultiplatform` and the browser parity
-runtime. Run `pnpm workspaces:build`; `pnpm workspaces:check` fails on drift.
+runtime.
+
+`pnpm schemas:build` regenerates every committed artefact from the TypeScript sources: the
+dev-server bundles, the Android demo tenants (`apps/android/src/dev/resources/demo`, which
+`encryptWorkspaces` ships inside the prod APK) and the contract icon catalog. Output is always
+2-space JSON, so a workspace's web bundle and its Android demo copy are byte-identical and a
+stale one shows up as a plain `diff`. `pnpm schemas:check` verifies without writing. Both
+workflows run the generator and then fail when `git status` is dirty, so a stale schema can
+never be built into a demo APK — commit the regenerated output.
 
 ### UI iteration loop — do not rebuild the APK for workspace work
 

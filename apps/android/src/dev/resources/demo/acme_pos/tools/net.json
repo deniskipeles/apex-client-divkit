@@ -1,212 +1,212 @@
 {
- "type": "container",
- "border": {
-  "corner_radius": 12,
-  "stroke": {
-   "color": "#60A5FA",
-   "width": 1
-  },
+  "type": "container",
   "border": {
-   "corner_radius": 12
-  }
- },
- "items": [
-  {
-   "type": "text",
-   "font_size": 11,
-   "font_weight": "bold",
-   "text": "🌐 NETWORK TRANSFER (Ktor) & LAN HUB (tools://net)",
-   "text_color": "#93C5FD"
+    "corner_radius": 12,
+    "stroke": {
+      "color": "#60A5FA",
+      "width": 1
+    },
+    "border": {
+      "corner_radius": 12
+    }
   },
-  {
-   "type": "text",
-   "font_size": 11,
-   "text": "Start the hub, share a file into it, then fetch the hub's own /health endpoint over loopback. Nothing here is simulated: a real Ktor CIO server is listening while you press these buttons.",
-   "text_color": "#BFDBFE"
-  },
-  {
-   "type": "text",
-   "font_family": "monospace",
-   "font_size": 12,
-   "text": "Status: @{user.net_status} • Port: @{user.net_hub_port} • Shares: @{user.net_share_count}",
-   "text_color": "#DBEAFE"
-  },
-  {
-   "type": "text",
-   "font_family": "monospace",
-   "font_size": 12,
-   "text": "HTTP: @{user.net_http_status} • Bytes: @{user.net_bytes}",
-   "text_color": "#DBEAFE"
-  },
-  {
-   "type": "container",
-   "items": [
+  "items": [
     {
-     "type": "container",
-     "items": [
-      {
-       "type": "custom",
-       "id": "tool_net_serve",
-       "action": {
-        "log_id": "exec_tool_net_serve",
-        "url": "tools://net/serve",
-        "payload": {
-         "port": "8899",
-         "label": "ApexClient Transfer Hub",
-         "output": {
-          "status": "user.net_status",
-          "port": "user.net_hub_port"
-         }
-        }
-       },
-       "custom_type": "button",
-       "custom_props": {
-        "text": "1. Start LAN hub",
-        "subtitle": "tools://net/serve • port 8899",
-        "icon": "cloud",
-        "background_color": "#1D4ED8",
-        "text_color": "#FFFFFF",
-        "corner_radius": 10
-       }
-      }
-     ]
+      "type": "text",
+      "font_size": 11,
+      "font_weight": "bold",
+      "text": "🌐 NETWORK TRANSFER (Ktor) & LAN HUB (tools://net)",
+      "text_color": "#93C5FD"
     },
     {
-     "type": "container",
-     "items": [
-      {
-       "type": "custom",
-       "id": "tool_net_share",
-       "action": {
-        "log_id": "exec_tool_net_share",
-        "url": "tools://net/share",
-        "payload": {
-         "name": "receipt-1042.txt",
-         "content_type": "text/plain",
-         "content_base64": "T3JkZXIgIzEwNDIgLSB0b3RhbCAxOC41MA==",
-         "output": {
-          "status": "user.net_status",
-          "bytes": "user.net_bytes",
-          "count": "user.net_share_count"
-         }
-        }
-       },
-       "custom_type": "button",
-       "custom_props": {
-        "text": "2. Share a file",
-        "subtitle": "tools://net/share",
-        "icon": "receipt",
-        "background_color": "#1E40AF",
-        "text_color": "#FFFFFF",
-        "corner_radius": 10
-       }
-      }
-     ],
-     "margins": {
-      "left": 8
-     }
-    }
-   ],
-   "orientation": "horizontal"
-  },
-  {
-   "type": "container",
-   "items": [
-    {
-     "type": "container",
-     "items": [
-      {
-       "type": "custom",
-       "id": "tool_net_get",
-       "action": {
-        "log_id": "exec_tool_net_get",
-        "url": "tools://net/get",
-        "payload": {
-         "url": "http://127.0.0.1:8899/health",
-         "timeout_ms": "10000",
-         "output": {
-          "status": "user.net_status",
-          "http_status": "user.net_http_status",
-          "bytes": "user.net_bytes"
-         }
-        }
-       },
-       "custom_type": "button",
-       "custom_props": {
-        "text": "3. HTTP GET /health",
-        "subtitle": "tools://net/get • loopback",
-        "icon": "sync",
-        "background_color": "#2563EB",
-        "text_color": "#FFFFFF",
-        "corner_radius": 10
-       }
-      }
-     ]
+      "type": "text",
+      "font_size": 11,
+      "text": "Start the hub, share a file into it, then fetch the hub's own /health endpoint over loopback. Nothing here is simulated: a real Ktor CIO server is listening while you press these buttons.",
+      "text_color": "#BFDBFE"
     },
     {
-     "type": "container",
-     "items": [
-      {
-       "type": "custom",
-       "id": "tool_net_list",
-       "action": {
-        "log_id": "exec_tool_net_list",
-        "url": "tools://net/list",
-        "payload": {
-         "output": {
-          "status": "user.net_status",
-          "count": "user.net_share_count"
-         }
+      "type": "text",
+      "font_family": "monospace",
+      "font_size": 12,
+      "text": "Status: @{user.net_status} • Port: @{user.net_hub_port} • Shares: @{user.net_share_count}",
+      "text_color": "#DBEAFE"
+    },
+    {
+      "type": "text",
+      "font_family": "monospace",
+      "font_size": 12,
+      "text": "HTTP: @{user.net_http_status} • Bytes: @{user.net_bytes}",
+      "text_color": "#DBEAFE"
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "id": "tool_net_serve",
+              "action": {
+                "log_id": "exec_tool_net_serve",
+                "url": "tools://net/serve",
+                "payload": {
+                  "port": "8899",
+                  "label": "ApexClient Transfer Hub",
+                  "output": {
+                    "status": "user.net_status",
+                    "port": "user.net_hub_port"
+                  }
+                }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "1. Start LAN hub",
+                "subtitle": "tools://net/serve • port 8899",
+                "icon": "cloud",
+                "background_color": "#1D4ED8",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "id": "tool_net_share",
+              "action": {
+                "log_id": "exec_tool_net_share",
+                "url": "tools://net/share",
+                "payload": {
+                  "name": "receipt-1042.txt",
+                  "content_type": "text/plain",
+                  "content_base64": "T3JkZXIgIzEwNDIgLSB0b3RhbCAxOC41MA==",
+                  "output": {
+                    "status": "user.net_status",
+                    "bytes": "user.net_bytes",
+                    "count": "user.net_share_count"
+                  }
+                }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "2. Share a file",
+                "subtitle": "tools://net/share",
+                "icon": "receipt",
+                "background_color": "#1E40AF",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
+              }
+            }
+          ],
+          "margins": {
+            "left": 8
+          }
         }
-       },
-       "custom_type": "button",
-       "custom_props": {
-        "text": "4. List shares",
-        "subtitle": "tools://net/list",
-        "icon": "search",
-        "background_color": "#1E3A8A",
+      ],
+      "orientation": "horizontal"
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "id": "tool_net_get",
+              "action": {
+                "log_id": "exec_tool_net_get",
+                "url": "tools://net/get",
+                "payload": {
+                  "url": "http://127.0.0.1:8899/health",
+                  "timeout_ms": "10000",
+                  "output": {
+                    "status": "user.net_status",
+                    "http_status": "user.net_http_status",
+                    "bytes": "user.net_bytes"
+                  }
+                }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "3. HTTP GET /health",
+                "subtitle": "tools://net/get • loopback",
+                "icon": "sync",
+                "background_color": "#2563EB",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
+              }
+            }
+          ]
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "id": "tool_net_list",
+              "action": {
+                "log_id": "exec_tool_net_list",
+                "url": "tools://net/list",
+                "payload": {
+                  "output": {
+                    "status": "user.net_status",
+                    "count": "user.net_share_count"
+                  }
+                }
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "4. List shares",
+                "subtitle": "tools://net/list",
+                "icon": "search",
+                "background_color": "#1E3A8A",
+                "text_color": "#FFFFFF",
+                "corner_radius": 10
+              }
+            }
+          ],
+          "margins": {
+            "left": 8
+          }
+        }
+      ],
+      "orientation": "horizontal"
+    },
+    {
+      "type": "custom",
+      "id": "tool_net_stop",
+      "action": {
+        "log_id": "exec_tool_net_stop",
+        "url": "tools://net/stop",
+        "payload": {
+          "output": {
+            "status": "user.net_status",
+            "port": "user.net_hub_port",
+            "share_count": "user.net_share_count"
+          }
+        }
+      },
+      "custom_type": "button",
+      "custom_props": {
+        "text": "5. Stop LAN hub",
+        "subtitle": "tools://net/stop",
+        "icon": "clear",
+        "background_color": "#334155",
         "text_color": "#FFFFFF",
         "corner_radius": 10
-       }
       }
-     ],
-     "margins": {
-      "left": 8
-     }
     }
-   ],
-   "orientation": "horizontal"
-  },
-  {
-   "type": "custom",
-   "id": "tool_net_stop",
-   "action": {
-    "log_id": "exec_tool_net_stop",
-    "url": "tools://net/stop",
-    "payload": {
-     "output": {
-      "status": "user.net_status",
-      "port": "user.net_hub_port",
-      "share_count": "user.net_share_count"
-     }
-    }
-   },
-   "custom_type": "button",
-   "custom_props": {
-    "text": "5. Stop LAN hub",
-    "subtitle": "tools://net/stop",
-    "icon": "clear",
-    "background_color": "#334155",
-    "text_color": "#FFFFFF",
-    "corner_radius": 10
-   }
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 12,
+    "right": 12,
+    "top": 10,
+    "bottom": 10
   }
- ],
- "orientation": "vertical",
- "paddings": {
-  "left": 12,
-  "right": 12,
-  "top": 10,
-  "bottom": 10
- }
 }

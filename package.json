@@ -12,6 +12,8 @@
     "test:desktop": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib",
     "check:desktop": "cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "workspaces:build": "pnpm -C apps/dev-server run workspaces:build",
+    "schemas:build": "pnpm workspaces:build && pnpm toolcases:build && pnpm icons:build && pnpm -C apps/dev-server run schemas:build",
+    "schemas:check": "pnpm workspaces:check && pnpm toolcases:check && pnpm icons:check",
     "test:dev-server": "pnpm -C apps/dev-server run test",
     "toolcases:build": "pnpm -C apps/dev-server run toolcases:build",
     "toolcases:check": "pnpm -C apps/dev-server run toolcases:check",
