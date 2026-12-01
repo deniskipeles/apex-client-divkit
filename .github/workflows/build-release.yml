@@ -66,7 +66,7 @@ jobs:
       # dispatched on a branch. Main and `v*` tags have no slash, so their names are unchanged.
       - name: Compute artifact name slug
         id: ref-slug
-        run: echo "value=$(printf '%s' \"${GITHUB_REF_NAME}\" | tr '/' '-')" >> "$GITHUB_OUTPUT"
+        run: echo "value=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java JDK 21
         uses: actions/setup-java@v4
