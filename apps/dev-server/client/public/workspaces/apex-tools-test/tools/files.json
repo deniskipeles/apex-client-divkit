@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -148,6 +148,20 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/write",
+         "payload": {
+          "options": {
+           "path": "notes/hello.txt",
+           "content": "apex conformance"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_write_read_round_trip",
        "custom_type": "button",
        "custom_props": {
@@ -164,26 +178,26 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/write",
-          "payload": {
-           "options": {
-            "path": "notes/hello.txt",
-            "content": "apex conformance"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://storage.files/write",
         "content_description": "files write"
        }
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/write",
+         "payload": {
+          "options": {
+           "path": "notes/append.txt",
+           "content": "one"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_append_extends",
        "custom_type": "button",
        "custom_props": {
@@ -200,20 +214,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/write",
-          "payload": {
-           "options": {
-            "path": "notes/append.txt",
-            "content": "one"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -233,6 +233,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/write",
+         "payload": {
+          "options": {
+           "path": "notes/src.txt",
+           "content": "payload"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_copy_then_move",
        "custom_type": "button",
        "custom_props": {
@@ -249,20 +263,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/write",
-          "payload": {
-           "options": {
-            "path": "notes/src.txt",
-            "content": "payload"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://storage.files/write",
         "content_description": "files write"
        },
@@ -272,6 +272,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/mkdir",
+         "payload": {
+          "options": {
+           "path": "notes"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_list_and_info",
        "custom_type": "button",
        "custom_props": {
@@ -288,19 +301,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/mkdir",
-          "payload": {
-           "options": {
-            "path": "notes"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -320,6 +320,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/write",
+         "payload": {
+          "options": {
+           "path": "notes/gone.txt",
+           "content": "x"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_delete_removes",
        "custom_type": "button",
        "custom_props": {
@@ -336,20 +350,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/write",
-          "payload": {
-           "options": {
-            "path": "notes/gone.txt",
-            "content": "x"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://storage.files/write",
         "content_description": "files write"
        },
@@ -359,6 +359,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/write",
+         "payload": {
+          "options": {
+           "path": "notes/uri.txt",
+           "content": "u"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_uri_resolves",
        "custom_type": "button",
        "custom_props": {
@@ -375,20 +389,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/write",
-          "payload": {
-           "options": {
-            "path": "notes/uri.txt",
-            "content": "u"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -408,6 +408,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://storage.files/read",
+         "payload": {
+          "options": {
+           "path": "notes/does-not-exist.txt"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_files_read_missing_fails",
        "custom_type": "button",
        "custom_props": {
@@ -424,19 +437,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://storage.files/read",
-          "payload": {
-           "options": {
-            "path": "notes/does-not-exist.txt"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://storage.files/read",
         "content_description": "files read"
        },
@@ -458,6 +458,11 @@
     },
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back_footer",
      "custom_type": "button",
      "custom_props": {
@@ -474,11 +479,6 @@
       "width": {
        "type": "match_parent"
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {

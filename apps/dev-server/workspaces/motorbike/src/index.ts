@@ -24,19 +24,18 @@
 // ---------------------------------------------------------------------------
 import {
   expression,
-  divCard,
   DivContainer,
   DivText,
   DivSolidBackground,
   NumberVariable,
   StringVariable,
-  DivState,
   fixed,
   matchParent,
   weighted,
   wrapContent,
 } from '@divkitframework/jsonbuilder';
-import type { WorkspaceDefinition } from '../../core/types.ts'
+import { nav } from '../../core/divkit/nav.ts';
+import type { WorkspaceDefinition, WorkspaceMeta, ToolCatalog } from '../../core/types.ts'
 
 // ---------------------------------------------------------------------------
 // 0. Design tokens & helpers
@@ -79,6 +78,11 @@ const visNot = (cond) => expression(`@{${cond} ? 'gone' : 'visible'}`);
 // Whole-KES formatting: fares are integers, so 'KES ' + toString() is exact.
 const kes = (expr) => `@{'KES ' + toString(toInteger(${expr}))}`;
 
+// set_variable through a URL writes strings (the value is a query parameter),
+// so every arithmetic READ of a written variable goes through toInteger() —
+// plain `+` would concatenate ('200' + 10 -> '20010'), minus would coerce.
+const num = (expr) => `toInteger(${expr})`;
+
 // ---------------------------------------------------------------------------
 // 1. Domain data & aggregate expressions
 // ---------------------------------------------------------------------------
@@ -116,10 +120,10 @@ const routeNameRaw = (v) =>
   `${v} == 1 ? 'Stage → Market' : (${v} == 2 ? 'Town → Estate' : (${v} == 3 ? 'Town → Airport' : (${v} == 4 ? 'School Run' : (${v} == 5 ? 'Parcel Delivery' : 'Unknown route'))))`;
 const routeNameExpr = (v) => `@{${routeNameRaw(v)}}`;
 
-const earnToday = Array.from({ length: SLOTS }, (_, k) => `user.t${k + 1}_fare`).join(' + ');
-const mpesaToday = Array.from({ length: SLOTS }, (_, k) => `(user.t${k + 1}_method == 'mpesa' ? user.t${k + 1}_fare : 0)`).join(' + ');
+const earnToday = Array.from({ length: SLOTS }, (_, k) => num(`user.t${k + 1}_fare`)).join(' + ');
+const mpesaToday = Array.from({ length: SLOTS }, (_, k) => `(user.t${k + 1}_method == 'mpesa' ? ${num(`user.t${k + 1}_fare`)} : 0)`).join(' + ');
 const cashToday = `(${earnToday}) - (${mpesaToday})`;
-const expTotal = 'user.exp_fuel + user.exp_oil + user.exp_repair + user.exp_other';
+const expTotal = 'toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)';
 const netToday = `(${earnToday}) - (${expTotal})`;
 const targetHit = `(${earnToday}) >= ${TARGET}`;
 const pctRaw = `${targetHit} ? 100 : toInteger((${earnToday}) * 100 / ${TARGET})`;
@@ -128,7 +132,6 @@ const pctRaw = `${targetHit} ? 100 : toInteger((${earnToday}) * 100 / ${TARGET})
 // 2. Global state
 // ---------------------------------------------------------------------------
 const variables = [
-  new StringVariable({ name: 'user.active_tab', value: 'home' }),
   new NumberVariable({ name: 'user.trip_count', value: 0 }),
   new NumberVariable({ name: 'user.trip_route', value: 1 }),
   new NumberVariable({ name: 'user.trip_fare', value: 0 }),
@@ -235,7 +238,10 @@ const statTile = (opts) =>
     ],
   });
 
-const backBtn = (target) =>
+// Pages navigate through `sdui_nav` (`nav://push|pop|replace|reset`) — a real
+// history stack, not a `DivState` variable switch. The tab pages reset back to
+// `home` so the button works no matter how the page was opened.
+const backBtn = () =>
   box({
     width: fixed(40),
     height: fixed(40),
@@ -243,18 +249,18 @@ const backBtn = (target) =>
     border: { corner_radius: 12, stroke: { color: C.line, width: 1 } },
     content_alignment_horizontal: 'center',
     content_alignment_vertical: 'center',
-    actions: [{ log_id: `back_${target}`, url: `div-action://set_variable?name=user.active_tab&value=${target}` }],
+    actions: [{ log_id: 'back_home', url: 'nav://reset?id=home' }],
     items: [txt({ text: '←', font_size: 18, font_weight: 'bold', text_color: C.ink })],
   });
 
-const topBar = (title, target, rightPill) =>
+const topBar = (title, rightPill) =>
   box({
     orientation: 'horizontal',
     width: matchParent(),
     content_alignment_vertical: 'center',
     margins: { bottom: 12 },
     items: [
-      backBtn(target),
+      backBtn(),
       box({ width: weighted(1), items: [txt({ text: title, font_size: 20, font_weight: 'bold', text_color: C.ink, margins: { left: 12 } })] }),
       rightPill,
     ],
@@ -281,7 +287,7 @@ const bottomSpacer = box({ height: fixed(16), width: matchParent() });
 const homeHeader = box({
   orientation: 'vertical',
   width: matchParent(),
-  background: [{ type: 'gradient', colors: [C.primaryDeep, C.primary, C.primaryVivid], angle: 135 }],
+  background: [solid(C.primaryDeep)],
   paddings: { left: 20, right: 20, top: 24, bottom: 20 },
   items: [
     box({
@@ -455,7 +461,7 @@ const quickActions = box({
       bg: C.primary,
       color: '#FFFFFF',
       logId: 'qa_trip',
-      url: 'div-action://set_variable?name=user.active_tab&value=trip',
+      url: 'nav://push?id=trip',
       margins: { right: 8 },
     }),
     qaBtn({
@@ -464,7 +470,7 @@ const quickActions = box({
       stroke: C.amberLine,
       color: C.amberInk,
       logId: 'qa_expenses',
-      url: 'div-action://set_variable?name=user.active_tab&value=expenses',
+      url: 'nav://push?id=expenses',
     }),
   ],
 });
@@ -486,6 +492,7 @@ const homeView = box({
   orientation: 'vertical',
   width: matchParent(),
   height: matchParent(),
+  background: [solid(C.page)],
   items: [
     scrollArea([
       homeHeader,
@@ -557,13 +564,13 @@ const stepperRow = box({
   content_alignment_vertical: 'center',
   margins: { top: 12 },
   items: [
-    stepBtn('−', C.dangerTint, C.danger, 'div-action://set_variable?name=user.trip_fare&value=@{user.trip_fare >= 10 ? user.trip_fare - 10 : 0}', 'fare_minus'),
+    stepBtn('−', C.dangerTint, C.danger, `div-action://set_variable?name=user.trip_fare&value=@{${num('user.trip_fare')} >= 10 ? ${num('user.trip_fare')} - 10 : 0}`, 'fare_minus'),
     box({
       width: weighted(1),
       content_alignment_horizontal: 'center',
       items: [txt({ width: wrapContent(), text: expression("@{'KES ' + toString(toInteger(user.trip_fare))}"), font_size: 22, font_weight: 'bold', text_color: C.ink })],
     }),
-    stepBtn('+', C.primary, '#FFFFFF', 'div-action://set_variable?name=user.trip_fare&value=@{user.trip_fare + 10}', 'fare_plus'),
+    stepBtn('+', C.primary, '#FFFFFF', `div-action://set_variable?name=user.trip_fare&value=@{${num('user.trip_fare')} + 10}`, 'fare_plus'),
   ],
 });
 
@@ -620,17 +627,17 @@ const tripSummary = box({
 // variable's own current value back (a no-op), otherwise the new value. This
 // is pure DivKit expression semantics, so it also behaves identically on the
 // Android / iOS clients.
-const recordEnabled = `user.trip_fare > 0 && user.trip_count <= 5`;
-const doRecord = `user.trip_fare > 0 && user.trip_count <= 5`;
+const recordEnabled = `${num('user.trip_fare')} > 0 && ${num('user.trip_count')} <= 5`;
+const doRecord = recordEnabled;
 
 const slotActions: any[] = [];
 for (let i = 1; i <= SLOTS; i++) {
   // only the slot matching user.trip_count == i-1 accepts the pending trip;
   // every other slot self-writes and stays untouched
   slotActions.push(
-    { log_id: `slot_${i}_route`, url: expression(`div-action://set_variable?name=user.t${i}_route&value=@{user.trip_count == ${i - 1} ? user.trip_route : user.t${i}_route}`) },
-    { log_id: `slot_${i}_fare`, url: expression(`div-action://set_variable?name=user.t${i}_fare&value=@{user.trip_count == ${i - 1} ? user.trip_fare : user.t${i}_fare}`) },
-    { log_id: `slot_${i}_method`, url: expression(`div-action://set_variable?name=user.t${i}_method&value=@{user.trip_count == ${i - 1} ? user.trip_method : user.t${i}_method}`) },
+    { log_id: `slot_${i}_route`, url: expression(`div-action://set_variable?name=user.t${i}_route&value=@{${num('user.trip_count')} == ${i - 1} ? user.trip_route : user.t${i}_route}`) },
+    { log_id: `slot_${i}_fare`, url: expression(`div-action://set_variable?name=user.t${i}_fare&value=@{${num('user.trip_count')} == ${i - 1} ? user.trip_fare : user.t${i}_fare}`) },
+    { log_id: `slot_${i}_method`, url: expression(`div-action://set_variable?name=user.t${i}_method&value=@{${num('user.trip_count')} == ${i - 1} ? user.trip_method : user.t${i}_method}`) },
   );
 }
 
@@ -645,13 +652,15 @@ const recordBtn = box({
   content_alignment_vertical: 'center',
   actions: [
     ...slotActions,
-    { log_id: 'inc_trip_count', url: expression(`div-action://set_variable?name=user.trip_count&value=@{${doRecord} ? user.trip_count + 1 : user.trip_count}`) },
+    { log_id: 'inc_trip_count', url: expression(`div-action://set_variable?name=user.trip_count&value=@{${doRecord} ? ${num('user.trip_count')} + 1 : user.trip_count}`) },
     { log_id: 'save_last_fare', url: expression(`div-action://set_variable?name=user.last_fare&value=@{${doRecord} ? user.trip_fare : user.last_fare}`) },
     { log_id: 'save_last_route', url: expression(`div-action://set_variable?name=user.last_route&value=@{${doRecord} ? user.trip_route : user.last_route}`) },
     { log_id: 'save_last_method', url: expression(`div-action://set_variable?name=user.last_method&value=@{${doRecord} ? user.trip_method : user.last_method}`) },
     // navigation is guarded by user.trip_fare too, so it must run BEFORE the
-    // reset below (the renderer executes actions strictly in order)
-    { log_id: 'goto_saved', url: expression(`div-action://set_variable?name=user.active_tab&value=@{${doRecord} ? 'saved' : user.active_tab}`) },
+    // reset below (the renderer executes actions strictly in order). `replace`
+    // keeps the stack depth, and the guard-false branch re-writes the current
+    // page id — the conditional-value pattern, applied to navigation.
+    { log_id: 'goto_saved', url: expression(`nav://replace?id=@{${doRecord} ? 'saved' : 'trip'}`) },
     { log_id: 'reset_trip_fare', url: expression(`div-action://set_variable?name=user.trip_fare&value=@{${doRecord} ? 0 : user.trip_fare}`) },
   ],
   items: [
@@ -669,9 +678,10 @@ const tripView = box({
   orientation: 'vertical',
   width: matchParent(),
   height: matchParent(),
+  background: [solid(C.page)],
   paddings: { left: 16, right: 16, top: 12 },
   items: [
-    topBar('Record trip', 'home', pill(expression("@{toString(toInteger(user.trip_count)) + '/6 trips'}"))),
+    topBar('Record trip', pill(expression("@{toString(toInteger(user.trip_count)) + '/6 trips'}"))),
     scrollArea([
       card({ items: [sectionLabel('ROUTE'), ...routeRows] }),
       card({
@@ -698,6 +708,7 @@ const savedView = box({
   orientation: 'vertical',
   width: matchParent(),
   height: matchParent(),
+  background: [solid(C.page)],
   paddings: { left: 24, right: 24, top: 44 },
   content_alignment_horizontal: 'center',
   items: [
@@ -768,7 +779,7 @@ const savedView = box({
       margins: { top: 24 },
       content_alignment_horizontal: 'center',
       content_alignment_vertical: 'center',
-      actions: [{ log_id: 'another_trip', url: 'div-action://set_variable?name=user.active_tab&value=trip' }],
+      actions: [{ log_id: 'another_trip', url: 'nav://replace?id=trip' }],
       items: [txt({ width: wrapContent(), text: '＋ Record another trip', font_size: 15, font_weight: 'bold', text_color: C.onTint })],
     }),
     box({
@@ -780,7 +791,7 @@ const savedView = box({
       margins: { top: 10 },
       content_alignment_horizontal: 'center',
       content_alignment_vertical: 'center',
-      actions: [{ log_id: 'view_earnings', url: 'div-action://set_variable?name=user.active_tab&value=history' }],
+      actions: [{ log_id: 'view_earnings', url: 'nav://reset?id=history' }],
       items: [txt({ width: wrapContent(), text: 'View earnings', font_size: 15, font_weight: 'bold', text_color: C.ink })],
     }),
   ],
@@ -841,7 +852,7 @@ const tripLogRow = (i) =>
     width: matchParent(),
     content_alignment_vertical: 'center',
     margins: { top: 12 },
-    visibility: vis(`user.trip_count >= ${i}`),
+    visibility: vis(`${num('user.trip_count')} >= ${i}`),
     items: [
       box({
         width: fixed(26),
@@ -884,7 +895,7 @@ const tripLogCard = card({
           paddings: { left: 10, right: 10, top: 4, bottom: 4 },
           background: [solid(C.tint)],
           border: { corner_radius: 12 },
-          visibility: vis('user.trip_count > 0'),
+          visibility: vis(`${num('user.trip_count')} > 0`),
           items: [txt({ width: wrapContent(), text: expression("@{toString(toInteger(user.trip_count)) + ' trips'}"), font_size: 11, font_weight: 'bold', text_color: C.onTint })],
         }),
       ],
@@ -893,7 +904,7 @@ const tripLogCard = card({
       orientation: 'vertical',
       width: matchParent(),
       margins: { top: 8 },
-      visibility: visNot('user.trip_count > 0'),
+      visibility: visNot(`${num('user.trip_count')} > 0`),
       items: [
         txt({ text: 'No trips yet — record your first ride and it will show up here.', font_size: 13, text_color: C.faint, max_lines: 2 }),
         box({
@@ -905,7 +916,7 @@ const tripLogCard = card({
           margins: { top: 12 },
           content_alignment_horizontal: 'center',
           content_alignment_vertical: 'center',
-          actions: [{ log_id: 'first_trip', url: 'div-action://set_variable?name=user.active_tab&value=trip' }],
+          actions: [{ log_id: 'first_trip', url: 'nav://push?id=trip' }],
           items: [txt({ width: wrapContent(), text: '🛵 Record first trip', font_size: 14, font_weight: 'bold', text_color: C.onTint })],
         }),
       ],
@@ -959,9 +970,10 @@ const historyView = box({
   orientation: 'vertical',
   width: matchParent(),
   height: matchParent(),
+  background: [solid(C.page)],
   paddings: { left: 16, right: 16, top: 12 },
   items: [
-    topBar('Earnings', 'home', pill(expression(kes(earnToday)))),
+    topBar('Earnings', pill(expression(kes(earnToday)))),
     scrollArea([summaryCard, tripLogCard, endOfDayCard, bottomSpacer]),
   ],
 });
@@ -996,7 +1008,7 @@ const expenseCard = (e) =>
             content_alignment_horizontal: 'center',
             content_alignment_vertical: 'center',
             margins: k === e.adds.length - 1 ? undefined : { right: 6 },
-            actions: [{ log_id: `add_${e.key}_${a}`, url: expression(`div-action://set_variable?name=user.exp_${e.key}&value=@{user.exp_${e.key} + ${a}}`) }],
+            actions: [{ log_id: `add_${e.key}_${a}`, url: expression(`div-action://set_variable?name=user.exp_${e.key}&value=@{${num(`user.exp_${e.key}`)} + ${a}}`) }],
             items: [txt({ width: wrapContent(), text: `+${a}`, font_size: 12, font_weight: 'bold', text_color: C.body })],
           })),
       }),
@@ -1045,133 +1057,76 @@ const expensesView = box({
   orientation: 'vertical',
   width: matchParent(),
   height: matchParent(),
+  background: [solid(C.page)],
   paddings: { left: 16, right: 16, top: 12 },
   items: [
-    topBar('Expenses', 'home', pill(expression(kes(expTotal)), { bg: C.dangerTint, color: C.dangerInk })),
+    topBar('Expenses', pill(expression(kes(expTotal)), { bg: C.dangerTint, color: C.dangerInk })),
     scrollArea([...EXPENSES.map(expenseCard), totalsCard, bottomSpacer]),
   ],
 });
 
 // ---------------------------------------------------------------------------
-// 9. Bottom navigation (Home / Trip / Earnings / Expenses)
+// 9. Navigation shell — one `sdui_nav` document, real push/pop history
 // ---------------------------------------------------------------------------
-const navBtn = (label, tabId, icon, badge = false) =>
-  box({
-    width: weighted(1),
-    height: fixed(64),
-    content_alignment_horizontal: 'center',
-    content_alignment_vertical: 'center',
-    actions: [{ log_id: `nav_${tabId}`, url: `div-action://set_variable?name=user.active_tab&value=${tabId}` }],
-    items: [
-      box({
-        width: wrapContent(),
-        orientation: 'horizontal',
-        content_alignment_vertical: 'center',
-        paddings: { left: 13, right: 13, top: 8, bottom: 8 },
-        background: [solid(expression(`@{user.active_tab == '${tabId}' ? '${C.tint}' : '#00FFFFFF'}`))],
-        border: { corner_radius: 14 },
-        items: [
-          txt({ width: wrapContent(), text: icon, font_size: 15, margins: { right: 6 } }),
-          txt({
-            width: wrapContent(),
-            text: label,
-            font_size: 12,
-            font_weight: 'bold',
-            text_color: expression(`@{user.active_tab == '${tabId}' ? '${C.onTint}' : '${C.faint}'}`),
-          }),
-          ...(badge
-            ? [
-                box({
-                  width: wrapContent(),
-                  paddings: { left: 5, right: 5, top: 1, bottom: 1 },
-                  background: [solid(C.primary)],
-                  border: { corner_radius: 10 },
-                  margins: { left: 6 },
-                  visibility: vis('user.trip_count > 0'),
-                  items: [txt({ width: wrapContent(), text: expression('@{toString(toInteger(user.trip_count))}'), font_size: 10, font_weight: 'bold', text_color: '#FFFFFF' })],
-                }),
-              ]
-            : []),
-        ],
-      }),
-    ],
-  });
+// The four tab pages are roots of the stack; `saved` is a sub-page the record
+// flow replaces itself into (`nav://replace`), so the footer hides while it is
+// up and every escape route (`nav://pop` / `nav://reset`) is explicit.
+export const bodaPages = [
+  { id: 'home', div: homeView },
+  { id: 'trip', div: tripView },
+  { id: 'saved', div: savedView },
+  { id: 'history', div: historyView },
+  { id: 'expenses', div: expensesView },
+]
 
-const bottomNav = box({
-  orientation: 'horizontal',
-  width: matchParent(),
-  height: fixed(64),
-  background: [solid(C.surface)],
-  border: { stroke: { color: C.line, width: 1 } },
-  content_alignment_vertical: 'center',
-  items: [
-    navBtn('Home', 'home', '🏠'),
-    navBtn('Trip', 'trip', '🛵'),
-    navBtn('Earnings', 'history', '💰', true),
-    navBtn('Expenses', 'expenses', '⛽'),
+const root = nav({
+  initial: 'home',
+  tabs: [
+    { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'trip', label: 'Trip', icon: 'navigation' },
+    { id: 'history', label: 'Earnings', icon: 'wallet' },
+    { id: 'expenses', label: 'Expenses', icon: 'fuel' },
   ],
-});
+  cards: bodaPages,
+})
 
-// ---------------------------------------------------------------------------
-// 10. Root card
-// ---------------------------------------------------------------------------
-const root = box({
-  orientation: 'vertical',
-  width: matchParent(),
-  height: matchParent(),
-  background: [solid(C.page)],
-  items: [
-    box({
-      orientation: 'vertical',
-      width: matchParent(),
-      height: matchParent(),
-      items: [
-        new DivState({
-          id: 'main_navigation_view',
-          width: matchParent(),
-          height: matchParent(),
-          state_id_variable: 'user.active_tab',
-          default_state_id: 'home',
-          states: [
-            { state_id: 'home', div: homeView },
-            { state_id: 'trip', div: tripView },
-            { state_id: 'saved', div: savedView },
-            { state_id: 'history', div: historyView },
-            { state_id: 'expenses', div: expensesView },
-          ],
-        }),
-      ],
-    }),
-    bottomNav,
-  ],
-});
+const bodaCard = {
+  card: {
+    log_id: 'sdui_boda_driver_app',
+    variables: variables as any,
+    states: [{ state_id: 0, div: root }],
+  },
+}
 
-const bodaCard = divCard({}, {
-  log_id: 'sdui_boda_driver_app',
-  variables,
-  states: [{ state_id: 0, div: root }],
-});
+const catalog: ToolCatalog = {
+  title: 'BODA BODA',
+  subtitle: 'Every page of the rider card, one entry each.',
+  entries: bodaPages.map((page) => ({
+    file: page.id,
+    label: page.id.replace(/^./, (ch) => ch.toUpperCase()),
+    icon: 'home',
+    accent_color: '#059669',
+    subtitle: '',
+  })),
+}
 
+const meta: WorkspaceMeta = {
+  title: 'BODA BODA',
+  subtitle: 'Work & payments for motorcycle-taxi riders',
+  terminal: 'BODA-001',
+  accent: C.amber,
+  mode: 'NATIVE',
+  capabilities: ['haptics', 'clipboard'],
+  tools: { hapticVibration: true, clipboardAccess: true, offlinePageCaching: true },
+  unread: 1,
+}
 
 export const motorbike: WorkspaceDefinition = {
   slug: 'motorbike',
   manifestId: 'motorbike',
-  meta: {
-    title: 'BODA BODA',
-    subtitle: 'Work & payments for motorcycle-taxi riders',
-    terminal: 'BODA-001',
-    accent: C.amber,
-    mode: 'NATIVE',
-    capabilities: ['haptics', 'clipboard'],
-    tools: { hapticVibration: true, clipboardAccess: true, offlinePageCaching: true },
-    unread: 1,
-  },
+  meta,
   hub: bodaCard as WorkspaceDefinition['hub'],
-  cards: [],
-  catalog: {
-    title: 'Today',
-    subtitle: 'Home, trip, earnings and expenses in one card.',
-    entries: [],
-  },
+  cards: bodaPages.map((page) => ({ name: page.id, card: page.div as any })),
+  catalog,
   collections: [],
 }

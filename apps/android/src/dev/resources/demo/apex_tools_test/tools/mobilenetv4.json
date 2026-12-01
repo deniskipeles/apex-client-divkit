@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,17 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://MobileNetV4-small/classify",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_mobilenetv4_classify_without_image_fails_closed",
               "custom_type": "button",
               "custom_props": {
@@ -164,23 +175,23 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://MobileNetV4-small/classify",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://MobileNetV4-small/classify",
                 "content_description": "MobileNetV4-small classify"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://MobileNetV4-small/detect",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_mobilenetv4_detect_alias_fails_closed",
               "custom_type": "button",
               "custom_props": {
@@ -197,17 +208,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://MobileNetV4-small/detect",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -227,6 +227,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://MobileNetV4-small/predict",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_mobilenetv4_predict_alias_fails_closed",
               "custom_type": "button",
               "custom_props": {
@@ -243,17 +254,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://MobileNetV4-small/predict",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://MobileNetV4-small/predict",
                 "content_description": "MobileNetV4-small predict"
               },
@@ -275,6 +275,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -291,11 +296,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

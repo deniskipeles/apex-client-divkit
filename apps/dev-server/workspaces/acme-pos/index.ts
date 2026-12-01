@@ -48,19 +48,19 @@ const catalog: ToolCatalog = {
     {
       "file": "local_db",
       "label": "SQLite Database",
-      "icon": "stock",
+      "icon": "database",
       "accent_color": "#0284C7"
     },
     {
       "file": "scanner",
       "label": "Scanner + OCR",
-      "icon": "scanner",
+      "icon": "scan",
       "accent_color": "#10B981"
     },
     {
       "file": "code_generate",
       "label": "Barcode / QR",
-      "icon": "qr_code",
+      "icon": "qr",
       "accent_color": "#0EA5E9"
     },
     {
@@ -78,7 +78,7 @@ const catalog: ToolCatalog = {
     {
       "file": "mobilenet",
       "label": "MobileNetV4 AI",
-      "icon": "brain",
+      "icon": "category",
       "accent_color": "#A855F7"
     },
     {
@@ -96,7 +96,7 @@ const catalog: ToolCatalog = {
     {
       "file": "embedding",
       "label": "Embeddings",
-      "icon": "numbers",
+      "icon": "memory",
       "accent_color": "#14B8A6"
     },
     {
@@ -114,7 +114,7 @@ const catalog: ToolCatalog = {
     {
       "file": "haptics",
       "label": "Haptic Engine",
-      "icon": "vibrate",
+      "icon": "haptics",
       "accent_color": "#8B5CF6"
     },
     {
@@ -126,7 +126,7 @@ const catalog: ToolCatalog = {
     {
       "file": "clipboard_push",
       "label": "Clipboard + Push",
-      "icon": "clipboard",
+      "icon": "copy",
       "accent_color": "#06B6D4"
     },
     {
@@ -144,7 +144,7 @@ const catalog: ToolCatalog = {
     {
       "file": "net",
       "label": "Network Transfer",
-      "icon": "globe",
+      "icon": "public",
       "accent_color": "#0891B2"
     },
     {
@@ -156,7 +156,7 @@ const catalog: ToolCatalog = {
     {
       "file": "screen",
       "label": "Screen Capture",
-      "icon": "sun",
+      "icon": "smart_display",
       "accent_color": "#22D3EE"
     },
     {
@@ -174,19 +174,19 @@ const catalog: ToolCatalog = {
     {
       "file": "catalog_list",
       "label": "Catalog List",
-      "icon": "product",
+      "icon": "storefront",
       "accent_color": "#10B981"
     },
     {
       "file": "hourly_chart",
       "label": "Hourly Throughput",
-      "icon": "chart",
+      "icon": "bar_chart",
       "accent_color": "#0284C7"
     },
     {
       "file": "sdui_chart",
       "label": "Revenue by SKU",
-      "icon": "chart",
+      "icon": "bar_chart",
       "accent_color": "#F43F5E"
     },
     {

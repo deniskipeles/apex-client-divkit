@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,20 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.realtime/connect",
+                  "payload": {
+                    "options": {
+                      "channel": "kitchen_stream",
+                      "url": "ws://127.0.0.1:1/stream"
+                    },
+                    "output": {
+                      "connection_state": "user.tools_result"
+                    }
+                  }
+                }
+              ],
               "id": "tool_realtime-ws_connect_without_transport_fails",
               "custom_type": "button",
               "custom_props": {
@@ -164,26 +178,26 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.realtime/connect",
-                    "payload": {
-                      "options": {
-                        "channel": "kitchen_stream",
-                        "url": "ws://127.0.0.1:1/stream"
-                      },
-                      "output": {
-                        "connection_state": "user.tools_result"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://network.realtime/connect",
                 "content_description": "realtime-ws connect"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.realtime/connect",
+                  "payload": {
+                    "options": {
+                      "channel": "kitchen_stream",
+                      "url": "ws://127.0.0.1:1/stream"
+                    },
+                    "output": {
+                      "connection_state": "user.tools_result"
+                    }
+                  }
+                }
+              ],
               "id": "tool_realtime-ws_connect_with_transport_succeeds",
               "custom_type": "button",
               "custom_props": {
@@ -200,20 +214,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.realtime/connect",
-                    "payload": {
-                      "options": {
-                        "channel": "kitchen_stream",
-                        "url": "ws://127.0.0.1:1/stream"
-                      },
-                      "output": {
-                        "connection_state": "user.tools_result"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -233,6 +233,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.realtime/subscribe",
+                  "payload": {
+                    "options": {
+                      "channel": "kitchen_stream"
+                    },
+                    "output": {
+                      "connection_state": "user.tools_result"
+                    }
+                  }
+                }
+              ],
               "id": "tool_realtime-ws_subscribe_without_endpoint_fails",
               "custom_type": "button",
               "custom_props": {
@@ -249,19 +262,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.realtime/subscribe",
-                    "payload": {
-                      "options": {
-                        "channel": "kitchen_stream"
-                      },
-                      "output": {
-                        "connection_state": "user.tools_result"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://network.realtime/subscribe",
                 "content_description": "realtime-ws subscribe"
               },
@@ -271,6 +271,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.realtime/send",
+                  "payload": {
+                    "options": {
+                      "channel": "kitchen_stream",
+                      "message": "ping"
+                    },
+                    "output": {
+                      "connection_state": "user.tools_result"
+                    }
+                  }
+                }
+              ],
               "id": "tool_realtime-ws_send_without_endpoint_fails",
               "custom_type": "button",
               "custom_props": {
@@ -287,20 +301,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.realtime/send",
-                    "payload": {
-                      "options": {
-                        "channel": "kitchen_stream",
-                        "message": "ping"
-                      },
-                      "output": {
-                        "connection_state": "user.tools_result"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -320,6 +320,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.realtime/disconnect",
+                  "payload": {
+                    "options": {
+                      "channel": "kitchen_stream"
+                    },
+                    "output": {
+                      "connection_state": "user.tools_result"
+                    }
+                  }
+                }
+              ],
               "id": "tool_realtime-ws_disconnect_is_safe",
               "custom_type": "button",
               "custom_props": {
@@ -336,19 +349,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.realtime/disconnect",
-                    "payload": {
-                      "options": {
-                        "channel": "kitchen_stream"
-                      },
-                      "output": {
-                        "connection_state": "user.tools_result"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://network.realtime/disconnect",
                 "content_description": "realtime-ws disconnect"
               },
@@ -370,6 +370,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -386,11 +391,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

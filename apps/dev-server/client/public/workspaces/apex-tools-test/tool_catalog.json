@@ -12,28 +12,28 @@
   {
    "file": "scan",
    "label": "Scanner",
-   "icon": "qr_code_scanner",
+   "icon": "scan",
    "accent_color": "#0EA5E9",
    "subtitle": "Decode a 1D barcode or 2D QR symbol from a still image, an injected code or the live camera"
   },
   {
    "file": "haptics",
    "label": "Haptics",
-   "icon": "vibration",
+   "icon": "haptics",
    "accent_color": "#0EA5E9",
    "subtitle": "Drive the vibration actuator with semantic impacts, one-shot timings or a W3C waveform"
   },
   {
    "file": "beeper",
    "label": "Beeper",
-   "icon": "volume_up",
+   "icon": "volume",
    "accent_color": "#0EA5E9",
    "subtitle": "Synthesize a sine, square or triangle tone, or a short melodic sequence, through the audio actuator"
   },
   {
    "file": "camera",
    "label": "Camera",
-   "icon": "photo_camera",
+   "icon": "camera",
    "accent_color": "#0EA5E9",
    "subtitle": "Capture a still frame or toggle the torch through the CameraX host"
   },
@@ -47,21 +47,21 @@
   {
    "file": "image-manipulation",
    "label": "Image editing",
-   "icon": "image",
+   "icon": "palette",
    "accent_color": "#0EA5E9",
    "subtitle": "Crop, resize, adjust colour, threshold, smooth or remove the background of an image and return the processed URI"
   },
   {
    "file": "embedding",
    "label": "Embedding",
-   "icon": "hub",
+   "icon": "memory",
    "accent_color": "#0EA5E9",
    "subtitle": "Embed text (512-d hashed fallback when the MediaPipe text JNI is absent) or an image descriptor, and score two texts for similarity"
   },
   {
    "file": "clipboard",
    "label": "Clipboard",
-   "icon": "content_copy",
+   "icon": "copy",
    "accent_color": "#0EA5E9",
    "subtitle": "Copy text to the system clipboard, paste it back, or clear it"
   },
@@ -75,7 +75,7 @@
   {
    "file": "crypto",
    "label": "Web Crypto",
-   "icon": "lock",
+   "icon": "shield",
    "accent_color": "#0EA5E9",
    "subtitle": "Stateless Web Crypto primitives: digest, HMAC, HKDF, PBKDF2, AES-GCM/CBC/CTR and RSA-OAEP, Ed25519/ECDSA/RSA signatures, X25519/ECDH agreement, key generation and random bytes"
   },
@@ -89,14 +89,14 @@
   {
    "file": "u2net",
    "label": "Background removal",
-   "icon": "auto_fix_high",
+   "icon": "wand",
    "accent_color": "#0EA5E9",
    "subtitle": "Salient-object segmentation"
   },
   {
    "file": "push",
    "label": "Push alerts",
-   "icon": "notifications",
+   "icon": "bell",
    "accent_color": "#0EA5E9",
    "subtitle": "Post a local notification into a channel with a priority"
   },
@@ -110,7 +110,7 @@
   {
    "file": "realtime-ws",
    "label": "Realtime channel",
-   "icon": "bolt",
+   "icon": "signal",
    "accent_color": "#0EA5E9",
    "subtitle": "Open a websocket channel, subscribe, send a frame and disconnect"
   },
@@ -124,28 +124,28 @@
   {
    "file": "print",
    "label": "Printer",
-   "icon": "print",
+   "icon": "printer",
    "accent_color": "#0EA5E9",
    "subtitle": "Scan for ESC/POS printers, pair, connect and print a receipt"
   },
   {
    "file": "codec",
    "label": "Codec",
-   "icon": "data_object",
+   "icon": "functions",
    "accent_color": "#0EA5E9",
    "subtitle": "Base64 and Base45 round trips plus the JSON transfer codec: validate, extract, stringify, chunk and assemble with a checksum"
   },
   {
    "file": "code-generate",
    "label": "Code generator",
-   "icon": "qr_code",
+   "icon": "qr",
    "accent_color": "#0EA5E9",
    "subtitle": "Render a QR, EAN-13 or Code 128 symbol to a PNG and publish a decodable payload"
   },
   {
    "file": "screen",
    "label": "Screen",
-   "icon": "screenshot_monitor",
+   "icon": "smart_display",
    "accent_color": "#0EA5E9",
    "subtitle": "Keep the screen awake, capture a screenshot or start and stop a recording through the host sinks"
   },

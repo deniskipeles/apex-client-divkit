@@ -1,0 +1,1217 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F4F6F5"
+    }
+  ],
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "content_alignment_vertical": "center",
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "back_home",
+              "url": "nav://reset?id=home"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 40
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text": "←",
+              "text_color": "#0F172A"
+            }
+          ],
+          "width": {
+            "type": "fixed",
+            "value": 40
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 20,
+              "font_weight": "bold",
+              "margins": {
+                "left": 12
+              },
+              "text": "Expenses",
+              "text_color": "#0F172A"
+            }
+          ],
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FEE2E2"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 12,
+              "font_weight": "bold",
+              "text": "@{'KES ' + toString(toInteger(toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)))}",
+              "text_color": "#B91C1C",
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "paddings": {
+            "left": 10,
+            "right": 10,
+            "top": 5,
+            "bottom": 5
+          },
+          "width": {
+            "type": "wrap_content"
+          }
+        }
+      ],
+      "margins": {
+        "bottom": 12
+      },
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "gallery",
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      },
+      "height": {
+        "type": "match_parent"
+      },
+      "item_spacing": 0,
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "text": "⛽",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 15,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "Fuel",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger(user.exp_fuel))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_fuel_100",
+                      "url": "div-action://set_variable?name=user.exp_fuel&value=@{toInteger(user.exp_fuel) + 100}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+100",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_fuel_200",
+                      "url": "div-action://set_variable?name=user.exp_fuel&value=@{toInteger(user.exp_fuel) + 200}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+200",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_fuel_500",
+                      "url": "div-action://set_variable?name=user.exp_fuel&value=@{toInteger(user.exp_fuel) + 500}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+500",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "text": "🛢",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 15,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "Oil change",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger(user.exp_oil))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_oil_50",
+                      "url": "div-action://set_variable?name=user.exp_oil&value=@{toInteger(user.exp_oil) + 50}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+50",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_oil_100",
+                      "url": "div-action://set_variable?name=user.exp_oil&value=@{toInteger(user.exp_oil) + 100}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+100",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_oil_200",
+                      "url": "div-action://set_variable?name=user.exp_oil&value=@{toInteger(user.exp_oil) + 200}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+200",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "text": "🔧",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 15,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "Repair",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger(user.exp_repair))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_repair_100",
+                      "url": "div-action://set_variable?name=user.exp_repair&value=@{toInteger(user.exp_repair) + 100}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+100",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_repair_200",
+                      "url": "div-action://set_variable?name=user.exp_repair&value=@{toInteger(user.exp_repair) + 200}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+200",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_repair_500",
+                      "url": "div-action://set_variable?name=user.exp_repair&value=@{toInteger(user.exp_repair) + 500}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+500",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "text": "🧾",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 15,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "Other",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger(user.exp_other))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_other_50",
+                      "url": "div-action://set_variable?name=user.exp_other&value=@{toInteger(user.exp_other) + 50}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+50",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_other_100",
+                      "url": "div-action://set_variable?name=user.exp_other&value=@{toInteger(user.exp_other) + 100}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+100",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "add_other_200",
+                      "url": "div-action://set_variable?name=user.exp_other&value=@{toInteger(user.exp_other) + 200}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F4"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 38
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "+200",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "letter_spacing": 2,
+              "text": "SUMMARY",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "text": "Gross earnings",
+                  "text_color": "#334155",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "text": "Total expenses",
+                  "text_color": "#334155",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger(toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)))}",
+                  "text_color": "#EF4444",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 6
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#EDF2F0"
+                }
+              ],
+              "height": {
+                "type": "fixed",
+                "value": 1
+              },
+              "margins": {
+                "top": 12
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 15,
+                  "font_weight": "bold",
+                  "text": "Net profit",
+                  "text_color": "#64748B",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))))}",
+                  "text_color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)) >= 0 ? '#059669' : '#EF4444'}",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 11,
+              "margins": {
+                "top": 8
+              },
+              "text": "Earnings minus fuel, oil and repairs.",
+              "text_color": "#94A3B8"
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "height": {
+            "type": "fixed",
+            "value": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ]
+    }
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 16,
+    "right": 16,
+    "top": 12
+  },
+  "width": {
+    "type": "match_parent"
+  }
+}

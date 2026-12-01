@@ -20,8 +20,11 @@ const baseVariables = [
   stringVar('user.chart_json', '[]'),
 ]
 
+// Tool modules re-declare the standard variables with empty defaults; the base
+// defaults are more informative (`tools_status` starts as "Idle"), so they must
+// win the merge — a hub metric would otherwise render an empty value.
 const variables = [...new Map(
-  [...baseVariables, ...TOOL_MODULES.flatMap((module) => module.variables)]
+  [...TOOL_MODULES.flatMap((module) => module.variables), ...baseVariables]
     .map((variable) => [variable.name, variable]),
 ).values()]
 
@@ -101,28 +104,28 @@ const dataViewsCard = container({
       ],
     })
 
-/** Icons resolve through the bundled Android catalog; unknown names fail its test. */
+/** Icons resolve through the bundled Android catalog (`packages/contract/icons`); unknown names render as a fallback chip. */
 const ICONS: Record<string, string> = {
-  scan: 'qr_code_scanner',
-  haptics: 'vibration',
-  beeper: 'volume_up',
-  camera: 'photo_camera',
+  scan: 'scan',
+  haptics: 'haptics',
+  beeper: 'volume',
+  camera: 'camera',
   files: 'folder',
-  'image-manipulation': 'image',
-  embedding: 'hub',
-  clipboard: 'content_copy',
+  'image-manipulation': 'palette',
+  embedding: 'memory',
+  clipboard: 'copy',
   biometrics: 'fingerprint',
-  crypto: 'lock',
+  crypto: 'shield',
   mobilenetv4: 'category',
-  u2net: 'auto_fix_high',
-  push: 'notifications',
+  u2net: 'wand',
+  push: 'bell',
   'offline-cache': 'cloud_off',
-  'realtime-ws': 'bolt',
+  'realtime-ws': 'signal',
   net: 'public',
-  print: 'print',
-  codec: 'data_object',
-  'code-generate': 'qr_code',
-  screen: 'screenshot_monitor',
+  print: 'printer',
+  codec: 'functions',
+  'code-generate': 'qr',
+  screen: 'smart_display',
 }
 
 const LABELS: Record<string, string> = {
@@ -166,15 +169,62 @@ const catalogEntries: ToolCatalogEntry[] = [
   { file: 'data_views', label: 'Data views', icon: 'chart', accent_color: ACCENT, subtitle: 'Chart and list blocks' },
 ]
 
+/** Icon names for the hub tiles and catalog entries; catalog icons render real glyphs. */
+const hubIcon = (name: string): string => ICONS[name] ?? (name === 'local_db' ? 'database' : 'analytics')
+
+/** Splits a list into fixed-size groups for the hub tile grid. */
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size))
+  return out
+}
+
+/** A left-aligned tile button: icon + label, one half of the hub grid. */
+const tile = (name: string, label: string, icon: string): DivNode =>
+  button({
+    text: label,
+    actions: [navPush(name)],
+    tone: 'secondary',
+    icon,
+    height: space(12),
+    size: ramp.body,
+    width: matchParent(),
+    id: `nav_${name.replace(/[^a-z0-9]+/gi, '_')}`,
+  })
+
+/** Two tiles side by side; odd rows leave the second cell empty. */
+const tileRow = (tiles: DivNode[]): DivNode =>
+  container({
+    orientation: 'horizontal',
+    spacing: space(2),
+    items: [
+      container({ weight: 1, width: matchParent(), items: [tiles[0]] }),
+      tiles.length > 1
+        ? container({ weight: 1, width: matchParent(), items: [tiles[1]] })
+        : container({ weight: 1, width: matchParent(), items: [] }),
+    ],
+  })
+
+const sectionLabel = (label: string): DivNode =>
+  text({ text: label.toUpperCase(), size: ramp.label, weight: 'bold', color: palette.textFaint, marginTop: space(2) })
+
 const hubBody = container({
       spacing: space(2),
       padding: { bottom: space(4) },
       items: [
         container({
-          padding: { left: space(4), top: space(8), right: space(4) },
+          padding: { left: space(4), top: space(8), right: space(4), bottom: space(1) },
           items: [
             text({ text: 'APEX TOOLS', size: ramp.display, weight: 'bold' }),
-            text({ text: 'Every capability, one card each', size: ramp.small, color: palette.textMuted }),
+            container({
+              items: [],
+              width: { type: 'fixed', value: 44 },
+              height: { type: 'fixed', value: 3 },
+              background: ACCENT,
+              radius: 2,
+              margin: { top: space(1) },
+            }),
+            text({ text: 'Every capability, one card each', size: ramp.small, color: palette.textMuted, marginTop: space(2) }),
           ],
         }),
         container({
@@ -183,22 +233,41 @@ const hubBody = container({
           padding: { left: space(4), right: space(4) },
           items: [
             metric({ label: 'SAMPLES', value: expression('user.samples_count'), tone: palette.accent, width: matchParent(), id: 'metric_samples' }),
-            metric({ label: 'STATUS', value: expression('user.tools_status'), width: matchParent(), id: 'metric_status' }),
+            metric({ label: 'STATUS', value: expression("user.tools_error == '' ? user.tools_status : 'Error'"), tone: expression("user.tools_error == '' ? '#F8FAFC' : '#F87171'"), width: matchParent(), id: 'metric_status' }),
           ],
         }),
         container({
           padding: { left: space(4), right: space(4), top: space(2) },
           spacing: space(2),
-          items: cards.map((entry) =>
+          items: [
+            sectionLabel('Data plane'),
             button({
-              text: LABELS[entry.name] ?? (entry.name === 'local_db' ? 'Local DB' : 'Data views'),
-              actions: [navPush(entry.name)],
-              tone: entry.name === 'local_db' ? 'primary' : 'secondary',
-              height: space(11),
-              size: ramp.small,
-              id: `nav_${entry.name.replace(/[^a-z0-9]+/gi, '_')}`,
+              text: 'Local DB',
+              subtitle: 'SQLite insert · query · count · delete',
+              actions: [navPush('local_db')],
+              tone: 'primary',
+              icon: 'database',
+              height: space(12),
+              size: ramp.body,
+              id: 'nav_local_db',
             }),
-          ),
+            sectionLabel('Data views'),
+            button({
+              text: 'Data views',
+              subtitle: 'Chart and list blocks fed by the live collection',
+              actions: [navPush('data_views')],
+              tone: 'secondary',
+              icon: 'analytics',
+              height: space(12),
+              size: ramp.body,
+              id: 'nav_data_views',
+            }),
+            sectionLabel('Native capabilities'),
+            ...chunk(cards
+              .filter((entry) => entry.name !== 'local_db' && entry.name !== 'data_views')
+              .map((entry) => tile(entry.name, LABELS[entry.name] ?? entry.name, hubIcon(entry.name))), 2)
+              .map((pair) => tileRow(pair)),
+          ],
         }),
       ],
     })

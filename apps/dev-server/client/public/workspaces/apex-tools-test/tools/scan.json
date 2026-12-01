@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,21 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/scan",
+                  "payload": {
+                    "options": {
+                      "simulated_code": "APEX-4006381333931",
+                      "beep": "false",
+                      "haptics": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_simulated_payload_decodes",
               "custom_type": "button",
               "custom_props": {
@@ -164,27 +179,26 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/scan",
-                    "payload": {
-                      "options": {
-                        "simulated_code": "APEX-4006381333931",
-                        "beep": "false",
-                        "haptics": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://scan/scan",
                 "content_description": "scan scan"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/simulate",
+                  "payload": {
+                    "options": {
+                      "simulated_code": "APEX-SIM-1",
+                      "beep": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_simulate_returns_payload",
               "custom_type": "button",
               "custom_props": {
@@ -201,20 +215,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/simulate",
-                    "payload": {
-                      "options": {
-                        "simulated_code": "APEX-SIM-1",
-                        "beep": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -234,6 +234,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/parse",
+                  "payload": {
+                    "options": {
+                      "simulated_code": "APEX-7788",
+                      "beep": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_parse_extracts_symbology",
               "custom_type": "button",
               "custom_props": {
@@ -250,20 +264,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/parse",
-                    "payload": {
-                      "options": {
-                        "simulated_code": "APEX-7788",
-                        "beep": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://scan/parse",
                 "content_description": "scan parse"
               },
@@ -273,6 +273,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/scan",
+                  "payload": {
+                    "options": {
+                      "camera": "false",
+                      "beep": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_no_input_refuses",
               "custom_type": "button",
               "custom_props": {
@@ -289,20 +303,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/scan",
-                    "payload": {
-                      "options": {
-                        "camera": "false",
-                        "beep": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -322,6 +322,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/ocr",
+                  "payload": {
+                    "options": {
+                      "camera": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_ocr_without_host_refuses",
               "custom_type": "button",
               "custom_props": {
@@ -338,19 +351,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/ocr",
-                    "payload": {
-                      "options": {
-                        "camera": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://scan/ocr",
                 "content_description": "scan ocr"
               },
@@ -360,6 +360,21 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/scan",
+                  "payload": {
+                    "options": {
+                      "simulated_code": "APEX-QR-ONLY",
+                      "target_format": "EAN_13",
+                      "beep": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_format_mismatch_is_reported",
               "custom_type": "button",
               "custom_props": {
@@ -376,21 +391,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/scan",
-                    "payload": {
-                      "options": {
-                        "simulated_code": "APEX-QR-ONLY",
-                        "target_format": "EAN_13",
-                        "beep": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -410,6 +410,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://scan/continuous_scan",
+                  "payload": {
+                    "options": {
+                      "camera": "false",
+                      "beep": "false"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_scan_continuous_scan_needs_host",
               "custom_type": "button",
               "custom_props": {
@@ -426,20 +440,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://scan/continuous_scan",
-                    "payload": {
-                      "options": {
-                        "camera": "false",
-                        "beep": "false"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://scan/continuous_scan",
                 "content_description": "scan continuous_scan"
               },
@@ -461,6 +461,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -477,11 +482,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

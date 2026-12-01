@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -148,6 +148,19 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/click",
+         "payload": {
+          "options": {
+           "duration_ms": "20"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_click_plays",
        "custom_type": "button",
        "custom_props": {
@@ -164,25 +177,23 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/click",
-          "payload": {
-           "options": {
-            "duration_ms": "20"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.haptics/click",
         "content_description": "haptics click"
        }
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/heavy",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_heavy_plays",
        "custom_type": "button",
        "custom_props": {
@@ -199,17 +210,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/heavy",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -229,6 +229,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/vibrate",
+         "payload": {
+          "options": {
+           "duration_ms": "40",
+           "amplitude": "200"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_vibrate_one_shot",
        "custom_type": "button",
        "custom_props": {
@@ -245,20 +259,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/vibrate",
-          "payload": {
-           "options": {
-            "duration_ms": "40",
-            "amplitude": "200"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.haptics/vibrate",
         "content_description": "haptics vibrate"
        },
@@ -268,6 +268,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/stop",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_stop_cancels",
        "custom_type": "button",
        "custom_props": {
@@ -284,17 +295,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/stop",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -314,6 +314,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/status",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_status_reports_ready",
        "custom_type": "button",
        "custom_props": {
@@ -330,17 +341,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/status",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.haptics/status",
         "content_description": "haptics status"
        },
@@ -350,6 +350,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/perform",
+         "payload": {
+          "options": {
+           "pattern": "success"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_perform_pattern",
        "custom_type": "button",
        "custom_props": {
@@ -366,19 +379,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/perform",
-          "payload": {
-           "options": {
-            "pattern": "success"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -398,6 +398,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/tick",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_tick_plays",
        "custom_type": "button",
        "custom_props": {
@@ -414,17 +425,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/tick",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.haptics/tick",
         "content_description": "haptics tick"
        },
@@ -434,6 +434,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/success",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_success_plays",
        "custom_type": "button",
        "custom_props": {
@@ -450,17 +461,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/success",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -480,6 +480,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/warning",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_warning_plays",
        "custom_type": "button",
        "custom_props": {
@@ -496,17 +507,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/warning",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.haptics/warning",
         "content_description": "haptics warning"
        },
@@ -516,6 +516,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/error",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_error_plays",
        "custom_type": "button",
        "custom_props": {
@@ -532,17 +543,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/error",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -562,6 +562,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.haptics/click",
+         "payload": {
+          "options": {
+           "duration_ms": "10"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_haptics_repeat_is_stable",
        "custom_type": "button",
        "custom_props": {
@@ -578,19 +591,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.haptics/click",
-          "payload": {
-           "options": {
-            "duration_ms": "10"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.haptics/click",
         "content_description": "haptics click"
        },
@@ -612,6 +612,11 @@
     },
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back_footer",
      "custom_type": "button",
      "custom_props": {
@@ -628,11 +633,6 @@
       "width": {
        "type": "match_parent"
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {

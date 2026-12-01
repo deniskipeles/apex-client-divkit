@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,20 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.push/send_alert",
+                  "payload": {
+                    "options": {
+                      "title": "Order ready",
+                      "message": "Order #1042 is ready"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_push_send_alert_posts",
               "custom_type": "button",
               "custom_props": {
@@ -164,26 +178,26 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.push/send_alert",
-                    "payload": {
-                      "options": {
-                        "title": "Order ready",
-                        "message": "Order #1042 is ready"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://network.push/send_alert",
                 "content_description": "push send_alert"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.push/notify",
+                  "payload": {
+                    "options": {
+                      "title": "Shift",
+                      "message": "Handover due"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_push_notify_posts",
               "custom_type": "button",
               "custom_props": {
@@ -200,20 +214,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.push/notify",
-                    "payload": {
-                      "options": {
-                        "title": "Shift",
-                        "message": "Handover due"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -233,6 +233,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.push/send",
+                  "payload": {
+                    "options": {
+                      "title": "Stock",
+                      "message": "Coffee low"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_push_send_posts",
               "custom_type": "button",
               "custom_props": {
@@ -249,20 +263,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://network.push/send",
-                    "payload": {
-                      "options": {
-                        "title": "Stock",
-                        "message": "Coffee low"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://network.push/send",
                 "content_description": "push send"
               },
@@ -284,6 +284,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -300,11 +305,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,19 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/process",
+                  "payload": {
+                    "options": {
+                      "op": "remove_background"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_process_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -164,25 +177,26 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/process",
-                    "payload": {
-                      "options": {
-                        "op": "remove_background"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://image-manipulation/process",
                 "content_description": "image-manipulation process"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/crop",
+                  "payload": {
+                    "options": {
+                      "width": "64",
+                      "height": "64"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_crop_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -199,20 +213,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/crop",
-                    "payload": {
-                      "options": {
-                        "width": "64",
-                        "height": "64"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -232,6 +232,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/resize",
+                  "payload": {
+                    "options": {
+                      "width": "32",
+                      "height": "32"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_resize_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -248,20 +262,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/resize",
-                    "payload": {
-                      "options": {
-                        "width": "32",
-                        "height": "32"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://image-manipulation/resize",
                 "content_description": "image-manipulation resize"
               },
@@ -271,6 +271,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/threshold",
+                  "payload": {
+                    "options": {
+                      "threshold": "128"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_threshold_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -287,19 +300,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/threshold",
-                    "payload": {
-                      "options": {
-                        "threshold": "128"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -319,6 +319,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/adjust_color",
+                  "payload": {
+                    "options": {
+                      "brightness": "1.1"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_adjust_color_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -335,19 +348,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/adjust_color",
-                    "payload": {
-                      "options": {
-                        "brightness": "1.1"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://image-manipulation/adjust_color",
                 "content_description": "image-manipulation adjust_color"
               },
@@ -357,6 +357,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/smooth",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_smooth_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -373,17 +384,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/smooth",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -403,6 +403,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://image-manipulation/remove_background",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_image-manipulation_remove_background_without_image_fails",
               "custom_type": "button",
               "custom_props": {
@@ -419,17 +430,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://image-manipulation/remove_background",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://image-manipulation/remove_background",
                 "content_description": "image-manipulation remove_background"
               },
@@ -451,6 +451,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -467,11 +472,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

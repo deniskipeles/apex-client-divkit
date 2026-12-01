@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,17 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://camera/capture",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_camera_capture_without_host_fails_closed",
               "custom_type": "button",
               "custom_props": {
@@ -164,23 +175,25 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://camera/capture",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://camera/capture",
                 "content_description": "camera capture"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://camera/torch_toggle",
+                  "payload": {
+                    "options": {
+                      "torch": "on"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_camera_torch_without_host_fails_closed",
               "custom_type": "button",
               "custom_props": {
@@ -197,19 +210,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://camera/torch_toggle",
-                    "payload": {
-                      "options": {
-                        "torch": "on"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -229,6 +229,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://camera/get_status",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_camera_status_reports",
               "custom_type": "button",
               "custom_props": {
@@ -245,17 +256,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://camera/get_status",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://camera/get_status",
                 "content_description": "camera get_status"
               },
@@ -277,6 +277,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -293,11 +298,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

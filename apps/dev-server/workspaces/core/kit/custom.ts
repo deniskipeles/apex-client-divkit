@@ -269,7 +269,8 @@ export const inlineBanner = (opts: {
 export const metric = (opts: {
   label: DivTextValue
   value: DivTextValue
-  tone?: string
+  /** Value text colour; a plain hex or a DivKit expression. */
+  tone?: DivTextValue
   width?: DivSize
   id?: string
 }): DivNode => {

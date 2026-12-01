@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,19 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://auth.biometrics/authenticate",
+                  "payload": {
+                    "options": {
+                      "prompt": "Approve refund"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_biometrics_denied_without_host",
               "custom_type": "button",
               "custom_props": {
@@ -164,25 +177,25 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://auth.biometrics/authenticate",
-                    "payload": {
-                      "options": {
-                        "prompt": "Approve refund"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://auth.biometrics/authenticate",
                 "content_description": "biometrics authenticate"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://auth.biometrics/authenticate",
+                  "payload": {
+                    "options": {
+                      "prompt": "Approve refund"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_biometrics_refusing_sink_denies",
               "custom_type": "button",
               "custom_props": {
@@ -199,19 +212,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://auth.biometrics/authenticate",
-                    "payload": {
-                      "options": {
-                        "prompt": "Approve refund"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -231,6 +231,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://auth.biometrics/authenticate",
+                  "payload": {
+                    "options": {
+                      "prompt": "Approve refund"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_biometrics_accepting_sink_succeeds",
               "custom_type": "button",
               "custom_props": {
@@ -247,19 +260,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://auth.biometrics/authenticate",
-                    "payload": {
-                      "options": {
-                        "prompt": "Approve refund"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://auth.biometrics/authenticate",
                 "content_description": "biometrics authenticate"
               },
@@ -281,6 +281,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -297,11 +302,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

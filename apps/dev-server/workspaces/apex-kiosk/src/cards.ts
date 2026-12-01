@@ -143,66 +143,74 @@ export function buildOwnerPosCard() {
                   }),
                   new DivContainer({
                     visibility: visibilityOf("@{owner.cart_count == 0 ? 'visible' : 'gone'}"),
-                    orientation: 'horizontal',
+                    orientation: 'vertical',
                     width: matchParent(),
                     margins: { top: 12 },
-                    paddings: { left: 14, right: 8, top: 10, bottom: 10 },
+                    paddings: { left: 16, right: 16, top: 16, bottom: 16 },
                     background: [new DivSolidBackground({ color: TOKENS.color.surface })],
                     border: {
                       corner_radius: TOKENS.radius.card,
                       stroke: { color: TOKENS.color.line, width: 1 },
                     },
-                    alignment_vertical: 'center',
                     items: [
-                      new DivContainer({
-                        orientation: 'vertical',
-                        width: weighted(1),
-                        items: [
-                          new DivText({
-                            text: 'Cart is empty',
-                            font_size: 15,
-                            font_weight: 'bold',
-                            text_color: TOKENS.color.ink,
-                          }),
-                          labelText('Scan or key in a code'),
-                        ],
+                      new DivText({
+                        text: 'Cart is empty',
+                        font_size: 16,
+                        line_height: 22,
+                        font_weight: 'bold',
+                        text_color: TOKENS.color.ink,
                       }),
+                      labelText('Scan a barcode or key in a code to start the sale.'),
                       new DivContainer({
-                        height: fixed(48),
-                        paddings: { left: 14, right: 14 },
-                        border: { corner_radius: TOKENS.radius.button },
-                        background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
-                        content_alignment_horizontal: 'center',
-                        content_alignment_vertical: 'center',
-                        actions: [
-                          {
-                            log_id: 'pos_enter_code',
-                            url: 'sheet://present?card_id=owner_pos_add_sheet',
-                          },
-                        ],
+                        orientation: 'horizontal',
+                        width: matchParent(),
+                        margins: { top: 14 },
                         items: [
-                          new DivText({
-                            text: 'Enter code',
-                            font_size: 14,
-                            font_weight: 'bold',
-                            text_color: TOKENS.color.accent,
+                          new DivContainer({
+                            width: weighted(1),
+                            height: fixed(TOKENS.touch.secondary),
+                            margins: { right: 8 },
+                            border: { corner_radius: TOKENS.radius.button },
+                            background: [new DivSolidBackground({ color: TOKENS.color.accent })],
+                            content_alignment_horizontal: 'center',
+                            content_alignment_vertical: 'center',
+                            actions: [
+                              {
+                                log_id: 'pos_enter_code',
+                                url: 'sheet://present?card_id=owner_pos_add_sheet',
+                              },
+                            ],
+                            items: [
+                              new DivText({
+                                text: 'Enter code',
+                                font_size: 14,
+                                font_weight: 'bold',
+                                text_color: '#FFFFFF',
+                              }),
+                            ],
                           }),
-                        ],
-                      }),
-                      new DivContainer({
-                        height: fixed(48),
-                        paddings: { left: 12, right: 4 },
-                        content_alignment_vertical: 'center',
-                        actions: [
-                          loadInventory('pos_browse_load'),
-                          { log_id: 'pos_browse_catalog', url: 'nav://push?id=owner_inventory' },
-                        ],
-                        items: [
-                          new DivText({
-                            text: 'Browse',
-                            font_size: 14,
-                            font_weight: 'medium',
-                            text_color: TOKENS.color.accent,
+                          new DivContainer({
+                            width: weighted(1),
+                            height: fixed(TOKENS.touch.secondary),
+                            border: {
+                              corner_radius: TOKENS.radius.button,
+                              stroke: { color: TOKENS.color.line, width: 1 },
+                            },
+                            background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                            content_alignment_horizontal: 'center',
+                            content_alignment_vertical: 'center',
+                            actions: [
+                              loadInventory('pos_browse_load'),
+                              { log_id: 'pos_browse_catalog', url: 'nav://push?id=owner_inventory' },
+                            ],
+                            items: [
+                              new DivText({
+                                text: 'Browse catalog',
+                                font_size: 14,
+                                font_weight: 'bold',
+                                text_color: TOKENS.color.accent,
+                              }),
+                            ],
                           }),
                         ],
                       }),
@@ -1661,20 +1669,32 @@ export function buildCustomerShopCard() {
                         new DivContainer({
                           orientation: 'horizontal',
                           width: matchParent(),
-                          paddings: { top: 10, bottom: 10 },
+                          paddings: { left: 14, right: 14, top: 12, bottom: 12 },
+                          background: [new DivSolidBackground({ color: TOKENS.color.surface })],
+                          border: {
+                            corner_radius: TOKENS.radius.card,
+                            stroke: { color: TOKENS.color.line, width: 1 },
+                          },
+                          alignment_vertical: 'center',
                           items: [
-                            bodyText('$item.name'),
-                            new DivContainer({ width: weighted(1), items: [] }),
-                            bodyText(expression(moneyExpr('item.price'))),
+                            new DivContainer({
+                              orientation: 'vertical',
+                              width: weighted(1),
+                              items: [
+                                bodyText('$item.name'),
+                                labelText('On the menu'),
+                              ],
+                            }),
+                            bodyText(expression(moneyExpr('item.price')), TOKENS.color.ink),
                           ],
                         }),
-                        4,
+                        8,
                         '',
                       ),
                     ],
                   }),
                   fab({
-                    icon: 'qr_code_scanner',
+                    icon: 'scan',
                     accessibilityLabel: 'Scan order',
                     onTap: [
                       { log_id: 'push_cust_scan', url: 'nav://push?id=customer_scan' },

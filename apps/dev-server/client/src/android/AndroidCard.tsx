@@ -129,14 +129,19 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
     case 'gallery':
     case 'grid': {
       const grid = node.kind === 'grid' ? { display: 'grid', gridTemplateColumns: `repeat(${node.columnCount}, minmax(0, 1fr))` } : {}
+      const horizontal = node.kind === 'grid' ? false : node.layout === 'horizontal'
       const flow =
         node.kind === 'container'
-          ? { display: 'flex', flexDirection: node.layout === 'horizontal' ? 'row' : 'column' }
+          ? { display: 'flex', flexDirection: horizontal ? 'row' : 'column' }
           : node.kind === 'gallery'
             ? node.layout === 'vertical'
               ? { display: 'flex', flexDirection: 'column', overflowY: 'auto' }
               : { display: 'flex', flexDirection: 'row', overflowX: 'auto' }
             : {}
+      // DivKit `content_alignment_*`: the main axis maps to `justifyContent`,
+      // the cross axis to `alignItems` — same split the Compose renderer makes.
+      const mainAxis = horizontal ? node.box.alignHorizontal : node.box.alignVertical
+      const crossAxis = horizontal ? node.box.alignVertical : node.box.alignHorizontal
       return (
         <div
           onClick={node.actions.length > 0 ? () => fire(node.actions) : undefined}
@@ -147,6 +152,8 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
               ...grid,
               gap: `${node.spacing}px`,
               cursor: node.actions.length > 0 ? 'pointer' : undefined,
+              ...(mainAxis ? { justifyContent: mainAxis } : {}),
+              ...(crossAxis ? { alignItems: crossAxis } : {}),
             } as CSSProperties
           }
         >

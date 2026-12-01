@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,20 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.screen/keep-awake",
+                  "payload": {
+                    "options": {
+                      "state": "on",
+                      "level": "screen"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_screen_keep_awake_on",
               "custom_type": "button",
               "custom_props": {
@@ -164,26 +178,25 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.screen/keep-awake",
-                    "payload": {
-                      "options": {
-                        "state": "on",
-                        "level": "screen"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://device.screen/keep-awake",
                 "content_description": "screen keep-awake"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.screen/keep-awake",
+                  "payload": {
+                    "options": {
+                      "state": "off"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_screen_keep_awake_off",
               "custom_type": "button",
               "custom_props": {
@@ -200,19 +213,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.screen/keep-awake",
-                    "payload": {
-                      "options": {
-                        "state": "off"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -232,6 +232,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.screen/screenshot",
+                  "payload": {
+                    "options": {
+                      "format": "png"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_screen_screenshot_without_host_fails",
               "custom_type": "button",
               "custom_props": {
@@ -248,19 +261,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.screen/screenshot",
-                    "payload": {
-                      "options": {
-                        "format": "png"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://device.screen/screenshot",
                 "content_description": "screen screenshot"
               },
@@ -270,6 +270,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.screen/recording",
+                  "payload": {
+                    "options": {
+                      "state": "start"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_screen_recording_without_host_fails",
               "custom_type": "button",
               "custom_props": {
@@ -286,19 +299,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.screen/recording",
-                    "payload": {
-                      "options": {
-                        "state": "start"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -318,6 +318,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.screen/status",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_screen_status_reports_state",
               "custom_type": "button",
               "custom_props": {
@@ -334,17 +345,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.screen/status",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://device.screen/status",
                 "content_description": "screen status"
               },
@@ -366,6 +366,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -382,11 +387,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
