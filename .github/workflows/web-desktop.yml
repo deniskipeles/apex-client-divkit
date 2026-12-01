@@ -6,12 +6,52 @@ on:
       - main
     tags:
       - 'v*'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  schemas:
+    name: Generated schemas & demo resources — regenerate + drift guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from `packageManager` in the root package.json; setting it here too
+      # makes pnpm fail with ERR_PNPM_BAD_PM_VERSION.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Regenerates, from the TypeScript sources, every committed artefact: the dev-server
+      # bundles, the Android demo tenants the APK ships and the contract icon catalog. The
+      # generator writes over the committed copies, so this step alone already prevents a
+      # stale bundle from being built.
+      - name: Regenerate schemas and demo resources
+        run: pnpm schemas:build
+
+      # The prod APK encrypts whatever sits in `apps/android/src/dev/resources/demo`, so a
+      # generated file that differs from the commit is a stale schema about to ship. Fail the
+      # build instead of silently rebuilding it in the runner.
+      - name: Fail when generated output is stale
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Generated schemas/demo resources are stale. Run 'pnpm schemas:build' locally and commit the result."
+            git --no-pager status --short
+            git --no-pager diff
+            exit 1
+          fi
+          echo "Generated schemas and demo resources are in sync with the workspace sources."
+
   web:
     name: Web dashboard (Nitro) — typecheck, test, build
     runs-on: ubuntu-latest

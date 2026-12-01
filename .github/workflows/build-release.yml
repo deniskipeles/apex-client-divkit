@@ -6,6 +6,7 @@ on:
       - main
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,10 +16,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # `encryptWorkspaces` packs `apps/android/src/dev/resources/demo` into the prod APK's
+  # `assets/demo/<id>/workspace.bin`, so those JSON files are shipped schema. Regenerate them
+  # from the TypeScript sources and refuse to build when the commit is stale.
+  verify-schemas:
+    name: Verify generated schemas are not stale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Regenerate schemas and demo resources
+        run: pnpm schemas:build
+
+      - name: Fail when generated output is stale
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Generated schemas/demo resources are stale. Run 'pnpm schemas:build' locally and commit the result."
+            git --no-pager status --short
+            git --no-pager diff
+            exit 1
+          fi
+          echo "Generated schemas and demo resources are in sync with the workspace sources."
+
   build-and-release:
     name: Build Multi-Architecture APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    needs: verify-schemas
 
     steps:
       - name: Checkout Repository

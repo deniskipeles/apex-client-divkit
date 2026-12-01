@@ -65,15 +65,10 @@ function assertTypescriptOnly() {
 
 assertTypescriptOnly()
 
-/** Reuses the indentation a file already has so regenerating never reformats it. */
-function indentOf(path) {
-  if (!existsSync(path)) return 2
-  const second = readFileSync(path, 'utf8').split('\n')[1] ?? ''
-  const match = /^( +)/.exec(second)
-  return match ? match[1].length : 2
-}
-
-const serialize = (value, path) => `${JSON.stringify(value, null, indentOf(path))}\n`
+// Always 2 spaces, never the indentation of the file being replaced: the web bundle and the
+// Android demo copy of a workspace must stay byte-identical, so a stale one is visible as a
+// plain `diff` instead of hiding behind a reformat.
+const serialize = (value) => `${JSON.stringify(value, null, 2)}\n`
 
 const written = new Map()
 let failures = 0
@@ -132,10 +127,10 @@ for (const definition of selected) {
   }
 
   for (const [path, value] of Object.entries(bundle.files)) {
-    emit(join(publicRoot, bundle.slug, path), serialize(value, join(publicRoot, bundle.slug, path)))
+    emit(join(publicRoot, bundle.slug, path), serialize(value))
   }
   // One-file bundle the SPA falls back to when the Nitro API is not reachable.
-  emit(join(publicRoot, bundle.slug, 'index.json'), serialize(workspacePayload(bundle), join(publicRoot, bundle.slug, 'index.json')))
+  emit(join(publicRoot, bundle.slug, 'index.json'), serialize(workspacePayload(bundle)))
   pruneDirectory(join(publicRoot, bundle.slug, 'tools'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('tools/')).map((p) => p.slice('tools/'.length))))
   pruneDirectory(join(publicRoot, bundle.slug, 'collections'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('collections/')).map((p) => p.slice('collections/'.length))))
 
@@ -149,14 +144,14 @@ for (const definition of selected) {
     continue
   }
   for (const [path, value] of Object.entries(bundle.files)) {
-    emit(join(target, path), serialize(value, join(target, path)))
+    emit(join(target, path), serialize(value))
   }
   pruneDirectory(join(target, 'tools'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('tools/')).map((p) => p.slice('tools/'.length))))
   pruneDirectory(join(target, 'collections'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('collections/')).map((p) => p.slice('collections/'.length))))
 }
 
 if (!only) {
-  emit(join(publicRoot, 'index.json'), serialize({ workspaces: index }, join(publicRoot, 'index.json')))
+  emit(join(publicRoot, 'index.json'), serialize({ workspaces: index }))
   const androidIndex = join(androidDemoRoot, 'workspaces.json')
   const existing = existsSync(androidIndex)
     ? JSON.parse(readFileSync(androidIndex, 'utf8')).workspaces ?? []
@@ -170,7 +165,7 @@ if (!only) {
   // The packaged index is the workspace list Android walks; keep it deterministic so adding a
   // workspace is a generated diff, not an insertion-order surprise.
   merged.sort()
-  if (merged.length > 0) emit(androidIndex, serialize({ workspaces: merged }, androidIndex))
+  if (merged.length > 0) emit(androidIndex, serialize({ workspaces: merged }))
 }
 
 if (failures > 0) process.exit(1)
