@@ -286,7 +286,10 @@ function auditBundle(slug) {
           }),
       )
       const target = params.get('id') ?? params.get('card_id')
-      if (target && !targets.has(target) && !targets.has(`tool_${target}`)) {
+      // Guarded navigation resolves the page id through an expression
+      // (`nav://replace?id=@{cond ? 'saved' : 'trip'}`); the query value is the
+      // raw `@{…}` text, so only literal targets are checkable here.
+      if (target && !target.includes('@{') && !targets.has(target) && !targets.has(`tool_${target}`)) {
         add('strict', cardId, path, 'target', `${scheme}://${host} -> "${target}" matches no card in the bundle`)
       }
     }

@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,22 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/digest",
+                  "payload": {
+                    "options": {
+                      "alg": "SHA-256",
+                      "data": "abc",
+                      "encoding": "utf8",
+                      "output_encoding": "hex"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_digest_sha256",
               "custom_type": "button",
               "custom_props": {
@@ -164,28 +180,30 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/digest",
-                    "payload": {
-                      "options": {
-                        "alg": "SHA-256",
-                        "data": "abc",
-                        "encoding": "utf8",
-                        "output_encoding": "hex"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://crypto/digest",
                 "content_description": "crypto digest"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/hmac",
+                  "payload": {
+                    "options": {
+                      "hash": "SHA-256",
+                      "key": "key",
+                      "key_encoding": "utf8",
+                      "data": "The quick brown fox jumps over the lazy dog",
+                      "encoding": "utf8",
+                      "output_encoding": "hex"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_hmac_sha256",
               "custom_type": "button",
               "custom_props": {
@@ -202,24 +220,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/hmac",
-                    "payload": {
-                      "options": {
-                        "hash": "SHA-256",
-                        "key": "key",
-                        "key_encoding": "utf8",
-                        "data": "The quick brown fox jumps over the lazy dog",
-                        "encoding": "utf8",
-                        "output_encoding": "hex"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -239,6 +239,27 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/hkdf",
+                  "payload": {
+                    "options": {
+                      "hash": "SHA-256",
+                      "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+                      "encoding": "hex",
+                      "salt": "000102030405060708090a0b0c",
+                      "salt_encoding": "hex",
+                      "info": "f0f1f2f3f4f5f6f7f8f9",
+                      "info_encoding": "hex",
+                      "length": "42",
+                      "output_encoding": "hex"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_hkdf_rfc5869",
               "custom_type": "button",
               "custom_props": {
@@ -255,27 +276,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/hkdf",
-                    "payload": {
-                      "options": {
-                        "hash": "SHA-256",
-                        "ikm": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
-                        "encoding": "hex",
-                        "salt": "000102030405060708090a0b0c",
-                        "salt_encoding": "hex",
-                        "info": "f0f1f2f3f4f5f6f7f8f9",
-                        "info_encoding": "hex",
-                        "length": "42",
-                        "output_encoding": "hex"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://crypto/hkdf",
                 "content_description": "crypto hkdf"
               },
@@ -285,6 +285,26 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/pbkdf2",
+                  "payload": {
+                    "options": {
+                      "hash": "SHA-256",
+                      "password": "password",
+                      "encoding": "utf8",
+                      "salt": "salt",
+                      "salt_encoding": "utf8",
+                      "iterations": "1",
+                      "length": "32",
+                      "output_encoding": "hex"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_pbkdf2_sha256",
               "custom_type": "button",
               "custom_props": {
@@ -301,26 +321,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/pbkdf2",
-                    "payload": {
-                      "options": {
-                        "hash": "SHA-256",
-                        "password": "password",
-                        "encoding": "utf8",
-                        "salt": "salt",
-                        "salt_encoding": "utf8",
-                        "iterations": "1",
-                        "length": "32",
-                        "output_encoding": "hex"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -340,6 +340,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/generate_key",
+                  "payload": {
+                    "options": {
+                      "alg": "AES-256",
+                      "output_encoding": "base64"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_aes_gcm_round_trip",
               "custom_type": "button",
               "custom_props": {
@@ -356,20 +370,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/generate_key",
-                    "payload": {
-                      "options": {
-                        "alg": "AES-256",
-                        "output_encoding": "base64"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://crypto/generate_key",
                 "content_description": "crypto generate_key"
               },
@@ -379,6 +379,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/generate_key",
+                  "payload": {
+                    "options": {
+                      "alg": "AES-256",
+                      "output_encoding": "base64"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_aes_gcm_wrong_key_fails",
               "custom_type": "button",
               "custom_props": {
@@ -395,20 +409,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/generate_key",
-                    "payload": {
-                      "options": {
-                        "alg": "AES-256",
-                        "output_encoding": "base64"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -428,6 +428,24 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/derive_bits",
+                  "payload": {
+                    "options": {
+                      "alg": "x25519",
+                      "private_key": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+                      "public_key": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
+                      "encoding": "hex",
+                      "length": "32",
+                      "output_encoding": "hex"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_x25519_shared_secret",
               "custom_type": "button",
               "custom_props": {
@@ -444,24 +462,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/derive_bits",
-                    "payload": {
-                      "options": {
-                        "alg": "x25519",
-                        "private_key": "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
-                        "public_key": "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f",
-                        "encoding": "hex",
-                        "length": "32",
-                        "output_encoding": "hex"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://crypto/derive_bits",
                 "content_description": "crypto derive_bits"
               },
@@ -471,6 +471,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/generate_key",
+                  "payload": {
+                    "options": {
+                      "alg": "Ed25519",
+                      "output_encoding": "base64"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_ed25519_sign_verify",
               "custom_type": "button",
               "custom_props": {
@@ -487,20 +501,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/generate_key",
-                    "payload": {
-                      "options": {
-                        "alg": "Ed25519",
-                        "output_encoding": "base64"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -520,6 +520,24 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/hkdf",
+                  "payload": {
+                    "options": {
+                      "hash": "SHA-256",
+                      "ikm": "shared-secret",
+                      "encoding": "utf8",
+                      "salt": "apex",
+                      "length": "32",
+                      "output_encoding": "base64"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_hmac_sign_tampered_rejects",
               "custom_type": "button",
               "custom_props": {
@@ -536,24 +554,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/hkdf",
-                    "payload": {
-                      "options": {
-                        "hash": "SHA-256",
-                        "ikm": "shared-secret",
-                        "encoding": "utf8",
-                        "salt": "apex",
-                        "length": "32",
-                        "output_encoding": "base64"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://crypto/hkdf",
                 "content_description": "crypto hkdf"
               },
@@ -563,6 +563,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/random",
+                  "payload": {
+                    "options": {
+                      "length": "32",
+                      "output_encoding": "base64"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_random_bytes",
               "custom_type": "button",
               "custom_props": {
@@ -579,20 +593,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/random",
-                    "payload": {
-                      "options": {
-                        "length": "32",
-                        "output_encoding": "base64"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -612,6 +612,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/random_uuid",
+                  "payload": {
+                    "options": {
+                      "length": "16"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_random_uuid",
               "custom_type": "button",
               "custom_props": {
@@ -628,19 +641,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/random_uuid",
-                    "payload": {
-                      "options": {
-                        "length": "16"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://crypto/random_uuid",
                 "content_description": "crypto random_uuid"
               },
@@ -650,6 +650,21 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://crypto/digest",
+                  "payload": {
+                    "options": {
+                      "alg": "MD5",
+                      "data": "abc",
+                      "encoding": "utf8"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_crypto_unsupported_hash_fails",
               "custom_type": "button",
               "custom_props": {
@@ -666,21 +681,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://crypto/digest",
-                    "payload": {
-                      "options": {
-                        "alg": "MD5",
-                        "data": "abc",
-                        "encoding": "utf8"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -712,6 +712,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -728,11 +733,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

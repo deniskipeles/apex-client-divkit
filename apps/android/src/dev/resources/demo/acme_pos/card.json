@@ -619,7 +619,7 @@
        "custom_type": "button",
        "custom_props": {
         "text": "→ Open SQLite Database",
-        "icon": "stock",
+        "icon": "database",
         "background_color": "#0284C7",
         "text_color": "#F8FAFC",
         "corner_radius": 12
@@ -689,7 +689,7 @@
          "custom_type": "button",
          "custom_props": {
           "text": "Scanner",
-          "icon": "scanner",
+          "icon": "scan",
           "background_color": "#10B981",
           "text_color": "#F8FAFC",
           "corner_radius": 10
@@ -721,7 +721,7 @@
          "custom_type": "button",
          "custom_props": {
           "text": "Local DB",
-          "icon": "stock",
+          "icon": "database",
           "background_color": "#0284C7",
           "text_color": "#F8FAFC",
           "corner_radius": 10

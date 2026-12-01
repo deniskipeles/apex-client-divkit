@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -148,6 +148,19 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://clipboard/copy",
+         "payload": {
+          "options": {
+           "text": "apex clipboard"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_clipboard_copy_then_paste",
        "custom_type": "button",
        "custom_props": {
@@ -164,25 +177,25 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://clipboard/copy",
-          "payload": {
-           "options": {
-            "text": "apex clipboard"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://clipboard/copy",
         "content_description": "clipboard copy"
        }
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://clipboard/copy",
+         "payload": {
+          "options": {
+           "text": "to be cleared"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_clipboard_clear_empties",
        "custom_type": "button",
        "custom_props": {
@@ -199,19 +212,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://clipboard/copy",
-          "payload": {
-           "options": {
-            "text": "to be cleared"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -243,6 +243,11 @@
     },
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back_footer",
      "custom_type": "button",
      "custom_props": {
@@ -259,11 +264,6 @@
       "width": {
        "type": "match_parent"
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {

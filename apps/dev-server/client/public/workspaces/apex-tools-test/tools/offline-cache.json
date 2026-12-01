@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,20 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://storage.offline_cache/cache",
+                  "payload": {
+                    "options": {
+                      "key": "catalog",
+                      "content": "{\"items\":3}"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_offline-cache_cache_then_stats",
               "custom_type": "button",
               "custom_props": {
@@ -164,26 +178,26 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://storage.offline_cache/cache",
-                    "payload": {
-                      "options": {
-                        "key": "catalog",
-                        "content": "{\"items\":3}"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://storage.offline_cache/cache",
                 "content_description": "offline-cache cache"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://storage.offline_cache/cache",
+                  "payload": {
+                    "options": {
+                      "key": "catalog",
+                      "content": "{\"items\":3}"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_offline-cache_clear_empties_cache",
               "custom_type": "button",
               "custom_props": {
@@ -200,20 +214,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://storage.offline_cache/cache",
-                    "payload": {
-                      "options": {
-                        "key": "catalog",
-                        "content": "{\"items\":3}"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -245,6 +245,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -261,11 +266,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

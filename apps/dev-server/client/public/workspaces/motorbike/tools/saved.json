@@ -1,0 +1,331 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F4F6F5"
+    }
+  ],
+  "content_alignment_horizontal": "center",
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#ECFDF5"
+        }
+      ],
+      "border": {
+        "corner_radius": 48,
+        "border": {
+          "corner_radius": 48
+        }
+      },
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "fixed",
+        "value": 96
+      },
+      "items": [
+        {
+          "type": "text",
+          "font_size": 44,
+          "font_weight": "bold",
+          "text": "✓",
+          "text_color": "#047857"
+        }
+      ],
+      "width": {
+        "type": "fixed",
+        "value": 96
+      }
+    },
+    {
+      "type": "text",
+      "font_size": 24,
+      "font_weight": "bold",
+      "margins": {
+        "top": 20
+      },
+      "text": "Trip recorded!",
+      "text_color": "#0F172A",
+      "width": {
+        "type": "wrap_content"
+      }
+    },
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#ECFDF5"
+        }
+      ],
+      "border": {
+        "corner_radius": 14,
+        "border": {
+          "corner_radius": 14
+        }
+      },
+      "items": [
+        {
+          "type": "text",
+          "font_size": 13,
+          "font_weight": "bold",
+          "text": "@{'KES ' + toString(toInteger(user.last_fare)) + ' • ' + (user.last_route == 1 ? 'Stage → Market' : (user.last_route == 2 ? 'Town → Estate' : (user.last_route == 3 ? 'Town → Airport' : (user.last_route == 4 ? 'School Run' : (user.last_route == 5 ? 'Parcel Delivery' : 'Unknown route')))))}",
+          "text_color": "#047857",
+          "width": {
+            "type": "wrap_content"
+          }
+        }
+      ],
+      "margins": {
+        "top": 12
+      },
+      "paddings": {
+        "left": 14,
+        "right": 14,
+        "top": 8,
+        "bottom": 8
+      },
+      "width": {
+        "type": "wrap_content"
+      }
+    },
+    {
+      "type": "text",
+      "font_size": 13,
+      "margins": {
+        "top": 8
+      },
+      "text": "Saved to today’s earnings log.",
+      "text_color": "#64748B",
+      "width": {
+        "type": "wrap_content"
+      }
+    },
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#FFFFFF"
+        }
+      ],
+      "border": {
+        "corner_radius": 16,
+        "border": {
+          "corner_radius": 16
+        }
+      },
+      "items": [
+        {
+          "type": "container",
+          "content_alignment_vertical": "center",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 11,
+                  "text": "Earnings today",
+                  "text_color": "#94A3B8"
+                },
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 4
+                  },
+                  "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#E4E9E7"
+                }
+              ],
+              "height": {
+                "type": "fixed",
+                "value": 32
+              },
+              "margins": {
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "fixed",
+                "value": 1
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 11,
+                  "text": "Trips",
+                  "text_color": "#94A3B8"
+                },
+                {
+                  "type": "text",
+                  "font_size": 18,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 4
+                  },
+                  "text": "@{toString(toInteger(user.trip_count))}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "margins": {
+        "top": 24
+      },
+      "orientation": "vertical",
+      "paddings": {
+        "left": 16,
+        "right": 16,
+        "top": 16,
+        "bottom": 16
+      },
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "another_trip",
+          "url": "nav://replace?id=trip"
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#ECFDF5"
+        }
+      ],
+      "border": {
+        "corner_radius": 14,
+        "border": {
+          "corner_radius": 14
+        }
+      },
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "fixed",
+        "value": 50
+      },
+      "items": [
+        {
+          "type": "text",
+          "font_size": 15,
+          "font_weight": "bold",
+          "text": "＋ Record another trip",
+          "text_color": "#047857",
+          "width": {
+            "type": "wrap_content"
+          }
+        }
+      ],
+      "margins": {
+        "top": 24
+      },
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "view_earnings",
+          "url": "nav://reset?id=history"
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#FFFFFF"
+        }
+      ],
+      "border": {
+        "corner_radius": 14,
+        "stroke": {
+          "color": "#E4E9E7",
+          "width": 1
+        },
+        "border": {
+          "corner_radius": 14
+        }
+      },
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "fixed",
+        "value": 50
+      },
+      "items": [
+        {
+          "type": "text",
+          "font_size": 15,
+          "font_weight": "bold",
+          "text": "View earnings",
+          "text_color": "#0F172A",
+          "width": {
+            "type": "wrap_content"
+          }
+        }
+      ],
+      "margins": {
+        "top": 10
+      },
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    }
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 24,
+    "right": 24,
+    "top": 44
+  },
+  "width": {
+    "type": "match_parent"
+  }
+}

@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -148,6 +148,17 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/scan",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_scan_reports_adapter_state",
        "custom_type": "button",
        "custom_props": {
@@ -164,23 +175,23 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/scan",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.printer/scan",
         "content_description": "print scan"
        }
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/status",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_status_reports_ready",
        "custom_type": "button",
        "custom_props": {
@@ -197,17 +208,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/status",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -227,6 +227,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/connect",
+         "payload": {
+          "options": {
+           "mac": "00:11:22:33:44:55"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_connect_without_device_fails",
        "custom_type": "button",
        "custom_props": {
@@ -243,19 +256,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/connect",
-          "payload": {
-           "options": {
-            "mac": "00:11:22:33:44:55"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.printer/connect",
         "content_description": "print connect"
        },
@@ -265,6 +265,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/print",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_print_without_receipt_fails",
        "custom_type": "button",
        "custom_props": {
@@ -281,17 +292,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/print",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -311,6 +311,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/print",
+         "payload": {
+          "options": {
+           "receipt": "APEX ORDER 1042",
+           "address": "00:11:22:33:44:55"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_print_without_printer_fails",
        "custom_type": "button",
        "custom_props": {
@@ -327,20 +341,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/print",
-          "payload": {
-           "options": {
-            "receipt": "APEX ORDER 1042",
-            "address": "00:11:22:33:44:55"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.printer/print",
         "content_description": "print print"
        },
@@ -350,6 +350,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/pair",
+         "payload": {
+          "options": {
+           "mac": "00:11:22:33:44:55"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_pair_without_device_fails",
        "custom_type": "button",
        "custom_props": {
@@ -366,19 +379,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/pair",
-          "payload": {
-           "options": {
-            "mac": "00:11:22:33:44:55"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -398,6 +398,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://device.printer/disconnect",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_print_disconnect_is_safe",
        "custom_type": "button",
        "custom_props": {
@@ -414,17 +425,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://device.printer/disconnect",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://device.printer/disconnect",
         "content_description": "print disconnect"
        },
@@ -446,6 +446,11 @@
     },
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back_footer",
      "custom_type": "button",
      "custom_props": {
@@ -462,11 +467,6 @@
       "width": {
        "type": "match_parent"
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {

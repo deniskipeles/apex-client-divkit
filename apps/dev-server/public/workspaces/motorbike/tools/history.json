@@ -1,0 +1,1276 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F4F6F5"
+    }
+  ],
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "content_alignment_vertical": "center",
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "back_home",
+              "url": "nav://reset?id=home"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 40
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text": "←",
+              "text_color": "#0F172A"
+            }
+          ],
+          "width": {
+            "type": "fixed",
+            "value": 40
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 20,
+              "font_weight": "bold",
+              "margins": {
+                "left": 12
+              },
+              "text": "Earnings",
+              "text_color": "#0F172A"
+            }
+          ],
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#ECFDF5"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 12,
+              "font_weight": "bold",
+              "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
+              "text_color": "#047857",
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "paddings": {
+            "left": 10,
+            "right": 10,
+            "top": 5,
+            "bottom": 5
+          },
+          "width": {
+            "type": "wrap_content"
+          }
+        }
+      ],
+      "margins": {
+        "bottom": 12
+      },
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "gallery",
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      },
+      "height": {
+        "type": "match_parent"
+      },
+      "item_spacing": 0,
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "letter_spacing": 2,
+              "text": "TODAY",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "text",
+              "font_size": 28,
+              "font_weight": "bold",
+              "margins": {
+                "top": 6
+              },
+              "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
+              "text_color": "#0F172A"
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F59E0B"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 4,
+                    "border": {
+                      "corner_radius": 4
+                    }
+                  },
+                  "height": {
+                    "type": "fixed",
+                    "value": 8
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 8
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "margins": {
+                    "left": 8
+                  },
+                  "text": "Cash payments",
+                  "text_color": "#334155",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - ((user.t1_method == 'mpesa' ? toInteger(user.t1_fare) : 0) + (user.t2_method == 'mpesa' ? toInteger(user.t2_fare) : 0) + (user.t3_method == 'mpesa' ? toInteger(user.t3_fare) : 0) + (user.t4_method == 'mpesa' ? toInteger(user.t4_fare) : 0) + (user.t5_method == 'mpesa' ? toInteger(user.t5_fare) : 0) + (user.t6_method == 'mpesa' ? toInteger(user.t6_fare) : 0))))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 14
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#059669"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 4,
+                    "border": {
+                      "corner_radius": 4
+                    }
+                  },
+                  "height": {
+                    "type": "fixed",
+                    "value": 8
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 8
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "margins": {
+                    "left": 8
+                  },
+                  "text": "M-Pesa payments",
+                  "text_color": "#334155",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger((user.t1_method == 'mpesa' ? toInteger(user.t1_fare) : 0) + (user.t2_method == 'mpesa' ? toInteger(user.t2_fare) : 0) + (user.t3_method == 'mpesa' ? toInteger(user.t3_fare) : 0) + (user.t4_method == 'mpesa' ? toInteger(user.t4_fare) : 0) + (user.t5_method == 'mpesa' ? toInteger(user.t5_fare) : 0) + (user.t6_method == 'mpesa' ? toInteger(user.t6_fare) : 0)))}",
+                  "text_color": "#047857",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 8
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#EDF2F0"
+                }
+              ],
+              "height": {
+                "type": "fixed",
+                "value": 1
+              },
+              "margins": {
+                "top": 14
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "text": "Net after expenses",
+                  "text_color": "#64748B",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 15,
+                  "font_weight": "bold",
+                  "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))))}",
+                  "text_color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)) >= 0 ? '#059669' : '#EF4444'}",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "text": "Trip log",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "@{toString(toInteger(user.trip_count)) + ' trips'}",
+                      "text_color": "#047857",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "paddings": {
+                    "left": 10,
+                    "right": 10,
+                    "top": 4,
+                    "bottom": 4
+                  },
+                  "visibility": "@{toInteger(user.trip_count) > 0 ? 'visible' : 'gone'}",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "max_lines": 2,
+                  "text": "No trips yet — record your first ride and it will show up here.",
+                  "text_color": "#94A3B8"
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "first_trip",
+                      "url": "nav://push?id=trip"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 44
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "🛵 Record first trip",
+                      "text_color": "#047857",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 12
+                  },
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 8
+              },
+              "orientation": "vertical",
+              "visibility": "@{toInteger(user.trip_count) > 0 ? 'gone' : 'visible'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 26
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "1",
+                      "text_color": "#047857"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 26
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "@{user.t1_route == 1 ? 'Stage → Market' : (user.t1_route == 2 ? 'Town → Estate' : (user.t1_route == 3 ? 'Town → Airport' : (user.t1_route == 4 ? 'School Run' : (user.t1_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{user.t1_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
+                      "text_color": "@{user.t1_method == 'mpesa' ? '#047857' : '#B45309'}"
+                    }
+                  ],
+                  "margins": {
+                    "left": 10
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "@{'KES ' + toString(toInteger(user.t1_fare))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "visibility": "@{toInteger(user.trip_count) >= 1 ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 26
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "2",
+                      "text_color": "#047857"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 26
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "@{user.t2_route == 1 ? 'Stage → Market' : (user.t2_route == 2 ? 'Town → Estate' : (user.t2_route == 3 ? 'Town → Airport' : (user.t2_route == 4 ? 'School Run' : (user.t2_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{user.t2_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
+                      "text_color": "@{user.t2_method == 'mpesa' ? '#047857' : '#B45309'}"
+                    }
+                  ],
+                  "margins": {
+                    "left": 10
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "@{'KES ' + toString(toInteger(user.t2_fare))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "visibility": "@{toInteger(user.trip_count) >= 2 ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 26
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "3",
+                      "text_color": "#047857"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 26
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "@{user.t3_route == 1 ? 'Stage → Market' : (user.t3_route == 2 ? 'Town → Estate' : (user.t3_route == 3 ? 'Town → Airport' : (user.t3_route == 4 ? 'School Run' : (user.t3_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{user.t3_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
+                      "text_color": "@{user.t3_method == 'mpesa' ? '#047857' : '#B45309'}"
+                    }
+                  ],
+                  "margins": {
+                    "left": 10
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "@{'KES ' + toString(toInteger(user.t3_fare))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "visibility": "@{toInteger(user.trip_count) >= 3 ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 26
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "4",
+                      "text_color": "#047857"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 26
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "@{user.t4_route == 1 ? 'Stage → Market' : (user.t4_route == 2 ? 'Town → Estate' : (user.t4_route == 3 ? 'Town → Airport' : (user.t4_route == 4 ? 'School Run' : (user.t4_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{user.t4_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
+                      "text_color": "@{user.t4_method == 'mpesa' ? '#047857' : '#B45309'}"
+                    }
+                  ],
+                  "margins": {
+                    "left": 10
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "@{'KES ' + toString(toInteger(user.t4_fare))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "visibility": "@{toInteger(user.trip_count) >= 4 ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 26
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "5",
+                      "text_color": "#047857"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 26
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "@{user.t5_route == 1 ? 'Stage → Market' : (user.t5_route == 2 ? 'Town → Estate' : (user.t5_route == 3 ? 'Town → Airport' : (user.t5_route == 4 ? 'School Run' : (user.t5_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{user.t5_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
+                      "text_color": "@{user.t5_method == 'mpesa' ? '#047857' : '#B45309'}"
+                    }
+                  ],
+                  "margins": {
+                    "left": 10
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "@{'KES ' + toString(toInteger(user.t5_fare))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "visibility": "@{toInteger(user.trip_count) >= 5 ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#ECFDF5"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 26
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "6",
+                      "text_color": "#047857"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 26
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "@{user.t6_route == 1 ? 'Stage → Market' : (user.t6_route == 2 ? 'Town → Estate' : (user.t6_route == 3 ? 'Town → Airport' : (user.t6_route == 4 ? 'School Run' : (user.t6_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{user.t6_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
+                      "text_color": "@{user.t6_method == 'mpesa' ? '#047857' : '#B45309'}"
+                    }
+                  ],
+                  "margins": {
+                    "left": 10
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "left": 10
+                  },
+                  "text": "@{'KES ' + toString(toInteger(user.t6_fare))}",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "visibility": "@{toInteger(user.trip_count) >= 6 ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "top": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "letter_spacing": 2,
+              "text": "END OF DAY",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "reset_count",
+                  "url": "div-action://set_variable?name=user.trip_count&value=0"
+                },
+                {
+                  "log_id": "reset_cur_fare",
+                  "url": "div-action://set_variable?name=user.trip_fare&value=0"
+                },
+                {
+                  "log_id": "reset_last_fare",
+                  "url": "div-action://set_variable?name=user.last_fare&value=0"
+                },
+                {
+                  "log_id": "reset_last_route",
+                  "url": "div-action://set_variable?name=user.last_route&value=0"
+                },
+                {
+                  "log_id": "reset_last_method",
+                  "url": "div-action://set_variable?name=user.last_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_1_route",
+                  "url": "div-action://set_variable?name=user.t1_route&value=0"
+                },
+                {
+                  "log_id": "wipe_1_fare",
+                  "url": "div-action://set_variable?name=user.t1_fare&value=0"
+                },
+                {
+                  "log_id": "wipe_1_method",
+                  "url": "div-action://set_variable?name=user.t1_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_2_route",
+                  "url": "div-action://set_variable?name=user.t2_route&value=0"
+                },
+                {
+                  "log_id": "wipe_2_fare",
+                  "url": "div-action://set_variable?name=user.t2_fare&value=0"
+                },
+                {
+                  "log_id": "wipe_2_method",
+                  "url": "div-action://set_variable?name=user.t2_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_3_route",
+                  "url": "div-action://set_variable?name=user.t3_route&value=0"
+                },
+                {
+                  "log_id": "wipe_3_fare",
+                  "url": "div-action://set_variable?name=user.t3_fare&value=0"
+                },
+                {
+                  "log_id": "wipe_3_method",
+                  "url": "div-action://set_variable?name=user.t3_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_4_route",
+                  "url": "div-action://set_variable?name=user.t4_route&value=0"
+                },
+                {
+                  "log_id": "wipe_4_fare",
+                  "url": "div-action://set_variable?name=user.t4_fare&value=0"
+                },
+                {
+                  "log_id": "wipe_4_method",
+                  "url": "div-action://set_variable?name=user.t4_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_5_route",
+                  "url": "div-action://set_variable?name=user.t5_route&value=0"
+                },
+                {
+                  "log_id": "wipe_5_fare",
+                  "url": "div-action://set_variable?name=user.t5_fare&value=0"
+                },
+                {
+                  "log_id": "wipe_5_method",
+                  "url": "div-action://set_variable?name=user.t5_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_6_route",
+                  "url": "div-action://set_variable?name=user.t6_route&value=0"
+                },
+                {
+                  "log_id": "wipe_6_fare",
+                  "url": "div-action://set_variable?name=user.t6_fare&value=0"
+                },
+                {
+                  "log_id": "wipe_6_method",
+                  "url": "div-action://set_variable?name=user.t6_method&value=cash"
+                },
+                {
+                  "log_id": "wipe_exp_fuel",
+                  "url": "div-action://set_variable?name=user.exp_fuel&value=0"
+                },
+                {
+                  "log_id": "wipe_exp_oil",
+                  "url": "div-action://set_variable?name=user.exp_oil&value=0"
+                },
+                {
+                  "log_id": "wipe_exp_repair",
+                  "url": "div-action://set_variable?name=user.exp_repair&value=0"
+                },
+                {
+                  "log_id": "wipe_exp_other",
+                  "url": "div-action://set_variable?name=user.exp_other&value=0"
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FEE2E2"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 48
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "text": "🧹 Clear all data",
+                  "text_color": "#B91C1C",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "top": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 11,
+              "margins": {
+                "top": 8
+              },
+              "text": "Wipes trips, fares and expenses in this preview.",
+              "text_color": "#94A3B8"
+            }
+          ],
+          "margins": {
+            "top": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "height": {
+            "type": "fixed",
+            "value": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ]
+    }
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 16,
+    "right": 16,
+    "top": 12
+  },
+  "width": {
+    "type": "match_parent"
+  }
+}

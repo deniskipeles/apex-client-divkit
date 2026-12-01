@@ -50,6 +50,7 @@ export function WorkspaceView() {
   const [zoom, setZoom] = useState(1)
   const [route, setRoute] = useState<{ cardId: string; depth: number }>({ cardId: 'hub', depth: 1 })
   const [openRequest, setOpenRequest] = useState<{ cardId: string; nonce: number } | null>(null)
+  const [backRequest, setBackRequest] = useState<{ nonce: number } | null>(null)
 
   const device = getDevice(deviceId || 'iphone-14-pro')
   const rotated = rotatedParam === '1'
@@ -214,6 +215,15 @@ export function WorkspaceView() {
         <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-panel-line bg-panel px-3 py-2">
           <span className="font-mono text-[10px] uppercase tracking-wide text-ink-faint">stack</span>
           <Chip tone="emerald">{`${route.depth} · ${route.cardId}`}</Chip>
+          <button
+            type="button"
+            onClick={() => setBackRequest({ nonce: Date.now() })}
+            disabled={route.depth <= 1}
+            title="nav://pop — return to the previous card"
+            className="rounded-lg border border-panel-line bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-semibold text-ink-dim enabled:hover:bg-white/10 enabled:hover:text-ink disabled:opacity-40"
+          >
+            ← Back
+          </button>
           <Chip tone={mode === 'server' ? 'sky' : 'emerald'}>{`tools · ${mode}`}</Chip>
           <span className="font-mono text-[10px] text-ink-faint">
             {meta ? `${meta.manifestId} · ${cardCount} cards · ${meta.android ? 'android' : 'preview only'}` : ''}
@@ -235,6 +245,7 @@ export function WorkspaceView() {
               mode={mode}
               isDark={isDark}
               openRequest={openRequest}
+              backRequest={backRequest}
               onEvent={onEvent}
               onVariables={onVariables}
               onRoute={onRoute}

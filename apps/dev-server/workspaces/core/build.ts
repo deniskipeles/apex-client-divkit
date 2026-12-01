@@ -24,9 +24,18 @@ const SHEET_TARGET = /^sheet:\/\/present\?card_id=([^&#]+)/
 export function navigationTargets(value: unknown, out: Set<string> = new Set()): Set<string> {
   if (typeof value === 'string') {
     const nav = NAV_TARGET.exec(value)
-    if (nav) out.add(decodeURIComponent(nav[1]))
+    if (nav) {
+      const id = decodeURIComponent(nav[1])
+      // Guarded navigation writes the page id through an expression
+      // (`nav://replace?id=@{cond ? 'saved' : 'trip'}`); the runtime resolves it
+      // against the live variables, so only literal targets are checkable here.
+      if (!id.includes('@{') && !id.includes('@')) out.add(id)
+    }
     const sheet = SHEET_TARGET.exec(value)
-    if (sheet) out.add(decodeURIComponent(sheet[1]))
+    if (sheet) {
+      const id = decodeURIComponent(sheet[1])
+      if (!id.includes('@{') && !id.includes('@')) out.add(id)
+    }
     return out
   }
   if (Array.isArray(value)) {

@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -129,6 +129,21 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "local-db://op/db.insert",
+         "payload": {
+          "collection": "samples",
+          "data": {
+           "name": "Probe item",
+           "note": "inserted from card"
+          },
+          "output": {
+           "id": "user.db_result"
+          }
+         }
+        }
+       ],
        "id": "db_insert",
        "custom_type": "button",
        "custom_props": {
@@ -144,26 +159,24 @@
         },
         "width": {
          "type": "match_parent"
-        },
-        "actions": [
-         {
-          "url": "local-db://op/db.insert",
-          "payload": {
-           "collection": "samples",
-           "data": {
-            "name": "Probe item",
-            "note": "inserted from card"
-           },
-           "output": {
-            "id": "user.db_result"
-           }
-          }
-         }
-        ]
+        }
        }
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "local-db://op/db.query",
+         "payload": {
+          "collection": "samples",
+          "order_by": "id",
+          "limit": 50,
+          "output": {
+           "_json": "user.samples_json"
+          }
+         }
+        }
+       ],
        "id": "db_query",
        "custom_type": "button",
        "custom_props": {
@@ -180,19 +193,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "local-db://op/db.query",
-          "payload": {
-           "collection": "samples",
-           "order_by": "id",
-           "limit": 50,
-           "output": {
-            "_json": "user.samples_json"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -210,6 +210,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "local-db://op/db.count",
+         "payload": {
+          "collection": "samples",
+          "output": {
+           "count": "user.samples_count"
+          }
+         }
+        }
+       ],
        "id": "db_count",
        "custom_type": "button",
        "custom_props": {
@@ -226,17 +237,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "local-db://op/db.count",
-          "payload": {
-           "collection": "samples",
-           "output": {
-            "count": "user.samples_count"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -254,6 +254,18 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "local-db://op/db.delete",
+         "payload": {
+          "collection": "samples",
+          "id": "@{user.db_result}",
+          "output": {
+           "deleted": "user.db_result"
+          }
+         }
+        }
+       ],
        "id": "db_delete",
        "custom_type": "button",
        "custom_props": {
@@ -269,19 +281,7 @@
         },
         "width": {
          "type": "match_parent"
-        },
-        "actions": [
-         {
-          "url": "local-db://op/db.delete",
-          "payload": {
-           "collection": "samples",
-           "id": "@{user.db_result}",
-           "output": {
-            "deleted": "user.db_result"
-           }
-          }
-         }
-        ]
+        }
        },
        "margins": {
         "top": 8

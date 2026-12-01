@@ -1,0 +1,1313 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F4F6F5"
+    }
+  ],
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "content_alignment_vertical": "center",
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "back_home",
+              "url": "nav://reset?id=home"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 40
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text": "←",
+              "text_color": "#0F172A"
+            }
+          ],
+          "width": {
+            "type": "fixed",
+            "value": 40
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 20,
+              "font_weight": "bold",
+              "margins": {
+                "left": 12
+              },
+              "text": "Record trip",
+              "text_color": "#0F172A"
+            }
+          ],
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#ECFDF5"
+            }
+          ],
+          "border": {
+            "corner_radius": 12,
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 12,
+              "font_weight": "bold",
+              "text": "@{toString(toInteger(user.trip_count)) + '/6 trips'}",
+              "text_color": "#047857",
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "paddings": {
+            "left": 10,
+            "right": 10,
+            "top": 5,
+            "bottom": 5
+          },
+          "width": {
+            "type": "wrap_content"
+          }
+        }
+      ],
+      "margins": {
+        "bottom": 12
+      },
+      "orientation": "horizontal",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "gallery",
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      },
+      "height": {
+        "type": "match_parent"
+      },
+      "item_spacing": 0,
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "letter_spacing": 2,
+              "text": "ROUTE",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "route_1",
+                      "url": "div-action://set_variable?name=user.trip_route&value=1"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_route == 1 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_route == 1 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "🛵 Stage → Market",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_route == 1 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "route_2",
+                      "url": "div-action://set_variable?name=user.trip_route&value=2"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_route == 2 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_route == 2 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "🏘️ Town → Estate",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_route == 2 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "route_3",
+                      "url": "div-action://set_variable?name=user.trip_route&value=3"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_route == 3 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_route == 3 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "🛫 Town → Airport",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_route == 3 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "route_4",
+                      "url": "div-action://set_variable?name=user.trip_route&value=4"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_route == 4 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_route == 4 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "🎒 School Run",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_route == 4 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 8
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "route_5",
+                      "url": "div-action://set_variable?name=user.trip_route&value=5"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_route == 5 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_route == 5 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "📦 Parcel Delivery",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_route == 5 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 8
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "letter_spacing": 2,
+              "text": "FARE (KES)",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_50",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=50"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_fare == 50 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_fare == 50 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 40
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "50",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_fare == 50 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_100",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=100"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_fare == 100 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_fare == 100 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 40
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "100",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_fare == 100 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_150",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=150"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_fare == 150 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_fare == 150 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 40
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "150",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_fare == 150 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_200",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=200"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_fare == 200 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_fare == 200 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 40
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "200",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_fare == 200 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 6
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_300",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=300"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_fare == 300 ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_fare == 300 ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 40
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "300",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_fare == 300 ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_minus",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=@{toInteger(user.trip_fare) >= 10 ? toInteger(user.trip_fare) - 10 : 0}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FEE2E2"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 44
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 20,
+                      "font_weight": "bold",
+                      "text": "−",
+                      "text_color": "#EF4444"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 44
+                  }
+                },
+                {
+                  "type": "container",
+                  "content_alignment_horizontal": "center",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 22,
+                      "font_weight": "bold",
+                      "text": "@{'KES ' + toString(toInteger(user.trip_fare))}",
+                      "text_color": "#0F172A",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "fare_plus",
+                      "url": "div-action://set_variable?name=user.trip_fare&value=@{toInteger(user.trip_fare) + 10}"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#059669"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 44
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 20,
+                      "font_weight": "bold",
+                      "text": "+",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 44
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 11,
+              "margins": {
+                "top": 10
+              },
+              "text": "Typical stage fares: KES 50 – 300. Use +/− to fine-tune by 10.",
+              "text_color": "#94A3B8"
+            }
+          ],
+          "margins": {
+            "top": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 20,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 20
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "letter_spacing": 2,
+              "text": "PAYMENT METHOD",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "method_cash",
+                      "url": "div-action://set_variable?name=user.trip_method&value=cash"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_method == 'cash' ? '#FFFBEB' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_method == 'cash' ? '#F59E0B' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "💵 Cash",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_method == 'cash' ? '#B45309' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "method_mpesa",
+                      "url": "div-action://set_variable?name=user.trip_method&value=mpesa"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{user.trip_method == 'mpesa' ? '#ECFDF5' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "@{user.trip_method == 'mpesa' ? '#059669' : '#E4E9E7'}",
+                      "width": 1.5
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 52
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "📱 M-Pesa",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{user.trip_method == 'mpesa' ? '#047857' : '#334155'}",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "paddings": {
+                    "left": 14,
+                    "right": 14,
+                    "top": 8,
+                    "bottom": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "top": 10
+          },
+          "orientation": "vertical",
+          "paddings": {
+            "left": 16,
+            "right": 16,
+            "top": 16,
+            "bottom": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 14,
+            "stroke": {
+              "color": "#E4E9E7",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 14
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 13,
+              "max_lines": 2,
+              "text": "@{'🧾 ' + (user.trip_route == 1 ? 'Stage → Market' : (user.trip_route == 2 ? 'Town → Estate' : (user.trip_route == 3 ? 'Town → Airport' : (user.trip_route == 4 ? 'School Run' : (user.trip_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))) + ' • KES ' + toString(toInteger(user.trip_fare)) + ' • ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
+              "text_color": "#334155",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "margins": {
+            "top": 12
+          },
+          "paddings": {
+            "left": 14,
+            "right": 14,
+            "top": 12,
+            "bottom": 12
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "slot_1_route",
+              "url": "div-action://set_variable?name=user.t1_route&value=@{toInteger(user.trip_count) == 0 ? user.trip_route : user.t1_route}"
+            },
+            {
+              "log_id": "slot_1_fare",
+              "url": "div-action://set_variable?name=user.t1_fare&value=@{toInteger(user.trip_count) == 0 ? user.trip_fare : user.t1_fare}"
+            },
+            {
+              "log_id": "slot_1_method",
+              "url": "div-action://set_variable?name=user.t1_method&value=@{toInteger(user.trip_count) == 0 ? user.trip_method : user.t1_method}"
+            },
+            {
+              "log_id": "slot_2_route",
+              "url": "div-action://set_variable?name=user.t2_route&value=@{toInteger(user.trip_count) == 1 ? user.trip_route : user.t2_route}"
+            },
+            {
+              "log_id": "slot_2_fare",
+              "url": "div-action://set_variable?name=user.t2_fare&value=@{toInteger(user.trip_count) == 1 ? user.trip_fare : user.t2_fare}"
+            },
+            {
+              "log_id": "slot_2_method",
+              "url": "div-action://set_variable?name=user.t2_method&value=@{toInteger(user.trip_count) == 1 ? user.trip_method : user.t2_method}"
+            },
+            {
+              "log_id": "slot_3_route",
+              "url": "div-action://set_variable?name=user.t3_route&value=@{toInteger(user.trip_count) == 2 ? user.trip_route : user.t3_route}"
+            },
+            {
+              "log_id": "slot_3_fare",
+              "url": "div-action://set_variable?name=user.t3_fare&value=@{toInteger(user.trip_count) == 2 ? user.trip_fare : user.t3_fare}"
+            },
+            {
+              "log_id": "slot_3_method",
+              "url": "div-action://set_variable?name=user.t3_method&value=@{toInteger(user.trip_count) == 2 ? user.trip_method : user.t3_method}"
+            },
+            {
+              "log_id": "slot_4_route",
+              "url": "div-action://set_variable?name=user.t4_route&value=@{toInteger(user.trip_count) == 3 ? user.trip_route : user.t4_route}"
+            },
+            {
+              "log_id": "slot_4_fare",
+              "url": "div-action://set_variable?name=user.t4_fare&value=@{toInteger(user.trip_count) == 3 ? user.trip_fare : user.t4_fare}"
+            },
+            {
+              "log_id": "slot_4_method",
+              "url": "div-action://set_variable?name=user.t4_method&value=@{toInteger(user.trip_count) == 3 ? user.trip_method : user.t4_method}"
+            },
+            {
+              "log_id": "slot_5_route",
+              "url": "div-action://set_variable?name=user.t5_route&value=@{toInteger(user.trip_count) == 4 ? user.trip_route : user.t5_route}"
+            },
+            {
+              "log_id": "slot_5_fare",
+              "url": "div-action://set_variable?name=user.t5_fare&value=@{toInteger(user.trip_count) == 4 ? user.trip_fare : user.t5_fare}"
+            },
+            {
+              "log_id": "slot_5_method",
+              "url": "div-action://set_variable?name=user.t5_method&value=@{toInteger(user.trip_count) == 4 ? user.trip_method : user.t5_method}"
+            },
+            {
+              "log_id": "slot_6_route",
+              "url": "div-action://set_variable?name=user.t6_route&value=@{toInteger(user.trip_count) == 5 ? user.trip_route : user.t6_route}"
+            },
+            {
+              "log_id": "slot_6_fare",
+              "url": "div-action://set_variable?name=user.t6_fare&value=@{toInteger(user.trip_count) == 5 ? user.trip_fare : user.t6_fare}"
+            },
+            {
+              "log_id": "slot_6_method",
+              "url": "div-action://set_variable?name=user.t6_method&value=@{toInteger(user.trip_count) == 5 ? user.trip_method : user.t6_method}"
+            },
+            {
+              "log_id": "inc_trip_count",
+              "url": "div-action://set_variable?name=user.trip_count&value=@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? toInteger(user.trip_count) + 1 : user.trip_count}"
+            },
+            {
+              "log_id": "save_last_fare",
+              "url": "div-action://set_variable?name=user.last_fare&value=@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? user.trip_fare : user.last_fare}"
+            },
+            {
+              "log_id": "save_last_route",
+              "url": "div-action://set_variable?name=user.last_route&value=@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? user.trip_route : user.last_route}"
+            },
+            {
+              "log_id": "save_last_method",
+              "url": "div-action://set_variable?name=user.last_method&value=@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? user.trip_method : user.last_method}"
+            },
+            {
+              "log_id": "goto_saved",
+              "url": "nav://replace?id=@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? 'saved' : 'trip'}"
+            },
+            {
+              "log_id": "reset_trip_fare",
+              "url": "div-action://set_variable?name=user.trip_fare&value=@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? 0 : user.trip_fare}"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "@{toInteger(user.trip_fare) > 0 && toInteger(user.trip_count) <= 5 ? '#059669' : '#CBD5E1'}"
+            }
+          ],
+          "border": {
+            "corner_radius": 16,
+            "border": {
+              "corner_radius": 16
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 54
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 16,
+              "font_weight": "bold",
+              "text": "@{user.trip_count >= 6 ? '✅ Day complete — 6/6 trips' : '🛵 Record trip'}",
+              "text_color": "#FFFFFF",
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "margins": {
+            "top": 4
+          },
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "height": {
+            "type": "fixed",
+            "value": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ]
+    }
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 16,
+    "right": 16,
+    "top": 12
+  },
+  "width": {
+    "type": "match_parent"
+  }
+}

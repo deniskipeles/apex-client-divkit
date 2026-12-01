@@ -45,6 +45,10 @@ export interface BoxStyle {
   width?: SizeSpec
   height?: SizeSpec
   weight?: number
+  /** DivKit `content_alignment_horizontal`, resolved for CSS (`flex-start` / `center` / `flex-end`). */
+  alignHorizontal?: 'flex-start' | 'center' | 'flex-end'
+  /** DivKit `content_alignment_vertical`, resolved for CSS. */
+  alignVertical?: 'flex-start' | 'center' | 'flex-end'
 }
 
 interface NodeBase {
@@ -625,6 +629,27 @@ function boxStyle(node: Record<string, unknown>, vars: DivVars, row: RowContext)
     width: size(node.width),
     height: size(node.height),
     weight: numberOrNull(node.weight) ?? undefined,
+    ...contentAlignment(node, vars, row),
+  }
+}
+
+/** Kotlin `RenderDivNode` maps `content_alignment_*` onto the container cross/main axes. */
+function contentAlignment(node: Record<string, unknown>, vars: DivVars, row: RowContext) {
+  const horizontal = evalExpr(str(node.content_alignment_horizontal) ?? '', vars, row)
+  const vertical = evalExpr(str(node.content_alignment_vertical) ?? '', vars, row)
+  const alignHorizontal = { left: 'flex-start', center: 'center', right: 'flex-end' }[horizontal.trim()] as
+    | 'flex-start'
+    | 'center'
+    | 'flex-end'
+    | undefined
+  const alignVertical = { top: 'flex-start', center: 'center', bottom: 'flex-end', start: 'flex-start', end: 'flex-end' }[vertical.trim()] as
+    | 'flex-start'
+    | 'center'
+    | 'flex-end'
+    | undefined
+  return {
+    ...(alignHorizontal ? { alignHorizontal } : {}),
+    ...(alignVertical ? { alignVertical } : {}),
   }
 }
 

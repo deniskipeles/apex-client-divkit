@@ -402,21 +402,48 @@
               "custom_props": {
                 "data_var": "cust.catalog_preview",
                 "empty_text": "",
-                "item_spacing": 4,
+                "item_spacing": 8,
                 "row_card": {
                   "type": "container",
+                  "alignment_vertical": "center",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 16,
+                    "stroke": {
+                      "color": "#E6E8EF",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 16
+                    }
+                  },
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 16,
-                      "font_weight": "regular",
-                      "line_height": 22,
-                      "text": "@{item.name}",
-                      "text_color": "#111319"
-                    },
-                    {
                       "type": "container",
-                      "items": [],
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 16,
+                          "font_weight": "regular",
+                          "line_height": 22,
+                          "text": "@{item.name}",
+                          "text_color": "#111319"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "medium",
+                          "line_height": 18,
+                          "text": "On the menu",
+                          "text_color": "#5B6070"
+                        }
+                      ],
+                      "orientation": "vertical",
                       "width": {
                         "type": "match_parent",
                         "weight": 1
@@ -433,8 +460,10 @@
                   ],
                   "orientation": "horizontal",
                   "paddings": {
-                    "top": 10,
-                    "bottom": 10
+                    "left": 14,
+                    "right": 14,
+                    "top": 12,
+                    "bottom": 12
                   },
                   "width": {
                     "type": "match_parent"
@@ -459,7 +488,7 @@
           "custom_type": "fab",
           "custom_props": {
             "label": "Scan order",
-            "icon": "qr_code_scanner",
+            "icon": "scan",
             "actions": [
               {
                 "log_id": "push_cust_scan",

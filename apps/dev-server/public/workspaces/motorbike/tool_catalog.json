@@ -1,5 +1,41 @@
 {
- "title": "Today",
- "subtitle": "Home, trip, earnings and expenses in one card.",
- "entries": []
+ "title": "BODA BODA",
+ "subtitle": "Every page of the rider card, one entry each.",
+ "entries": [
+  {
+   "file": "home",
+   "label": "Home",
+   "icon": "home",
+   "accent_color": "#059669",
+   "subtitle": ""
+  },
+  {
+   "file": "trip",
+   "label": "Trip",
+   "icon": "home",
+   "accent_color": "#059669",
+   "subtitle": ""
+  },
+  {
+   "file": "saved",
+   "label": "Saved",
+   "icon": "home",
+   "accent_color": "#059669",
+   "subtitle": ""
+  },
+  {
+   "file": "history",
+   "label": "History",
+   "icon": "home",
+   "accent_color": "#059669",
+   "subtitle": ""
+  },
+  {
+   "file": "expenses",
+   "label": "Expenses",
+   "icon": "home",
+   "accent_color": "#059669",
+   "subtitle": ""
+  }
+ ]
 }

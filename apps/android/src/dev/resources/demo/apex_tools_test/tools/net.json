@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -148,6 +148,17 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/serve",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_hub_lifecycle",
        "custom_type": "button",
        "custom_props": {
@@ -164,23 +175,23 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/serve",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://network.transfer/serve",
         "content_description": "net serve"
        }
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/status",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_status_without_hub",
        "custom_type": "button",
        "custom_props": {
@@ -197,17 +208,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/status",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -227,6 +227,19 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/share",
+         "payload": {
+          "options": {
+           "name": "orphan.json"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_share_without_content_fails",
        "custom_type": "button",
        "custom_props": {
@@ -243,19 +256,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/share",
-          "payload": {
-           "options": {
-            "name": "orphan.json"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://network.transfer/share",
         "content_description": "net share"
        },
@@ -265,6 +265,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/share",
+         "payload": {
+          "options": {
+           "content": "{\"order\":7}",
+           "name": "staged.json"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_share_without_hub_is_staged",
        "custom_type": "button",
        "custom_props": {
@@ -281,20 +295,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/share",
-          "payload": {
-           "options": {
-            "content": "{\"order\":7}",
-            "name": "staged.json"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -314,6 +314,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/get",
+         "payload": {
+          "options": {
+           "url": "http://127.0.0.1:1/none",
+           "timeout_ms": "1500"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_get_unreachable_fails",
        "custom_type": "button",
        "custom_props": {
@@ -330,20 +344,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/get",
-          "payload": {
-           "options": {
-            "url": "http://127.0.0.1:1/none",
-            "timeout_ms": "1500"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://network.transfer/get",
         "content_description": "net get"
        },
@@ -353,6 +353,21 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/post",
+         "payload": {
+          "options": {
+           "url": "http://127.0.0.1:1/none",
+           "body": "{}",
+           "timeout_ms": "1500"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_post_unreachable_fails",
        "custom_type": "button",
        "custom_props": {
@@ -369,21 +384,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/post",
-          "payload": {
-           "options": {
-            "url": "http://127.0.0.1:1/none",
-            "body": "{}",
-            "timeout_ms": "1500"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -403,6 +403,20 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/download",
+         "payload": {
+          "options": {
+           "url": "http://127.0.0.1:1/none",
+           "timeout_ms": "1500"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_download_unreachable_fails",
        "custom_type": "button",
        "custom_props": {
@@ -419,20 +433,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/download",
-          "payload": {
-           "options": {
-            "url": "http://127.0.0.1:1/none",
-            "timeout_ms": "1500"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://network.transfer/download",
         "content_description": "net download"
        },
@@ -442,6 +442,21 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/upload",
+         "payload": {
+          "options": {
+           "url": "http://127.0.0.1:1/none",
+           "content": "x",
+           "timeout_ms": "1500"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_upload_unreachable_fails",
        "custom_type": "button",
        "custom_props": {
@@ -458,21 +473,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/upload",
-          "payload": {
-           "options": {
-            "url": "http://127.0.0.1:1/none",
-            "content": "x",
-            "timeout_ms": "1500"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -492,6 +492,21 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/request",
+         "payload": {
+          "options": {
+           "url": "http://127.0.0.1:1/none",
+           "method": "GET",
+           "timeout_ms": "1500"
+          },
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_request_unreachable_fails",
        "custom_type": "button",
        "custom_props": {
@@ -508,21 +523,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/request",
-          "payload": {
-           "options": {
-            "url": "http://127.0.0.1:1/none",
-            "method": "GET",
-            "timeout_ms": "1500"
-           },
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "subtitle": "tools://network.transfer/request",
         "content_description": "net request"
        },
@@ -532,6 +532,17 @@
       },
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "tools://network.transfer/serve",
+         "payload": {
+          "options": {},
+          "output": {
+           "status": "user.tools_status"
+          }
+         }
+        }
+       ],
        "id": "tool_net_stop_twice_is_safe",
        "custom_type": "button",
        "custom_props": {
@@ -548,17 +559,6 @@
         "width": {
          "type": "match_parent"
         },
-        "actions": [
-         {
-          "url": "tools://network.transfer/serve",
-          "payload": {
-           "options": {},
-           "output": {
-            "status": "user.tools_status"
-           }
-          }
-         }
-        ],
         "border": {
          "corner_radius": 12,
          "stroke": {
@@ -590,6 +590,11 @@
     },
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back_footer",
      "custom_type": "button",
      "custom_props": {
@@ -606,11 +611,6 @@
       "width": {
        "type": "match_parent"
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {

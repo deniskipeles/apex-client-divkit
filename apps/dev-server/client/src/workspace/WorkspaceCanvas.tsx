@@ -35,6 +35,8 @@ export interface WorkspaceCanvasProps {
   isDark?: boolean
   /** Imperative jump used by the inspector (the kiosk hub itself has no nav buttons). */
   openRequest?: { cardId: string; nonce: number } | null
+  /** Imperative pop used by the previewer chrome for cards without their own Back button. */
+  backRequest?: { nonce: number } | null
   onEvent: (event: PlaygroundEvent) => void
   onVariables: (cardId: string, vars: VarSnapshot[]) => void
   onRoute: (cardId: string, depth: number) => void
@@ -135,6 +137,7 @@ export function WorkspaceCanvas({
   mode = 'local',
   isDark = true,
   openRequest,
+  backRequest,
   onEvent,
   onVariables,
   onRoute,
@@ -371,6 +374,12 @@ export function WorkspaceCanvas({
     void handleAction(`nav://push?id=${openRequest.cardId}`, undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRequest?.nonce])
+
+  useEffect(() => {
+    if (!backRequest?.nonce) return
+    void handleAction('nav://pop', undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backRequest?.nonce])
 
   const cardsForRender = useMemo(() => liveIds.filter((id) => cards.current.has(id)), [liveIds])
   const sheetCard = sheetId ? cards.current.get(sheetId) : undefined

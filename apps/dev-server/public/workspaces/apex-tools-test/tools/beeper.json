@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,20 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.beeper/tone",
+                  "payload": {
+                    "options": {
+                      "frequency_hz": "1600",
+                      "duration_ms": "80"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_beeper_tone_plays",
               "custom_type": "button",
               "custom_props": {
@@ -164,26 +178,26 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.beeper/tone",
-                    "payload": {
-                      "options": {
-                        "frequency_hz": "1600",
-                        "duration_ms": "80"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://device.beeper/tone",
                 "content_description": "beeper tone"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.beeper/beep",
+                  "payload": {
+                    "options": {
+                      "frequency_hz": "2200",
+                      "duration_ms": "60"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_beeper_beep_alias",
               "custom_type": "button",
               "custom_props": {
@@ -200,20 +214,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.beeper/beep",
-                    "payload": {
-                      "options": {
-                        "frequency_hz": "2200",
-                        "duration_ms": "60"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -233,6 +233,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.beeper/chime",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_beeper_chime_sequence",
               "custom_type": "button",
               "custom_props": {
@@ -249,17 +260,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.beeper/chime",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://device.beeper/chime",
                 "content_description": "beeper chime"
               },
@@ -269,6 +269,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.beeper/play",
+                  "payload": {
+                    "options": {
+                      "frequency_hz": "900"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_beeper_play_alias",
               "custom_type": "button",
               "custom_props": {
@@ -285,19 +298,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.beeper/play",
-                    "payload": {
-                      "options": {
-                        "frequency_hz": "900"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -317,6 +317,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.beeper/stop",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_beeper_stop_stops",
               "custom_type": "button",
               "custom_props": {
@@ -333,17 +344,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.beeper/stop",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://device.beeper/stop",
                 "content_description": "beeper stop"
               },
@@ -353,6 +353,17 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://device.beeper/status",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_beeper_status_reports",
               "custom_type": "button",
               "custom_props": {
@@ -369,17 +380,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://device.beeper/status",
-                    "payload": {
-                      "options": {},
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -411,6 +411,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -427,11 +432,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

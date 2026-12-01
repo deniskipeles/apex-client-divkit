@@ -24,6 +24,12 @@
  },
  "cards": {
   "dir": "tools",
-  "order": []
+  "order": [
+   "home",
+   "trip",
+   "saved",
+   "history",
+   "expenses"
+  ]
  }
 }

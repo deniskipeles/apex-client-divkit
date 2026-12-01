@@ -6,6 +6,11 @@
       "items": [
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back",
           "custom_type": "button",
           "custom_props": {
@@ -23,11 +28,6 @@
               "type": "fixed",
               "value": 80
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {
@@ -148,6 +148,20 @@
           "items": [
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "apexpos://order/1042",
+                      "format": "qr"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_code-generate_qr_renders",
               "custom_type": "button",
               "custom_props": {
@@ -164,26 +178,28 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://code-generate/generate",
-                    "payload": {
-                      "options": {
-                        "content": "apexpos://order/1042",
-                        "format": "qr"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://code-generate/generate",
                 "content_description": "code-generate generate"
               }
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://code-generate/barcode",
+                  "payload": {
+                    "options": {
+                      "content": "9780201633610",
+                      "format": "EAN_13",
+                      "width": "400",
+                      "height": "160"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_code-generate_ean13_renders",
               "custom_type": "button",
               "custom_props": {
@@ -200,22 +216,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://code-generate/barcode",
-                    "payload": {
-                      "options": {
-                        "content": "9780201633610",
-                        "format": "EAN_13",
-                        "width": "400",
-                        "height": "160"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -235,6 +235,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://code-generate/barcode",
+                  "payload": {
+                    "options": {
+                      "content": "APEX-1042",
+                      "format": "CODE_128"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_code-generate_code128_renders",
               "custom_type": "button",
               "custom_props": {
@@ -251,20 +265,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://code-generate/barcode",
-                    "payload": {
-                      "options": {
-                        "content": "APEX-1042",
-                        "format": "CODE_128"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://code-generate/barcode",
                 "content_description": "code-generate barcode"
               },
@@ -274,6 +274,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://code-generate/qr",
+                  "payload": {
+                    "options": {
+                      "content": "APEX-QR-77"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_code-generate_qr_alias_renders",
               "custom_type": "button",
               "custom_props": {
@@ -290,19 +303,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://code-generate/qr",
-                    "payload": {
-                      "options": {
-                        "content": "APEX-QR-77"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -322,6 +322,20 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://code-generate/render",
+                  "payload": {
+                    "options": {
+                      "content": "APEX-77",
+                      "format": "qr"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_code-generate_render_alias",
               "custom_type": "button",
               "custom_props": {
@@ -338,20 +352,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://code-generate/render",
-                    "payload": {
-                      "options": {
-                        "content": "APEX-77",
-                        "format": "qr"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "subtitle": "tools://code-generate/render",
                 "content_description": "code-generate render"
               },
@@ -361,6 +361,19 @@
             },
             {
               "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "format": "qr"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
               "id": "tool_code-generate_missing_content_fails",
               "custom_type": "button",
               "custom_props": {
@@ -377,19 +390,6 @@
                 "width": {
                   "type": "match_parent"
                 },
-                "actions": [
-                  {
-                    "url": "tools://code-generate/generate",
-                    "payload": {
-                      "options": {
-                        "format": "qr"
-                      },
-                      "output": {
-                        "status": "user.tools_status"
-                      }
-                    }
-                  }
-                ],
                 "border": {
                   "corner_radius": 12,
                   "stroke": {
@@ -421,6 +421,11 @@
         },
         {
           "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
           "id": "btn_back_footer",
           "custom_type": "button",
           "custom_props": {
@@ -437,11 +442,6 @@
             "width": {
               "type": "match_parent"
             },
-            "actions": [
-              {
-                "url": "nav://pop"
-              }
-            ],
             "border": {
               "corner_radius": 12,
               "stroke": {

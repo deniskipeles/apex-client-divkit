@@ -1,4 +1,4 @@
-import { DivCustom, DivState } from '@divkitframework/jsonbuilder'
+import { DivCustom, DivState, expression as divExpression, SafeDivExpression } from '@divkitframework/jsonbuilder'
 import type { DivNode } from '../kit/div.ts'
 
 /**
@@ -30,8 +30,47 @@ export interface NavTab {
  * jsonbuilder classes keep optional props as own keys set to `undefined`. The
  * authoring validator walks `Object.keys`, so normalise to the exact JSON shape
  * the generator writes.
+ *
+ * Two escape-proofing rules keep a card's expressions alive through the final
+ * `divCard` serialization (`Card.toJSON` → `escapeCard`):
+ *
+ * 1. `SafeDivExpression` instances pass through untouched — `escapeCard` only
+ *    escapes *plain* strings, so flattening an expression into a string (what a
+ *    JSON round-trip does) would make the next `divCard` write `\@{…}` — dead
+ *    text on device and in the preview.
+ * 2. A plain string that carries `@{…}` is promoted to a `SafeDivExpression`.
+ *    DivKit evaluates `@{…}` in strings anyway (that is how `json_list` row
+ *    cards and payload placeholders work), so this preserves the intended
+ *    semantics instead of freezing the text.
  */
-const plain = (node: unknown): DivNode => JSON.parse(JSON.stringify(node)) as DivNode
+const isSafeExpr = (value: unknown): value is SafeDivExpression =>
+  value instanceof SafeDivExpression
+
+const plainValue = (value: unknown): unknown => {
+  if (value === undefined) return undefined
+  if (value === null) return null
+  if (isSafeExpr(value)) return value
+  if (typeof value === 'string') {
+    return value.includes('@{') ? divExpression(value) : value
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') return value
+  if (Array.isArray(value)) return value.map((item) => plainValue(item) ?? null)
+  const out: Record<string, unknown> = {}
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (child === undefined) continue
+    out[key] = plainValue(child)
+  }
+  return out
+}
+
+const plain = (node: unknown): DivNode => plainValue(node) as DivNode
+
+/**
+ * Escape-proof deep clone for a whole card body — same rules as `plain`, exported
+ * for `divKitCard` so every card document (not just `nav`/`state` nodes) survives
+ * `divCard`'s `escapeCard` with its expressions intact.
+ */
+export const escapeProof = plainValue
 
 export interface NavOptions {
   /** Page shown first. Must be one of `cards`. */

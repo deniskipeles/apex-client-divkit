@@ -70,6 +70,7 @@ export interface ContainerOptions {
   orientation?: 'vertical' | 'horizontal' | 'overlap'
   spacing?: number
   padding?: number | { left?: number; top?: number; right?: number; bottom?: number }
+  margin?: number | { left?: number; top?: number; right?: number; bottom?: number }
   background?: string
   radius?: number
   stroke?: { color: string; width: number }
@@ -97,6 +98,12 @@ export const container = (opts: ContainerOptions): DivNode => {
     props.paddings = typeof pad === 'number'
       ? { left: pad, top: pad, right: pad, bottom: pad }
       : { left: pad.left ?? 0, top: pad.top ?? 0, right: pad.right ?? 0, bottom: pad.bottom ?? 0 }
+  }
+  const margin = opts.margin
+  if (margin !== undefined) {
+    props.margins = typeof margin === 'number'
+      ? { left: margin, top: margin, right: margin, bottom: margin }
+      : { left: margin.left ?? 0, top: margin.top ?? 0, right: margin.right ?? 0, bottom: margin.bottom ?? 0 }
   }
   if (opts.radius !== undefined || opts.stroke) {
     props.border = {
@@ -127,11 +134,20 @@ export interface ButtonOptions {
   width?: DivSize
   height?: number
   size?: number
+  /** Icon reference resolved through the bundled Android catalog. */
+  icon?: string
   id?: string
   contentDescription?: string
 }
 
-/** A styled action button: a `DivCustom` block so the JSON stays valid DivKit. */
+/**
+ * A styled action button: a `DivCustom` block so the JSON stays valid DivKit.
+ *
+ * The actions sit on the DivBase node root, not inside `custom_props` — that is
+ * the placement `divkit-normalize.mjs`, the preview render model and its tests
+ * all expect (`DivBase.actions` is what DivKit dispatches on tap; the device's
+ * button block reads `custom_props.actions` only as a block-level override).
+ */
 export const button = (opts: ButtonOptions): DivNode => {
   const tone = opts.tone ?? 'primary'
   const bg =
@@ -143,6 +159,7 @@ export const button = (opts: ButtonOptions): DivNode => {
   const node: DivNode = {
     type: 'custom',
     custom_type: 'button',
+    actions: opts.actions,
     custom_props: {
       text: opts.text,
       font_size: opts.size ?? ramp.body,
@@ -152,11 +169,11 @@ export const button = (opts: ButtonOptions): DivNode => {
       corner_radius: radius.md,
       height: fixed(opts.height ?? space(11)),
       width: opts.width ?? matchParent(),
-      actions: opts.actions,
       ...(opts.tone === 'secondary' || opts.tone === 'ghost'
         ? { border: { corner_radius: radius.md, stroke: { color: palette.line, width: 1 } } }
         : {}),
       ...(opts.subtitle ? { subtitle: opts.subtitle } : {}),
+      ...(opts.icon ? { icon: opts.icon } : {}),
       ...(opts.contentDescription ? { content_description: opts.contentDescription } : {}),
     },
   }

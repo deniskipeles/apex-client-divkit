@@ -6,6 +6,11 @@
    "items": [
     {
      "type": "custom",
+     "actions": [
+      {
+       "url": "nav://pop"
+      }
+     ],
      "id": "btn_back",
      "custom_type": "button",
      "custom_props": {
@@ -23,11 +28,6 @@
        "type": "fixed",
        "value": 80
       },
-      "actions": [
-       {
-        "url": "nav://pop"
-       }
-      ],
       "border": {
        "corner_radius": 12,
        "stroke": {
@@ -203,6 +203,19 @@
      "items": [
       {
        "type": "custom",
+       "actions": [
+        {
+         "url": "local-db://op/db.query",
+         "payload": {
+          "collection": "samples",
+          "order_by": "id",
+          "limit": 50,
+          "output": {
+           "_json": "user.samples_json"
+          }
+         }
+        }
+       ],
        "id": "data_refresh",
        "custom_type": "button",
        "custom_props": {
@@ -218,20 +231,7 @@
         },
         "width": {
          "type": "match_parent"
-        },
-        "actions": [
-         {
-          "url": "local-db://op/db.query",
-          "payload": {
-           "collection": "samples",
-           "order_by": "id",
-           "limit": 50,
-           "output": {
-            "_json": "user.samples_json"
-           }
-          }
-         }
-        ]
+        }
        }
       }
      ],
