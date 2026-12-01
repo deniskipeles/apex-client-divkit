@@ -19,22 +19,31 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +59,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * True when the block is already inside a host `ModalBottomSheet` (`PosTerminalTab`,
+ * `DivNavigationHost`). A sheet block must then render inline instead of opening a second,
+ * floating surface over the first.
+ */
+val LocalInsideModalSheet = staticCompositionLocalOf { false }
 
 /**
  * Neutral layout blocks used by workspace cards.
@@ -331,22 +347,48 @@ object SduiLayoutBlocks {
         }
     }
 
+    /**
+     * A bottom sheet, in whichever surface is already open.
+     *
+     * A card's root block may itself be a sheet: when a host `ModalBottomSheet` is already
+     * showing this card, the block contributes only its header and body. Opened standalone it
+     * brings its own sheet. It never opens a `Dialog` — a centred dialog over a dimmed sheet
+     * reads as a floating panel, not a sheet.
+     */
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun SheetShell(visible: Boolean, title: String, body: @Composable () -> Unit, onDismiss: () -> Unit) {
         if (!visible) return
-        Dialog(onDismissRequest = onDismiss) {
-            Surface(
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Column(Modifier.padding(gap(GUTTER / STEP)).fillMaxHeight(0.90f)) {
-                    Title(title)
-                    Spacer(Modifier.height(gap(4)))
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { body() }
-                    Spacer(Modifier.height(gap(4)))
-                    TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+        if (LocalInsideModalSheet.current) {
+            SheetShellContent(title, body, onDismiss)
+            return
+        }
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            SheetShellContent(title, body, onDismiss)
+        }
+    }
+
+    @Composable
+    private fun SheetShellContent(title: String, body: @Composable () -> Unit, onDismiss: () -> Unit) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(gap(GUTTER / STEP))
+                .imePadding()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Title(title, Modifier.weight(1f))
+                IconButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) {
+                    Icon(Icons.Default.Close, contentDescription = "Close")
                 }
             }
+            Spacer(Modifier.height(gap(4)))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { body() }
         }
     }
 
@@ -369,34 +411,27 @@ object SduiLayoutBlocks {
         }
     }
 
+    /**
+     * A camera frame, not a blank panel: a live preview when the permission and hardware allow
+     * it, otherwise the card's `unavailable_copy` plus a way to reach the full-screen camera.
+     */
     @Composable
-    fun Viewfinder(hint: String, modifier: Modifier = Modifier) {
-        // A camera frame, not a blank panel: the dark surround and capture window stay dark in
-        // both themes so the surface reads as a viewfinder even with no preview attached.
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF0F172A))
-                .padding(gap(5)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.72f)
-                    .height(110.dp)
-                    .border(2.dp, Color(0xFF38BDF8).copy(alpha = 0.85f), RoundedCornerShape(12.dp))
-            )
-            Spacer(Modifier.height(gap(4)))
-            Text(
-                text = hint.ifBlank { "Point the camera at the code" },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFE2E8F0),
-                textAlign = TextAlign.Center
-            )
-        }
+    fun Viewfinder(
+        hint: String,
+        mode: String = "both",
+        unavailableCopy: String = "",
+        modifier: Modifier = Modifier,
+        onScanned: (String) -> Unit = {},
+        onFallback: () -> Unit = {},
+    ) {
+        CameraViewfinder(
+            mode = mode,
+            hint = hint,
+            unavailableCopy = unavailableCopy,
+            modifier = modifier,
+            onScanned = onScanned,
+            onFallback = onFallback,
+        )
     }
 
     @Composable

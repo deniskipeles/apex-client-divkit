@@ -60,7 +60,7 @@
                   "font_size": 13,
                   "font_weight": "medium",
                   "line_height": 18,
-                  "text": "@{owner.cart_count == 0 ? 'Scan a product to start a sale' : owner.cart_count + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}",
+                  "text": "@{owner.cart_count == 0 ? 'Scan a product to start a sale' : toString(owner.cart_count) + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}",
                   "text_color": "#5B6070"
                 }
               ],
@@ -92,8 +92,11 @@
                   "font_size": 13,
                   "font_weight": "medium",
                   "line_height": 18,
-                  "text": "@{owner.cart_count + (owner.cart_count == 1 ? ' item' : ' items')}",
-                  "text_color": "#5A3BE0"
+                  "text": "@{toString(owner.cart_count) + (owner.cart_count == 1 ? ' item' : ' items')}",
+                  "text_color": "#5A3BE0",
+                  "width": {
+                    "type": "wrap_content"
+                  }
                 }
               ],
               "paddings": {
@@ -101,6 +104,9 @@
                 "right": 10,
                 "top": 4,
                 "bottom": 4
+              },
+              "width": {
+                "type": "wrap_content"
               }
             }
           ],
@@ -252,7 +258,7 @@
                       "variable_name": "owner.cart_total",
                       "value": {
                         "type": "string",
-                        "value": "$0.00"
+                        "value": "0.00"
                       }
                     },
                     {
@@ -660,11 +666,11 @@
           "custom_type": "fab",
           "custom_props": {
             "label": "Scan code",
-            "icon": "lens",
+            "icon": "qr_code_scanner",
             "actions": [
               {
-                "log_id": "open_pos_scan_sheet",
-                "url": "sheet://present?card_id=owner_scan_sheet"
+                "log_id": "pos_scan",
+                "url": "tools://scan/scan"
               }
             ]
           }
@@ -697,8 +703,11 @@
                   "font_size": 13,
                   "font_weight": "medium",
                   "line_height": 18,
-                  "text": "@{owner.inv_count + (owner.inv_count == 1 ? ' item' : ' items')}",
-                  "text_color": "#5B6070"
+                  "text": "@{toString(owner.inv_count) + (owner.inv_count == 1 ? ' item' : ' items')}",
+                  "text_color": "#5B6070",
+                  "width": {
+                    "type": "wrap_content"
+                  }
                 }
               ],
               "margins": {
@@ -783,7 +792,7 @@
                           "font_size": 16,
                           "font_weight": "regular",
                           "line_height": 22,
-                          "text": "@{item.name}",
+                          "text": "@{item.item_name}",
                           "text_color": "#111319"
                         },
                         {
@@ -948,12 +957,18 @@
                       "font_size": 14,
                       "font_weight": "medium",
                       "text": "@{item.name}",
-                      "text_color": "#5A3BE0"
+                      "text_color": "#5A3BE0",
+                      "width": {
+                        "type": "wrap_content"
+                      }
                     }
                   ],
                   "paddings": {
                     "left": 12,
                     "right": 12
+                  },
+                  "width": {
+                    "type": "wrap_content"
                   }
                 }
               }
@@ -1181,7 +1196,7 @@
                     },
                     {
                       "type": "container",
-                      "alignment_vertical": "center",
+                      "content_alignment_vertical": "center",
                       "height": {
                         "type": "fixed",
                         "value": 48
@@ -1232,8 +1247,13 @@
                           "type": "text",
                           "font_size": 16,
                           "font_weight": "bold",
-                          "text": "@{item.quantity}",
-                          "text_color": "#111319"
+                          "text": "@{toInteger(item.quantity)}",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#111319",
+                          "width": {
+                            "type": "fixed",
+                            "value": 32
+                          }
                         },
                         {
                           "type": "container",
@@ -1291,7 +1311,7 @@
                       "margins": {
                         "left": 8
                       },
-                      "text": "@{'$' + item.line_total_display}",
+                      "text": "@{'$' + toString(item.line_total_display)}",
                       "text_alignment_horizontal": "end",
                       "text_color": "#111319",
                       "width": {
@@ -1358,6 +1378,24 @@
           "width": {
             "type": "match_parent"
           }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#F7F8FB"
+            }
+          ],
+          "height": {
+            "type": "fixed",
+            "value": 96
+          },
+          "items": [],
+          "orientation": "vertical",
+          "width": {
+            "type": "match_parent"
+          }
         }
       ],
       "orientation": "vertical",
@@ -1376,7 +1414,6 @@
       "items": [
         {
           "type": "container",
-          "alignment_vertical": "center",
           "background": [
             {
               "type": "solid",
@@ -1389,6 +1426,7 @@
               "width": 1
             }
           },
+          "content_alignment_vertical": "center",
           "items": [
             {
               "type": "text",
@@ -1396,7 +1434,7 @@
               "font_size": 18,
               "font_weight": "bold",
               "line_height": 24,
-              "text": "@{owner.cart_count + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}",
+              "text": "@{owner.cart_count} @{owner.cart_count == 1 ? 'item' : 'items'} · $@{owner.cart_total}",
               "text_color": "#111319",
               "width": {
                 "type": "match_parent",

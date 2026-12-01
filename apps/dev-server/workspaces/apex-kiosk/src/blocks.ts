@@ -170,7 +170,7 @@ export function stickyFooter(props: {
     width: matchParent(),
     background: [new DivSolidBackground({ color: TOKENS.color.surface })],
     paddings: { left: 20, right: 20, top: 12, bottom: 12 },
-    alignment_vertical: 'center',
+    content_alignment_vertical: 'center',
     border: { stroke: { color: TOKENS.color.line, width: 1 } },
     items: [
       new DivText({
@@ -439,11 +439,12 @@ export function textField(props: {
             width: 1,
           },
         },
-        alignment_vertical: 'center',
+        content_alignment_vertical: 'center',
         items: [
           ...(props.prefix
             ? [
                 new DivText({
+                  width: wrapContent(),
                   text: props.prefix,
                   font_size: 16,
                   text_color: TOKENS.color.muted,
@@ -455,6 +456,7 @@ export function textField(props: {
           ...(props.scannedChipVar
             ? [
                 new DivContainer({
+                  width: wrapContent(),
                   visibility: expression(`@{${props.scannedChipVar} ? 'visible' : 'gone'}`),
                   background: [new DivSolidBackground({ color: TOKENS.color.successTint })],
                   border: { corner_radius: TOKENS.radius.pill },
@@ -496,6 +498,7 @@ export function textField(props: {
           ...(props.trailingAction
             ? [
                 new DivContainer({
+                  width: wrapContent(),
                   height: fixed(48),
                   paddings: { left: 10, right: 10 },
                   content_alignment_horizontal: 'center',
@@ -503,6 +506,7 @@ export function textField(props: {
                   actions: props.trailingAction.onTap,
                   items: [
                     new DivText({
+                      width: wrapContent(),
                       text: props.trailingAction.label,
                       font_size: 14,
                       font_weight: 'medium',
@@ -706,6 +710,7 @@ function rewriteItem(value: unknown): unknown {
 
 export function chip(label: string, actions: DivAction[]): Div {
   return new DivContainer({
+    width: wrapContent(),
     height: fixed(48),
     paddings: { left: 12, right: 12 },
     border: { corner_radius: TOKENS.radius.pill },
@@ -713,7 +718,15 @@ export function chip(label: string, actions: DivAction[]): Div {
     content_alignment_horizontal: 'center',
     content_alignment_vertical: 'center',
     actions,
-    items: [new DivText({ text: label, font_size: 14, font_weight: 'medium', text_color: TOKENS.color.accent })],
+    items: [
+      new DivText({
+        width: wrapContent(),
+        text: label,
+        font_size: 14,
+        font_weight: 'medium',
+        text_color: TOKENS.color.accent,
+      }),
+    ],
   })
 }
 
@@ -737,7 +750,7 @@ export function stepper(props: {
     orientation: 'horizontal',
     width: wrapContent(),
     height: fixed(48),
-    alignment_vertical: 'center',
+    content_alignment_vertical: 'center',
     items: [
       new DivContainer({
         width: fixed(48),
@@ -748,7 +761,14 @@ export function stepper(props: {
         accessibility: { description: 'Decrease quantity' },
         items: [new DivText({ text: '−', font_size: 20, text_color: TOKENS.color.ink })],
       }),
-      new DivText({ text: expression(props.valueExpr), font_size: 16, font_weight: 'bold', text_color: TOKENS.color.ink }),
+      new DivText({
+        width: fixed(32),
+        text: expression(props.valueExpr),
+        font_size: 16,
+        font_weight: 'bold',
+        text_color: TOKENS.color.ink,
+        text_alignment_horizontal: 'center',
+      }),
       new DivContainer({
         width: fixed(48),
         height: fixed(48),
@@ -774,6 +794,7 @@ export const setExprAction = (logId: string, name: string, exprBody: string): Di
 /** Read-only metric pill, e.g. "12 products". Body is an expression, not a literal. */
 export function metricPill(exprBody: string): Div {
   return new DivContainer({
+    width: wrapContent(),
     paddings: { left: 10, right: 10, top: 4, bottom: 4 },
     border: { corner_radius: TOKENS.radius.pill },
     background: [new DivSolidBackground({ color: TOKENS.color.accentTint })],
@@ -781,6 +802,7 @@ export function metricPill(exprBody: string): Div {
     content_alignment_vertical: 'center',
     items: [
       new DivText({
+        width: wrapContent(),
         text: expression(exprBody),
         font_size: 13,
         line_height: 18,
@@ -799,6 +821,7 @@ export function stockChip(stockExpr: string, lowAt = 5): Div {
   const out = `${stockExpr} == 0`
   const low = `${stockExpr} > 0 && ${stockExpr} <= ${lowAt}`
   return new DivContainer({
+    width: wrapContent(),
     paddings: { left: 8, right: 8, top: 2, bottom: 2 },
     border: { corner_radius: TOKENS.radius.pill },
     background: [
@@ -810,7 +833,9 @@ export function stockChip(stockExpr: string, lowAt = 5): Div {
     ],
     items: [
       new DivText({
-        text: expression(`@{${out} ? 'Out of stock' : ${stockExpr} + ' in stock'}`),
+        width: wrapContent(),
+        // DivKit 33 has no implicit number->string coercion.
+        text: expression(`@{${out} ? 'Out of stock' : toString(${stockExpr}) + ' in stock'}`),
         font_size: 11,
         line_height: 16,
         font_weight: 'bold',
@@ -831,6 +856,7 @@ export function filterChip(props: {
 }): Div {
   const selected = `${props.selectedVar} == '${props.value}'`
   return new DivContainer({
+    width: wrapContent(),
     height: fixed(48),
     paddings: { left: 14, right: 14 },
     border: {
@@ -854,10 +880,12 @@ export function filterChip(props: {
     actions: props.actions,
     items: [
       new DivText({
+        width: wrapContent(),
         text: props.label,
         font_size: 13,
         line_height: 18,
         font_weight: 'medium',
+        max_lines: 1,
         text_color: expression(
           `@{${selected} ? '${TOKENS.color.surface}' : '${TOKENS.color.ink}'}`,
         ),
@@ -893,6 +921,7 @@ export function emptyState(props: {
       ...(props.actionLabel && props.actions
         ? [
             new DivContainer({
+              width: wrapContent(),
               height: fixed(TOKENS.touch.primary),
               margins: { top: 20 },
               paddings: { left: 24, right: 24 },
@@ -903,6 +932,7 @@ export function emptyState(props: {
               actions: props.actions,
               items: [
                 new DivText({
+                  width: wrapContent(),
                   text: props.actionLabel,
                   font_size: 16,
                   font_weight: 'bold',
@@ -916,6 +946,7 @@ export function emptyState(props: {
       ...(props.quietLabel && props.quietActions
         ? [
             new DivContainer({
+              width: wrapContent(),
               height: fixed(48),
               margins: { top: 4 },
               paddings: { left: 16, right: 16 },
@@ -924,6 +955,7 @@ export function emptyState(props: {
               actions: props.quietActions,
               items: [
                 new DivText({
+                  width: wrapContent(),
                   text: props.quietLabel,
                   font_size: 14,
                   font_weight: 'medium',

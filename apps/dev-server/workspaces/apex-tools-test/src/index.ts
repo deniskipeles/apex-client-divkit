@@ -233,7 +233,7 @@ const hubBody = container({
           padding: { left: space(4), right: space(4) },
           items: [
             metric({ label: 'SAMPLES', value: expression('user.samples_count'), tone: palette.accent, width: matchParent(), id: 'metric_samples' }),
-            metric({ label: 'STATUS', value: expression("user.tools_error == '' ? user.tools_status : 'Error'"), tone: expression("user.tools_error == '' ? '#F8FAFC' : '#F87171'"), width: matchParent(), id: 'metric_status' }),
+            metric({ label: 'STATUS', value: expression("user.tools_error == '' ? user.tools_status : 'Error'"), tone: expression("user.tools_error == '' ? '#38BDF8' : '#F87171'"), width: matchParent(), id: 'metric_status' }),
           ],
         }),
         container({

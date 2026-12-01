@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +54,9 @@ import com.yandex.divkit.multiplatform.resolveIcon
 import com.yandex.divkit.multiplatform.resolveVariable
 import com.yandex.divkit.multiplatform.RenderDivChartBlock
 import engine.state.DivVariableValue
+import engine.state.EngineStateBridge
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -147,6 +150,7 @@ object SduiCustomBlocks {
                 val icon = props.text("icon").takeIf { it.isNotBlank() }
                 val buttonActions = actionsOf("actions").ifEmpty { actionsOf("action") }
                 val widthModifier = if (props.containsKey("width")) sized else sized.fillMaxWidth()
+                val alignStart = props.text("text_alignment_horizontal").lowercase() in setOf("left", "start")
                 Surface(
                     color = bg,
                     shape = RoundedCornerShape(radius.dp),
@@ -162,7 +166,7 @@ object SduiCustomBlocks {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                        horizontalArrangement = if (alignStart) Arrangement.Start else Arrangement.Center
                     ) {
                         if (icon != null) {
                             Icon(
@@ -173,13 +177,16 @@ object SduiCustomBlocks {
                             )
                             Spacer(Modifier.width(8.dp))
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(horizontalAlignment = if (alignStart) Alignment.Start else Alignment.CenterHorizontally) {
                             Text(
                                 text = label,
                                 color = fg,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = (props.text("font_size").toIntOrNull() ?: 14).sp,
-                                maxLines = 1,
+                                // Two columns on a phone are narrow; wrapping beats clipping
+                                // "Image classifier" mid-word.
+                                maxLines = 2,
+                                textAlign = if (alignStart) TextAlign.Start else TextAlign.Center,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (subtitle.isNotBlank()) {
@@ -188,6 +195,7 @@ object SduiCustomBlocks {
                                     color = fg.copy(alpha = 0.85f),
                                     fontSize = 11.sp,
                                     maxLines = 1,
+                                    textAlign = if (alignStart) TextAlign.Start else TextAlign.Center,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -260,7 +268,49 @@ object SduiCustomBlocks {
 
             "toast" -> SduiLayoutBlocks.Toast(text = text("text"), modifier = sized)
 
-            "camera_viewfinder" -> SduiLayoutBlocks.Viewfinder(hint = text("hint"), modifier = sized)
+            "camera_viewfinder" -> {
+                val modeVar = props.text("mode_var")
+                val mode = if (modeVar.isNotBlank()) {
+                    resolveVariable(variables, modeVar)?.asDisplayString().orEmpty()
+                } else {
+                    props.text("mode")
+                }.ifBlank { "both" }
+                val wantsOcr = mode.trim().lowercase() in setOf("ocr", "text", "read-text")
+                val onScanOp = props.text("on_scan_op")
+                val onScanArgs = props.text("on_scan_args")
+                val scanActions = actionsOf("actions").ifEmpty { actionsOf("action") }
+                SduiLayoutBlocks.Viewfinder(
+                    hint = text("hint"),
+                    mode = mode,
+                    unavailableCopy = text("unavailable_copy"),
+                    modifier = sized,
+                    onFallback = {
+                        // Inline binding is not available everywhere; the full-screen host runs
+                        // the same tool and the card's `actions` still fire on its result.
+                        scope.launch {
+                            dispatch(if (wantsOcr) "tools://scan/ocr" else "tools://scan/scan", null)
+                        }
+                    },
+                    onScanned = { raw ->
+                        scope.launch {
+                            EngineStateBridge.pushUpdate("user.scanned_code", DivVariableValue.Str(raw))
+                            dispatch("tools://beeper/beep", null)
+                            dispatch("tools://haptics/click", null)
+                            if (onScanOp.isNotBlank()) {
+                                dispatch("local-db://op/$onScanOp", substituteScanRaw(onScanArgs, raw))
+                            }
+                            if (scanActions.isNotEmpty()) {
+                                dispatchAllActions(
+                                    rewriteScanActions(scanActions, raw),
+                                    variables,
+                                    rowContext,
+                                    send,
+                                )
+                            }
+                        }
+                    },
+                )
+            }
 
             "form_modal" -> SduiLayoutBlocks.Modal(
                 visible = text("visible", "false").toBooleanStrictOrNull() ?: false,
@@ -382,7 +432,7 @@ private fun SduiNavBlock(
         }
     }
 
-    val rootModifier = if (tabs.isNotEmpty()) modifier.fillMaxSize() else modifier.fillMaxWidth()
+    val rootModifier = modifier.fillMaxSize()
     val pageScroll = rememberScrollState()
     LaunchedEffect(currentId) { pageScroll.scrollTo(0) }
 
@@ -390,22 +440,18 @@ private fun SduiNavBlock(
         if (activeDiv != null) {
             val isMatchParent =
                 activeDiv["height"]?.let { runCatching { it.jsonObject.text("type") }.getOrNull() } == "match_parent"
-            Box(
-                modifier = if (tabs.isNotEmpty()) {
-                    Modifier.weight(1f).fillMaxWidth()
-                } else {
-                    Modifier.fillMaxWidth()
-                }
-            ) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 key(currentId) {
-                    if (isMatchParent || tabs.isEmpty()) {
+                    if (isMatchParent) {
                         NestedDiv(
                             items = listOf(activeDiv),
                             dispatch = navDispatch,
-                            modifier = if (isMatchParent) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-                            matchParentHeight = isMatchParent,
+                            modifier = Modifier.fillMaxSize(),
+                            matchParentHeight = true,
                         )
                     } else {
+                        // A page without an explicit match_parent height still has to scroll:
+                        // `apex_tools_test`'s hub is a plain column of tiles.
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -498,14 +544,24 @@ private fun jsonListDocument(
     return containerDocument(items)
 }
 
-/** A row field stays a number when it reads as one, so a row card can do arithmetic on it. */
+/**
+ * A row field stays a number when it reads as one, so a row card can do arithmetic on it.
+ *
+ * Preformatted fields (`*_display`, money) stay strings: coercing `"2.80"` to `2.8` strips the
+ * trailing zero and turns `'$' + item.line_total_display` into a numeric add. Whole numbers
+ * become integers so `quantity` renders `1` rather than `1.0`.
+ */
 private fun rowVariable(name: String, value: Any?): JSONObject {
     val text = value?.toString().orEmpty()
+    if (name.endsWith("_display")) {
+        return JSONObject().put("name", name).put("type", "string").put("value", text)
+    }
     val number = if (text.length <= 15 && NUMERIC.matches(text)) text.toDoubleOrNull() else null
-    return if (number != null) {
-        JSONObject().put("name", name).put("type", "number").put("value", number)
-    } else {
-        JSONObject().put("name", name).put("type", "string").put("value", text)
+    val whole = if (number != null) text.toLongOrNull() else null
+    return when {
+        number == null -> JSONObject().put("name", name).put("type", "string").put("value", text)
+        whole != null -> JSONObject().put("name", name).put("type", "integer").put("value", whole)
+        else -> JSONObject().put("name", name).put("type", "number").put("value", number)
     }
 }
 
@@ -535,3 +591,25 @@ private fun JsonObject.sizeModifier(): Modifier {
 }
 
 private fun JsonObject.without(key: String): JsonObject = JsonObject(filterKeys { it != key })
+
+/**
+ * Substitutes the scan payload into a JSON argument string.
+ *
+ * `"$scan.raw"` is replaced by a JSON-quoted literal (quotes included), so a barcode containing
+ * a quote or a newline cannot break the payload the way naive string splicing would.
+ */
+private fun substituteScanRaw(json: String, raw: String): String {
+    if (json.isBlank()) return json
+    val quoted = JSONObject.quote(raw)
+    val escaped = quoted.substring(1, quoted.length - 1)
+    return json.replace("\"\$scan.raw\"", quoted).replace("\$scan.raw", escaped)
+}
+
+/** Rewrites a card's actions with the scan payload and parses them back into DivKit JSON. */
+private fun rewriteScanActions(actions: List<JsonObject>, raw: String): List<JsonObject> =
+    actions.mapNotNull { action ->
+        runCatching {
+            Json.parseToJsonElement(substituteScanRaw(action.toString(), raw)).jsonObject
+        }.getOrNull()
+    }
+

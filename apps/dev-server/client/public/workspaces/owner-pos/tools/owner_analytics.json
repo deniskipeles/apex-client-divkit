@@ -68,8 +68,11 @@
                   "font_size": 13,
                   "font_weight": "medium",
                   "line_height": 18,
-                  "text": "@{owner.orders_count + ' orders'}",
-                  "text_color": "#5A3BE0"
+                  "text": "@{toString(owner.orders_count) + ' orders'}",
+                  "text_color": "#5A3BE0",
+                  "width": {
+                    "type": "wrap_content"
+                  }
                 }
               ],
               "paddings": {
@@ -77,6 +80,9 @@
                 "right": 10,
                 "top": 4,
                 "bottom": 4
+              },
+              "width": {
+                "type": "wrap_content"
               }
             }
           ],
@@ -121,7 +127,7 @@
                   "font_size": 22,
                   "font_weight": "bold",
                   "line_height": 28,
-                  "text": "@{owner.orders_count}",
+                  "text": "@{toString(owner.orders_count)}",
                   "text_color": "#111319"
                 }
               ],
@@ -177,7 +183,7 @@
                   "font_size": 22,
                   "font_weight": "bold",
                   "line_height": 28,
-                  "text": "@{owner.inv_count}",
+                  "text": "@{toString(owner.inv_count)}",
                   "text_color": "#111319"
                 }
               ],
@@ -309,7 +315,7 @@
                       "font_size": 13,
                       "font_weight": "medium",
                       "line_height": 18,
-                      "text": "@{item.item_count + ' items'}",
+                      "text": "@{toString(item.item_count) + ' items'}",
                       "text_color": "#5B6070"
                     }
                   ],

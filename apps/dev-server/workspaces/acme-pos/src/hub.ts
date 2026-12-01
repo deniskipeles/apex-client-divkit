@@ -1,5 +1,26 @@
-import { DivContainer, DivGrid, DivText } from '@divkitframework/jsonbuilder'
+import { DivContainer, DivText } from '@divkitframework/jsonbuilder'
 import type { DivNode } from '../../core/kit/div.ts'
+
+/**
+ * Equal-width cells, chunked into rows of `columns`.
+ *
+ * DivKit has no grid node (DivKit 33 drops `DivGrid`), so each row is a horizontal container
+ * with `weight: 1` cells — the same shape `apex-tools-test` uses for its tile rows.
+ */
+const tileGrid = (cells: any[], columns: number): any[] => {
+  const rows: any[] = []
+  for (let i = 0; i < cells.length; i += columns) {
+    rows.push(
+      new DivContainer({
+        orientation: 'horizontal',
+        item_spacing: 8,
+        items: cells.slice(i, i + columns).map((cell) =>
+          new DivContainer({ width: { type: 'match_parent', weight: 1 } as any, items: [cell] } as any)),
+      } as any),
+    )
+  }
+  return rows
+}
 
 const hubCard: any = {
   "card": {
@@ -526,10 +547,7 @@ const hubCard: any = {
                   "text_color": "#94A3B8",
                   "font_family": "monospace",
                 } as any),
-                new DivGrid({
-                  "column_count": 3,
-                  "item_spacing": 8,
-                  "items": [
+                ...tileGrid([
                     new DivContainer({
                       "background_color": "#0F172A",
                       "corner_radius": 10,
@@ -602,8 +620,7 @@ const hubCard: any = {
                         } as any),
                       ],
                     } as any),
-                  ],
-                } as any),
+                ], 3),
               ],
             } as any),
             {
@@ -656,10 +673,7 @@ const hubCard: any = {
                 } as any),
               ],
             } as any),
-            new DivGrid({
-              "column_count": 2,
-              "item_spacing": 8,
-              "items": [
+            ...tileGrid([
                 {
                   "type": "button",
                   "id": "nav_quick_scanner",
@@ -712,8 +726,7 @@ const hubCard: any = {
                     "url": "nav://push?id=tool_biometrics",
                   },
                 },
-              ],
-            } as any),
+            ], 2),
             new DivText({
               "text": "🔽 All native tool cards below — tap to open",
               "font_size": 11,

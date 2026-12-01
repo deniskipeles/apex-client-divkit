@@ -102,7 +102,10 @@
                           "font_weight": "medium",
                           "line_height": 18,
                           "text": "@{owner.qr_index + ' / ' + owner.qr_total}",
-                          "text_color": "#5A3BE0"
+                          "text_color": "#5A3BE0",
+                          "width": {
+                            "type": "wrap_content"
+                          }
                         }
                       ],
                       "paddings": {
@@ -110,6 +113,9 @@
                         "right": 10,
                         "top": 4,
                         "bottom": 4
+                      },
+                      "width": {
+                        "type": "wrap_content"
                       }
                     }
                   ],
@@ -184,7 +190,10 @@
                           "font_weight": "bold",
                           "text": "Go to Point of Sale",
                           "text_alignment_horizontal": "center",
-                          "text_color": "#FFFFFF"
+                          "text_color": "#FFFFFF",
+                          "width": {
+                            "type": "wrap_content"
+                          }
                         }
                       ],
                       "margins": {
@@ -193,6 +202,9 @@
                       "paddings": {
                         "left": 24,
                         "right": 24
+                      },
+                      "width": {
+                        "type": "wrap_content"
                       }
                     }
                   ],
@@ -570,7 +582,7 @@
                       "margins": {
                         "top": 8
                       },
-                      "text": "@{'Chunk ' + owner.qr_index + ' · ' + getArrayString(owner.qr_chunks, owner.qr_index - 1)}",
+                      "text": "@{'Chunk ' + toString(owner.qr_index) + ' · ' + getArrayString(owner.qr_chunks, owner.qr_index - 1)}",
                       "text_color": "#5B6070"
                     }
                   ],

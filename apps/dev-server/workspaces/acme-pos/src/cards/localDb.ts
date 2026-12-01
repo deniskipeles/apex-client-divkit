@@ -1,5 +1,21 @@
-import { DivContainer, DivGrid, DivInput, DivText } from '@divkitframework/jsonbuilder'
+import { DivContainer, DivInput, DivText } from '@divkitframework/jsonbuilder'
 import type { DivNode } from '../../../core/kit/div.ts'
+
+/** Equal-width cells in rows of two: `DivGrid` has no DivKit equivalent. */
+const tileGrid = (cells: any[], columns: number): any[] => {
+  const rows: any[] = []
+  for (let i = 0; i < cells.length; i += columns) {
+    rows.push(
+      new DivContainer({
+        orientation: 'horizontal',
+        item_spacing: 8,
+        items: cells.slice(i, i + columns).map((cell) =>
+          new DivContainer({ width: { type: 'match_parent', weight: 1 } as any, items: [cell] } as any)),
+      } as any),
+    )
+  }
+  return rows
+}
 
 export const localDbCard: DivNode = new DivContainer({
   "orientation": "vertical",
@@ -206,11 +222,7 @@ export const localDbCard: DivNode = new DivContainer({
         "bottom": 6,
       },
     } as any),
-    new DivGrid({
-      "column_count": 2,
-      "item_spacing": 8,
-      "line_spacing": 8,
-      "items": [
+    ...tileGrid([
         {
           "type": "button",
           "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
@@ -443,8 +455,7 @@ export const localDbCard: DivNode = new DivContainer({
             },
           ],
         },
-      ],
-    } as any),
+    ], 2),
     new DivText({
       "text": "CUSTOM LINE ITEM",
       "font_size": 11,

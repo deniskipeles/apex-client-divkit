@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import com.yandex.divkit.multiplatform.DivView
+import engine.ui.LocalInsideModalSheet
 
 /**
  * Host-side navigation container over the Compose [DivView] renderer.
@@ -137,14 +140,17 @@ fun DivNavigationHost(
     if (sheetId != null && sheetCard != null) {
         ModalBottomSheet(
             onDismissRequest = { sheetCardId = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            DivView(
-                cardId = sheetId,
-                jsonData = sheetCard.toString(),
-                modifier = Modifier.fillMaxSize(),
-                onAction = { url, _ -> router.handle(url) },
-            )
+            CompositionLocalProvider(LocalInsideModalSheet provides true) {
+                DivView(
+                    cardId = sheetId,
+                    jsonData = sheetCard.toString(),
+                    modifier = Modifier.fillMaxSize(),
+                    onAction = { url, _ -> router.handle(url) },
+                )
+            }
         }
     }
 }

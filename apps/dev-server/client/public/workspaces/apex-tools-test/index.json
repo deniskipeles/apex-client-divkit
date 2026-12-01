@@ -740,7 +740,7 @@
                                 "text": "@{user.tools_error == '' ? user.tools_status : 'Error'}",
                                 "font_size": 18,
                                 "font_weight": "bold",
-                                "text_color": "@{user.tools_error == '' ? '#F8FAFC' : '#F87171'}",
+                                "text_color": "@{user.tools_error == '' ? '#38BDF8' : '#F87171'}",
                                 "margins": {
                                   "top": 4
                                 }

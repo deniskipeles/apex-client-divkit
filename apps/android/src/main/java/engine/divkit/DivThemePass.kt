@@ -11,6 +11,20 @@ import org.json.JSONObject
 /** Turns the workspace bundle's card JSON into the DivKit document DivKit renders. */
 internal object DivDocument {
 
+    /** Fields the `button` Compose block reads; none of them is a DivKit node property. */
+    private val BUTTON_PROP_KEYS = listOf(
+        "text",
+        "subtitle",
+        "icon",
+        "background_color",
+        "text_color",
+        "corner_radius",
+        "font_size",
+        "text_alignment_horizontal",
+        "action",
+        "actions",
+    )
+
     /**
      * A bundle entry is either the `{"card": …}` envelope or a bare document. Returns null when
      * the payload is not JSON at all, so the caller keeps the card already on screen.
@@ -110,6 +124,35 @@ internal object DivDocument {
                     out.put(axis, JSONObject().put("type", "match_parent").put("weight", w))
                 }
             }
+        }
+
+        // `type: "button"` is a kit shorthand; DivKit has no such node and drops it, which
+        // silently removes every generated button. It becomes the Compose `button` block:
+        // DivBase layout stays on the outer node, the block's own fields move into custom_props.
+        if (out.optString("type") == "button") {
+            val props = JSONObject()
+            for (key in BUTTON_PROP_KEYS) {
+                if (out.has(key)) props.put(key, out.remove(key))
+            }
+            // The block sizes itself from custom_props, so the node's dimensions travel with it.
+            for (key in listOf("width", "height")) {
+                if (out.has(key)) props.put(key, out.opt(key))
+            }
+            // The surface is painted by the block; a DivKit background behind it would square
+            // off the block's rounded corners.
+            if (bgColor != null) out.remove("background")
+            out.put("type", "custom")
+            out.put("custom_type", "button")
+            out.put("custom_props", props)
+        }
+
+        // DivCustom ignores `action`/`actions`; the adapter only forwards custom_props, so a
+        // block whose actions sit on the node would never fire. Mirror them inward.
+        if (out.optString("type") == "custom") {
+            val props = out.optJSONObject("custom_props")?.let { JSONObject(it.toString()) } ?: JSONObject()
+            if (!props.has("actions") && out.has("actions")) props.put("actions", out.opt("actions"))
+            if (!props.has("action") && out.has("action")) props.put("action", out.opt("action"))
+            out.put("custom_props", props)
         }
 
         // DivImage shorthands: size, preview_height, tint
@@ -249,8 +292,17 @@ internal object DivThemePass {
         border: Boolean = false,
     ): Any? {
         val raw = value as? String ?: return value
-        // An expression resolves to a colour at render time; DivKit owns it from there.
-        if (raw.startsWith("@{") || !raw.startsWith("#")) return value
+        // An expression resolves to a colour at render time; DivKit owns it from there. A text
+        // colour picked inside one (`@{active ? '#F8FAFC' : '#38BDF8'}`) still has to survive a
+        // light surface, so each quoted hex literal is adapted in place.
+        if (raw.startsWith("@{")) {
+            if (isDark || !text) return value
+            return EXPR_HEX_LITERAL.replace(raw) { match ->
+                val hex = match.groupValues[1]
+                "'" + adaptTextColorForTheme(hex, isDark = false, surfaceHex = surfaceHex).toHex() + "'"
+            }
+        }
+        if (!raw.startsWith("#")) return value
         val adapted = when {
             border -> adaptBorderColorForTheme(raw, isDark)
             text -> adaptTextColorForTheme(raw, isDark, surfaceHex)
@@ -258,6 +310,8 @@ internal object DivThemePass {
         }
         return adapted.toHex()
     }
+
+    private val EXPR_HEX_LITERAL = Regex("'(#[0-9A-Fa-f]{6})'")
 
     private fun Color.toHex(): String = String.format("#%06X", 0xFFFFFF and toArgb())
 }

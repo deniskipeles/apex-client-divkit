@@ -84,12 +84,18 @@
                       "font_size": 14,
                       "font_weight": "medium",
                       "text": "Refresh",
-                      "text_color": "#5A3BE0"
+                      "text_color": "#5A3BE0",
+                      "width": {
+                        "type": "wrap_content"
+                      }
                     }
                   ],
                   "paddings": {
                     "left": 12,
                     "right": 12
+                  },
+                  "width": {
+                    "type": "wrap_content"
                   }
                 }
               ],
@@ -203,7 +209,7 @@
                       "font_size": 22,
                       "font_weight": "bold",
                       "line_height": 28,
-                      "text": "@{'$' + item.total}",
+                      "text": "@{'$' + toString(item.total)}",
                       "text_color": "#111319"
                     }
                   ],
@@ -218,6 +224,24 @@
                     "type": "match_parent"
                   }
                 }
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F7F8FB"
+                }
+              ],
+              "height": {
+                "type": "fixed",
+                "value": 96
+              },
+              "items": [],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent"
               }
             }
           ],

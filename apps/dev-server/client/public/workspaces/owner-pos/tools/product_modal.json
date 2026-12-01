@@ -83,7 +83,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -100,6 +99,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52
@@ -167,7 +167,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -184,6 +183,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52
@@ -196,7 +196,10 @@
                       "right": 6
                     },
                     "text": "$",
-                    "text_color": "#5B6070"
+                    "text_color": "#5B6070",
+                    "width": {
+                      "type": "wrap_content"
+                    }
                   },
                   {
                     "type": "input",
@@ -260,7 +263,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -277,6 +279,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52
@@ -344,7 +347,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -361,6 +363,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52
@@ -413,7 +416,10 @@
                       "top": 4,
                       "bottom": 4
                     },
-                    "visibility": "@{product.code_scanned ? 'visible' : 'gone'}"
+                    "visibility": "@{product.code_scanned ? 'visible' : 'gone'}",
+                    "width": {
+                      "type": "wrap_content"
+                    }
                   },
                   {
                     "type": "container",
@@ -579,7 +585,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -596,6 +601,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52
@@ -663,7 +669,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -680,6 +685,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52

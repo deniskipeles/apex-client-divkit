@@ -8,6 +8,7 @@ import {
   fixed,
   matchParent,
   weighted,
+  wrapContent,
 } from '@divkitframework/jsonbuilder'
 import {
   type Div,
@@ -91,12 +92,12 @@ export function buildOwnerPosCard() {
                         items: [
                           displayText('Point of Sale'),
                           labelText(
-                            "@{owner.cart_count == 0 ? 'Scan a product to start a sale' : owner.cart_count + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}",
+                            "@{owner.cart_count == 0 ? 'Scan a product to start a sale' : toString(owner.cart_count) + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}",
                           ),
                         ],
                       }),
                       metricPill(
-                        "owner.cart_count + (owner.cart_count == 1 ? ' item' : ' items')",
+                        "toString(owner.cart_count) + (owner.cart_count == 1 ? ' item' : ' items')",
                       ),
                     ],
                   }),
@@ -124,7 +125,7 @@ export function buildOwnerPosCard() {
                         ...setVars('discard_draft', {
                           'owner.cart_id': '',
                           'owner.cart_count': 0,
-                          'owner.cart_total': '$0.00',
+                          'owner.cart_total': '0.00',
                           'owner.draft_resumed_visible': false,
                         }),
                       ],
@@ -217,14 +218,11 @@ export function buildOwnerPosCard() {
                     ],
                   }),
                   fab({
-                    icon: 'lens',
+                    icon: 'qr_code_scanner',
                     accessibilityLabel: 'Scan code',
-                    onTap: [
-                      {
-                        log_id: 'open_pos_scan_sheet',
-                        url: 'sheet://present?card_id=owner_scan_sheet',
-                      },
-                    ],
+                    // The device scanner is the same capability the web preview falls back to;
+                    // opening the sheet only showed a second, redundant entry point.
+                    onTap: [{ log_id: 'pos_scan', url: 'tools://scan/scan' }],
                   }),
                   new DivContainer({
                     width: matchParent(),
@@ -238,9 +236,16 @@ export function buildOwnerPosCard() {
                         items: [
                           bodyText('Quick add'),
                           new DivContainer({ width: weighted(1), items: [] }),
-                          labelText(
-                            "@{owner.inv_count + (owner.inv_count == 1 ? ' item' : ' items')}",
-                          ),
+                          new DivText({
+                            width: wrapContent(),
+                            text: expression(
+                              "toString(owner.inv_count) + (owner.inv_count == 1 ? ' item' : ' items')",
+                            ),
+                            font_size: 13,
+                            line_height: 18,
+                            font_weight: 'medium',
+                            text_color: TOKENS.color.muted,
+                          }),
                         ],
                       }),
                       jsonList(
@@ -269,7 +274,7 @@ export function buildOwnerPosCard() {
                               orientation: 'vertical',
                               width: weighted(1),
                               items: [
-                                bodyText('$item.name'),
+                                bodyText('$item.item_name'),
                                 labelText('$item.sku'),
                               ],
                             }),
@@ -389,14 +394,14 @@ export function buildOwnerPosCard() {
                               ],
                             }),
                             stepper({
-                              valueExpr: 'item.quantity',
+                              valueExpr: '@{toInteger(item.quantity)}',
                               minus: [
                                 setCartQty('qty_minus', '$item.id', 'item.quantity * 1 - 1'),
                               ],
                               plus: [setCartQty('qty_plus', '$item.id', 'item.quantity * 1 + 1')],
                             }),
                             new DivText({
-                              text: expression("'$' + item.line_total_display"),
+                              text: expression("'$' + toString(item.line_total_display)"),
                               font_size: 22,
                               line_height: 28,
                               font_weight: 'bold',
@@ -425,6 +430,13 @@ export function buildOwnerPosCard() {
                         12,
                       ),
                     ],
+                  }),
+                  new DivContainer({
+                    orientation: 'vertical',
+                    width: matchParent(),
+                    height: fixed(96),
+                    background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
+                    items: [],
                   }),
                 ],
                 }),
@@ -493,7 +505,7 @@ export function buildOwnerCheckoutSheet() {
                     width: fixed(28),
                     margins: { right: 12 },
                   }),
-                  titleText(expression("@{'$' + item.line_total_display}"), TOKENS.color.ink, true),
+                  titleText(expression("@{'$' + toString(item.line_total_display)}"), TOKENS.color.ink, true),
                 ],
               }),
               8,
@@ -544,7 +556,7 @@ export function buildOwnerCheckoutSheet() {
                     ...setVars('checkout_clear_cart', {
                       'owner.cart_id': '',
                       'owner.cart_count': 0,
-                      'owner.cart_total': '$0.00',
+                      'owner.cart_total': '0.00',
                     }),
                     { log_id: 'checkout_dismiss', url: 'sheet://dismiss' },
                     { log_id: 'open_qr_sequence', url: 'nav://push?id=owner_qr_sequence' },
@@ -781,7 +793,7 @@ export function buildOwnerQrSequenceCard() {
                           disclosure('Advanced', [
                             new DivText({
                               text: expression(
-                                "@{'Chunk ' + owner.qr_index + ' · ' + getArrayString(owner.qr_chunks, owner.qr_index - 1)}",
+                                "@{'Chunk ' + toString(owner.qr_index) + ' · ' + getArrayString(owner.qr_chunks, owner.qr_index - 1)}",
                               ),
                               font_size: 12,
                               line_height: 16,
@@ -810,7 +822,7 @@ export function buildOwnerQrSequenceCard() {
  * every write publishes the whole cart state and the card never recomputes a total itself.
  */
 const CART_SUMMARY =
-  "@{owner.cart_count + (owner.cart_count == 1 ? ' item · $' : ' items · $') + owner.cart_total}"
+  "@{owner.cart_count} @{owner.cart_count == 1 ? 'item' : 'items'} · $@{owner.cart_total}"
 
 const CART_OUTPUT = {
   lines_json: 'owner.cart_lines',
@@ -941,9 +953,10 @@ export function buildOwnerInventoryCard() {
                             ],
                           }),
                           metricPill(
-                            "owner.inv_count + (owner.inv_count == 1 ? ' product' : ' products')",
+                            "toString(owner.inv_count) + (owner.inv_count == 1 ? ' product' : ' products')",
                           ),
                           new DivContainer({
+                            width: wrapContent(),
                             height: fixed(48),
                             margins: { left: 4 },
                             paddings: { left: 8, right: 8 },
@@ -973,9 +986,10 @@ export function buildOwnerInventoryCard() {
                           }),
                         ],
                       }),
-                      new DivContainer({
+                      new DivGallery({
                         orientation: 'horizontal',
                         width: matchParent(),
+                        height: fixed(56),
                         item_spacing: 8,
                         margins: { bottom: 16 },
                         items: [
@@ -1011,6 +1025,7 @@ export function buildOwnerInventoryCard() {
                             items: [],
                           }),
                           new DivContainer({
+                            width: wrapContent(),
                             height: fixed(48),
                             paddings: { left: 14, right: 14 },
                             border: { corner_radius: TOKENS.radius.pill },
@@ -1099,7 +1114,7 @@ export function buildOwnerInventoryCard() {
                                   placeholder_color: TOKENS.color.line,
                                 }),
                                 new DivText({
-                                  text: expression('@{getArrayString(item.name, 0)}'),
+                                  text: expression('@{substring(item.name, 0, 1)}'),
                                   visibility: visibilityOf(
                                     "@{item.photo_url == '' ? 'visible' : 'gone'}",
                                   ),
@@ -1128,10 +1143,12 @@ export function buildOwnerInventoryCard() {
                               ],
                             }),
                             new DivContainer({
+                              width: wrapContent(),
                               orientation: 'vertical',
                               alignment_horizontal: 'end',
                               items: [
                                 new DivText({
+                                  width: wrapContent(),
                                   text: expression(PRICE_EXPR),
                                   font_size: 20,
                                   line_height: 26,
@@ -1610,7 +1627,7 @@ export function buildCustomerShopCard() {
                                   width: weighted(1),
                                   items: [
                                     titleText(
-                                      "@{cust.history_count == 0 ? 'No orders yet' : cust.history_count + (cust.history_count == 1 ? ' order received' : ' orders received')}",
+                                      "@{cust.history_count == 0 ? 'No orders yet' : toString(cust.history_count) + (cust.history_count == 1 ? ' order received' : ' orders received')}",
                                     ),
                                     labelText('Scan the owner screen to receive one'),
                                   ],
@@ -1691,6 +1708,13 @@ export function buildCustomerShopCard() {
                         8,
                         '',
                       ),
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: matchParent(),
+                        height: fixed(96),
+                        background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
+                        items: [],
+                      }),
                     ],
                   }),
                   fab({
@@ -1797,12 +1821,19 @@ export function buildCustomerHistoryCard() {
                                 labelText("@{item.item_count + ' items · ' + item.received_at}"),
                               ],
                             }),
-                            titleText(expression("'$' + item.total"), TOKENS.color.ink, true),
+                            titleText(expression("'$' + toString(item.total)"), TOKENS.color.ink, true),
                           ],
                         }),
                         12,
                         '',
                       ),
+                      new DivContainer({
+                        orientation: 'vertical',
+                        width: matchParent(),
+                        height: fixed(96),
+                        background: [new DivSolidBackground({ color: TOKENS.color.canvas })],
+                        items: [],
+                      }),
                     ],
                   }),
                   fab({
@@ -2459,7 +2490,7 @@ export function buildOwnerAnalyticsCard() {
                           labelText('Orders and catalog at a glance'),
                         ],
                       }),
-                      metricPill("owner.orders_count + ' orders'"),
+                      metricPill("toString(owner.orders_count) + ' orders'"),
                     ],
                   }),
                   new DivContainer({
@@ -2469,12 +2500,12 @@ export function buildOwnerAnalyticsCard() {
                     items: [
                       panel([
                         labelText('Orders'),
-                        titleText(expression('owner.orders_count'), TOKENS.color.ink, true),
+                        titleText(expression('toString(owner.orders_count)'), TOKENS.color.ink, true),
                       ]),
                       new DivContainer({ width: fixed(12), items: [] }),
                       panel([
                         labelText('Catalog SKUs'),
-                        titleText(expression('owner.inv_count'), TOKENS.color.ink, true),
+                        titleText(expression('toString(owner.inv_count)'), TOKENS.color.ink, true),
                       ]),
                     ],
                   }),
@@ -2528,7 +2559,7 @@ export function buildOwnerAnalyticsCard() {
                           width: weighted(1),
                           items: [
                             bodyText('@{item.status}'),
-                            labelText("@{item.item_count + ' items'}"),
+                            labelText("@{toString(item.item_count) + ' items'}"),
                           ],
                         }),
                         titleText(expression(moneyExpr('item.total')), TOKENS.color.ink, true),
@@ -2651,7 +2682,7 @@ export function buildCustomerProfileCard() {
                     margins: { top: 20 },
                     items: [
                       panel([
-                        bodyText(expression("cust.history_count + ' saved receipts'")),
+                        bodyText(expression("toString(cust.history_count) + ' saved receipts'")),
                         labelText('Scan an owner QR to add another order.'),
                       ]),
                     ],

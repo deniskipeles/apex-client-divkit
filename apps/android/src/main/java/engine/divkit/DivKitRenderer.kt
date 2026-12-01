@@ -94,8 +94,18 @@ class DivKitRenderer(
             for (index in 0 until declared.length()) {
                 val entry = declared.optJSONObject(index) ?: continue
                 val name = entry.optString("name").takeIf { it.isNotEmpty() } ?: continue
-                if (controller.isDeclared(name)) continue
                 val variable = declaredVariable(name, entry.optString("type"), entry.opt("value")) ?: continue
+                if (controller.isDeclared(name)) {
+                    // `json_list` row variables (`item_0_*`) are re-declared by every render of a
+                    // new row set. Skipping them left a filtered list showing the old rows'
+                    // values, so an undeclared-in-state name is updated in place instead.
+                    if (!EngineStateBridge.state.value.containsKey(name)) {
+                        controller.get(name)?.let { current ->
+                            runCatching { applyVariableUpdate(current, variable) }
+                        }
+                    }
+                    continue
+                }
                 if (!EngineStateBridge.state.value.containsKey(name)) {
                     seeds[name] = variableValueToAppValue(variable.getValue())
                 }

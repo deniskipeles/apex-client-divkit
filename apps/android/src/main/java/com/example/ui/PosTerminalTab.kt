@@ -52,6 +52,7 @@ import engine.navigation.CardRegistry
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.ui.EngineScreen
+import engine.ui.LocalInsideModalSheet
 import engine.ui.rememberDivKitDependencies
 import org.json.JSONObject
 import kotlin.math.abs
@@ -174,6 +175,9 @@ fun PosTerminalTab(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        // The collapsed standout pill floats over the top of the canvas, so a
+                        // full-viewport card starts below it instead of under it.
+                        .padding(top = if (isAppBarExpanded) 60.dp else 32.dp)
                         .pointerInput(isAppBarExpanded) {
                             if (!isAppBarExpanded) return@pointerInput
                             awaitEachGesture {
@@ -281,23 +285,26 @@ fun PosTerminalTab(
         if (sheetCardId != null && sheetCardJson != null) {
             ModalBottomSheet(
                 onDismissRequest = { viewModel.dismissSheet() },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = colorScheme.background,
                 modifier = Modifier.fillMaxHeight(0.85f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .testTag("workspace_sheet_host")
-                ) {
-                    EngineScreen(
-                        divKitDependencies = divKitDeps,
-                        initialJson = sheetCardJson,
-                        cardId = sheetCardId,
-                        onAction = { url, payload ->
-                            viewModel.dispatchDivKitActionAwait(url, payload)
-                        }
-                    )
+                CompositionLocalProvider(LocalInsideModalSheet provides true) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag("workspace_sheet_host")
+                    ) {
+                        EngineScreen(
+                            divKitDependencies = divKitDeps,
+                            initialJson = sheetCardJson,
+                            cardId = sheetCardId,
+                            onAction = { url, payload ->
+                                viewModel.dispatchDivKitActionAwait(url, payload)
+                            }
+                        )
+                    }
                 }
             }
         }

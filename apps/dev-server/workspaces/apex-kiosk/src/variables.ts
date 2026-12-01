@@ -19,7 +19,7 @@ export const ownerVariables = () => [
   new BooleanVariable({ name: 'owner.scan_error_can_map', value: false }),
   new StringVariable({ name: 'owner.cart_id', value: '' }),
   new NumberVariable({ name: 'owner.cart_count', value: 0 }),
-  new StringVariable({ name: 'owner.cart_total', value: '$0.00' }),
+  new StringVariable({ name: 'owner.cart_total', value: '0.00' }),
   new StringVariable({ name: 'owner.cart_footer_summary', value: '0 items · $0.00' }),
   new ArrayVariable({ name: 'owner.cart_lines', value: [] }),
   new ArrayVariable({ name: 'owner.ocr_candidates', value: [] }),

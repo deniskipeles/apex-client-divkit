@@ -308,16 +308,11 @@ object DemoCardRepository {
                     val entry = entryEl.jsonObject
                     val file = entry["file"]?.jsonPrimitive?.contentOrNull ?: return@forEach
                     addJsonObject {
-                        put("type", "button")
+                        // A DivKit document cannot express the kit button, so it ships as the
+                        // Compose `button` block; DivKit drops an unknown `type: "button"`.
+                        put("type", "custom")
+                        put("custom_type", "button")
                         put("id", "nav_$file")
-                        put("text", entry["label"]?.jsonPrimitive?.contentOrNull ?: file)
-                        put("subtitle", entry["subtitle"]?.jsonPrimitive?.contentOrNull ?: "")
-                        entry["icon"]?.jsonPrimitive?.contentOrNull?.let { put("icon", it) }
-                        put("background_color", "#FFFFFF")
-                        put("text_color", "#111827")
-                        put("font_size", 16)
-                        put("corner_radius", 14)
-                        put("text_alignment_horizontal", "left")
                         putJsonObject("paddings") {
                             put("left", 16); put("right", 16); put("top", 14); put("bottom", 14)
                         }
@@ -328,9 +323,19 @@ object DemoCardRepository {
                                 put("width", 1)
                             }
                         }
-                        putJsonObject("action") {
-                            put("log_id", "nav_push_$file")
-                            put("url", "nav://push?id=${toolCardId(file)}")
+                        putJsonObject("custom_props") {
+                            put("text", entry["label"]?.jsonPrimitive?.contentOrNull ?: file)
+                            put("subtitle", entry["subtitle"]?.jsonPrimitive?.contentOrNull ?: "")
+                            entry["icon"]?.jsonPrimitive?.contentOrNull?.let { put("icon", it) }
+                            put("background_color", "#FFFFFF")
+                            put("text_color", "#111827")
+                            put("font_size", 16)
+                            put("corner_radius", 14)
+                            put("text_alignment_horizontal", "left")
+                            putJsonObject("action") {
+                                put("log_id", "nav_push_$file")
+                                put("url", "nav://push?id=${toolCardId(file)}")
+                            }
                         }
                     }
                 }
@@ -377,16 +382,19 @@ object DemoCardRepository {
                             }
                             putJsonArray("items") {
                                 addJsonObject {
-                                    put("type", "button")
+                                    put("type", "custom")
+                                    put("custom_type", "button")
                                     put("id", "nav_back_$name")
-                                    put("text", "Back to tool cards")
-                                    put("icon", "back")
-                                    put("background_color", "#1E293B")
-                                    put("text_color", "#CBD5E1")
-                                    put("corner_radius", 10)
-                                    putJsonObject("action") {
-                                        put("log_id", "nav_pop_$name")
-                                        put("url", "nav://pop")
+                                    putJsonObject("custom_props") {
+                                        put("text", "Back to tool cards")
+                                        put("icon", "back")
+                                        put("background_color", "#1E293B")
+                                        put("text_color", "#CBD5E1")
+                                        put("corner_radius", 10)
+                                        putJsonObject("action") {
+                                            put("log_id", "nav_pop_$name")
+                                            put("url", "nav://pop")
+                                        }
                                     }
                                 }
                                 add(body)

@@ -42,7 +42,6 @@
               },
               {
                 "type": "container",
-                "alignment_vertical": "center",
                 "background": [
                   {
                     "type": "solid",
@@ -59,6 +58,7 @@
                     "corner_radius": 12
                   }
                 },
+                "content_alignment_vertical": "center",
                 "height": {
                   "type": "fixed",
                   "value": 52
@@ -117,12 +117,18 @@
                         "font_size": 14,
                         "font_weight": "medium",
                         "text": "Use",
-                        "text_color": "#5A3BE0"
+                        "text_color": "#5A3BE0",
+                        "width": {
+                          "type": "wrap_content"
+                        }
                       }
                     ],
                     "paddings": {
                       "left": 10,
                       "right": 10
+                    },
+                    "width": {
+                      "type": "wrap_content"
                     }
                   }
                 ],

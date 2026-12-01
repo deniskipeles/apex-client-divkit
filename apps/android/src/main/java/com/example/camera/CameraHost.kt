@@ -234,9 +234,9 @@ private fun CameraPreview(request: CameraHost.Request) {
                         .also {
                             it.setAnalyzer(
                                 executor,
-                                BarcodeAnalyzer { value, format ->
+                                BarcodeAnalyzer(onDecoded = { value, format ->
                                     currentRequest.deliver(CameraOutcome.Scanned(value, format))
-                                }
+                                })
                             )
                         }
                     analysis = analyzer
@@ -337,8 +337,11 @@ private fun takePhoto(
  * Decodes barcode / QR codes using Google ML Kit Barcode Scanning with hardware acceleration,
  * falling back to the optimized pure-Kotlin/ZXing luminance analyzer when ML Kit is unavailable.
  */
-private class BarcodeAnalyzer(
-    private val onDecoded: (value: String, format: String) -> Unit
+internal class BarcodeAnalyzer(
+    private val onDecoded: (value: String, format: String) -> Unit,
+    private val formats: Int = Barcode.FORMAT_ALL_FORMATS,
+    /** Rejects a decode the caller did not ask for (e.g. a 1D code in QR-only mode). */
+    private val accept: (format: String) -> Boolean = { true },
 ) : ImageAnalysis.Analyzer {
 
     private var delivered = false
@@ -346,7 +349,7 @@ private class BarcodeAnalyzer(
     private val mlKitScanner by lazy {
         runCatching {
             val options = BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
+                .setBarcodeFormats(formats)
                 .build()
             BarcodeScanning.getClient(options)
         }.getOrNull()
@@ -370,9 +373,10 @@ private class BarcodeAnalyzer(
                         val first = barcodes.firstOrNull()
                         if (first != null) {
                             val raw = first.rawValue ?: first.displayValue
-                            if (raw != null) {
+                            val format = BarcodeDecoder.formatName(first.format)
+                            if (raw != null && accept(format)) {
                                 delivered = true
-                                onDecoded(raw, BarcodeDecoder.formatName(first.format))
+                                onDecoded(raw, format)
                             }
                         }
                     }
@@ -392,7 +396,7 @@ private class BarcodeAnalyzer(
         try {
             if (!delivered) {
                 val decoded: ScanResult? = decodeYPlane(image)
-                if (decoded != null) {
+                if (decoded != null && accept(decoded.format)) {
                     delivered = true
                     onDecoded(decoded.rawValue, decoded.format)
                 }
