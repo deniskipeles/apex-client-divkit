@@ -9,8 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.example.enginehost.WorkspaceProvisioner
 import com.example.enginehost.demo.DemoCardRepository
+import com.yandex.divkit.multiplatform.actionListOf
+import com.yandex.divkit.multiplatform.extractActions
 import com.yandex.divkit.multiplatform.resolveJsonExpressions
+import engine.divkit.DivDocument
 import engine.divkit.DivKitRenderer
+import engine.ui.containerDocument
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import kotlinx.serialization.json.Json
@@ -142,6 +146,104 @@ class DemoCardRenderTest {
             "a card dispatched a malformed action: $dispatched",
             dispatched.all { it.contains("://") }
         )
+    }
+
+    /**
+     * A `custom` block is inert unless its actions resolve out of `custom_props`. The hub writes
+     * them in both shapes — a lone `action` object for the tool tiles, an `{actions: […]}` wrapper
+     * for sheets — so both have to resolve, or tapping a listed tool never pushes its card.
+     */
+    @Test
+    fun everyCustomBlockExposesItsActions() {
+        val cards = DemoCardRepository.cardStack(spec).map { it.second } +
+            DemoCardRepository.toolCards(spec)
+        val urls = mutableListOf<String>()
+        var blocks = 0
+
+        for (card in cards) {
+            // The renderer normalises before DivKit sees the document, and that pass is what
+            // moves a node-level action into `custom_props`; assert on the document it renders.
+            val rendered = normalize(card)
+            blocks += collectBlockActions(rendered, urls)
+        }
+
+        assertTrue("no custom blocks found in the demo cards", blocks > 0)
+        assertTrue(
+            "no tool tile navigates to a tool card: ${urls.distinct()}",
+            urls.any { it.startsWith("nav://push?id=tool_") }
+        )
+    }
+
+    /**
+     * A list block renders its `row_card` as a document of its own, so those buttons are only
+     * normalised when the row renders — the local-db delete button lives there.
+     */
+    @Test
+    fun listRowButtonsExposeTheirActions() {
+        val card = DemoCardRepository.toolCardDocument(spec, "local_db")
+            ?: error("missing local_db tool card")
+        val rowCard = findCustomProps(card, "row_card")
+            ?: error("local_db card has no row_card")
+        val urls = mutableListOf<String>()
+
+        assertTrue(collectBlockActions(normalizeNodes(rowCard), urls) > 0)
+        assertTrue(
+            "row buttons resolve no delete action: $urls",
+            urls.any { it.startsWith("local-db://op/db.delete") }
+        )
+    }
+
+    private fun normalize(card: JsonObject): JsonElement =
+        Json.parseToJsonElement(
+            DivDocument.normalizeDocument(org.json.JSONObject(DemoCardRepository.encode(card))).toString()
+        )
+
+    private fun normalizeNodes(nodes: JsonElement): JsonElement {
+        val items = nodes as? JsonArray ?: JsonArray(listOf(nodes))
+        return Json.parseToJsonElement(
+            DivDocument.normalizeDocument(containerDocument(org.json.JSONArray(items.toString()))).toString()
+        )
+    }
+
+    private fun findCustomProps(node: JsonElement, key: String): JsonElement? {
+        if (node !is JsonObject) {
+            (node as? JsonArray)?.forEach { findCustomProps(it, key)?.let { found -> return found } }
+            return null
+        }
+        (node["custom_props"] as? JsonObject)?.get(key)?.let { return it }
+        node.values.forEach { child -> findCustomProps(child, key)?.let { return it } }
+        return null
+    }
+
+    /** Counts `custom` blocks and asserts each one's actions reach `custom_props`. */
+    private fun collectBlockActions(node: JsonElement, urls: MutableList<String>): Int {
+        var blocks = 0
+        when (node) {
+            is JsonObject -> {
+                val props = node["custom_props"] as? JsonObject
+                if (props != null) {
+                    blocks++
+                    val declared = extractActions(node) +
+                        actionListOf(props["action"]) +
+                        actionListOf(props["actions"])
+                    val resolved = actionListOf(props["actions"]).ifEmpty {
+                        actionListOf(props["action"])
+                    }
+                    assertTrue(
+                        "custom block ${props["text"]} declared $declared but resolved none",
+                        declared.isEmpty() || resolved.isNotEmpty()
+                    )
+                    resolved.forEach { urls += it["url"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+                    // Props hold nested documents (row cards, sheet bodies); they are normalised
+                    // when the block renders them, so they are not checked here.
+                    return blocks
+                }
+                node.values.forEach { blocks += collectBlockActions(it, urls) }
+            }
+            is JsonArray -> node.forEach { blocks += collectBlockActions(it, urls) }
+            else -> Unit
+        }
+        return blocks
     }
 
     @Test

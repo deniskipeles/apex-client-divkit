@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yandex.divkit.multiplatform.actionListOf
 import com.yandex.divkit.multiplatform.adaptButtonBgForTheme
 import com.yandex.divkit.multiplatform.adaptButtonTextForTheme
 import com.yandex.divkit.multiplatform.dispatchAllActions
@@ -118,14 +119,7 @@ object SduiCustomBlocks {
             if (actions.isNotEmpty()) scope.launch { dispatchAllActions(actions, variables, rowContext, send) }
         }
 
-        fun actionsOf(key: String): List<JsonObject> {
-            val el = props[key] ?: return emptyList()
-            return when (el) {
-                is JsonArray -> el.mapNotNull { it as? JsonObject }
-                is JsonObject -> extractActions(el)
-                else -> emptyList()
-            }
-        }
+        fun actionsOf(key: String): List<JsonObject> = actionListOf(props[key])
 
         val sized = modifier.then(props.sizeModifier())
 

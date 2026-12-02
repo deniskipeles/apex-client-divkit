@@ -381,6 +381,23 @@ internal fun extractActions(node: JsonObject): List<JsonObject> {
     return list
 }
 
+/**
+ * Actions held by a Compose block prop.
+ *
+ * A block prop carries them in either shape: the node wrapper the kit emits for `primary` /
+ * `dismiss` (`{actions: [...]}`) or the action itself (`{url, payload}`), which is what
+ * `custom_props.action` and the generators' button shorthand use. Reading only the wrapper
+ * shape leaves a single `action` with no actions at all, so the block renders inert.
+ */
+internal fun actionListOf(element: JsonElement?): List<JsonObject> = when (element) {
+    is JsonArray -> element.mapNotNull { it as? JsonObject }
+    is JsonObject -> extractActions(element).ifEmpty {
+        // `type` alone is enough: `set_variable` and the array ops carry no url.
+        if (element["url"] != null || element["type"] != null) listOf(element) else emptyList()
+    }
+    else -> emptyList()
+}
+
 internal suspend fun dispatchAllActions(
     actions: List<JsonObject>,
     variables: Map<String, DivVariableValue>,

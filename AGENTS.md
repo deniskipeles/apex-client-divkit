@@ -335,7 +335,14 @@ app state instead of authoring defaults:
   - supported functions are a fixed table (`len`, `round`, `min`, `max`, `getArrayString`,
     `toString`, `toInteger`, substrings, date math); `chars`, `replace`, `startsWith` are not.
 - Custom blocks (`custom_type`) render through Compose, so their text is not in the Android view
-  tree: card-level assertions must read the payload, not the `TextView`s.
+  tree: card-level assertions must read the payload, not the `TextView`s. Compose also does not
+  surface them as `clickable` in `uiautomator`, so a tap dump cannot tell a working block from an
+  inert one — tap it and read the resulting screen or the workspace database instead.
+- `DivCustom` ignores node-level `action`/`actions`; `DivThemePass.normalizeNode` mirrors them
+  into `custom_props`, and blocks read them with `actionListOf` (a lone action object, the kit's
+  `{actions: […]}` wrapper, or a bare array). Blocks nested in `custom_props` (`row_card`, sheet
+  bodies) are normalised when the block renders them through `NestedDivDocument`, not by the
+  card-level pass.
 - Robolectric cannot click a Compose-rendered custom button, so `DemoCardRenderTest` asserts the
   payload the card carries plus the DivKit-side variable resolution.
 

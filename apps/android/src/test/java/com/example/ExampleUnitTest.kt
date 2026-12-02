@@ -24,6 +24,7 @@ import engine.tools.TerminalApp
 import engine.tools.ToolArgs
 import engine.tools.ToolContext
 import engine.tools.ToolResult
+import com.yandex.divkit.multiplatform.actionListOf
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -38,6 +39,34 @@ class ExampleUnitTest {
     private fun allCardsJson(spec: TenantWorkspaceSpec): String =
         WorkspaceProvisioner.buildDivKitCardStack(spec)
             .joinToString("\n") { (_, card) -> DemoCardRepository.encode(card) }
+
+    /**
+     * Block props carry actions in two shapes: a lone action (`{url, …}`, what `custom_props.action`
+     * and the generators' button shorthand write) and the `{actions: […]}` wrapper the kit emits for
+     * sheet buttons. Resolving only the wrapper leaves every tool tile inert on the device.
+     */
+    @Test
+    fun blockActionPropsResolveInBothShapes() {
+        val single = Json.parseToJsonElement("""{"url":"nav://push?id=tool_local_db"}""")
+        assertEquals(1, actionListOf(single).size)
+        assertEquals(
+            "nav://push?id=tool_local_db",
+            actionListOf(single).single()["url"]?.jsonPrimitive?.contentOrNull
+        )
+
+        val wrapped = Json.parseToJsonElement("""{"actions":[{"url":"nav://pop"},{"url":"sheet://dismiss"}]}""")
+        assertEquals(2, actionListOf(wrapped).size)
+
+        val nodeWithAction = Json.parseToJsonElement("""{"action":{"url":"tools://haptics/vibrate"}}""")
+        assertEquals(1, actionListOf(nodeWithAction).size)
+
+        val setVariable = Json.parseToJsonElement("""{"type":"set_variable","variable_name":"user.qty"}""")
+        assertEquals(1, actionListOf(setVariable).size)
+
+        assertEquals(0, actionListOf(Json.parseToJsonElement("""{"text":"no action"}""")).size)
+        assertEquals(0, actionListOf(Json.parseToJsonElement("[]")).size)
+        assertEquals(0, actionListOf(null).size)
+    }
 
     @Test
     fun canonicalJson_sortsKeysAndFormatsNumbers() {
