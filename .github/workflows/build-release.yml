@@ -132,8 +132,17 @@ jobs:
         run: |
           # Executes the automated build engine in --release mode for the prod channel only:
           # produces arm64-v8a, armeabi-v7a, x86_64, and universal APKs + checksums.sha256 in ./dist-apks/
-          # The dev channel is plaintext on purpose, so it must never be published as a release.
+          # The dev channel is plaintext on purpose, so it is published as a workflow artifact
+          # (below) and never attached to a release.
           ./build-apks.sh --release --channel prod --output-dir "${{ github.workspace }}/dist-apks"
+
+      # Authors iterate on TypeScript cards + workspace schema, so the dev build only has to be
+      # installable and able to pull a bundle from the dev-server (`Scan QR` in the dev tools).
+      # One ABI is enough for that: arm64-v8a.
+      - name: Compile the dev APK
+        working-directory: apps/android
+        run: |
+          SKIP_ML_ASSETS=true ./build-apks.sh --debug --channel dev --output-dir "${{ github.workspace }}/dist-apks-dev"
 
       - name: Display Artifacts & Checksums
         run: |
@@ -142,6 +151,9 @@ jobs:
           echo ""
           echo "### SHA-256 Checksums"
           cat dist-apks/checksums.sha256
+          echo ""
+          echo "### Dev authoring build (arm64-v8a)"
+          ls -lh dist-apks-dev/*-dev-arm64-v8a-debug.apk
 
       # Each ABI is published as its own artifact so a download pulls only the
       # architecture that is actually needed instead of the whole multi-ABI bundle.
@@ -182,6 +194,16 @@ jobs:
         with:
           name: divkit-sdui-pos-checksums-${{ steps.ref-slug.outputs.value }}
           path: dist-apks/checksums.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      # Only the arm64-v8a dev split: the dev build exists to author cards against the
+      # dev-server, not to ship. It carries plaintext workspaces and allows cleartext HTTP.
+      - name: Upload arm64-v8a dev APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: divkit-sdui-pos-dev-arm64-v8a-${{ steps.ref-slug.outputs.value }}
+          path: dist-apks-dev/*-dev-arm64-v8a-debug.apk
           if-no-files-found: error
           retention-days: 30
 
