@@ -603,85 +603,118 @@
                     "text_color": "#94A3B8"
                   },
                   {
-                    "type": "grid",
-                    "column_count": 3,
+                    "type": "container",
                     "items": [
                       {
                         "type": "container",
                         "items": [
                           {
-                            "type": "text",
-                            "font_size": 10,
-                            "font_weight": "bold",
-                            "text": "ORDERS",
-                            "text_color": "#64748B"
-                          },
-                          {
-                            "type": "text",
-                            "font_size": 18,
-                            "font_weight": "bold",
-                            "text": "@{user.order_count}",
-                            "text_color": "#38BDF8"
+                            "type": "container",
+                            "items": [
+                              {
+                                "type": "text",
+                                "font_size": 10,
+                                "font_weight": "bold",
+                                "text": "ORDERS",
+                                "text_color": "#64748B"
+                              },
+                              {
+                                "type": "text",
+                                "font_size": 18,
+                                "font_weight": "bold",
+                                "text": "@{user.order_count}",
+                                "text_color": "#38BDF8"
+                              }
+                            ],
+                            "paddings": {
+                              "left": 10,
+                              "right": 10,
+                              "top": 8,
+                              "bottom": 8
+                            }
                           }
                         ],
-                        "paddings": {
-                          "left": 10,
-                          "right": 10,
-                          "top": 8,
-                          "bottom": 8
+                        "width": {
+                          "type": "match_parent",
+                          "weight": 1
                         }
                       },
                       {
                         "type": "container",
                         "items": [
                           {
-                            "type": "text",
-                            "font_size": 10,
-                            "font_weight": "bold",
-                            "text": "SKUs IN DB",
-                            "text_color": "#64748B"
-                          },
-                          {
-                            "type": "text",
-                            "font_size": 18,
-                            "font_weight": "bold",
-                            "text": "@{user.catalog_count}",
-                            "text_color": "#34D399"
+                            "type": "container",
+                            "items": [
+                              {
+                                "type": "text",
+                                "font_size": 10,
+                                "font_weight": "bold",
+                                "text": "SKUs IN DB",
+                                "text_color": "#64748B"
+                              },
+                              {
+                                "type": "text",
+                                "font_size": 18,
+                                "font_weight": "bold",
+                                "text": "@{user.catalog_count}",
+                                "text_color": "#34D399"
+                              }
+                            ],
+                            "paddings": {
+                              "left": 10,
+                              "right": 10,
+                              "top": 8,
+                              "bottom": 8
+                            }
                           }
                         ],
-                        "paddings": {
-                          "left": 10,
-                          "right": 10,
-                          "top": 8,
-                          "bottom": 8
+                        "width": {
+                          "type": "match_parent",
+                          "weight": 1
+                        },
+                        "margins": {
+                          "left": 8
                         }
                       },
                       {
                         "type": "container",
                         "items": [
                           {
-                            "type": "text",
-                            "font_size": 10,
-                            "font_weight": "bold",
-                            "text": "LAST ROW #",
-                            "text_color": "#64748B"
-                          },
-                          {
-                            "type": "text",
-                            "font_size": 18,
-                            "font_weight": "bold",
-                            "text": "#@{user.last_order_id}",
-                            "text_color": "#FBBF24"
+                            "type": "container",
+                            "items": [
+                              {
+                                "type": "text",
+                                "font_size": 10,
+                                "font_weight": "bold",
+                                "text": "LAST ROW #",
+                                "text_color": "#64748B"
+                              },
+                              {
+                                "type": "text",
+                                "font_size": 18,
+                                "font_weight": "bold",
+                                "text": "#@{user.last_order_id}",
+                                "text_color": "#FBBF24"
+                              }
+                            ],
+                            "paddings": {
+                              "left": 10,
+                              "right": 10,
+                              "top": 8,
+                              "bottom": 8
+                            }
                           }
                         ],
-                        "paddings": {
-                          "left": 10,
-                          "right": 10,
-                          "top": 8,
-                          "bottom": 8
+                        "width": {
+                          "type": "match_parent",
+                          "weight": 1
+                        },
+                        "margins": {
+                          "left": 8
                         }
                       }
-                    ]
+                    ],
+                    "orientation": "horizontal"
                   }
                 ],
                 "orientation": "vertical",
@@ -759,74 +792,125 @@
                 }
               },
               {
-                "type": "grid",
-                "column_count": 2,
+                "type": "container",
                 "items": [
                   {
-                    "type": "custom",
-                    "id": "nav_quick_scanner",
-                    "action": {
-                      "log_id": "nav_push_scanner",
-                      "url": "nav://push?id=tool_scanner"
-                    },
-                    "custom_type": "button",
-                    "custom_props": {
-                      "text": "Scanner",
-                      "icon": "scan",
-                      "background_color": "#10B981",
-                      "text_color": "#F8FAFC",
-                      "corner_radius": 10
+                    "type": "container",
+                    "items": [
+                      {
+                        "type": "custom",
+                        "id": "nav_quick_scanner",
+                        "action": {
+                          "log_id": "nav_push_scanner",
+                          "url": "nav://push?id=tool_scanner"
+                        },
+                        "custom_type": "button",
+                        "custom_props": {
+                          "text": "Scanner",
+                          "icon": "scan",
+                          "background_color": "#10B981",
+                          "text_color": "#F8FAFC",
+                          "corner_radius": 10
+                        }
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
                     }
                   },
                   {
-                    "type": "custom",
-                    "id": "nav_quick_camera",
-                    "action": {
-                      "log_id": "nav_push_camera",
-                      "url": "nav://push?id=tool_camera"
+                    "type": "container",
+                    "items": [
+                      {
+                        "type": "custom",
+                        "id": "nav_quick_camera",
+                        "action": {
+                          "log_id": "nav_push_camera",
+                          "url": "nav://push?id=tool_camera"
+                        },
+                        "custom_type": "button",
+                        "custom_props": {
+                          "text": "Camera",
+                          "icon": "camera",
+                          "background_color": "#6366F1",
+                          "text_color": "#F8FAFC",
+                          "corner_radius": 10
+                        }
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
                     },
-                    "custom_type": "button",
-                    "custom_props": {
-                      "text": "Camera",
-                      "icon": "camera",
-                      "background_color": "#6366F1",
-                      "text_color": "#F8FAFC",
-                      "corner_radius": 10
-                    }
-                  },
-                  {
-                    "type": "custom",
-                    "id": "nav_quick_local_db",
-                    "action": {
-                      "log_id": "nav_push_local_db_grid",
-                      "url": "nav://push?id=tool_local_db"
-                    },
-                    "custom_type": "button",
-                    "custom_props": {
-                      "text": "Local DB",
-                      "icon": "database",
-                      "background_color": "#0284C7",
-                      "text_color": "#F8FAFC",
-                      "corner_radius": 10
-                    }
-                  },
-                  {
-                    "type": "custom",
-                    "id": "nav_quick_biometrics",
-                    "action": {
-                      "log_id": "nav_push_biometrics",
-                      "url": "nav://push?id=tool_biometrics"
-                    },
-                    "custom_type": "button",
-                    "custom_props": {
-                      "text": "Biometrics",
-                      "icon": "shield",
-                      "background_color": "#EF4444",
-                      "text_color": "#F8FAFC",
-                      "corner_radius": 10
+                    "margins": {
+                      "left": 8
                     }
                   }
                 ],
+                "orientation": "horizontal",
+                "margins": {
+                  "top": 12
+                }
+              },
+              {
+                "type": "container",
+                "items": [
+                  {
+                    "type": "container",
+                    "items": [
+                      {
+                        "type": "custom",
+                        "id": "nav_quick_local_db",
+                        "action": {
+                          "log_id": "nav_push_local_db_grid",
+                          "url": "nav://push?id=tool_local_db"
+                        },
+                        "custom_type": "button",
+                        "custom_props": {
+                          "text": "Local DB",
+                          "icon": "database",
+                          "background_color": "#0284C7",
+                          "text_color": "#F8FAFC",
+                          "corner_radius": 10
+                        }
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "type": "container",
+                    "items": [
+                      {
+                        "type": "custom",
+                        "id": "nav_quick_biometrics",
+                        "action": {
+                          "log_id": "nav_push_biometrics",
+                          "url": "nav://push?id=tool_biometrics"
+                        },
+                        "custom_type": "button",
+                        "custom_props": {
+                          "text": "Biometrics",
+                          "icon": "shield",
+                          "background_color": "#EF4444",
+                          "text_color": "#F8FAFC",
+                          "corner_radius": 10
+                        }
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    },
+                    "margins": {
+                      "left": 8
+                    }
+                  }
+                ],
+                "orientation": "horizontal",
                 "margins": {
                   "top": 12
                 }
@@ -1461,254 +1545,302 @@
           "text_color": "#94A3B8"
         },
         {
-          "type": "grid",
-          "column_count": 2,
+          "type": "container",
           "items": [
             {
-              "type": "custom",
-              "paddings": {
-                "left": 12,
-                "right": 12,
-                "top": 12,
-                "bottom": 12
-              },
-              "actions": [
+              "type": "container",
+              "items": [
                 {
-                  "type": "action",
-                  "url": "local-db://op/db.insert",
-                  "payload": {
-                    "table": "orders",
-                    "values": {
-                      "item_name": "Wagyu Smash Burger",
-                      "sku": "ACM-101",
-                      "price": "16.50",
-                      "qty": "1",
-                      "terminal_id": "POS-TERM-01",
-                      "status": "OPEN"
+                  "type": "custom",
+                  "paddings": {
+                    "left": 12,
+                    "right": 12,
+                    "top": 12,
+                    "bottom": 12
+                  },
+                  "actions": [
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "table": "orders",
+                        "values": {
+                          "item_name": "Wagyu Smash Burger",
+                          "sku": "ACM-101",
+                          "price": "16.50",
+                          "qty": "1",
+                          "terminal_id": "POS-TERM-01",
+                          "status": "OPEN"
+                        },
+                        "output": {
+                          "id": "user.last_order_id"
+                        }
+                      }
                     },
-                    "output": {
-                      "id": "user.last_order_id"
-                    }
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "table": "orders",
-                    "order_by": "id",
-                    "limit": 50,
-                    "output": {
-                      "_json": "user.orders_json"
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "orders",
+                        "order_by": "id",
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.orders_json"
+                        },
+                        "json_list_var": "user.orders_json"
+                      }
                     },
-                    "json_list_var": "user.orders_json"
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.count",
-                  "payload": {
-                    "table": "orders",
-                    "output": {
-                      "count": "user.order_count"
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.count",
+                      "payload": {
+                        "table": "orders",
+                        "output": {
+                          "count": "user.order_count"
+                        }
+                      }
                     }
+                  ],
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
+                    "font_size": 13,
+                    "font_weight": "bold",
+                    "text_color": "#F0F9FF",
+                    "background_color": "#0C4A6E",
+                    "corner_radius": 10
                   }
                 }
               ],
-              "custom_type": "button",
-              "custom_props": {
-                "text": "Wagyu Smash Burger\n$16.50  •  ACM-101",
-                "font_size": 13,
-                "font_weight": "bold",
-                "text_color": "#F0F9FF",
-                "background_color": "#0C4A6E",
-                "corner_radius": 10
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
-              "type": "custom",
-              "paddings": {
-                "left": 12,
-                "right": 12,
-                "top": 12,
-                "bottom": 12
-              },
-              "actions": [
+              "type": "container",
+              "items": [
                 {
-                  "type": "action",
-                  "url": "local-db://op/db.insert",
-                  "payload": {
-                    "table": "orders",
-                    "values": {
-                      "item_name": "Truffle Parmesan Fries",
-                      "sku": "ACM-102",
-                      "price": "8.00",
-                      "qty": "1",
-                      "terminal_id": "POS-TERM-01",
-                      "status": "OPEN"
+                  "type": "custom",
+                  "paddings": {
+                    "left": 12,
+                    "right": 12,
+                    "top": 12,
+                    "bottom": 12
+                  },
+                  "actions": [
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "table": "orders",
+                        "values": {
+                          "item_name": "Truffle Parmesan Fries",
+                          "sku": "ACM-102",
+                          "price": "8.00",
+                          "qty": "1",
+                          "terminal_id": "POS-TERM-01",
+                          "status": "OPEN"
+                        },
+                        "output": {
+                          "id": "user.last_order_id"
+                        }
+                      }
                     },
-                    "output": {
-                      "id": "user.last_order_id"
-                    }
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "table": "orders",
-                    "order_by": "id",
-                    "limit": 50,
-                    "output": {
-                      "_json": "user.orders_json"
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "orders",
+                        "order_by": "id",
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.orders_json"
+                        },
+                        "json_list_var": "user.orders_json"
+                      }
                     },
-                    "json_list_var": "user.orders_json"
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.count",
-                  "payload": {
-                    "table": "orders",
-                    "output": {
-                      "count": "user.order_count"
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.count",
+                      "payload": {
+                        "table": "orders",
+                        "output": {
+                          "count": "user.order_count"
+                        }
+                      }
                     }
+                  ],
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Truffle Parmesan Fries\n$8.00  •  ACM-102",
+                    "font_size": 13,
+                    "font_weight": "bold",
+                    "text_color": "#F0FFF4",
+                    "background_color": "#064E3B",
+                    "corner_radius": 10
                   }
                 }
               ],
-              "custom_type": "button",
-              "custom_props": {
-                "text": "Truffle Parmesan Fries\n$8.00  •  ACM-102",
-                "font_size": 13,
-                "font_weight": "bold",
-                "text_color": "#F0FFF4",
-                "background_color": "#064E3B",
-                "corner_radius": 10
-              }
-            },
-            {
-              "type": "custom",
-              "paddings": {
-                "left": 12,
-                "right": 12,
-                "top": 12,
-                "bottom": 12
+              "width": {
+                "type": "match_parent",
+                "weight": 1
               },
-              "actions": [
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.insert",
-                  "payload": {
-                    "table": "orders",
-                    "values": {
-                      "item_name": "Artisan Cold Brew",
-                      "sku": "ACM-204",
-                      "price": "5.50",
-                      "qty": "1",
-                      "terminal_id": "POS-TERM-01",
-                      "status": "OPEN"
-                    },
-                    "output": {
-                      "id": "user.last_order_id"
-                    }
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "table": "orders",
-                    "order_by": "id",
-                    "limit": 50,
-                    "output": {
-                      "_json": "user.orders_json"
-                    },
-                    "json_list_var": "user.orders_json"
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.count",
-                  "payload": {
-                    "table": "orders",
-                    "output": {
-                      "count": "user.order_count"
-                    }
-                  }
-                }
-              ],
-              "custom_type": "button",
-              "custom_props": {
-                "text": "Artisan Cold Brew\n$5.50  •  ACM-204",
-                "font_size": 13,
-                "font_weight": "bold",
-                "text_color": "#EEF2FF",
-                "background_color": "#312E81",
-                "corner_radius": 10
-              }
-            },
-            {
-              "type": "custom",
-              "paddings": {
-                "left": 12,
-                "right": 12,
-                "top": 12,
-                "bottom": 12
-              },
-              "actions": [
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.insert",
-                  "payload": {
-                    "table": "orders",
-                    "values": {
-                      "item_name": "Wood-Fired Margherita",
-                      "sku": "ACM-109",
-                      "price": "18.00",
-                      "qty": "1",
-                      "terminal_id": "POS-TERM-01",
-                      "status": "OPEN"
-                    },
-                    "output": {
-                      "id": "user.last_order_id"
-                    }
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "table": "orders",
-                    "order_by": "id",
-                    "limit": 50,
-                    "output": {
-                      "_json": "user.orders_json"
-                    },
-                    "json_list_var": "user.orders_json"
-                  }
-                },
-                {
-                  "type": "action",
-                  "url": "local-db://op/db.count",
-                  "payload": {
-                    "table": "orders",
-                    "output": {
-                      "count": "user.order_count"
-                    }
-                  }
-                }
-              ],
-              "custom_type": "button",
-              "custom_props": {
-                "text": "Wood-Fired Margherita\n$18.00  •  ACM-109",
-                "font_size": 13,
-                "font_weight": "bold",
-                "text_color": "#FFFBEB",
-                "background_color": "#78350F",
-                "corner_radius": 10
+              "margins": {
+                "left": 8
               }
             }
-          ]
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "custom",
+                  "paddings": {
+                    "left": 12,
+                    "right": 12,
+                    "top": 12,
+                    "bottom": 12
+                  },
+                  "actions": [
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "table": "orders",
+                        "values": {
+                          "item_name": "Artisan Cold Brew",
+                          "sku": "ACM-204",
+                          "price": "5.50",
+                          "qty": "1",
+                          "terminal_id": "POS-TERM-01",
+                          "status": "OPEN"
+                        },
+                        "output": {
+                          "id": "user.last_order_id"
+                        }
+                      }
+                    },
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "orders",
+                        "order_by": "id",
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.orders_json"
+                        },
+                        "json_list_var": "user.orders_json"
+                      }
+                    },
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.count",
+                      "payload": {
+                        "table": "orders",
+                        "output": {
+                          "count": "user.order_count"
+                        }
+                      }
+                    }
+                  ],
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Artisan Cold Brew\n$5.50  •  ACM-204",
+                    "font_size": 13,
+                    "font_weight": "bold",
+                    "text_color": "#EEF2FF",
+                    "background_color": "#312E81",
+                    "corner_radius": 10
+                  }
+                }
+              ],
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "custom",
+                  "paddings": {
+                    "left": 12,
+                    "right": 12,
+                    "top": 12,
+                    "bottom": 12
+                  },
+                  "actions": [
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "table": "orders",
+                        "values": {
+                          "item_name": "Wood-Fired Margherita",
+                          "sku": "ACM-109",
+                          "price": "18.00",
+                          "qty": "1",
+                          "terminal_id": "POS-TERM-01",
+                          "status": "OPEN"
+                        },
+                        "output": {
+                          "id": "user.last_order_id"
+                        }
+                      }
+                    },
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "table": "orders",
+                        "order_by": "id",
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.orders_json"
+                        },
+                        "json_list_var": "user.orders_json"
+                      }
+                    },
+                    {
+                      "type": "action",
+                      "url": "local-db://op/db.count",
+                      "payload": {
+                        "table": "orders",
+                        "output": {
+                          "count": "user.order_count"
+                        }
+                      }
+                    }
+                  ],
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Wood-Fired Margherita\n$18.00  •  ACM-109",
+                    "font_size": 13,
+                    "font_weight": "bold",
+                    "text_color": "#FFFBEB",
+                    "background_color": "#78350F",
+                    "corner_radius": 10
+                  }
+                }
+              ],
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
+              }
+            }
+          ],
+          "orientation": "horizontal"
         },
         {
           "type": "text",

@@ -284,7 +284,6 @@
             },
             {
               "type": "container",
-              "alignment_vertical": "center",
               "background": [
                 {
                   "type": "solid",
@@ -301,6 +300,7 @@
                   "corner_radius": 12
                 }
               },
+              "content_alignment_vertical": "center",
               "height": {
                 "type": "fixed",
                 "value": 52
@@ -351,12 +351,18 @@
                       "font_size": 14,
                       "font_weight": "medium",
                       "text": "Add",
-                      "text_color": "#5A3BE0"
+                      "text_color": "#5A3BE0",
+                      "width": {
+                        "type": "wrap_content"
+                      }
                     }
                   ],
                   "paddings": {
                     "left": 10,
                     "right": 10
+                  },
+                  "width": {
+                    "type": "wrap_content"
                   }
                 }
               ],
@@ -423,7 +429,10 @@
               "font_weight": "medium",
               "line_height": 18,
               "text": "@{'Chunks: ' + cust.scan_count}",
-              "text_color": "#5A3BE0"
+              "text_color": "#5A3BE0",
+              "width": {
+                "type": "wrap_content"
+              }
             }
           ],
           "paddings": {
@@ -431,6 +440,9 @@
             "right": 10,
             "top": 4,
             "bottom": 4
+          },
+          "width": {
+            "type": "wrap_content"
           }
         },
         {
@@ -486,12 +498,18 @@
               "font_size": 14,
               "font_weight": "medium",
               "text": "Verify",
-              "text_color": "#5A3BE0"
+              "text_color": "#5A3BE0",
+              "width": {
+                "type": "wrap_content"
+              }
             }
           ],
           "paddings": {
             "left": 12,
             "right": 12
+          },
+          "width": {
+            "type": "wrap_content"
           }
         }
       ],

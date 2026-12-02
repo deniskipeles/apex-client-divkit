@@ -1,649 +1,649 @@
 {
- "type": "container",
- "items": [
-  {
-   "type": "container",
-   "items": [
+  "type": "container",
+  "items": [
     {
-     "type": "custom",
-     "actions": [
-      {
-       "url": "nav://pop"
+      "type": "container",
+      "items": [
+        {
+          "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
+          "id": "btn_back",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
+            "corner_radius": 12,
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              },
+              "border": {
+                "corner_radius": 12
+              }
+            }
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text": "net",
+              "text_color": "#F8FAFC"
+            },
+            {
+              "type": "text",
+              "font_size": 12,
+              "font_weight": "regular",
+              "text": "HTTP GET, POST, download and upload plus the in-process LAN hub: serve, stop, status, share, list, unshare.",
+              "text_color": "#94A3B8"
+            }
+          ],
+          "orientation": "vertical",
+          "margins": {
+            "left": 8
+          }
+        }
+      ],
+      "orientation": "horizontal",
+      "paddings": {
+        "left": 16,
+        "top": 32,
+        "right": 16,
+        "bottom": 8
       }
-     ],
-     "id": "btn_back",
-     "custom_type": "button",
-     "custom_props": {
-      "text": "Back",
-      "font_size": 12,
-      "font_weight": "bold",
-      "text_color": "#F8FAFC",
-      "background_color": "#16233A",
-      "corner_radius": 12,
-      "height": {
-       "type": "fixed",
-       "value": 40
-      },
-      "width": {
-       "type": "fixed",
-       "value": 80
-      },
-      "border": {
-       "corner_radius": 12,
-       "stroke": {
-        "color": "#1E293B",
-        "width": 1
-       },
-       "border": {
-        "corner_radius": 12
-       }
-      }
-     }
     },
     {
-     "type": "container",
-     "items": [
-      {
-       "type": "text",
-       "font_size": 18,
-       "font_weight": "bold",
-       "text": "net",
-       "text_color": "#F8FAFC"
+      "type": "container",
+      "items": [
+        {
+          "type": "container",
+          "orientation": "vertical",
+          "paddings": {
+            "left": 12,
+            "top": 8,
+            "right": 12,
+            "bottom": 8
+          },
+          "background_color": "#16233A",
+          "border": {
+            "corner_radius": 12,
+            "stroke": {
+              "color": "#1E293B",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "text": "Status",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "text",
+              "text": "@{user.tools_status}",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text_color": "#34D399",
+              "margins": {
+                "top": 4
+              }
+            }
+          ],
+          "id": "metric_status",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#16233A"
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "custom_type": "inline_banner",
+          "custom_props": {
+            "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
+            "tone": "warn"
+          },
+          "margins": {
+            "top": 12
+          }
+        },
+        {
+          "type": "container",
+          "border": {
+            "corner_radius": 16,
+            "stroke": {
+              "color": "#1E293B",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 16
+            }
+          },
+          "items": [
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/serve",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_hub_lifecycle",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Hub lifecycle · 1/6",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "subtitle": "tools://network.transfer/serve",
+                "content_description": "net serve"
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/status",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_status_without_hub",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Status (no hub)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
+                  }
+                },
+                "subtitle": "tools://network.transfer/status",
+                "content_description": "net status"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/share",
+                  "payload": {
+                    "options": {
+                      "name": "orphan.json"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_share_without_content_fails",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Share (no content)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "subtitle": "tools://network.transfer/share",
+                "content_description": "net share"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/share",
+                  "payload": {
+                    "options": {
+                      "content": "{\"order\":7}",
+                      "name": "staged.json"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_share_without_hub_is_staged",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Share (hub stopped)",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
+                  }
+                },
+                "subtitle": "tools://network.transfer/share",
+                "content_description": "net share"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/get",
+                  "payload": {
+                    "options": {
+                      "url": "http://127.0.0.1:1/none",
+                      "timeout_ms": "1500"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_get_unreachable_fails",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "GET unreachable",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "subtitle": "tools://network.transfer/get",
+                "content_description": "net get"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/post",
+                  "payload": {
+                    "options": {
+                      "url": "http://127.0.0.1:1/none",
+                      "body": "{}",
+                      "timeout_ms": "1500"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_post_unreachable_fails",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "POST unreachable",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
+                  }
+                },
+                "subtitle": "tools://network.transfer/post",
+                "content_description": "net post"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/download",
+                  "payload": {
+                    "options": {
+                      "url": "http://127.0.0.1:1/none",
+                      "timeout_ms": "1500"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_download_unreachable_fails",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Download unreachable",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "subtitle": "tools://network.transfer/download",
+                "content_description": "net download"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/upload",
+                  "payload": {
+                    "options": {
+                      "url": "http://127.0.0.1:1/none",
+                      "content": "x",
+                      "timeout_ms": "1500"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_upload_unreachable_fails",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Upload unreachable",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
+                  }
+                },
+                "subtitle": "tools://network.transfer/upload",
+                "content_description": "net upload"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/request",
+                  "payload": {
+                    "options": {
+                      "url": "http://127.0.0.1:1/none",
+                      "method": "GET",
+                      "timeout_ms": "1500"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_request_unreachable_fails",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Request unreachable",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "subtitle": "tools://network.transfer/request",
+                "content_description": "net request"
+              },
+              "margins": {
+                "top": 8
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://network.transfer/serve",
+                  "payload": {
+                    "options": {},
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_net_stop_twice_is_safe",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Stop twice · 1/3",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
+                  }
+                },
+                "subtitle": "tools://network.transfer/serve",
+                "content_description": "net serve"
+              },
+              "margins": {
+                "top": 8
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "margins": {
+            "top": 12
+          }
+        },
+        {
+          "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
+          "id": "btn_back_footer",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
+            "corner_radius": 12,
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              },
+              "border": {
+                "corner_radius": 12
+              }
+            }
+          },
+          "margins": {
+            "top": 12
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 16,
+        "top": 0,
+        "right": 16,
+        "bottom": 0
       },
-      {
-       "type": "text",
-       "font_size": 12,
-       "font_weight": "regular",
-       "text": "HTTP GET, POST, download and upload plus the in-process LAN hub: serve, stop, status, share, list, unshare.",
-       "text_color": "#94A3B8"
+      "margins": {
+        "top": 8
       }
-     ],
-     "orientation": "vertical",
-     "margins": {
-      "left": 8
-     }
     }
-   ],
-   "orientation": "horizontal",
-   "paddings": {
-    "left": 16,
-    "top": 32,
-    "right": 16,
-    "bottom": 8
-   }
-  },
-  {
-   "type": "container",
-   "items": [
-    {
-     "type": "container",
-     "orientation": "vertical",
-     "paddings": {
-      "left": 12,
-      "top": 8,
-      "right": 12,
-      "bottom": 8
-     },
-     "background_color": "#16233A",
-     "border": {
-      "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
-      },
-      "border": {
-       "corner_radius": 12
-      }
-     },
-     "items": [
-      {
-       "type": "text",
-       "text": "Status",
-       "font_size": 11,
-       "font_weight": "bold",
-       "text_color": "#94A3B8"
-      },
-      {
-       "type": "text",
-       "text": "@{user.tools_status}",
-       "font_size": 18,
-       "font_weight": "bold",
-       "text_color": "#34D399",
-       "margins": {
-        "top": 4
-       }
-      }
-     ],
-     "id": "metric_status",
-     "background": [
-      {
-       "type": "solid",
-       "color": "#16233A"
-      }
-     ]
-    },
-    {
-     "type": "custom",
-     "custom_type": "inline_banner",
-     "custom_props": {
-      "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
-      "tone": "warn"
-     },
-     "margins": {
-      "top": 12
-     }
-    },
-    {
-     "type": "container",
-     "border": {
-      "corner_radius": 16,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
-      },
-      "border": {
-       "corner_radius": 16
-      }
-     },
-     "items": [
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/serve",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_hub_lifecycle",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Hub lifecycle · 1/6",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#FFFFFF",
-        "background_color": "#7C3AED",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "subtitle": "tools://network.transfer/serve",
-        "content_description": "net serve"
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/status",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_status_without_hub",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Status (no hub)",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC",
-        "background_color": "#16233A",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "border": {
-         "corner_radius": 12,
-         "stroke": {
-          "color": "#1E293B",
-          "width": 1
-         },
-         "border": {
-          "corner_radius": 12
-         }
-        },
-        "subtitle": "tools://network.transfer/status",
-        "content_description": "net status"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/share",
-         "payload": {
-          "options": {
-           "name": "orphan.json"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_share_without_content_fails",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Share (no content)",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#FFFFFF",
-        "background_color": "#7C3AED",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "subtitle": "tools://network.transfer/share",
-        "content_description": "net share"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/share",
-         "payload": {
-          "options": {
-           "content": "{\"order\":7}",
-           "name": "staged.json"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_share_without_hub_is_staged",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Share (hub stopped)",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC",
-        "background_color": "#16233A",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "border": {
-         "corner_radius": 12,
-         "stroke": {
-          "color": "#1E293B",
-          "width": 1
-         },
-         "border": {
-          "corner_radius": 12
-         }
-        },
-        "subtitle": "tools://network.transfer/share",
-        "content_description": "net share"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/get",
-         "payload": {
-          "options": {
-           "url": "http://127.0.0.1:1/none",
-           "timeout_ms": "1500"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_get_unreachable_fails",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "GET unreachable",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#FFFFFF",
-        "background_color": "#7C3AED",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "subtitle": "tools://network.transfer/get",
-        "content_description": "net get"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/post",
-         "payload": {
-          "options": {
-           "url": "http://127.0.0.1:1/none",
-           "body": "{}",
-           "timeout_ms": "1500"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_post_unreachable_fails",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "POST unreachable",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC",
-        "background_color": "#16233A",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "border": {
-         "corner_radius": 12,
-         "stroke": {
-          "color": "#1E293B",
-          "width": 1
-         },
-         "border": {
-          "corner_radius": 12
-         }
-        },
-        "subtitle": "tools://network.transfer/post",
-        "content_description": "net post"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/download",
-         "payload": {
-          "options": {
-           "url": "http://127.0.0.1:1/none",
-           "timeout_ms": "1500"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_download_unreachable_fails",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Download unreachable",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#FFFFFF",
-        "background_color": "#7C3AED",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "subtitle": "tools://network.transfer/download",
-        "content_description": "net download"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/upload",
-         "payload": {
-          "options": {
-           "url": "http://127.0.0.1:1/none",
-           "content": "x",
-           "timeout_ms": "1500"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_upload_unreachable_fails",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Upload unreachable",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC",
-        "background_color": "#16233A",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "border": {
-         "corner_radius": 12,
-         "stroke": {
-          "color": "#1E293B",
-          "width": 1
-         },
-         "border": {
-          "corner_radius": 12
-         }
-        },
-        "subtitle": "tools://network.transfer/upload",
-        "content_description": "net upload"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/request",
-         "payload": {
-          "options": {
-           "url": "http://127.0.0.1:1/none",
-           "method": "GET",
-           "timeout_ms": "1500"
-          },
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_request_unreachable_fails",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Request unreachable",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#FFFFFF",
-        "background_color": "#7C3AED",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "subtitle": "tools://network.transfer/request",
-        "content_description": "net request"
-       },
-       "margins": {
-        "top": 8
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
-        {
-         "url": "tools://network.transfer/serve",
-         "payload": {
-          "options": {},
-          "output": {
-           "status": "user.tools_status"
-          }
-         }
-        }
-       ],
-       "id": "tool_net_stop_twice_is_safe",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Stop twice · 1/3",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC",
-        "background_color": "#16233A",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
-        },
-        "width": {
-         "type": "match_parent"
-        },
-        "border": {
-         "corner_radius": 12,
-         "stroke": {
-          "color": "#1E293B",
-          "width": 1
-         },
-         "border": {
-          "corner_radius": 12
-         }
-        },
-        "subtitle": "tools://network.transfer/serve",
-        "content_description": "net serve"
-       },
-       "margins": {
-        "top": 8
-       }
-      }
-     ],
-     "orientation": "vertical",
-     "paddings": {
-      "left": 12,
-      "top": 12,
-      "right": 12,
-      "bottom": 12
-     },
-     "margins": {
-      "top": 12
-     }
-    },
-    {
-     "type": "custom",
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "id": "btn_back_footer",
-     "custom_type": "button",
-     "custom_props": {
-      "text": "Back to tools",
-      "font_size": 12,
-      "font_weight": "bold",
-      "text_color": "#0B1120",
-      "background_color": "transparent",
-      "corner_radius": 12,
-      "height": {
-       "type": "fixed",
-       "value": 40
-      },
-      "width": {
-       "type": "match_parent"
-      },
-      "border": {
-       "corner_radius": 12,
-       "stroke": {
-        "color": "#1E293B",
-        "width": 1
-       },
-       "border": {
-        "corner_radius": 12
-       }
-      }
-     },
-     "margins": {
-      "top": 12
-     }
-    }
-   ],
-   "orientation": "vertical",
-   "paddings": {
-    "left": 16,
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 0,
     "top": 0,
-    "right": 16,
-    "bottom": 0
-   },
-   "margins": {
-    "top": 8
-   }
+    "right": 0,
+    "bottom": 16
   }
- ],
- "orientation": "vertical",
- "paddings": {
-  "left": 0,
-  "top": 0,
-  "right": 0,
-  "bottom": 16
- }
 }

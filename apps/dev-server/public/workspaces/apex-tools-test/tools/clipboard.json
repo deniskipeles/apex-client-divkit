@@ -1,302 +1,302 @@
 {
- "type": "container",
- "items": [
-  {
-   "type": "container",
-   "items": [
+  "type": "container",
+  "items": [
     {
-     "type": "custom",
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "id": "btn_back",
-     "custom_type": "button",
-     "custom_props": {
-      "text": "Back",
-      "font_size": 12,
-      "font_weight": "bold",
-      "text_color": "#F8FAFC",
-      "background_color": "#16233A",
-      "corner_radius": 12,
-      "height": {
-       "type": "fixed",
-       "value": 40
-      },
-      "width": {
-       "type": "fixed",
-       "value": 80
-      },
-      "border": {
-       "corner_radius": 12,
-       "stroke": {
-        "color": "#1E293B",
-        "width": 1
-       },
-       "border": {
-        "corner_radius": 12
-       }
-      }
-     }
-    },
-    {
-     "type": "container",
-     "items": [
-      {
-       "type": "text",
-       "font_size": 18,
-       "font_weight": "bold",
-       "text": "clipboard",
-       "text_color": "#F8FAFC"
-      },
-      {
-       "type": "text",
-       "font_size": 12,
-       "font_weight": "regular",
-       "text": "Copy text to the system clipboard, paste it back, or clear it.",
-       "text_color": "#94A3B8"
-      }
-     ],
-     "orientation": "vertical",
-     "margins": {
-      "left": 8
-     }
-    }
-   ],
-   "orientation": "horizontal",
-   "paddings": {
-    "left": 16,
-    "top": 32,
-    "right": 16,
-    "bottom": 8
-   }
-  },
-  {
-   "type": "container",
-   "items": [
-    {
-     "type": "container",
-     "orientation": "vertical",
-     "paddings": {
-      "left": 12,
-      "top": 8,
-      "right": 12,
-      "bottom": 8
-     },
-     "background_color": "#16233A",
-     "border": {
-      "corner_radius": 12,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
-      },
-      "border": {
-       "corner_radius": 12
-      }
-     },
-     "items": [
-      {
-       "type": "text",
-       "text": "Status",
-       "font_size": 11,
-       "font_weight": "bold",
-       "text_color": "#94A3B8"
-      },
-      {
-       "type": "text",
-       "text": "@{user.tools_status}",
-       "font_size": 18,
-       "font_weight": "bold",
-       "text_color": "#34D399",
-       "margins": {
-        "top": 4
-       }
-      }
-     ],
-     "id": "metric_status",
-     "background": [
-      {
-       "type": "solid",
-       "color": "#16233A"
-      }
-     ]
-    },
-    {
-     "type": "custom",
-     "custom_type": "inline_banner",
-     "custom_props": {
-      "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
-      "tone": "warn"
-     },
-     "margins": {
-      "top": 12
-     }
-    },
-    {
-     "type": "container",
-     "border": {
-      "corner_radius": 16,
-      "stroke": {
-       "color": "#1E293B",
-       "width": 1
-      },
-      "border": {
-       "corner_radius": 16
-      }
-     },
-     "items": [
-      {
-       "type": "custom",
-       "actions": [
+      "type": "container",
+      "items": [
         {
-         "url": "tools://clipboard/copy",
-         "payload": {
-          "options": {
-           "text": "apex clipboard"
-          },
-          "output": {
-           "status": "user.tools_status"
+          "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
+          "id": "btn_back",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#F8FAFC",
+            "background_color": "#16233A",
+            "corner_radius": 12,
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "fixed",
+              "value": 80
+            },
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              },
+              "border": {
+                "corner_radius": 12
+              }
+            }
           }
-         }
-        }
-       ],
-       "id": "tool_clipboard_copy_then_paste",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Copy then paste · 1/2",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#FFFFFF",
-        "background_color": "#7C3AED",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
         },
-        "width": {
-         "type": "match_parent"
-        },
-        "subtitle": "tools://clipboard/copy",
-        "content_description": "clipboard copy"
-       }
-      },
-      {
-       "type": "custom",
-       "actions": [
         {
-         "url": "tools://clipboard/copy",
-         "payload": {
-          "options": {
-           "text": "to be cleared"
-          },
-          "output": {
-           "status": "user.tools_status"
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text": "clipboard",
+              "text_color": "#F8FAFC"
+            },
+            {
+              "type": "text",
+              "font_size": 12,
+              "font_weight": "regular",
+              "text": "Copy text to the system clipboard, paste it back, or clear it.",
+              "text_color": "#94A3B8"
+            }
+          ],
+          "orientation": "vertical",
+          "margins": {
+            "left": 8
           }
-         }
         }
-       ],
-       "id": "tool_clipboard_clear_empties",
-       "custom_type": "button",
-       "custom_props": {
-        "text": "Clear · 1/2",
-        "font_size": 12,
-        "font_weight": "bold",
-        "text_color": "#F8FAFC",
-        "background_color": "#16233A",
-        "corner_radius": 12,
-        "height": {
-         "type": "fixed",
-         "value": 40
+      ],
+      "orientation": "horizontal",
+      "paddings": {
+        "left": 16,
+        "top": 32,
+        "right": 16,
+        "bottom": 8
+      }
+    },
+    {
+      "type": "container",
+      "items": [
+        {
+          "type": "container",
+          "orientation": "vertical",
+          "paddings": {
+            "left": 12,
+            "top": 8,
+            "right": 12,
+            "bottom": 8
+          },
+          "background_color": "#16233A",
+          "border": {
+            "corner_radius": 12,
+            "stroke": {
+              "color": "#1E293B",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 12
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "text": "Status",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "text",
+              "text": "@{user.tools_status}",
+              "font_size": 18,
+              "font_weight": "bold",
+              "text_color": "#34D399",
+              "margins": {
+                "top": 4
+              }
+            }
+          ],
+          "id": "metric_status",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#16233A"
+            }
+          ]
         },
-        "width": {
-         "type": "match_parent"
+        {
+          "type": "custom",
+          "custom_type": "inline_banner",
+          "custom_props": {
+            "text": "@{user.tools_error == '' ? 'No errors' : user.tools_error}",
+            "tone": "warn"
+          },
+          "margins": {
+            "top": 12
+          }
         },
-        "border": {
-         "corner_radius": 12,
-         "stroke": {
-          "color": "#1E293B",
-          "width": 1
-         },
-         "border": {
-          "corner_radius": 12
-         }
+        {
+          "type": "container",
+          "border": {
+            "corner_radius": 16,
+            "stroke": {
+              "color": "#1E293B",
+              "width": 1
+            },
+            "border": {
+              "corner_radius": 16
+            }
+          },
+          "items": [
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://clipboard/copy",
+                  "payload": {
+                    "options": {
+                      "text": "apex clipboard"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_clipboard_copy_then_paste",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Copy then paste · 1/2",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#FFFFFF",
+                "background_color": "#7C3AED",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "subtitle": "tools://clipboard/copy",
+                "content_description": "clipboard copy"
+              }
+            },
+            {
+              "type": "custom",
+              "actions": [
+                {
+                  "url": "tools://clipboard/copy",
+                  "payload": {
+                    "options": {
+                      "text": "to be cleared"
+                    },
+                    "output": {
+                      "status": "user.tools_status"
+                    }
+                  }
+                }
+              ],
+              "id": "tool_clipboard_clear_empties",
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Clear · 1/2",
+                "font_size": 12,
+                "font_weight": "bold",
+                "text_color": "#F8FAFC",
+                "background_color": "#16233A",
+                "corner_radius": 12,
+                "height": {
+                  "type": "fixed",
+                  "value": 40
+                },
+                "width": {
+                  "type": "match_parent"
+                },
+                "border": {
+                  "corner_radius": 12,
+                  "stroke": {
+                    "color": "#1E293B",
+                    "width": 1
+                  },
+                  "border": {
+                    "corner_radius": 12
+                  }
+                },
+                "subtitle": "tools://clipboard/copy",
+                "content_description": "clipboard copy"
+              },
+              "margins": {
+                "top": 8
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "margins": {
+            "top": 12
+          }
         },
-        "subtitle": "tools://clipboard/copy",
-        "content_description": "clipboard copy"
-       },
-       "margins": {
+        {
+          "type": "custom",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
+          "id": "btn_back_footer",
+          "custom_type": "button",
+          "custom_props": {
+            "text": "Back to tools",
+            "font_size": 12,
+            "font_weight": "bold",
+            "text_color": "#0B1120",
+            "background_color": "transparent",
+            "corner_radius": 12,
+            "height": {
+              "type": "fixed",
+              "value": 40
+            },
+            "width": {
+              "type": "match_parent"
+            },
+            "border": {
+              "corner_radius": 12,
+              "stroke": {
+                "color": "#1E293B",
+                "width": 1
+              },
+              "border": {
+                "corner_radius": 12
+              }
+            }
+          },
+          "margins": {
+            "top": 12
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 16,
+        "top": 0,
+        "right": 16,
+        "bottom": 0
+      },
+      "margins": {
         "top": 8
-       }
       }
-     ],
-     "orientation": "vertical",
-     "paddings": {
-      "left": 12,
-      "top": 12,
-      "right": 12,
-      "bottom": 12
-     },
-     "margins": {
-      "top": 12
-     }
-    },
-    {
-     "type": "custom",
-     "actions": [
-      {
-       "url": "nav://pop"
-      }
-     ],
-     "id": "btn_back_footer",
-     "custom_type": "button",
-     "custom_props": {
-      "text": "Back to tools",
-      "font_size": 12,
-      "font_weight": "bold",
-      "text_color": "#0B1120",
-      "background_color": "transparent",
-      "corner_radius": 12,
-      "height": {
-       "type": "fixed",
-       "value": 40
-      },
-      "width": {
-       "type": "match_parent"
-      },
-      "border": {
-       "corner_radius": 12,
-       "stroke": {
-        "color": "#1E293B",
-        "width": 1
-       },
-       "border": {
-        "corner_radius": 12
-       }
-      }
-     },
-     "margins": {
-      "top": 12
-     }
     }
-   ],
-   "orientation": "vertical",
-   "paddings": {
-    "left": 16,
+  ],
+  "orientation": "vertical",
+  "paddings": {
+    "left": 0,
     "top": 0,
-    "right": 16,
-    "bottom": 0
-   },
-   "margins": {
-    "top": 8
-   }
+    "right": 0,
+    "bottom": 16
   }
- ],
- "orientation": "vertical",
- "paddings": {
-  "left": 0,
-  "top": 0,
-  "right": 0,
-  "bottom": 16
- }
 }

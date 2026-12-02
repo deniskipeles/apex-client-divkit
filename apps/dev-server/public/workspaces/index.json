@@ -1,59 +1,59 @@
 {
- "workspaces": [
-  {
-   "slug": "motorbike",
-   "manifestId": "motorbike",
-   "title": "BODA BODA",
-   "subtitle": "Work & payments for motorcycle-taxi riders",
-   "accent": "#F59E0B",
-   "terminal": "BODA-001",
-   "cardCount": 5,
-   "collectionCount": 0,
-   "android": false
-  },
-  {
-   "slug": "apex-tools-test",
-   "manifestId": "apex_tools_test",
-   "title": "Apex Tools",
-   "subtitle": "Capability conformance harness",
-   "accent": "#0EA5E9",
-   "terminal": "TERM-TOOLS-01",
-   "cardCount": 22,
-   "collectionCount": 1,
-   "android": true
-  },
-  {
-   "slug": "owner-pos",
-   "manifestId": "owner_pos",
-   "title": "APEX Owner",
-   "subtitle": "POS, stock & handoff",
-   "accent": "#6D4AFF",
-   "terminal": "POS-001",
-   "cardCount": 10,
-   "collectionCount": 3,
-   "android": true
-  },
-  {
-   "slug": "customer-pos",
-   "manifestId": "customer_pos",
-   "title": "APEX Customer",
-   "subtitle": "Catalog, receipts & loyalty",
-   "accent": "#0EA5E9",
-   "terminal": "KIOSK-01",
-   "cardCount": 5,
-   "collectionCount": 3,
-   "android": true
-  },
-  {
-   "slug": "acme-pos",
-   "manifestId": "acme_pos",
-   "title": "Apex POS Terminal",
-   "subtitle": "DivKit SDUI showcase",
-   "accent": "#0284C7",
-   "terminal": "POS-TERM-01",
-   "cardCount": 25,
-   "collectionCount": 3,
-   "android": true
-  }
- ]
+  "workspaces": [
+    {
+      "slug": "motorbike",
+      "manifestId": "motorbike",
+      "title": "BODA BODA",
+      "subtitle": "Work & payments for motorcycle-taxi riders",
+      "accent": "#F59E0B",
+      "terminal": "BODA-001",
+      "cardCount": 5,
+      "collectionCount": 0,
+      "android": false
+    },
+    {
+      "slug": "apex-tools-test",
+      "manifestId": "apex_tools_test",
+      "title": "Apex Tools",
+      "subtitle": "Capability conformance harness",
+      "accent": "#0EA5E9",
+      "terminal": "TERM-TOOLS-01",
+      "cardCount": 22,
+      "collectionCount": 1,
+      "android": true
+    },
+    {
+      "slug": "owner-pos",
+      "manifestId": "owner_pos",
+      "title": "APEX Owner",
+      "subtitle": "POS, stock & handoff",
+      "accent": "#6D4AFF",
+      "terminal": "POS-001",
+      "cardCount": 3,
+      "collectionCount": 3,
+      "android": true
+    },
+    {
+      "slug": "customer-pos",
+      "manifestId": "customer_pos",
+      "title": "APEX Customer",
+      "subtitle": "Catalog, receipts & loyalty",
+      "accent": "#0EA5E9",
+      "terminal": "KIOSK-01",
+      "cardCount": 5,
+      "collectionCount": 3,
+      "android": true
+    },
+    {
+      "slug": "acme-pos",
+      "manifestId": "acme_pos",
+      "title": "Apex POS Terminal",
+      "subtitle": "DivKit SDUI showcase",
+      "accent": "#0284C7",
+      "terminal": "POS-TERM-01",
+      "cardCount": 25,
+      "collectionCount": 3,
+      "android": true
+    }
+  ]
 }
