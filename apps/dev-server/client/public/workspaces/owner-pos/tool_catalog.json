@@ -1,76 +1,27 @@
 {
   "title": "APEX Owner",
-  "subtitle": "Point of sale, inventory and analytics",
+  "subtitle": "Checkout, stock and sales history",
   "entries": [
     {
       "file": "owner_pos",
-      "label": "owner pos",
+      "label": "POS",
       "icon": "pos",
       "accent_color": "#6D4AFF",
-      "subtitle": ""
+      "subtitle": "Quick checkout"
     },
     {
       "file": "owner_inventory",
-      "label": "owner inventory",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
+      "label": "Inventory",
+      "icon": "stock",
+      "accent_color": "#2563EB",
+      "subtitle": "Stock levels and restock"
     },
     {
-      "file": "owner_analytics",
-      "label": "owner analytics",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "owner_checkout_sheet",
-      "label": "owner checkout sheet",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "owner_qr_sequence",
-      "label": "owner qr sequence",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "product_modal",
-      "label": "product modal",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "owner_scan_sheet",
-      "label": "owner scan sheet",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "owner_pos_add_sheet",
-      "label": "owner pos add sheet",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "map_barcode_picker",
-      "label": "map barcode picker",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
-    },
-    {
-      "file": "confirm_delete_product",
-      "label": "confirm delete product",
-      "icon": "pos",
-      "accent_color": "#6D4AFF",
-      "subtitle": ""
+      "file": "owner_sales",
+      "label": "Sales history",
+      "icon": "receipt",
+      "accent_color": "#059669",
+      "subtitle": "Receipts, refunds and Z-report"
     }
   ]
 }

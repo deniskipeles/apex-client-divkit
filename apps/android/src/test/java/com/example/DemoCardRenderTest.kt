@@ -346,11 +346,12 @@ class DemoCardRenderTest {
 
     @Test
     fun ownerPosLandingRenders() {
-        val card = DemoCardRepository.toolCard(kioskSpec, "owner_pos") ?: error("missing owner_pos card")
+        val card = DemoCardRepository.toolCardDocument(kioskSpec, "owner_pos")
+            ?: error("missing owner_pos card")
         val renderer = render(DemoCardRepository.encode(card))
         val rendered = texts(renderer.view)
         assertTrue("owner POS card rendered no text", rendered.isNotEmpty())
-        assertTrue("owner POS copy missing: $rendered", rendered.any { it.contains("Point of Sale") })
+        assertTrue("owner POS copy missing: $rendered", rendered.any { it.contains("QuickPOS Checkout") })
         renderer.release()
     }
 

@@ -7,10 +7,10 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
+import com.example.enginehost.WorkspaceProvisioner
+import com.example.enginehost.demo.DemoCardRepository
 import engine.divkit.DivKitRenderer
-import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
-import engine.workspace.WorkspaceRepository
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The owner inventory card lists every row the query pushed, not just the first one. */
+/** The owner inventory page draws every SKU row, not just the first one. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class InventoryListRenderTest {
@@ -50,30 +50,15 @@ class InventoryListRenderTest {
 
     @Test
     fun inventoryCardRendersEveryRow() {
-        val card = WorkspaceRepository.loadAll(filesDir = null).bundles
-            .first { it.id == "owner_pos" }
-            .cards.first { it.name == "owner_inventory" }
-
-        val rows = """
-            [{"id":"1","name":"Blueberry Muffin","sku":"MUF-01","barcode":"0123456789036","price":2.8,"stock":8},
-             {"id":"2","name":"Croissant","sku":"CRO-01","barcode":"0123456789050","price":3.6,"stock":14},
-             {"id":"3","name":"Green Tea","sku":"TEA-01","barcode":"0123456789029","price":3.2,"stock":18},
-             {"id":"4","name":"Latte","sku":"LAT-01","barcode":"0123456789012","price":4.5,"stock":24},
-             {"id":"5","name":"Mineral Water","sku":"WAT-01","barcode":"0123456789043","price":1.5,"stock":30}]
-        """.trimIndent()
-
-        EngineStateBridge.pushBatch(
-            mapOf(
-                "owner.inv_items" to DivVariableValue.Str(rows),
-                "owner.inv_count" to DivVariableValue.IntVal(5),
-            ),
-        )
+        val spec = WorkspaceProvisioner.defaultWorkspaces.first { it.tenantId == "owner_pos" }
+        val document = DemoCardRepository.toolCardDocument(spec, "owner_inventory")
+            ?: error("missing owner_inventory card")
 
         val renderer = DivKitRenderer(context, activity) { _, _ -> }
         val host = FrameLayout(context)
         host.addView(renderer.view)
         activity.setContentView(host)
-        renderer.setCardJson(card.body.toString(), isDark = false)
+        renderer.setCardJson(document.toString(), isDark = false)
         idle()
         renderer.view.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
@@ -83,8 +68,11 @@ class InventoryListRenderTest {
         idle()
 
         val rendered = texts(renderer.view)
-        for (name in listOf("Blueberry Muffin", "Croissant", "Green Tea", "Latte", "Mineral Water")) {
+        for (name in listOf("Espresso Blend 250g", "Oat Milk 1L", "Filter Papers 100ct", "Coffee Grinder")) {
             assertTrue("row '$name' missing: $rendered", rendered.any { it.contains(name) })
         }
+        // stock_1 is 14 in the hub declarations, stock_2 is 3: the badge is derived, not static.
+        assertTrue("stock badge missing: $rendered", rendered.any { it == "IN STOCK" })
+        assertTrue("low-stock badge missing: $rendered", rendered.any { it == "LOW STOCK" })
     }
 }

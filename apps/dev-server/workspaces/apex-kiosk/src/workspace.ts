@@ -1,47 +1,28 @@
 import { nav } from '../../core/divkit/nav.ts'
 import type { WorkspaceDefinition, WorkspaceMeta } from '../../core/types.ts'
-import { queryAction } from './blocks.ts'
-import {
-  buildConfirmDeleteProductCard,
-  buildMapBarcodePickerCard,
-  buildOwnerAnalyticsCard,
-  buildOwnerCheckoutSheet,
-  buildOwnerInventoryCard,
-  buildOwnerPosAddSheet,
-  buildOwnerPosCard,
-  buildOwnerQrSequenceCard,
-  buildProductModalCard,
-  buildScanSheetCard,
-} from './cards.ts'
+import { inventoryCard } from './cards/inventory-card.ts'
+import { posCard } from './cards/pos-card.ts'
+import { salesHistoryCard } from './cards/sales-history-card.ts'
 import { inventory, orderLines, orders } from './collections.ts'
-import { ownerVariables, productFormVariables } from './variables.ts'
 
 const body = (card: any) => card.card.states[0].div
 
-const loadInventory = queryAction('tab_inv_load', 'inventory', {
-  orderBy: 'name',
-  limit: 100,
-  listVar: 'owner.inv_items',
-  countVar: 'owner.inv_count',
-})
-
-const loadOrders = queryAction('tab_orders_load', 'orders', {
-  limit: 20,
-  listVar: 'owner.orders_json',
-  countVar: 'owner.orders_count',
-})
+/**
+ * One page per screen. Every page lives inside the hub document, so the hub declares the
+ * variables all three cards read; a pushed card reuses the hub's declarations.
+ */
+const declarations = (...cards: any[]) => {
+  const byName = new Map<string, any>()
+  for (const card of cards) {
+    for (const variable of card.card.variables as any[]) byName.set(variable.name, variable)
+  }
+  return [...byName.values()]
+}
 
 const pages = [
-  { id: 'owner_pos', div: body(buildOwnerPosCard()) },
-  { id: 'owner_inventory', div: body(buildOwnerInventoryCard()) },
-  { id: 'owner_analytics', div: body(buildOwnerAnalyticsCard()) },
-  { id: 'owner_checkout_sheet', div: body(buildOwnerCheckoutSheet()) },
-  { id: 'owner_qr_sequence', div: body(buildOwnerQrSequenceCard()) },
-  { id: 'product_modal', div: body(buildProductModalCard()) },
-  { id: 'owner_scan_sheet', div: body(buildScanSheetCard()) },
-  { id: 'owner_pos_add_sheet', div: body(buildOwnerPosAddSheet()) },
-  { id: 'map_barcode_picker', div: body(buildMapBarcodePickerCard()) },
-  { id: 'confirm_delete_product', div: body(buildConfirmDeleteProductCard()) },
+  { id: 'owner_pos', div: body(posCard) },
+  { id: 'owner_inventory', div: body(inventoryCard) },
+  { id: 'owner_sales', div: body(salesHistoryCard) },
 ]
 
 const meta: WorkspaceMeta = {
@@ -73,29 +54,7 @@ const meta: WorkspaceMeta = {
 const hub = {
   card: {
     log_id: 'owner_hub',
-    variables: [...ownerVariables(), ...productFormVariables()] as any,
-    // Runs before the card renders, so the POS and Analytics tabs open populated.
-    seed_ops: [
-      {
-        url: 'local-db://op/db.query',
-        payload: {
-          collection: 'inventory',
-          order_by: 'name',
-          limit: 100,
-          json_list_var: 'owner.inv_items',
-          output: { _count: 'owner.inv_count' },
-        },
-      },
-      {
-        url: 'local-db://op/db.query',
-        payload: {
-          collection: 'orders',
-          limit: 20,
-          json_list_var: 'owner.orders_json',
-          output: { _count: 'owner.orders_count' },
-        },
-      },
-    ],
+    variables: declarations(posCard, inventoryCard, salesHistoryCard),
     states: [
       {
         state_id: 0,
@@ -103,13 +62,8 @@ const hub = {
           initial: 'owner_pos',
           tabs: [
             { id: 'owner_pos', label: 'POS', icon: 'pos' },
-            { id: 'owner_inventory', label: 'Inventory', icon: 'stock', actions: [loadInventory] },
-            {
-              id: 'owner_analytics',
-              label: 'Analytics',
-              icon: 'bar_chart',
-              actions: [loadOrders, loadInventory],
-            },
+            { id: 'owner_inventory', label: 'Inventory', icon: 'stock' },
+            { id: 'owner_sales', label: 'Sales', icon: 'receipt' },
           ],
           cards: pages as Array<{ id: string; div: any }>,
         }),
@@ -126,14 +80,24 @@ export const ownerPos: WorkspaceDefinition = {
   cards: pages.map((page) => ({ name: page.id, card: page.div as any })),
   catalog: {
     title: 'APEX Owner',
-    subtitle: 'Point of sale, inventory and analytics',
-    entries: pages.map((page) => ({
-      file: page.id,
-      label: page.id.replace(/_/g, ' '),
-      icon: 'pos',
-      accent_color: '#6D4AFF',
-      subtitle: '',
-    })),
+    subtitle: 'Checkout, stock and sales history',
+    entries: [
+      { file: 'owner_pos', label: 'POS', icon: 'pos', accent_color: '#6D4AFF', subtitle: 'Quick checkout' },
+      {
+        file: 'owner_inventory',
+        label: 'Inventory',
+        icon: 'stock',
+        accent_color: '#2563EB',
+        subtitle: 'Stock levels and restock',
+      },
+      {
+        file: 'owner_sales',
+        label: 'Sales history',
+        icon: 'receipt',
+        accent_color: '#059669',
+        subtitle: 'Receipts, refunds and Z-report',
+      },
+    ],
   },
   collections: [inventory, orders, orderLines].map((collection) => ({
     file: `${collection.name}.json`,

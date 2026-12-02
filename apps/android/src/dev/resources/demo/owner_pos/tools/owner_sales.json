@@ -1,0 +1,2212 @@
+{
+  "type": "container",
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#F8FAFC"
+        }
+      ],
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "alignment_vertical": "center",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0F172A"
+            }
+          ],
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 19,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "Sales History",
+                  "text_color": "#FFFFFF"
+                },
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "margins": {
+                    "top": 2
+                  },
+                  "max_lines": 1,
+                  "text": "@{sales_subtitle}",
+                  "text_color": "#94A3B8"
+                }
+              ],
+              "margins": {
+                "right": 8
+              },
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "export_z_report",
+                  "url": "tools://code-generate?out=z_report_qr&format=QR_CODE&data=ZREPORT-20261202-KES@{toInteger((status_1 == 'Completed' ? 2050 : 0) + (status_2 == 'Completed' ? 1500 : 0) + (status_3 == 'Completed' ? 1400 : 0) + (status_4 == 'Completed' ? 2700 : 0) + (status_5 == 'Completed' ? 850 : 0) + (status_6 == 'Completed' ? 3800 : 0))}-@{toInteger((status_1 == 'Completed' ? 1 : 0) + (status_2 == 'Completed' ? 1 : 0) + (status_3 == 'Completed' ? 1 : 0) + (status_4 == 'Completed' ? 1 : 0) + (status_5 == 'Completed' ? 1 : 0) + (status_6 == 'Completed' ? 1 : 0))}TXN-MPESA@{toInteger((status_1 == 'Completed' ? 2050 : 0) + (status_4 == 'Completed' ? 2700 : 0) + (status_6 == 'Completed' ? 3800 : 0))}-CARD@{toInteger((status_2 == 'Completed' ? 1500 : 0))}-CASH@{toInteger((status_3 == 'Completed' ? 1400 : 0) + (status_5 == 'Completed' ? 850 : 0))}"
+                },
+                {
+                  "log_id": "export_z_report_msg",
+                  "url": "div-action://set_variable?name=sales_subtitle&value=Z-Report QR ready • Dec 2"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#2563EB"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "border": {
+                  "corner_radius": 10
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "Z-Report",
+                  "text_color": "#FFFFFF",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "paddings": {
+                "left": 12,
+                "right": 12,
+                "top": 8,
+                "bottom": 8
+              },
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "paddings": {
+            "top": 20,
+            "bottom": 14,
+            "left": 14,
+            "right": 14
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "gallery",
+          "height": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "#D1FAE5",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "text": "NET REVENUE",
+                      "text_color": "#059669"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 17,
+                      "font_weight": "bold",
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "KES @{toInteger((status_1 == 'Completed' ? 2050 : 0) + (status_2 == 'Completed' ? 1500 : 0) + (status_3 == 'Completed' ? 1400 : 0) + (status_4 == 'Completed' ? 2700 : 0) + (status_5 == 'Completed' ? 850 : 0) + (status_6 == 'Completed' ? 3800 : 0))}",
+                      "text_color": "#059669"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 10
+                  }
+                },
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "#E2E8F0",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "text": "COMPLETED SALES",
+                      "text_color": "#64748B"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 17,
+                      "font_weight": "bold",
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{toInteger((status_1 == 'Completed' ? 1 : 0) + (status_2 == 'Completed' ? 1 : 0) + (status_3 == 'Completed' ? 1 : 0) + (status_4 == 'Completed' ? 1 : 0) + (status_5 == 'Completed' ? 1 : 0) + (status_6 == 'Completed' ? 1 : 0))} receipts",
+                      "text_color": "#0F172A"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "filter_All",
+                      "url": "div-action://set_variable?name=pay_filter&value=All"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{pay_filter == 'All' ? '#0F172A' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{pay_filter == 'All' ? '#0F172A' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "All",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{pay_filter == 'All' ? '#FFFFFF' : '#64748B'}"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "filter_M-Pesa",
+                      "url": "div-action://set_variable?name=pay_filter&value=M-Pesa"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{pay_filter == 'M-Pesa' ? '#0F172A' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{pay_filter == 'M-Pesa' ? '#0F172A' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "M-Pesa",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{pay_filter == 'M-Pesa' ? '#FFFFFF' : '#64748B'}"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "filter_Cash",
+                      "url": "div-action://set_variable?name=pay_filter&value=Cash"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{pay_filter == 'Cash' ? '#0F172A' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{pay_filter == 'Cash' ? '#0F172A' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "Cash",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{pay_filter == 'Cash' ? '#FFFFFF' : '#64748B'}"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "filter_Card",
+                      "url": "div-action://set_variable?name=pay_filter&value=Card"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{pay_filter == 'Card' ? '#0F172A' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{pay_filter == 'Card' ? '#0F172A' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "Card",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{pay_filter == 'Card' ? '#FFFFFF' : '#64748B'}"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "bottom": 8
+              },
+              "text": "TAP A RECEIPT FOR DETAILS OR REFUND",
+              "text_color": "#94A3B8"
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "open_idx_1",
+                  "url": "div-action://set_variable?name=sel_idx&value=1"
+                },
+                {
+                  "log_id": "open_id_1",
+                  "url": "div-action://set_variable?name=sel_receipt_id&value=#RCP-1048"
+                },
+                {
+                  "log_id": "open_time_1",
+                  "url": "div-action://set_variable?name=sel_time&value=1:32 PM"
+                },
+                {
+                  "log_id": "open_items_1",
+                  "url": "div-action://set_variable?name=sel_items&value=Espresso Blend 250g x1, Oat Milk 1L x1"
+                },
+                {
+                  "log_id": "open_method_1",
+                  "url": "div-action://set_variable?name=sel_method&value=M-Pesa"
+                },
+                {
+                  "log_id": "open_amt_1",
+                  "url": "div-action://set_variable?name=sel_amount&value=2050"
+                },
+                {
+                  "log_id": "open_st_1",
+                  "url": "div-action://set_variable?name=sel_status&value=@{status_1}"
+                },
+                {
+                  "log_id": "open_modal_1",
+                  "url": "div-action://set_variable?name=show_receipt_modal&value=open"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#DCFCE7"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 20
+                      },
+                      "image_url": "https://img.icons8.com/ios-filled/50/16A34A/smartphone.png",
+                      "width": {
+                        "type": "fixed",
+                        "value": 20
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 42
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "#RCP-1048 • 1:32 PM",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 3
+                      },
+                      "max_lines": 1,
+                      "text": "Espresso Blend 250g x1, Oat Milk 1L x1",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "alignment_horizontal": "end",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "KES 2050",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "@{status_1 == 'Completed' ? '#059669' : '#94A3B8'}"
+                    },
+                    {
+                      "type": "container",
+                      "alignment_horizontal": "end",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{status_1 == 'Completed' ? '#DCFCE7' : '#FEE2E2'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 5,
+                        "border": {
+                          "corner_radius": 5
+                        }
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "@{status_1 == 'Completed' ? 'M-Pesa' : 'REFUNDED'}",
+                          "text_color": "@{status_1 == 'Completed' ? '#15803D' : '#DC2626'}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "top": 4
+                      },
+                      "paddings": {
+                        "left": 6,
+                        "right": 6,
+                        "top": 2,
+                        "bottom": 2
+                      },
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "visibility": "@{pay_filter == 'All' || pay_filter == 'M-Pesa' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "open_idx_2",
+                  "url": "div-action://set_variable?name=sel_idx&value=2"
+                },
+                {
+                  "log_id": "open_id_2",
+                  "url": "div-action://set_variable?name=sel_receipt_id&value=#RCP-1047"
+                },
+                {
+                  "log_id": "open_time_2",
+                  "url": "div-action://set_variable?name=sel_time&value=12:48 PM"
+                },
+                {
+                  "log_id": "open_items_2",
+                  "url": "div-action://set_variable?name=sel_items&value=Ceramic Pour-Over x1"
+                },
+                {
+                  "log_id": "open_method_2",
+                  "url": "div-action://set_variable?name=sel_method&value=Card"
+                },
+                {
+                  "log_id": "open_amt_2",
+                  "url": "div-action://set_variable?name=sel_amount&value=1500"
+                },
+                {
+                  "log_id": "open_st_2",
+                  "url": "div-action://set_variable?name=sel_status&value=@{status_2}"
+                },
+                {
+                  "log_id": "open_modal_2",
+                  "url": "div-action://set_variable?name=show_receipt_modal&value=open"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#EFF6FF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 20
+                      },
+                      "image_url": "https://img.icons8.com/ios-filled/50/2563EB/bank-card-back-side.png",
+                      "width": {
+                        "type": "fixed",
+                        "value": 20
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 42
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "#RCP-1047 • 12:48 PM",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 3
+                      },
+                      "max_lines": 1,
+                      "text": "Ceramic Pour-Over x1",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "alignment_horizontal": "end",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "KES 1500",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "@{status_2 == 'Completed' ? '#059669' : '#94A3B8'}"
+                    },
+                    {
+                      "type": "container",
+                      "alignment_horizontal": "end",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{status_2 == 'Completed' ? '#EFF6FF' : '#FEE2E2'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 5,
+                        "border": {
+                          "corner_radius": 5
+                        }
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "@{status_2 == 'Completed' ? 'Card' : 'REFUNDED'}",
+                          "text_color": "@{status_2 == 'Completed' ? '#1D4ED8' : '#DC2626'}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "top": 4
+                      },
+                      "paddings": {
+                        "left": 6,
+                        "right": 6,
+                        "top": 2,
+                        "bottom": 2
+                      },
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "visibility": "@{pay_filter == 'All' || pay_filter == 'Card' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "open_idx_3",
+                  "url": "div-action://set_variable?name=sel_idx&value=3"
+                },
+                {
+                  "log_id": "open_id_3",
+                  "url": "div-action://set_variable?name=sel_receipt_id&value=#RCP-1046"
+                },
+                {
+                  "log_id": "open_time_3",
+                  "url": "div-action://set_variable?name=sel_time&value=11:55 AM"
+                },
+                {
+                  "log_id": "open_items_3",
+                  "url": "div-action://set_variable?name=sel_items&value=Cold Brew Pack x2"
+                },
+                {
+                  "log_id": "open_method_3",
+                  "url": "div-action://set_variable?name=sel_method&value=Cash"
+                },
+                {
+                  "log_id": "open_amt_3",
+                  "url": "div-action://set_variable?name=sel_amount&value=1400"
+                },
+                {
+                  "log_id": "open_st_3",
+                  "url": "div-action://set_variable?name=sel_status&value=@{status_3}"
+                },
+                {
+                  "log_id": "open_modal_3",
+                  "url": "div-action://set_variable?name=show_receipt_modal&value=open"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 20
+                      },
+                      "image_url": "https://img.icons8.com/ios-filled/50/475569/banknotes.png",
+                      "width": {
+                        "type": "fixed",
+                        "value": 20
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 42
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "#RCP-1046 • 11:55 AM",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 3
+                      },
+                      "max_lines": 1,
+                      "text": "Cold Brew Pack x2",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "alignment_horizontal": "end",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "KES 1400",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "@{status_3 == 'Completed' ? '#059669' : '#94A3B8'}"
+                    },
+                    {
+                      "type": "container",
+                      "alignment_horizontal": "end",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{status_3 == 'Completed' ? '#F1F5F9' : '#FEE2E2'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 5,
+                        "border": {
+                          "corner_radius": 5
+                        }
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "@{status_3 == 'Completed' ? 'Cash' : 'REFUNDED'}",
+                          "text_color": "@{status_3 == 'Completed' ? '#475569' : '#DC2626'}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "top": 4
+                      },
+                      "paddings": {
+                        "left": 6,
+                        "right": 6,
+                        "top": 2,
+                        "bottom": 2
+                      },
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "visibility": "@{pay_filter == 'All' || pay_filter == 'Cash' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "open_idx_4",
+                  "url": "div-action://set_variable?name=sel_idx&value=4"
+                },
+                {
+                  "log_id": "open_id_4",
+                  "url": "div-action://set_variable?name=sel_receipt_id&value=#RCP-1045"
+                },
+                {
+                  "log_id": "open_time_4",
+                  "url": "div-action://set_variable?name=sel_time&value=11:10 AM"
+                },
+                {
+                  "log_id": "open_items_4",
+                  "url": "div-action://set_variable?name=sel_items&value=Gift Bundle x1, Coffee Grinder x1"
+                },
+                {
+                  "log_id": "open_method_4",
+                  "url": "div-action://set_variable?name=sel_method&value=M-Pesa"
+                },
+                {
+                  "log_id": "open_amt_4",
+                  "url": "div-action://set_variable?name=sel_amount&value=2700"
+                },
+                {
+                  "log_id": "open_st_4",
+                  "url": "div-action://set_variable?name=sel_status&value=@{status_4}"
+                },
+                {
+                  "log_id": "open_modal_4",
+                  "url": "div-action://set_variable?name=show_receipt_modal&value=open"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#DCFCE7"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 20
+                      },
+                      "image_url": "https://img.icons8.com/ios-filled/50/16A34A/smartphone.png",
+                      "width": {
+                        "type": "fixed",
+                        "value": 20
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 42
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "#RCP-1045 • 11:10 AM",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 3
+                      },
+                      "max_lines": 1,
+                      "text": "Gift Bundle x1, Coffee Grinder x1",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "alignment_horizontal": "end",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "KES 2700",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "@{status_4 == 'Completed' ? '#059669' : '#94A3B8'}"
+                    },
+                    {
+                      "type": "container",
+                      "alignment_horizontal": "end",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{status_4 == 'Completed' ? '#DCFCE7' : '#FEE2E2'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 5,
+                        "border": {
+                          "corner_radius": 5
+                        }
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "@{status_4 == 'Completed' ? 'M-Pesa' : 'REFUNDED'}",
+                          "text_color": "@{status_4 == 'Completed' ? '#15803D' : '#DC2626'}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "top": 4
+                      },
+                      "paddings": {
+                        "left": 6,
+                        "right": 6,
+                        "top": 2,
+                        "bottom": 2
+                      },
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "visibility": "@{pay_filter == 'All' || pay_filter == 'M-Pesa' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "open_idx_5",
+                  "url": "div-action://set_variable?name=sel_idx&value=5"
+                },
+                {
+                  "log_id": "open_id_5",
+                  "url": "div-action://set_variable?name=sel_receipt_id&value=#RCP-1044"
+                },
+                {
+                  "log_id": "open_time_5",
+                  "url": "div-action://set_variable?name=sel_time&value=10:20 AM"
+                },
+                {
+                  "log_id": "open_items_5",
+                  "url": "div-action://set_variable?name=sel_items&value=Filter Papers x1"
+                },
+                {
+                  "log_id": "open_method_5",
+                  "url": "div-action://set_variable?name=sel_method&value=Cash"
+                },
+                {
+                  "log_id": "open_amt_5",
+                  "url": "div-action://set_variable?name=sel_amount&value=850"
+                },
+                {
+                  "log_id": "open_st_5",
+                  "url": "div-action://set_variable?name=sel_status&value=@{status_5}"
+                },
+                {
+                  "log_id": "open_modal_5",
+                  "url": "div-action://set_variable?name=show_receipt_modal&value=open"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 20
+                      },
+                      "image_url": "https://img.icons8.com/ios-filled/50/475569/banknotes.png",
+                      "width": {
+                        "type": "fixed",
+                        "value": 20
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 42
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "#RCP-1044 • 10:20 AM",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 3
+                      },
+                      "max_lines": 1,
+                      "text": "Filter Papers x1",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "alignment_horizontal": "end",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "KES 850",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "@{status_5 == 'Completed' ? '#059669' : '#94A3B8'}"
+                    },
+                    {
+                      "type": "container",
+                      "alignment_horizontal": "end",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{status_5 == 'Completed' ? '#F1F5F9' : '#FEE2E2'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 5,
+                        "border": {
+                          "corner_radius": 5
+                        }
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "@{status_5 == 'Completed' ? 'Cash' : 'REFUNDED'}",
+                          "text_color": "@{status_5 == 'Completed' ? '#475569' : '#DC2626'}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "top": 4
+                      },
+                      "paddings": {
+                        "left": 6,
+                        "right": 6,
+                        "top": 2,
+                        "bottom": 2
+                      },
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "visibility": "@{pay_filter == 'All' || pay_filter == 'Cash' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "open_idx_6",
+                  "url": "div-action://set_variable?name=sel_idx&value=6"
+                },
+                {
+                  "log_id": "open_id_6",
+                  "url": "div-action://set_variable?name=sel_receipt_id&value=#RCP-1043"
+                },
+                {
+                  "log_id": "open_time_6",
+                  "url": "div-action://set_variable?name=sel_time&value=9:35 AM"
+                },
+                {
+                  "log_id": "open_items_6",
+                  "url": "div-action://set_variable?name=sel_items&value=Bulk Order x1 + Delivery"
+                },
+                {
+                  "log_id": "open_method_6",
+                  "url": "div-action://set_variable?name=sel_method&value=M-Pesa"
+                },
+                {
+                  "log_id": "open_amt_6",
+                  "url": "div-action://set_variable?name=sel_amount&value=3800"
+                },
+                {
+                  "log_id": "open_st_6",
+                  "url": "div-action://set_variable?name=sel_status&value=@{status_6}"
+                },
+                {
+                  "log_id": "open_modal_6",
+                  "url": "div-action://set_variable?name=show_receipt_modal&value=open"
+                }
+              ],
+              "alignment_vertical": "center",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#DCFCE7"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 20
+                      },
+                      "image_url": "https://img.icons8.com/ios-filled/50/16A34A/smartphone.png",
+                      "width": {
+                        "type": "fixed",
+                        "value": 20
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 42
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "#RCP-1043 • 9:35 AM",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 3
+                      },
+                      "max_lines": 1,
+                      "text": "Bulk Order x1 + Delivery",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "alignment_horizontal": "end",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "text": "KES 3800",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "@{status_6 == 'Completed' ? '#059669' : '#94A3B8'}"
+                    },
+                    {
+                      "type": "container",
+                      "alignment_horizontal": "end",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{status_6 == 'Completed' ? '#DCFCE7' : '#FEE2E2'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 5,
+                        "border": {
+                          "corner_radius": 5
+                        }
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "@{status_6 == 'Completed' ? 'M-Pesa' : 'REFUNDED'}",
+                          "text_color": "@{status_6 == 'Completed' ? '#15803D' : '#DC2626'}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "top": 4
+                      },
+                      "paddings": {
+                        "left": 6,
+                        "right": 6,
+                        "top": 2,
+                        "bottom": 2
+                      },
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "visibility": "@{pay_filter == 'All' || pay_filter == 'M-Pesa' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 14,
+            "bottom": 10,
+            "left": 12,
+            "right": 12
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "stroke": {
+              "color": "#E2E8F0",
+              "width": 1
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "text": "M-PESA",
+                  "text_color": "#16A34A"
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 2
+                  },
+                  "text": "KES @{toInteger((status_1 == 'Completed' ? 2050 : 0) + (status_4 == 'Completed' ? 2700 : 0) + (status_6 == 'Completed' ? 3800 : 0))}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "text": "CARD",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "#2563EB"
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 2
+                  },
+                  "text": "KES @{toInteger((status_2 == 'Completed' ? 1500 : 0))}",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "text": "CASH",
+                  "text_alignment_horizontal": "end",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 2
+                  },
+                  "text": "KES @{toInteger((status_3 == 'Completed' ? 1400 : 0) + (status_5 == 'Completed' ? 850 : 0))}",
+                  "text_alignment_horizontal": "end",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "paddings": {
+            "top": 12,
+            "bottom": 14,
+            "left": 14,
+            "right": 14
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#990F172A"
+        }
+      ],
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 18,
+            "border": {
+              "corner_radius": 18
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 17,
+                      "font_weight": "bold",
+                      "text": "Receipt @{sel_receipt_id}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{sel_time}",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "close_rcp_x",
+                      "url": "div-action://set_variable?name=show_receipt_modal&value=closed"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 15,
+                    "border": {
+                      "corner_radius": 15
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 30
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "✕",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#475569"
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 30
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "@{sel_status == 'Completed' ? '#DCFCE7' : '#FEE2E2'}"
+                }
+              ],
+              "border": {
+                "corner_radius": 6,
+                "border": {
+                  "corner_radius": 6
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 11,
+                  "font_weight": "bold",
+                  "text": "@{sel_status == 'Completed' ? 'PAID • COMPLETED' : 'REFUNDED'}",
+                  "text_color": "@{sel_status == 'Completed' ? '#15803D' : '#DC2626'}",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 12
+              },
+              "paddings": {
+                "left": 8,
+                "right": 8,
+                "top": 4,
+                "bottom": 4
+              },
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "bottom": 4
+                  },
+                  "text": "ITEMS",
+                  "text_color": "#94A3B8"
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "margins": {
+                    "bottom": 10
+                  },
+                  "text": "@{sel_items}",
+                  "text_color": "#0F172A"
+                },
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#E2E8F0"
+                    }
+                  ],
+                  "height": {
+                    "type": "fixed",
+                    "value": 1
+                  },
+                  "margins": {
+                    "bottom": 10
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "text": "Paid via @{sel_method}",
+                      "text_color": "#64748B",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 18,
+                      "font_weight": "bold",
+                      "text": "KES @{toInteger(sel_amount)}",
+                      "text_color": "#059669"
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 14
+              },
+              "orientation": "vertical",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "refund_auth",
+                      "url": "tools://biometrics/authenticate?prompt=Authorize%20refund&required_role=owner"
+                    },
+                    {
+                      "log_id": "refund_1",
+                      "url": "div-action://set_variable?name=status_1&value=@{sel_idx == 1 ? 'Refunded' : status_1}"
+                    },
+                    {
+                      "log_id": "refund_2",
+                      "url": "div-action://set_variable?name=status_2&value=@{sel_idx == 2 ? 'Refunded' : status_2}"
+                    },
+                    {
+                      "log_id": "refund_3",
+                      "url": "div-action://set_variable?name=status_3&value=@{sel_idx == 3 ? 'Refunded' : status_3}"
+                    },
+                    {
+                      "log_id": "refund_4",
+                      "url": "div-action://set_variable?name=status_4&value=@{sel_idx == 4 ? 'Refunded' : status_4}"
+                    },
+                    {
+                      "log_id": "refund_5",
+                      "url": "div-action://set_variable?name=status_5&value=@{sel_idx == 5 ? 'Refunded' : status_5}"
+                    },
+                    {
+                      "log_id": "refund_6",
+                      "url": "div-action://set_variable?name=status_6&value=@{sel_idx == 6 ? 'Refunded' : status_6}"
+                    },
+                    {
+                      "log_id": "refund_sel",
+                      "url": "div-action://set_variable?name=sel_status&value=Refunded"
+                    },
+                    {
+                      "log_id": "refund_sub",
+                      "url": "div-action://set_variable?name=sales_subtitle&value=Refunded @{sel_receipt_id}"
+                    },
+                    {
+                      "log_id": "refund_close",
+                      "url": "div-action://set_variable?name=show_receipt_modal&value=closed"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FEE2E2"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Issue Refund",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#DC2626"
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "visibility": "@{sel_status == 'Completed' ? 'visible' : 'gone'}",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "close_rcp_btn",
+                      "url": "div-action://set_variable?name=show_receipt_modal&value=closed"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#0F172A"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Close",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 18,
+            "bottom": 18,
+            "left": 16,
+            "right": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 20
+      },
+      "visibility": "@{show_receipt_modal == 'open' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    }
+  ],
+  "orientation": "overlap",
+  "width": {
+    "type": "match_parent"
+  }
+}

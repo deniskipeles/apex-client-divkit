@@ -29,7 +29,7 @@
       "subtitle": "POS, stock & handoff",
       "accent": "#6D4AFF",
       "terminal": "POS-001",
-      "cardCount": 10,
+      "cardCount": 3,
       "collectionCount": 3,
       "android": true
     },

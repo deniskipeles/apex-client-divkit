@@ -9,6 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import engine.divkit.DivKitRenderer
 import engine.workspace.WorkspaceRepository
+import com.example.enginehost.WorkspaceProvisioner
+import com.example.enginehost.demo.DemoCardRepository
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,18 +66,23 @@ class DivKitRendererTest {
 
         val hub = bundle!!.hub.toString()
         assertTrue("hub must be an sdui_nav document", hub.contains("\"custom_type\":\"sdui_nav\""))
-        for (tab in listOf("POS", "Inventory", "Analytics")) {
+        for (tab in listOf("POS", "Inventory", "Sales")) {
             assertTrue("hub is missing the \"$tab\" footer tab: $hub", hub.contains("\"label\":\"$tab\""))
         }
 
+        val landing = texts(render(bundle.hub.toString()).view)
+        assertTrue("DivKit did not render the POS landing page: $landing", landing.any { it == "QuickPOS Checkout" })
+
+        // Each page reads variables the hub declares, so render the card as the host builds it.
+        val spec = WorkspaceProvisioner.defaultWorkspaces.first { it.tenantId == "owner_pos" }
         val tabPages = listOf(
-            "owner_pos" to "Point of Sale",
-            "owner_inventory" to "Inventory",
-            "owner_analytics" to "Analytics",
+            "owner_pos" to "QuickPOS Checkout",
+            "owner_inventory" to "Inventory Control",
+            "owner_sales" to "Sales History",
         )
         for ((name, copy) in tabPages) {
-            val card = bundle.cards.first { it.name == name }
-            val rendered = texts(render(card.body.toString()).view)
+            val document = DemoCardRepository.toolCardDocument(spec, name) ?: error("missing $name card")
+            val rendered = texts(render(document.toString()).view)
             assertTrue("DivKit did not render \"$copy\" for $name: $rendered", rendered.any { it == copy })
         }
     }

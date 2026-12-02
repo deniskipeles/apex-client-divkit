@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildCustomerHistoryCard,
+  buildCustomerProfileCard,
   buildCustomerScanCard,
   buildCustomerShopCard,
-  buildOwnerCheckoutSheet,
-  buildOwnerInventoryCard,
-  buildOwnerPosCard,
-  buildOwnerQrSequenceCard,
-  buildProductModalCard,
-  buildScanSheetCard,
 } from './cards.ts'
 
 const BANNED_VISIBLE_PATTERNS = [
@@ -44,18 +39,13 @@ function collectVisibleStrings(node: unknown, out: string[] = []): string[] {
   return out
 }
 
-describe('owner / customer UI copy', () => {
+describe('customer UI copy', () => {
   it('never leaks internal identifiers into visible card copy', () => {
     const cards = [
-      buildOwnerPosCard(),
-      buildOwnerCheckoutSheet(),
-      buildOwnerQrSequenceCard(),
-      buildOwnerInventoryCard(),
-      buildProductModalCard(),
-      buildScanSheetCard(),
       buildCustomerShopCard(),
       buildCustomerHistoryCard(),
       buildCustomerScanCard(),
+      buildCustomerProfileCard(),
     ]
     for (const card of cards) {
       for (const visible of collectVisibleStrings(card)) {
