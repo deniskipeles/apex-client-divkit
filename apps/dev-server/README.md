@@ -85,6 +85,34 @@ sources and no `.json` imports; `build-workspaces.mjs` fails if either appears.
   `acme_pos` and `apex_tools_test` are generated this way.
 - Run `pnpm workspaces:build`; `pnpm workspaces:check` fails on drift.
 
+### Serve a workspace to a dev APK (`/api/workspaces`)
+
+The dev build is an authoring client: instead of rebuilding an APK for a card edit, install the
+`divkit-sdui-pos-dev-arm64-v8a-<ref>` artifact once and pull the generated bundle from this
+server. Everything the handset reads sits under one base — `<origin>/api/workspaces` — and is
+built from `workspaces/**` on every request, so it is never stale:
+
+| route | answer |
+| --- | --- |
+| `GET /api/workspaces` | `{ count, workspaces: [{ slug, manifestId, title, subtitle, cardCount, … }] }` |
+| `GET /api/workspaces/index.json` | the same catalogue, which is what `DevWorkspaceTools` fetches |
+| `GET /api/workspaces/<slug>/index.json` | the bundle `WorkspaceBundleCodec.decodeAny` reads (`manifest`, `hub`, `catalog`, `collections`, `cards`, `order`) |
+| `GET /api/workspaces/<slug>/workspace.bin` | the `APXW` container prod builds expect; 404 unless `APEX_WORKSPACE_KEY` is set |
+| `GET /api/workspaces/<slug>/share` | `{ url, binUrl, encrypted, qr: { svg, dataUrl } }` for the QR hand-off |
+
+`<slug>` accepts the dev-server slug (`owner-pos`) or the manifest id (`owner_pos`).
+
+The workspace view's **About** tab renders the QR (`uqr`). On the handset: launcher → dev tools
+→ **Scan QR** (or paste the link) → the bundle is materialised under
+`filesDir/workspaces/<id>` and the workspace reloads in place. Browse the dev-server through the
+workstation's LAN address — the QR carries whatever host you opened the page on, and the phone
+has to reach it. `APEX_WORKSPACE_KEY` (any passphrase, or 64 hex chars) additionally makes
+`workspace.bin` available, which is the path `⋮ → Update workspace` prefers.
+
+`apps/android/src/test/resources/workspaces/owner_pos.apxw` is a bundle sealed by
+`server/utils/workspaceBin.ts` and decrypted by `WorkspacePackageTest`, so a change to either
+side of the `APXW` format fails a test instead of a handset import.
+
 ### Add a custom div component (client-side)
 
 DivKit's web runtime renders `{ type: 'custom', custom_type: '<key>' }` divs

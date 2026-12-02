@@ -78,6 +78,37 @@ are never mutated. `DemoCardRepository` prefers the imported copy (hub, catalog,
 variables), and `SduiEngineViewModel.reloadWorkspacePackages()` republishes the list, the card
 stack and the icons.
 
+### Pulling a workspace from the dev-server
+
+`apps/dev-server` serves the same bundle it publishes as static files, live from `workspaces/**`,
+under `<origin>/api/workspaces`:
+
+| route | answer |
+| --- | --- |
+| `GET /api/workspaces`, `/api/workspaces/index.json` | `{ count, workspaces: [{ slug, manifestId, title, subtitle, cardCount, … }] }` |
+| `GET /api/workspaces/<slug>/index.json` | `{ format, manifest, hub, catalog, collections, cards, order }` |
+| `GET /api/workspaces/<slug>/workspace.bin` | `APXW` container; 404 unless `APEX_WORKSPACE_KEY` is set |
+| `GET /api/workspaces/<slug>/share` | `{ url, binUrl, encrypted, qr: { svg, dataUrl } }` |
+
+`<slug>` accepts the dev-server slug (`owner-pos`) or the manifest id (`owner_pos`).
+
+Three ways to install it on a handset, all ending in `filesDir/workspaces/<id>`:
+
+1. **Scan QR** in the dev tools dialog — the workspace view's *About* tab renders the QR
+   (`uqr`) for the URL the browser used, so open the dev-server through the workstation's LAN
+   address. `DevWorkspaceImport.importShareLink` normalises the scanned text
+   (`WorkspaceShareLink`), follows a `share` document once and imports the bundle under the id
+   it carries.
+2. **Share link** — paste any of the URLs above into the same dialog.
+3. **Browse** — `DevWorkspaceImport.parseCatalogue` + `importFromUrl` for the packaged-style
+   static layout.
+
+`APEX_WORKSPACE_KEY` (64 hex chars, base64 or any passphrase — `WorkspaceCipher.keyFrom`) also
+publishes `workspace.bin`, which is the path `⋮ → Update workspace` prefers over `index.json`.
+`server/utils/workspaceBin.ts` mirrors `WorkspaceCipher.kt` byte for byte;
+`apps/android/src/test/resources/workspaces/owner_pos.apxw` is a blob it produced and
+`WorkspacePackageTest` decrypts it, so a format drift fails a test on both sides.
+
 ## Apex Kiosk workspace
 
 `demo/apex_kiosk` is the POS kiosk: four cards on one design system.

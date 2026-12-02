@@ -24,7 +24,7 @@ import java.util.zip.ZipInputStream
  */
 object DevWorkspaceImport {
 
-    data class Outcome(val ok: Boolean, val message: String)
+    data class Outcome(val ok: Boolean, val message: String, val id: String? = null)
 
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
@@ -183,21 +183,48 @@ object DevWorkspaceImport {
         return importBundleText(workspaceId, text, filesDir)
     }
 
+    /**
+     * Imports the workspace a scanned/copied share link points at. The bundle names its own
+     * workspace, so a QR code needs no target selection; a `share` document is followed once.
+     */
+    fun importShareLink(url: String, filesDir: File): Outcome {
+        if (!WorkspaceRepository.isDev()) return Outcome(false, "imports are disabled in production builds")
+        val target = WorkspaceShareLink.resolve(url)
+            ?: return Outcome(false, "not a workspace link: $url")
+        val text = runCatching { fetchText(target) }
+            .getOrElse { return Outcome(false, "fetch failed: ${it.message ?: "network error"}") }
+        val redirect = shareDocumentTarget(text) ?: return importBundleText("", text, filesDir)
+        val bundleText = runCatching { fetchText(redirect) }
+            .getOrElse { return Outcome(false, "fetch failed: ${it.message ?: "network error"}") }
+        return importBundleText("", bundleText, filesDir)
+    }
+
+    /** A gateway `share` answer (`{url, qr}`) points at the bundle; a bundle is returned as null. */
+    private fun shareDocumentTarget(text: String): String? {
+        val root = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return null
+        if (root["manifest"] != null || root["format"] != null) return null
+        val url = root["url"]?.jsonPrimitive?.contentOrNull ?: return null
+        return url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+    }
+
+    /** A blank [workspaceId] takes the id the bundle carries, so a share link is self-describing. */
     fun importBundleText(workspaceId: String, text: String, filesDir: File): Outcome {
         if (!WorkspaceRepository.isDev()) return Outcome(false, "imports are disabled in production builds")
         val bundle = runCatching { WorkspaceBundleCodec.decodeAny(text) }
             .getOrElse { return Outcome(false, "not a workspace bundle: ${it.message}") }
-        val manifest = if (bundle.id == workspaceId || workspaceId.isBlank()) bundle.manifest
-        else JsonObject(bundle.manifest + ("id" to JsonPrimitive(workspaceId)))
+        val id = workspaceId.ifBlank { bundle.id }
+        if (id.isBlank()) return Outcome(false, "bundle does not name a workspace")
+        val manifest = if (bundle.id == id) bundle.manifest
+        else JsonObject(bundle.manifest + ("id" to JsonPrimitive(id)))
         val target = bundle.copy(manifest = manifest)
         return runCatching {
             // Replace, don't merge: a card the gateway dropped must not survive from an older import.
-            WorkspaceRepository.unload(workspaceId, filesDir)
+            WorkspaceRepository.unload(id, filesDir)
             WorkspaceRepository.materialize(target, filesDir)
-            WorkspaceRepository.importedBundle(workspaceId, filesDir)
+            WorkspaceRepository.importedBundle(id, filesDir)
                 ?: throw IllegalStateException("import did not materialise")
         }.fold(
-            onSuccess = { stored -> Outcome(true, "$workspaceId loaded from gateway (${stored.cards.size} card(s))") },
+            onSuccess = { stored -> Outcome(true, "$id loaded from gateway (${stored.cards.size} card(s))", id) },
             onFailure = { Outcome(false, "import failed: ${it.message}") }
         )
     }

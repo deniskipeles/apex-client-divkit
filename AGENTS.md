@@ -43,8 +43,11 @@ The prod channel also needs `APEX_WORKSPACE_KEY` (64 hex chars) or `-PapexWorksp
 without it `encryptWorkspaces` fails the build. `build-apks.sh` forwards the env var as a
 Gradle property, and the release workflow reads the `APEX_WORKSPACE_KEY` secret — minting a
 per-run key when the secret is absent so the pipeline still ships encrypted bundles.
-`build-apks.sh --channel prod` builds only the prod variants; the release workflow uses it so
-the plaintext dev APKs are never published.
+`build-apks.sh --channel prod` builds only the prod variants, so the plaintext dev APKs never
+reach a GitHub Release. The workflow still publishes **one** dev build — the `arm64-v8a` debug
+split, as the `divkit-sdui-pos-dev-arm64-v8a-<ref>` workflow artifact — because that is the
+authoring client: install it once, then pull card edits from `apps/dev-server` (see
+[Gateway API](#gateway-api-appsdev-server) below).
 
 To provision the toolchains by hand instead (e.g. to share them across projects):
 
@@ -122,7 +125,8 @@ so adding a workspace is a folder plus `demo/workspaces.json`, never a Kotlin ch
   placeholders, so they are only the last resort); the published slug comes from
   `manifest.urls.updates.slug` (`owner_pos` → `owner-pos`). `WorkspaceUpdate.apply` tries
   `<base>/<slug>/workspace.bin` first and falls back to `<base>/<slug>/index.json`, so a static
-  `python3 -m http.server` over `client/public` is a complete gateway in dev.
+  `python3 -m http.server` over `client/public` is a complete gateway in dev, and
+  `<base> = <origin>/api/workspaces` is the dev-server's live one.
   `usesCleartextTraffic` is enabled by `src/dev/AndroidManifest.xml`, so only dev builds may
   talk plain HTTP.
 - `WorkspaceRepository.loadAll()` defaults `filesDir` to `currentAndroidContext.filesDir`, so
@@ -134,6 +138,31 @@ so adding a workspace is a folder plus `demo/workspaces.json`, never a Kotlin ch
   collection is empty; that is why the demo workspaces need no Kotlin seed data.
 - Custom icons travel as base64 PNG/JPEG in `icons/icons.json` (dev zip import supported) and
   land in `engine/icons/CustomIconRegistry`.
+
+### Gateway API (`apps/dev-server`)
+
+The dev-server answers the three documents the handset decodes under one base,
+`<origin>/api/workspaces`, built from `workspaces/**` per request (never a stale snapshot):
+
+| route | consumer |
+| --- | --- |
+| `GET /api/workspaces` and `/api/workspaces/index.json` | `DevWorkspaceImport.parseCatalogue` (Browse) |
+| `GET /api/workspaces/<slug>/index.json` | `DevWorkspaceImport.importFromUrl` / `WorkspaceUpdate.apply` |
+| `GET /api/workspaces/<slug>/workspace.bin` | the prod update path; `APXW`, 404 without `APEX_WORKSPACE_KEY` |
+| `GET /api/workspaces/<slug>/share` | `{ url, qr }` — the workspace view's QR panel |
+
+`<slug>` resolves by dev-server slug (`owner-pos`) or manifest id (`owner_pos`).
+`server/utils/workspaceBin.ts` seals `APXW` exactly like `WorkspaceCipher.kt`
+(`APXW` | 1 | nonce | AES-256-GCM(gzip(json))), and
+`apps/android/src/test/resources/workspaces/owner_pos.apxw` is a blob it produced that
+`WorkspacePackageTest` decrypts — change either side and a test fails.
+
+The QR (rendered with `uqr`) encodes `<base>/<slug>/index.json` for the **Host the browser used**,
+so open the dev-server over the workstation's LAN address. On the handset, launcher → dev tools
+→ **Scan QR** (or paste into *Share link*) calls `DevWorkspaceImport.importShareLink`, which
+normalises the scanned text (`WorkspaceShareLink`), follows a `share` document once, and
+materialises the bundle under `filesDir/workspaces/<id>`; the workspace then reloads in place.
+A scanned bundle names its own workspace, so the dialog's target selection is not involved.
 
 ### Dev-server authoring (TypeScript-only)
 
@@ -167,20 +196,22 @@ assemble*` to see a workspace change; rebuild **only** when the terminal engine 
 `DivKitMultiplatform.kt`, `NativeToolsSuite`, `EngineRouter`). The loop for UI work is:
 
 ```bash
-cd apps/dev-server && node scripts/build-workspaces.mjs      # TS → public/workspaces + Android demo resources
-python3 -m http.server 12000 --bind 0.0.0.0                  # in client/public: the authoring gateway
+pnpm dev:dev-server          # Nitro on :3000, serving /api/workspaces from workspaces/** live
 ```
 
 then in the running dev APK either
 
-- launcher → `top_bar_dev_tools_button` → **Browse** → tap the workspace (imports the gateway's
-  `index.json` into `filesDir/workspaces/<id>`), or
+- launcher → `top_bar_dev_tools_button` → **Scan QR** (the workspace view's About tab renders the
+  QR) or **Browse** → tap the workspace (imports the gateway's `index.json` into
+  `filesDir/workspaces/<id>`), or
 - in-tenant `⋮ → Update workspace` (applies `workspace_updates/<id>` and re-caches the schema
   version),
 
 and re-inspect the screen. The emulator reaches the workstation through `10.0.2.2`
-(`GATEWAY_URL=http://10.0.2.2:12000/workspaces`). Both paths reload the workspace in place, so
-screenshots and `uiautomator` dumps are the only verification artifacts a card change needs.
+(`GATEWAY_URL=http://10.0.2.2:3000/api/workspaces`); a static `python3 -m http.server` over
+`client/public` still works when only the built bundles are needed. Both paths reload the
+workspace in place, so screenshots and `uiautomator` dumps are the only verification artifacts a
+card change needs.
 
 ## General-purpose engine: no opinionated ops in app code
 

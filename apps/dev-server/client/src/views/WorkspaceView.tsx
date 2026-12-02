@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   fetchWorkspace,
+  fetchWorkspaceShare,
   fetchWorkspaces,
   type WorkspaceIndex,
   type WorkspaceMeta,
   type WorkspacePayload,
+  type WorkspaceShare,
   type SchemaPayload,
 } from '../lib/api'
 import { navigate, useHashQueryParam } from '../lib/router'
@@ -51,6 +53,8 @@ export function WorkspaceView() {
   const [route, setRoute] = useState<{ cardId: string; depth: number }>({ cardId: 'hub', depth: 1 })
   const [openRequest, setOpenRequest] = useState<{ cardId: string; nonce: number } | null>(null)
   const [backRequest, setBackRequest] = useState<{ nonce: number } | null>(null)
+  const [share, setShare] = useState<WorkspaceShare | null>(null)
+  const [shareError, setShareError] = useState<string | null>(null)
 
   const device = getDevice(deviceId || 'iphone-14-pro')
   const rotated = rotatedParam === '1'
@@ -88,6 +92,24 @@ export function WorkspaceView() {
       })
       .finally(() => {
         if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [slug])
+
+  useEffect(() => {
+    if (!slug) return
+    let alive = true
+    setShare(null)
+    setShareError(null)
+    fetchWorkspaceShare(slug)
+      .then((next) => {
+        if (alive) setShare(next)
+      })
+      .catch((err: unknown) => {
+        // A static build has no share route; the panel then just explains how to run one.
+        if (alive) setShareError(err instanceof Error ? err.message : String(err))
       })
     return () => {
       alive = false
@@ -337,6 +359,58 @@ export function WorkspaceView() {
                   </li>
                 ))}
               </ol>
+            </Panel>
+
+            <Panel title="Open on a dev APK">
+              {share ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-[12.5px] leading-relaxed text-ink-dim">
+                    Scan this with the dev build — launcher → dev tools → <strong>Scan QR</strong>. The
+                    handset downloads <code className="font-mono text-[11px]">index.json</code> and
+                    materialises it under <code className="font-mono text-[11px]">filesDir/workspaces</code>,
+                    so card edits are live without rebuilding an APK.
+                  </p>
+                  <div className="flex flex-wrap items-start gap-3">
+                    <img
+                      src={share.qr.dataUrl}
+                      alt={`QR code for ${share.url}`}
+                      width={168}
+                      height={168}
+                      className="rounded-xl bg-white p-2"
+                    />
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <code className="break-all rounded-lg border border-panel-line bg-black/30 px-2 py-1.5 font-mono text-[10.5px] text-emerald-300">
+                        {share.url}
+                      </code>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Chip tone="emerald">{`${share.cardCount} cards`}</Chip>
+                        {share.schemaVersion && <Chip>{`schema ${share.schemaVersion}`}</Chip>}
+                        <Chip tone={share.encrypted ? 'sky' : 'amber'}>
+                          {share.encrypted ? 'workspace.bin signed' : 'plaintext bundle'}
+                        </Chip>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void navigator.clipboard?.writeText(share.url)}
+                        className="self-start rounded-lg border border-panel-line bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-semibold text-ink-dim hover:bg-white/10 hover:text-ink"
+                      >
+                        Copy link
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[10.5px] leading-relaxed text-ink-faint">
+                    The QR carries the host you opened this page on, so browse the dev-server through
+                    the workstation's LAN address (or set <code className="font-mono">APEX_WORKSPACE_KEY</code> to
+                    serve the encrypted <code className="font-mono">workspace.bin</code> prod builds expect).
+                  </p>
+                </div>
+              ) : (
+                <p className="text-[12.5px] text-ink-dim">
+                  {shareError
+                    ? `No share route on this host (${shareError}). Run the dev-server with \`pnpm dev\` and open it over the LAN.`
+                    : 'Preparing the share link…'}
+                </p>
+              )}
             </Panel>
           </div>
         )}

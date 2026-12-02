@@ -144,6 +144,24 @@ export function fetchWorkspace(slug: string): Promise<WorkspacePayload> {
   return getJson<WorkspacePayload>([`/api/workspaces/${slug}`, `./workspaces/${slug}/index.json`])
 }
 
+/** The dev-APK hand-off: bundle URL + the QR that carries it (live route only). */
+export interface WorkspaceShare {
+  slug: string
+  manifestId: string
+  url: string
+  binUrl: string
+  encrypted: boolean
+  cardCount: number
+  schemaVersion: string | null
+  qr: { svg: string; dataUrl: string }
+}
+
+export async function fetchWorkspaceShare(slug: string): Promise<WorkspaceShare> {
+  const res = await fetch(`/api/workspaces/${slug}/share`, { cache: 'no-store' })
+  if (!res.ok) throw new Error(`HTTP ${res.status} for /api/workspaces/${slug}/share`)
+  return (await res.json()) as WorkspaceShare
+}
+
 // ---------------------------------------------------------------------------
 // Server tools — the same-origin execution API used by the workspace's
 // "Server" mode. A static build has no route, so both helpers degrade to an

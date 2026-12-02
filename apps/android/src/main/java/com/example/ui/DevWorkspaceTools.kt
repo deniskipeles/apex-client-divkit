@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.enginehost.TenantWorkspaceSpec
+import engine.tools.NativeToolsSuite
 import engine.workspace.DevWorkspaceImport
 import engine.workspace.WorkspaceRepository
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +63,10 @@ fun DevWorkspaceToolsDialog(
         mutableStateOf(com.example.BuildConfig.GATEWAY_URL.ifBlank { "http://10.0.2.2:12000/workspaces" })
     }
     var catalogue by remember { mutableStateOf<List<DevWorkspaceImport.GatewayWorkspace>>(emptyList()) }
+    var shareLink by remember { mutableStateOf("") }
+    // The camera preview renders at the root of the composition, so the dialog window has to be
+    // gone while a frame is being read — the composable itself stays, keeping the scope alive.
+    var scanning by remember { mutableStateOf(false) }
 
     val jsonPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -153,6 +158,45 @@ fun DevWorkspaceToolsDialog(
         }
     }
 
+    fun openShareLink(raw: String) {
+        scope.launch {
+            status = "Fetching $raw …"
+            val outcome = withContext(Dispatchers.IO) {
+                DevWorkspaceImport.importShareLink(raw, filesDir)
+            }
+            status = outcome.message
+            outcome.id?.let { selected = it }
+            imported = withContext(Dispatchers.IO) { WorkspaceRepository.importedIds(filesDir) }
+            if (outcome.ok) {
+                shareLink = ""
+                onReload()
+            }
+        }
+    }
+
+    fun scanShareLink() {
+        val sink = NativeToolsSuite.liveScanSink
+        if (sink == null) {
+            status = "No camera host in this build"
+            return
+        }
+        scope.launch {
+            scanning = true
+            status = "Scanning the gateway QR …"
+            val scanned = runCatching { sink() }.getOrNull()
+            scanning = false
+            val raw = scanned?.rawValue?.trim().orEmpty()
+            if (raw.isBlank()) {
+                status = "Nothing scanned"
+                return@launch
+            }
+            shareLink = raw
+            openShareLink(raw)
+        }
+    }
+
+    if (scanning) return
+
     Dialog(onDismissRequest = onClose) {
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
             Column(
@@ -207,6 +251,27 @@ fun DevWorkspaceToolsDialog(
                     ) {
                         Text("${entry.title.ifBlank { entry.slug }} · ${entry.slug}", maxLines = 1)
                     }
+                }
+
+                Text("Share link", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    value = shareLink,
+                    onValueChange = { shareLink = it },
+                    label = { Text("Gateway bundle URL") },
+                    placeholder = { Text("http://<workstation>:3000/api/workspaces/<slug>/index.json") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { scanShareLink() },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Scan QR") }
+                    Button(
+                        onClick = { openShareLink(shareLink) },
+                        enabled = shareLink.isNotBlank(),
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Open link") }
                 }
 
                 Button(
