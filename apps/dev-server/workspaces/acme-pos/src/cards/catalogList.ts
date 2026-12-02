@@ -17,7 +17,7 @@ export const catalogListCard: DivNode = new DivContainer({
       "empty_text": "No SKUs in acme_pos_catalog",
       "row_card": new DivContainer({
         "orientation": "horizontal",
-        "background_color": "#0F172A",
+        "background": [{"type": "solid", "color": "#0F172A"}],
         "corner_radius": 10,
         "paddings": {
           "left": 12,

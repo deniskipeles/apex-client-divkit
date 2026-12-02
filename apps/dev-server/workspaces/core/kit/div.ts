@@ -87,7 +87,7 @@ export const container = (opts: ContainerOptions): DivNode => {
     items: opts.items,
   }
   if (opts.spacing !== undefined) props.item_spacing = opts.spacing
-  if (opts.background) props.background_color = opts.background
+  if (opts.background) props.background = [{ type: 'solid', color: opts.background }]
   if (opts.align) props.content_alignment_horizontal = opts.align
   if (opts.width) props.width = opts.width
   if (opts.height) props.height = opts.height
@@ -192,8 +192,8 @@ export const input = (opts: InputOptions): DivNode => {
     text_variable: opts.textVariable,
     text_color: palette.text,
     hint_color: palette.textFaint,
-    background_color: palette.surfaceAlt,
-    corner_radius: radius.md,
+    background: [{ type: 'solid', color: palette.surfaceAlt }],
+    border: { corner_radius: radius.md },
     padding: { left: space(3), top: space(2), right: space(3), bottom: space(2) },
   }
   if (opts.hint) props.hint_text = opts.hint

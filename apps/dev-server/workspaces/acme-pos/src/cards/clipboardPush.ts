@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const clipboardPushCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#0F291E",
+  "background": [{"type": "solid", "color": "#0F291E"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

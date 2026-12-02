@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,11 +44,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yandex.divkit.multiplatform.actionListOf
-import com.yandex.divkit.multiplatform.adaptButtonBgForTheme
-import com.yandex.divkit.multiplatform.adaptButtonTextForTheme
 import com.yandex.divkit.multiplatform.dispatchAllActions
 import com.yandex.divkit.multiplatform.evalExpr
 import com.yandex.divkit.multiplatform.extractActions
+import com.yandex.divkit.multiplatform.parseHexColor
 import com.yandex.divkit.multiplatform.parseJsonListVariable
 import com.yandex.divkit.multiplatform.resolveIcon
 import com.yandex.divkit.multiplatform.resolveVariable
@@ -107,7 +105,6 @@ object SduiCustomBlocks {
         dispatch: (url: String, payload: String?) -> Unit,
         modifier: Modifier = Modifier,
     ) {
-        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         val scope = rememberCoroutineScope()
         val send: suspend (url: String, payload: String?) -> Unit = { url, payload -> dispatch(url, payload) }
         val rowContext = emptyMap<String, Any?>()
@@ -127,7 +124,6 @@ object SduiCustomBlocks {
             RenderDivChartBlock(
                 node = JsonObject(props + ("custom_props" to props)),
                 variables = variables,
-                isDark = isDark,
                 modifier = sized,
             )
             return
@@ -136,8 +132,8 @@ object SduiCustomBlocks {
         when (customType) {
             "button" -> {
                 val bgHex = text("background_color", "#2563EB")
-                val bg = adaptButtonBgForTheme(bgHex, isDark)
-                val fg = adaptButtonTextForTheme(text("text_color", "#FFFFFF"), bgHex, isDark)
+                val bg = parseHexColor(bgHex)
+                val fg = parseHexColor(text("text_color", "#FFFFFF"))
                 val radius = props.text("corner_radius").toIntOrNull() ?: 10
                 val label = text("text", "Action")
                 val subtitle = text("subtitle")
@@ -148,11 +144,6 @@ object SduiCustomBlocks {
                 Surface(
                     color = bg,
                     shape = RoundedCornerShape(radius.dp),
-                    border = if (!isDark && bgHex.uppercase() in setOf("#334155", "#1E293B", "#0F172A")) {
-                        BorderStroke(1.dp, Color(0xFFCBD5E1))
-                    } else {
-                        null
-                    },
                     modifier = widthModifier
                         .defaultMinSize(minHeight = 48.dp)
                         .let { if (buttonActions.isNotEmpty()) it.clickable { run(buttonActions) } else it }
@@ -463,8 +454,9 @@ private fun SduiNavBlock(
             }
         }
 
-        // Pin footer navigation tabs on root tab screens; hide on pushed sub-pages (modals/details).
-        if (tabs.isNotEmpty() && (currentId in tabIds || stack.size == 1)) {
+        // Tabs are the card's: a block that declares none renders none, and a pushed sub-page
+        // (a detail or modal on top of a tab) keeps the viewport for the card.
+        if (currentId in tabIds) {
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surface,
                 tonalElevation = 4.dp,

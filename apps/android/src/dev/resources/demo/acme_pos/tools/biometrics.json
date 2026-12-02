@@ -1,5 +1,11 @@
 {
   "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#0D0D0D"
+    }
+  ],
   "border": {
     "corner_radius": 14,
     "stroke": {
@@ -13,6 +19,12 @@
   "items": [
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#1A0A0A"
+        }
+      ],
       "border": {
         "corner_radius": 10,
         "stroke": {
@@ -60,6 +72,12 @@
     },
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#1A0A0A"
+        }
+      ],
       "border": {
         "corner_radius": 10,
         "stroke": {

@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const codeGenerateCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#1A1200",
+  "background": [{"type": "solid", "color": "#1A1200"}],
   "corner_radius": 14,
   "paddings": {
     "left": 14,
@@ -38,7 +38,7 @@ export const codeGenerateCard: DivNode = new DivContainer({
     } as any),
     new DivContainer({
       "orientation": "vertical",
-      "background_color": "#0D0900",
+      "background": [{"type": "solid", "color": "#0D0900"}],
       "corner_radius": 8,
       "paddings": {
         "left": 10,
@@ -84,7 +84,7 @@ export const codeGenerateCard: DivNode = new DivContainer({
     } as any),
     new DivContainer({
       "orientation": "vertical",
-      "background_color": "#FAFAFA",
+      "background": [{"type": "solid", "color": "#FAFAFA"}],
       "corner_radius": 10,
       "paddings": {
         "left": 6,
@@ -265,7 +265,7 @@ export const codeGenerateCard: DivNode = new DivContainer({
     } as any),
     new DivContainer({
       "orientation": "vertical",
-      "background_color": "#002020",
+      "background": [{"type": "solid", "color": "#002020"}],
       "corner_radius": 8,
       "paddings": {
         "left": 10,

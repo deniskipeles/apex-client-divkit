@@ -19,7 +19,7 @@ const tileGrid = (cells: any[], columns: number): any[] => {
 
 export const localDbCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#071221",
+  "background": [{"type": "solid", "color": "#071221"}],
   "corner_radius": 14,
   "paddings": {
     "left": 14,
@@ -37,7 +37,7 @@ export const localDbCard: DivNode = new DivContainer({
   "items": [
     new DivContainer({
       "orientation": "vertical",
-      "background_color": "#0F2744",
+      "background": [{"type": "solid", "color": "#0F2744"}],
       "corner_radius": 12,
       "paddings": {
         "left": 14,
@@ -96,7 +96,7 @@ export const localDbCard: DivNode = new DivContainer({
         new DivContainer({
           "orientation": "vertical",
           "weight": 1,
-          "background_color": "#0C1F3A",
+          "background": [{"type": "solid", "color": "#0C1F3A"}],
           "corner_radius": 10,
           "paddings": {
             "left": 10,
@@ -135,7 +135,7 @@ export const localDbCard: DivNode = new DivContainer({
         new DivContainer({
           "orientation": "vertical",
           "weight": 1,
-          "background_color": "#0C1F3A",
+          "background": [{"type": "solid", "color": "#0C1F3A"}],
           "corner_radius": 10,
           "paddings": {
             "left": 10,
@@ -174,7 +174,7 @@ export const localDbCard: DivNode = new DivContainer({
         new DivContainer({
           "orientation": "vertical",
           "weight": 1,
-          "background_color": "#0C1F3A",
+          "background": [{"type": "solid", "color": "#0C1F3A"}],
           "corner_radius": 10,
           "paddings": {
             "left": 10,
@@ -468,7 +468,7 @@ export const localDbCard: DivNode = new DivContainer({
     } as any),
     new DivContainer({
       "orientation": "vertical",
-      "background_color": "#0F172A",
+      "background": [{"type": "solid", "color": "#0F172A"}],
       "corner_radius": 10,
       "paddings": {
         "left": 12,
@@ -495,7 +495,7 @@ export const localDbCard: DivNode = new DivContainer({
               "hint_text": "Item name…",
               "hint_text_color": "#475569",
               "text_color": "#F8FAFC",
-              "background_color": "#1E293B",
+              "background": [{"type": "solid", "color": "#1E293B"}],
               "corner_radius": 8,
               "paddings": {
                 "left": 10,
@@ -511,7 +511,7 @@ export const localDbCard: DivNode = new DivContainer({
               "hint_text": "Price ($)",
               "hint_text_color": "#475569",
               "text_color": "#F8FAFC",
-              "background_color": "#1E293B",
+              "background": [{"type": "solid", "color": "#1E293B"}],
               "corner_radius": 8,
               "paddings": {
                 "left": 10,
@@ -653,7 +653,7 @@ export const localDbCard: DivNode = new DivContainer({
       "item_spacing": 6,
       "row_card": new DivContainer({
         "orientation": "horizontal",
-        "background_color": "#0F172A",
+        "background": [{"type": "solid", "color": "#0F172A"}],
         "corner_radius": 10,
         "paddings": {
           "left": 12,

@@ -22,13 +22,17 @@ fun EngineScreen(
 ) {
     var json by remember(initialJson) { mutableStateOf(initialJson) }
 
-    DivKit(dependencies = divKitDependencies) {
-        DivView(
-            cardId = cardId,
-            jsonData = json,
-            modifier = modifier,
-            onAction = onAction
-        )
+    // A card is its own app: blocks read the workspace palette, never the terminal's light/dark
+    // setting, so a dark-authored card looks the same as it does in the DivKit playground.
+    WorkspaceTheme {
+        DivKit(dependencies = divKitDependencies) {
+            DivView(
+                cardId = cardId,
+                jsonData = json,
+                modifier = modifier,
+                onAction = onAction
+            )
+        }
     }
 }
 

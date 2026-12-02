@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const embeddingCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#111827",
+  "background": [{"type": "solid", "color": "#111827"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

@@ -1,6 +1,5 @@
 package engine.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -8,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,7 +52,6 @@ fun NestedDivDocument(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val dispatchState = rememberUpdatedState(dispatch)
     val renderer = remember(context, lifecycleOwner) {
         DivKitRenderer(context, lifecycleOwner) { url, payload -> dispatchState.value(url, payload) }
@@ -63,7 +60,7 @@ fun NestedDivDocument(
 
     val bridgeState by EngineStateBridge.state.collectAsState()
     AndroidView(factory = { renderer.view }, modifier = modifier)
-    LaunchedEffect(document, isDark) { renderer.setDocument(document, isDark) }
+    LaunchedEffect(document) { renderer.setDocument(document) }
     LaunchedEffect(bridgeState) { renderer.pushVariables(bridgeState) }
 }
 

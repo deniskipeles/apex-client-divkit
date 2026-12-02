@@ -55,7 +55,6 @@ import kotlin.math.*
 fun RenderDivChartBlock(
     node: JsonObject,
     variables: Map<String, DivVariableValue>,
-    isDark: Boolean,
     modifier: Modifier = Modifier,
     onPointSelected: (DivChartPoint) -> Unit = {}
 ) {
@@ -232,9 +231,7 @@ fun RenderDivChartBlock(
                     .fillMaxWidth()
                     .height(spec.heightDp.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (isDark) Color(0xFF0F172A) else Color(0xFFF8FAFC)
-                    )
+                    .background(Color(0xFF0F172A))
                     .padding(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 when (activeChartType) {
@@ -243,7 +240,6 @@ fun RenderDivChartBlock(
                         points = points,
                         selectedIndex = safeSelectedIdx,
                         animProgress = animProgress,
-                        isDark = isDark,
                         onSelectIndex = { idx ->
                             selectedIndex = idx
                             points.getOrNull(idx)?.let { pt ->
@@ -259,7 +255,6 @@ fun RenderDivChartBlock(
                         isAreaFill = activeChartType == DivChartType.AREA,
                         selectedIndex = safeSelectedIdx,
                         animProgress = animProgress,
-                        isDark = isDark,
                         onSelectIndex = { idx ->
                             selectedIndex = idx
                             points.getOrNull(idx)?.let { pt ->
@@ -275,7 +270,6 @@ fun RenderDivChartBlock(
                         isDonut = activeChartType == DivChartType.DONUT,
                         selectedIndex = safeSelectedIdx,
                         animProgress = animProgress,
-                        isDark = isDark,
                         onSelectIndex = { idx ->
                             selectedIndex = idx
                             points.getOrNull(idx)?.let { pt ->
@@ -397,10 +391,9 @@ private fun BarChartCanvas(
     points: List<DivChartPoint>,
     selectedIndex: Int,
     animProgress: Float,
-    isDark: Boolean,
     onSelectIndex: (Int) -> Unit
 ) {
-    val gridColor = if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0)
+    val gridColor = Color(0xFF1E293B)
     val maxVal = (spec.maxValue.takeIf { it > 0.0 } ?: 1.0) * 1.12
 
     Canvas(
@@ -489,10 +482,9 @@ private fun LineAreaChartCanvas(
     isAreaFill: Boolean,
     selectedIndex: Int,
     animProgress: Float,
-    isDark: Boolean,
     onSelectIndex: (Int) -> Unit
 ) {
-    val gridColor = if (isDark) Color(0xFF1E293B) else Color(0xFFE2E8F0)
+    val gridColor = Color(0xFF1E293B)
     val primaryColor = parseChartHexColor(spec.accentHex)
     val maxVal = (spec.maxValue.takeIf { it > 0.0 } ?: 1.0) * 1.15
 
@@ -595,7 +587,7 @@ private fun LineAreaChartCanvas(
                 )
             }
             drawCircle(
-                color = if (isDark) Color(0xFF0F172A) else Color.White,
+                color = Color(0xFF0F172A),
                 radius = if (isSel) 5.dp.toPx() else 4.dp.toPx(),
                 center = offset
             )
@@ -615,7 +607,6 @@ private fun DonutPieChartCanvas(
     isDonut: Boolean,
     selectedIndex: Int,
     animProgress: Float,
-    isDark: Boolean,
     onSelectIndex: (Int) -> Unit
 ) {
     val total = spec.totalValue.takeIf { it > 0.0 } ?: 1.0

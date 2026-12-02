@@ -507,7 +507,7 @@ const hubCard: any = {
           "items": [
             new DivContainer({
               "orientation": "vertical",
-              "background_color": "#1E293B",
+              "background": [{"type": "solid", "color": "#1E293B"}],
               "corner_radius": 14,
               "paddings": {
                 "left": 14,
@@ -549,7 +549,7 @@ const hubCard: any = {
                 } as any),
                 ...tileGrid([
                     new DivContainer({
-                      "background_color": "#0F172A",
+                      "background": [{"type": "solid", "color": "#0F172A"}],
                       "corner_radius": 10,
                       "paddings": {
                         "left": 10,
@@ -573,7 +573,7 @@ const hubCard: any = {
                       ],
                     } as any),
                     new DivContainer({
-                      "background_color": "#0F172A",
+                      "background": [{"type": "solid", "color": "#0F172A"}],
                       "corner_radius": 10,
                       "paddings": {
                         "left": 10,
@@ -597,7 +597,7 @@ const hubCard: any = {
                       ],
                     } as any),
                     new DivContainer({
-                      "background_color": "#0F172A",
+                      "background": [{"type": "solid", "color": "#0F172A"}],
                       "corner_radius": 10,
                       "paddings": {
                         "left": 10,
@@ -651,7 +651,7 @@ const hubCard: any = {
             },
             new DivContainer({
               "orientation": "vertical",
-              "background_color": "#0F172A",
+              "background": [{"type": "solid", "color": "#0F172A"}],
               "corner_radius": 12,
               "paddings": {
                 "left": 12,

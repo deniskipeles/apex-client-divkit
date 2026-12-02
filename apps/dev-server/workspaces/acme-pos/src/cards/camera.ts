@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const cameraCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#0C2B3A",
+  "background": [{"type": "solid", "color": "#0C2B3A"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

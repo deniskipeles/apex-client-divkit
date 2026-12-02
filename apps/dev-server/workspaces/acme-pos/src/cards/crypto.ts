@@ -85,7 +85,7 @@ export const cryptoCard: DivNode = new DivContainer({
   }
 ],
 "orientation": "vertical",
-"background_color": "#1E293B",
+"background": [{"type": "solid", "color": "#1E293B"}],
 "corner_radius": 14,
 "paddings": {
   "left": 16,
@@ -132,7 +132,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -162,7 +162,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -451,7 +451,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -481,7 +481,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -511,7 +511,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -541,7 +541,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -571,7 +571,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -601,7 +601,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -631,7 +631,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,
@@ -661,7 +661,7 @@ export const cryptoCard: DivNode = new DivContainer({
     "type": "container",
     "orientation": "vertical",
     "item_spacing": 2,
-    "background_color": "#334155",
+    "background": [{"type": "solid", "color": "#334155"}],
     "corner_radius": 10,
     "paddings": {
       "left": 12,

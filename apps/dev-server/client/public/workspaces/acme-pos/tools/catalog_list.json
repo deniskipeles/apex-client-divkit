@@ -16,6 +16,12 @@
         "empty_text": "No SKUs in acme_pos_catalog",
         "row_card": {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0F172A"
+            }
+          ],
           "border": {
             "corner_radius": 10,
             "stroke": {

@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const u2netCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#142834",
+  "background": [{"type": "solid", "color": "#142834"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

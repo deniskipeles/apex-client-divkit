@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const netCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#111C2E",
+  "background": [{"type": "solid", "color": "#111C2E"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

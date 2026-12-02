@@ -8,7 +8,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import com.example.ui.theme.MyApplicationTheme
+import engine.ui.WorkspaceTheme
 import com.yandex.div.core.DivCustomContainerViewAdapter
 import com.yandex.div.core.state.DivStatePath
 import com.yandex.div.core.view2.Div2View
@@ -33,9 +33,6 @@ internal class EngineCustomBlockAdapter(
     private val dispatch: (url: String, payload: String?) -> Unit,
 ) : DivCustomContainerViewAdapter {
 
-    /** Set by [DivKitRenderer]: a ComposeView carries no MaterialTheme of its own. */
-    val isDark = mutableStateOf(false)
-
     /** `DivCustom` per hosted view. ComposeView is final, so the model lives beside it. */
     private val nodes = WeakHashMap<View, MutableState<DivCustom?>>()
 
@@ -52,7 +49,7 @@ internal class EngineCustomBlockAdapter(
         nodes[view] = node
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         view.setContent {
-            MyApplicationTheme(darkTheme = isDark.value) {
+            WorkspaceTheme {
                 CustomBlockContent(node, dispatch)
             }
         }

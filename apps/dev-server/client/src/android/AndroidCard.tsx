@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
-  adaptBorderColorForTheme,
-  adaptButtonBgForTheme,
-  adaptButtonTextForTheme,
-  adaptSurfaceColorForTheme,
-  adaptTextColorForTheme,
+  color,
   buildCardModel,
   luminance,
   parseHexColor,
@@ -102,9 +98,9 @@ function boxStyle(box: BoxStyle, isDark: boolean): CSSProperties {
   const style: CSSProperties = {}
   if (box.margin) style.margin = `${box.margin.top}px ${box.margin.right}px ${box.margin.bottom}px ${box.margin.left}px`
   if (box.padding) style.padding = `${box.padding.top}px ${box.padding.right}px ${box.padding.bottom}px ${box.padding.left}px`
-  if (box.background) style.background = adaptSurfaceColorForTheme(box.background, isDark)
+  if (box.background) style.background = color(box.background)
   if (box.border) {
-    style.border = `${box.border.width}px solid ${adaptBorderColorForTheme(box.border.color, isDark)}`
+    style.border = `${box.border.width}px solid ${color(box.border.color)}`
     style.borderRadius = `${box.border.radius}px`
   } else if (box.radius) {
     style.borderRadius = `${box.radius}px`
@@ -178,7 +174,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
           onClick={node.actions.length > 0 ? () => fire(node.actions) : undefined}
           style={{
             ...style,
-            color: adaptTextColorForTheme(node.color, isDark, nodeSurface),
+            color: color(node.color),
             fontSize: `${node.fontSize}px`,
             fontWeight: WEIGHT[node.fontWeight],
             textAlign: node.align,
@@ -193,14 +189,14 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
         </div>
       )
     case 'button': {
-      const label = adaptButtonTextForTheme(node.textColor, node.background, isDark)
+      const label = color(node.textColor)
       return (
         <button
           type="button"
           onClick={() => fire(node.actions)}
           style={{
             ...style,
-            background: adaptButtonBgForTheme(node.background, isDark),
+            background: color(node.background),
             color: label,
             borderRadius: node.radius,
             fontSize: `${node.fontSize}px`,
@@ -224,7 +220,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
       )
     }
     case 'input': {
-      const inputSurface = adaptSurfaceColorForTheme(nodeSurface ?? '#FFFFFF', isDark)
+      const inputSurface = color(nodeSurface ?? '#FFFFFF')
       const onLight = luminance(parseHexColor(inputSurface)) > 0.5
       return (
         <label style={{ ...style, display: 'block' }}>
@@ -235,9 +231,9 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             style={{
               width: '100%',
               borderRadius: 10,
-              border: `1px solid ${adaptBorderColorForTheme(onLight ? '#E6E8EF' : '#334155', isDark)}`,
+              border: `1px solid ${color(onLight ? '#E6E8EF' : '#334155')}`,
               background: inputSurface,
-              color: adaptTextColorForTheme(onLight ? '#111319' : '#F8FAFC', isDark, nodeSurface),
+              color: color(onLight ? '#111319' : '#F8FAFC'),
               padding: '10px 12px',
               fontSize: 14,
             }}
@@ -246,7 +242,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
       )
     }
     case 'separator':
-      return <div style={{ ...style, height: 1, background: adaptBorderColorForTheme('#1E293B', isDark) }} />
+      return <div style={{ ...style, height: 1, background: color('#1E293B') }} />
     case 'image':
       return (
         <div
@@ -266,7 +262,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             <IconGlyph
               reference={node.source}
               size={node.size}
-              color={node.tint ? adaptTextColorForTheme(node.tint, isDark, nodeSurface) : undefined}
+              color={node.tint ? color(node.tint) : undefined}
             />
           )}
         </div>
@@ -275,7 +271,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
       return (
         <div style={{ ...style, display: 'flex', flexDirection: 'column', gap: `${node.itemSpacing}px` }}>
           {node.rows.length === 0 ? (
-            <div style={{ color: adaptTextColorForTheme('#64748B', isDark, nodeSurface), fontSize: 12 }}>{node.emptyText}</div>
+            <div style={{ color: color('#64748B'), fontSize: 12 }}>{node.emptyText}</div>
           ) : (
             node.rows.map((row) => (
               <NodeView
@@ -407,8 +403,8 @@ function NavView({
   const fire = (actions: RenderAction[]) => void runActions(actions, navHost)
   if (!active) return null
   const onTab = node.tabs.some((tab) => tab.id === activeId)
-  // Sub-pages pushed on top of a tab are modal/details views; the footer belongs to the root.
-  const showTabs = node.tabs.length > 0 && (onTab || stack.length === 1)
+  // Tabs are the card's: a page the card did not declare as a tab renders without a footer.
+  const showTabs = onTab
   return (
     <div
       style={{
@@ -436,15 +432,13 @@ function NavView({
             gap: 4,
             padding: '6px 4px',
             minHeight: 56,
-            borderTop: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
-            background: adaptSurfaceColorForTheme('#152033', isDark),
+            borderTop: `1px solid ${color('#1E293B')}`,
+            background: color('#152033'),
           }}
         >
           {node.tabs.map((tab) => {
             const selected = tab.id === activeId
-            const color = selected
-              ? adaptTextColorForTheme('#38BDF8', isDark, surfaceHex)
-              : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex)
+            const tabColor = selected ? color('#38BDF8') : color('#94A3B8')
             return (
               <button
                 key={tab.id}
@@ -462,12 +456,12 @@ function NavView({
                   padding: '6px 2px',
                   border: 'none',
                   background: 'transparent',
-                  color,
+                  color: tabColor,
                   fontSize: 11,
                   fontWeight: selected ? 700 : 500,
                 }}
               >
-                <IconGlyph reference={tab.icon} size={20} color={color} />
+                <IconGlyph reference={tab.icon} size={20} color={tabColor} />
                 <span>{tab.label}</span>
               </button>
             )
@@ -497,7 +491,7 @@ function BlockView({
   host: ActionHost
   onSetVariable: (name: string, value: DivValue) => void
 }) {
-  const caption: CSSProperties = { color: adaptTextColorForTheme('#94A3B8', isDark, surfaceHex), fontSize: 11 }
+  const caption: CSSProperties = { color: color('#94A3B8'), fontSize: 11 }
   const inner = (children: RenderNode[]) =>
     children.map((child) => (
       <NodeView
@@ -520,7 +514,7 @@ function BlockView({
           <div
             style={{
               flexShrink: 0,
-              borderTop: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
+              borderTop: `1px solid ${color('#1E293B')}`,
               paddingTop: 8,
               display: 'flex',
               flexDirection: 'column',
@@ -542,7 +536,7 @@ function BlockView({
             justifyContent: block.type === 'bottom_tabs' ? 'space-evenly' : undefined,
             padding: block.type === 'bottom_tabs' ? '6px 4px' : undefined,
             background:
-              block.type === 'bottom_tabs' ? adaptSurfaceColorForTheme('#152033', isDark) : style.background,
+              block.type === 'bottom_tabs' ? color('#152033') : style.background,
           }}
         >
           {block.items.map((item) => {
@@ -561,9 +555,9 @@ function BlockView({
                   padding: '8px 10px',
                   borderRadius: block.type === 'bottom_tabs' ? 12 : 999,
                   background: active
-                    ? adaptButtonBgForTheme('#0EA5E9', isDark)
-                    : adaptSurfaceColorForTheme('#152033', isDark),
-                  color: active ? '#FFFFFF' : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex),
+                    ? color('#0EA5E9')
+                    : color('#152033'),
+                  color: active ? '#FFFFFF' : color('#94A3B8'),
                   fontSize: 12,
                   fontWeight: 600,
                 }}
@@ -572,7 +566,7 @@ function BlockView({
                   <IconGlyph
                     reference={item.icon}
                     size={16}
-                    color={active ? '#FFFFFF' : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex)}
+                    color={active ? '#FFFFFF' : color('#94A3B8')}
                   />
                 ) : null}
                 {item.label}
@@ -587,13 +581,13 @@ function BlockView({
       return (
         <div style={{ ...style, display: 'flex', alignItems: 'center', gap: 12 }}>
           <svg width="64" height="64" viewBox="0 0 64 64">
-            <circle cx="32" cy="32" r="26" fill="none" stroke={adaptBorderColorForTheme('#1E293B', isDark)} strokeWidth="6" />
+            <circle cx="32" cy="32" r="26" fill="none" stroke={color('#1E293B')} strokeWidth="6" />
             <circle
               cx="32"
               cy="32"
               r="26"
               fill="none"
-              stroke={adaptTextColorForTheme('#38BDF8', isDark, surfaceHex)}
+              stroke={color('#38BDF8')}
               strokeWidth="6"
               strokeDasharray={`${circumference * fraction} ${circumference}`}
               strokeLinecap="round"
@@ -606,7 +600,7 @@ function BlockView({
                 ...caption,
                 fontFamily: 'ui-monospace, monospace',
                 fontSize: 18,
-                color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex),
+                color: color('#F8FAFC'),
               }}
             >
               {block.label}
@@ -626,9 +620,9 @@ function BlockView({
             onChange={(event) => onSetVariable(block.variable, event.target.value)}
             style={{
               borderRadius: 10,
-              border: `1px solid ${adaptBorderColorForTheme('#334155', isDark)}`,
-              background: adaptSurfaceColorForTheme('#152033', isDark),
-              color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex),
+              border: `1px solid ${color('#334155')}`,
+              background: color('#152033'),
+              color: color('#F8FAFC'),
               padding: '10px 12px',
               fontSize: 14,
             }}
@@ -651,8 +645,8 @@ function BlockView({
                     height: 8,
                     borderRadius: 8,
                     background: filled
-                      ? adaptButtonBgForTheme('#0EA5E9', isDark)
-                      : adaptSurfaceColorForTheme('#152033', isDark),
+                      ? color('#0EA5E9')
+                      : color('#152033'),
                   }}
                 />
               )
@@ -697,7 +691,7 @@ function BlockView({
             style={{
               borderRadius: 999,
               padding: '12px 18px',
-              background: adaptButtonBgForTheme('#0EA5E9', isDark),
+              background: color('#0EA5E9'),
               color: '#FFFFFF',
               fontWeight: 700,
               fontSize: 12,
@@ -713,8 +707,8 @@ function BlockView({
         <div
           style={{
             ...style,
-            background: adaptSurfaceColorForTheme('#1E293B', isDark),
-            color: adaptTextColorForTheme('#E2E8F0', isDark, surfaceHex),
+            background: color('#1E293B'),
+            color: color('#E2E8F0'),
             borderRadius: 999,
             padding: '10px 16px',
             fontSize: 12,
@@ -742,9 +736,9 @@ function BlockView({
             borderRadius: 10,
             padding: '10px 12px',
             fontSize: 12,
-            background: adaptSurfaceColorForTheme(palette.bg, isDark),
-            color: adaptTextColorForTheme(palette.fg, isDark, surfaceHex),
-            border: `1px solid ${adaptBorderColorForTheme('#1E293B', isDark)}`,
+            background: color(palette.bg),
+            color: color(palette.fg),
+            border: `1px solid ${color('#1E293B')}`,
           }}
         >
           {block.text}
@@ -808,12 +802,12 @@ function BlockView({
               maxHeight: '90%',
               borderRadius: sheet ? '20px 20px 0 0' : 20,
               padding: 14,
-              background: adaptSurfaceColorForTheme('#152033', isDark),
-              border: `1px solid ${adaptBorderColorForTheme('#334155', isDark)}`,
+              background: color('#152033'),
+              border: `1px solid ${color('#334155')}`,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex) }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: color('#F8FAFC') }}>
                 {block.title}
               </span>
               <button type="button" onClick={() => fire(block.dismissActions)} style={controlButton(isDark)}>
@@ -837,7 +831,7 @@ function BlockView({
                     flex: 1,
                     borderRadius: 10,
                     padding: '10px 12px',
-                    background: adaptButtonBgForTheme('#0EA5E9', isDark),
+                    background: color('#0EA5E9'),
                     color: '#FFFFFF',
                     fontSize: 12,
                     fontWeight: 700,
@@ -862,9 +856,9 @@ function controlButton(isDark: boolean): CSSProperties {
     padding: '8px 12px',
     fontSize: 11,
     fontWeight: 600,
-    background: adaptSurfaceColorForTheme('#152033', isDark),
-    color: adaptTextColorForTheme('#94A3B8', isDark),
-    border: `1px solid ${adaptBorderColorForTheme('#334155', isDark)}`,
+    background: color('#152033'),
+    color: color('#94A3B8'),
+    border: `1px solid ${color('#334155')}`,
   }
 }
 
@@ -892,8 +886,8 @@ function ChartView({
   const height = Math.max(120, spec.heightDp - 60)
   const max = Math.max(1, ...spec.points.map((point) => point.value))
   const total = spec.points.reduce((sum, point) => sum + point.value, 0)
-  const axis = adaptBorderColorForTheme('#1E293B', isDark)
-  const label = adaptTextColorForTheme('#94A3B8', isDark, surfaceHex)
+  const axis = color('#1E293B')
+  const label = color('#94A3B8')
 
   const selectPoint = (index: number) => {
     setSelected(index)
@@ -935,7 +929,7 @@ function ChartView({
                 key={point.id}
                 d={d}
                 fill={point.colorHex}
-                stroke={selected === index ? '#FFFFFF' : adaptSurfaceColorForTheme('#0B1120', isDark)}
+                stroke={selected === index ? '#FFFFFF' : color('#0B1120')}
                 strokeWidth={selected === index ? 2 : 1}
                 onClick={() => selectPoint(index)}
                 style={{ cursor: 'pointer' }}
@@ -1014,13 +1008,13 @@ function ChartView({
     <div
       style={{
         ...style,
-        background: adaptSurfaceColorForTheme('#152033', isDark),
+        background: color('#152033'),
         borderRadius: 14,
         padding: 12,
         border: `1px solid ${axis}`,
       }}
     >
-      <div style={{ fontSize: 12, fontWeight: 700, color: adaptTextColorForTheme('#F8FAFC', isDark, surfaceHex) }}>{spec.title}</div>
+      <div style={{ fontSize: 12, fontWeight: 700, color: color('#F8FAFC') }}>{spec.title}</div>
       <div style={{ fontSize: 10, color: label, marginBottom: 6 }}>{spec.subtitle}</div>
       {spec.allowTypeSwitch ? (
         <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
@@ -1035,11 +1029,11 @@ function ChartView({
                   flex: 1,
                   height: 30,
                   borderRadius: 8,
-                  border: `1px solid ${on ? adaptButtonBgForTheme('#0EA5E9', isDark) : axis}`,
+                  border: `1px solid ${on ? color('#0EA5E9') : axis}`,
                   background: on
-                    ? adaptButtonBgForTheme('#0EA5E9', isDark)
-                    : adaptSurfaceColorForTheme('#0B1120', isDark),
-                  color: on ? '#FFFFFF' : adaptTextColorForTheme('#94A3B8', isDark, surfaceHex),
+                    ? color('#0EA5E9')
+                    : color('#0B1120'),
+                  color: on ? '#FFFFFF' : color('#94A3B8'),
                   fontSize: 10,
                   fontWeight: 700,
                 }}
@@ -1051,13 +1045,13 @@ function ChartView({
         </div>
       ) : null}
       <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-        <Kpi label="TOTAL" value={`${spec.valuePrefix}${total}${spec.valueSuffix}`} tone={adaptTextColorForTheme('#38BDF8', isDark, surfaceHex)} />
-        <Kpi label="PEAK" value={`${spec.valuePrefix}${Math.max(0, ...spec.points.map((point) => point.value))}${spec.valueSuffix}`} tone={adaptTextColorForTheme('#34D399', isDark, surfaceHex)} />
+        <Kpi label="TOTAL" value={`${spec.valuePrefix}${total}${spec.valueSuffix}`} tone={color('#38BDF8')} />
+        <Kpi label="PEAK" value={`${spec.valuePrefix}${Math.max(0, ...spec.points.map((point) => point.value))}${spec.valueSuffix}`} tone={color('#34D399')} />
         {selectedPoint ? (
           <Kpi
             label="SELECTED"
             value={`${selectedPoint.label} ${spec.valuePrefix}${selectedPoint.value}${spec.valueSuffix}`}
-            tone={adaptTextColorForTheme('#FBBF24', isDark, surfaceHex)}
+            tone={color('#FBBF24')}
           />
         ) : null}
       </div>

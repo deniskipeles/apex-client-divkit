@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const beeperCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#1E1B4B",
+  "background": [{"type": "solid", "color": "#1E1B4B"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

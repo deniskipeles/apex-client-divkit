@@ -369,13 +369,34 @@ app state instead of authoring defaults:
   tree: card-level assertions must read the payload, not the `TextView`s. Compose also does not
   surface them as `clickable` in `uiautomator`, so a tap dump cannot tell a working block from an
   inert one — tap it and read the resulting screen or the workspace database instead.
-- `DivCustom` ignores node-level `action`/`actions`; `DivThemePass.normalizeNode` mirrors them
-  into `custom_props`, and blocks read them with `actionListOf` (a lone action object, the kit's
-  `{actions: […]}` wrapper, or a bare array). Blocks nested in `custom_props` (`row_card`, sheet
-  bodies) are normalised when the block renders them through `NestedDivDocument`, not by the
-  card-level pass.
+- `DivCustom` ignores node-level `action`/`actions`; `DivDocument.mirrorCustomActions` copies
+  them into `custom_props` (a dispatch shim, not a visual rewrite), and blocks read them with
+  `actionListOf` (a lone action object, the kit's `{actions: […]}` wrapper, or a bare array).
 - Robolectric cannot click a Compose-rendered custom button, so `DemoCardRenderTest` asserts the
   payload the card carries plus the DivKit-side variable resolution.
+
+### A workspace is its own app
+
+A card owns its screen. The engine edits the **envelope** only — `DivDocument` fills in
+`log_id`/`states` and nothing else. Colours, spacing, node types and layout go to `Div2View`
+untouched, so a card renders here exactly as it does in the DivKit playground:
+
+- **No theme adaptation.** The renderer does not re-tint cards for the terminal's light/dark
+  setting. `engine/ui/WorkspaceTheme.kt` supplies the palette `DivCustom` blocks read
+  (`EngineScreen` wraps the card in it), so blocks stay stable whatever the shell theme is.
+  Do not add `adapt*ColorForTheme`-style passes back — a light-mode rewrite of a dark-authored
+  card is exactly the drift that makes the device and the preview disagree.
+- **No node-shorthand rewriting.** `background_color`, `corner_radius`, `item_spacing`,
+  `weight`, `size`/`preview_height` and `type: "button"` are authoring shorthands. They are
+  expanded at **bundle build time** by `apps/dev-server/scripts/lib/divkit-normalize.mjs`, so
+  the shipped JSON is DivKit 33. A card that reaches the device with one of them is a generator
+  bug: fix the kit/bundle, not the renderer.
+- **The host adds one overlay: the standout pill.** `PosTerminalTab` renders the card
+  full-viewport (`isFullViewportCard` reads only the root `match_parent`, never a card type) and
+  the pill floats above it. No breadcrumb, footer or other host chrome.
+- `sdui_nav` is UI-dumb: it renders a tab bar only for the pages the card declares as tabs. A
+  pushed page the card did not declare renders with no footer, and the block never injects a
+  back/nav bar of its own.
 
 `apps/dev-server/scripts/build-workspaces.mjs` writes both the dev-server bundles
 (`client/public/workspaces/<id>/`) and the Android demo resources
@@ -850,8 +871,10 @@ Behaviour that bites:
   the generated `apex_tools_test` chart had no `data_var` and its `json_list` had no rows.
 - `theme.ts` parses hex like Android `Color(long)`: six digits become opaque RGB and eight
   digits are AARRGGBB (`#111319` must stay `#111319`, not become
-  `rgba(255,17,19,0.098)`). The preview reads standard DivKit `tint_color` and
-  `accessibility.description`; the legacy `tint` / `content_description` keys are fallbacks.
+  `rgba(255,17,19,0.098)`). `color()` renders a declared colour as authored — the preview has no
+  light/dark re-tint, because the device has none either. The preview reads standard DivKit
+  `tint_color` and `accessibility.description`; the legacy `tint` / `content_description` keys
+  are fallbacks.
 - A card whose root is a `bottom_sheet` / `form_modal` block is already a sheet. The preview's
   `sheet://present` host skips its own chrome for those cards; wrapping them twice clipped the
   body to the header. DivKit containers dispatch `actions`, so the preview must run them too —

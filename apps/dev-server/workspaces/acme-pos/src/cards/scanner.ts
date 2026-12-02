@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const scannerCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#0C1F14",
+  "background": [{"type": "solid", "color": "#0C1F14"}],
   "corner_radius": 12,
   "item_spacing": 10,
   "paddings": {
@@ -21,7 +21,7 @@ export const scannerCard: DivNode = new DivContainer({
   },
   "items": [
     new DivContainer({
-      "background_color": "#0C1F14",
+      "background": [{"type": "solid", "color": "#0C1F14"}],
       "corner_radius": 10,
       "paddings": {
         "left": 12,
@@ -54,7 +54,7 @@ export const scannerCard: DivNode = new DivContainer({
       ],
     } as any),
     new DivContainer({
-      "background_color": "#0A1A0F",
+      "background": [{"type": "solid", "color": "#0A1A0F"}],
       "corner_radius": 10,
       "paddings": {
         "left": 12,
@@ -296,7 +296,7 @@ export const scannerCard: DivNode = new DivContainer({
       ],
     } as any),
     new DivContainer({
-      "background_color": "#071B10",
+      "background": [{"type": "solid", "color": "#071B10"}],
       "corner_radius": 10,
       "paddings": {
         "left": 12,

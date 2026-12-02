@@ -62,7 +62,6 @@ import kotlin.math.abs
  * `verticalScroll` (which measures children with unbounded height). Tool cards keep scrolling.
  */
 private fun isFullViewportCard(json: String): Boolean {
-    if (json.contains("sdui_nav")) return true
     return runCatching {
         val root = JSONObject(json)
         val card = root.optJSONObject("card") ?: root
@@ -142,32 +141,21 @@ fun PosTerminalTab(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorScheme.background)
+            .background(engine.ui.WorkspaceCanvas)
     ) {
-        // 1. Active Workspace Screen (Full-Screen Self-Contained Tenant SDUI Content + Native
-        //    Bridge Cards). The breadcrumb is pinned outside the scroll container so a long
-        //    card can never push the only way back to the hub off-screen.
+        // 1. Active Workspace Screen: the card owns the whole area. The standout pill is the only
+        //    host overlay, so nothing here insets or frames the card on its behalf.
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("workspace_active_screen_area")
         ) {
-            if (uiState.cardStack.size > 1) {
-                // The collapsed app-bar pill sits at TopCenter, so the breadcrumb clears it.
-                Box(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 30.dp)) {
-                    CardStackBreadcrumb(
-                        stack = uiState.cardStack,
-                        onBack = { viewModel.navigateBack() }
-                    )
-                }
-            }
-
             // A2. Dynamic DivKit SDUI card. Route index 0 is the entry hub; tool cards are
             //    pushed on top of it through nav://push, so only the visible card renders here.
             val visibleCardJson = uiState.activeCardJson.ifBlank { uiState.verifiedDivKitJson }
-            // A `sdui_nav` hub (or any card that declares a match_parent root) owns the whole
-            // viewport: its pinned footer tabs cannot stick when an outer scroll measures it with
-            // unbounded height. Those cards render flush; tool cards keep the padded scroll.
+            // A card that declares a `match_parent` root owns the viewport and renders flush; an
+            // outer scroll would measure it with unbounded height. A card that does not is taller
+            // than the screen by definition, so the host scrolls it.
             val isFullViewport = isFullViewportCard(visibleCardJson)
 
             if (isFullViewport) {
@@ -175,9 +163,6 @@ fun PosTerminalTab(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        // The collapsed standout pill floats over the top of the canvas, so a
-                        // full-viewport card starts below it instead of under it.
-                        .padding(top = if (isAppBarExpanded) 60.dp else 32.dp)
                         .pointerInput(isAppBarExpanded) {
                             if (!isAppBarExpanded) return@pointerInput
                             awaitEachGesture {
@@ -240,21 +225,6 @@ fun PosTerminalTab(
                             }
                         }
                         .verticalScroll(workspaceScrollState)
-                        .padding(
-                            start = 14.dp,
-                            end = 14.dp,
-                            // The collapsed state floats the 48dp standout pill over the scroll area,
-                            // so the landing card has to start below it or the pill lands on the
-                            // title. A pushed card already sits under the breadcrumb, which clears
-                            // the pill, so it keeps the tighter inset.
-                            top = when {
-                                isAppBarExpanded -> 68.dp
-                                uiState.cardStack.size > 1 -> 12.dp
-                                else -> 44.dp
-                            },
-                            bottom = 24.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (visibleCardJson.isNotBlank()) {
                         key(
@@ -649,84 +619,6 @@ fun PosTerminalTab(
     }
 }
 
-/** Human label for a card id: the stack must never show `tool_kiosk_customer` to a user. */
-private fun cardStackLabel(id: String): String {
-    KIOSK_CARD_LABELS[id]?.let { return it }
-    val words = id.removePrefix("hub_").removePrefix("tool_").split('_').filter { it.isNotBlank() }
-    return words.joinToString(" ") { word ->
-        if (word.length <= 2) word.uppercase() else word.replaceFirstChar { it.uppercase() }
-    }
-}
-
-private val KIOSK_CARD_LABELS = mapOf(
-    "hub_apex_kiosk" to "APEX KIOSK",
-    "tool_kiosk_customer" to "Customer order",
-    "tool_kiosk_owner" to "Owner receipt",
-    "tool_kiosk_transfer" to "QR transfer",
-    "tool_kiosk_lan" to "LAN share"
-)
-
-/** Shows how deep the card stack is and offers one-tap return to the hub. */
-@Composable
-private fun CardStackBreadcrumb(
-    stack: List<String>,
-    onBack: () -> Unit
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        color = colorScheme.surface,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, colorScheme.outline),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("card_stack_breadcrumb")
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Surface(
-                color = colorScheme.primary.copy(alpha = 0.15f),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onBack)
-                    .testTag("card_stack_back_button")
-            ) {
-                Text(
-                    text = "← Hub",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
-            Text(
-                text = stack.joinToString(" › ") { cardStackLabel(it) },
-                fontSize = 11.sp,
-                color = colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "${stack.size}",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.primary
-            )
-        }
-    }
-}
-
-/**
- * Every cached DivKit schema version for the active tenant, with a confirmed rollback.
- *
- * Rollback activates the chosen `sdui_schema_versions` row, re-renders the restored payload and
- * keeps it active across relaunches: [com.example.enginehost.SduiEngineViewModel.needsDemoCardRefresh]
- * refuses to overwrite a rolled-back row, so the choice survives a cold start.
- */
 @Composable
 fun SchemaVersionRollbackSheet(
     uiState: SduiEngineUiState,

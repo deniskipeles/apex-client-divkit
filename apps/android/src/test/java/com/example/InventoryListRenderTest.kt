@@ -58,7 +58,7 @@ class InventoryListRenderTest {
         val host = FrameLayout(context)
         host.addView(renderer.view)
         activity.setContentView(host)
-        renderer.setCardJson(document.toString(), isDark = false)
+        renderer.setCardJson(document.toString())
         idle()
         renderer.view.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),

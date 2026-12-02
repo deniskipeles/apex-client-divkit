@@ -1,5 +1,11 @@
 {
   "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#071221"
+    }
+  ],
   "border": {
     "corner_radius": 14,
     "stroke": {
@@ -13,6 +19,12 @@
   "items": [
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#0F2744"
+        }
+      ],
       "border": {
         "corner_radius": 12,
         "stroke": {
@@ -72,6 +84,12 @@
       "items": [
         {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0C1F3A"
+            }
+          ],
           "border": {
             "corner_radius": 10,
             "stroke": {
@@ -114,6 +132,12 @@
         },
         {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0C1F3A"
+            }
+          ],
           "border": {
             "corner_radius": 10,
             "stroke": {
@@ -159,6 +183,12 @@
         },
         {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0C1F3A"
+            }
+          ],
           "border": {
             "corner_radius": 10,
             "stroke": {
@@ -530,6 +560,12 @@
     },
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#0F172A"
+        }
+      ],
       "border": {
         "corner_radius": 10,
         "stroke": {
@@ -546,6 +582,12 @@
           "items": [
             {
               "type": "input",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#1E293B"
+                }
+              ],
               "font_size": 13,
               "hint_text": "Item name…",
               "paddings": {
@@ -559,6 +601,12 @@
             },
             {
               "type": "input",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#1E293B"
+                }
+              ],
               "font_size": 13,
               "hint_text": "Price ($)",
               "keyboard_type": "number",
@@ -729,6 +777,12 @@
         "item_spacing": 6,
         "row_card": {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0F172A"
+            }
+          ],
           "border": {
             "corner_radius": 10,
             "stroke": {

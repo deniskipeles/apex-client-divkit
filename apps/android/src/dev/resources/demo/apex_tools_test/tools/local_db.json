@@ -77,6 +77,12 @@
       "items": [
         {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#111C2E"
+            }
+          ],
           "border": {
             "corner_radius": 16,
             "stroke": {
@@ -116,6 +122,12 @@
         },
         {
           "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#111C2E"
+            }
+          ],
           "border": {
             "corner_radius": 16,
             "stroke": {

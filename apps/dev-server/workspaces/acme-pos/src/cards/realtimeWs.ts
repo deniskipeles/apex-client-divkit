@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const realtimeWsCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#0B1F2A",
+  "background": [{"type": "solid", "color": "#0B1F2A"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

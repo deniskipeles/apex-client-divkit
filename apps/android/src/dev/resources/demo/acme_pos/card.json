@@ -481,6 +481,12 @@
           "items": [
             {
               "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#1E293B"
+                }
+              ],
               "border": {
                 "corner_radius": 14,
                 "stroke": {
@@ -527,6 +533,12 @@
                       "items": [
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#0F172A"
+                            }
+                          ],
                           "items": [
                             {
                               "type": "text",
@@ -561,6 +573,12 @@
                       "items": [
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#0F172A"
+                            }
+                          ],
                           "items": [
                             {
                               "type": "text",
@@ -598,6 +616,12 @@
                       "items": [
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#0F172A"
+                            }
+                          ],
                           "items": [
                             {
                               "type": "text",
@@ -682,6 +706,12 @@
             },
             {
               "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#0F172A"
+                }
+              ],
               "items": [
                 {
                   "type": "text",

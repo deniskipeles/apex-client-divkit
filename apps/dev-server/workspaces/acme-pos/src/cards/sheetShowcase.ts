@@ -40,7 +40,7 @@ export const sheetShowcaseCard: DivNode = {
               "font_size": 15,
               "font_weight": "bold",
               "text_color": "#FFFFFF",
-              "background_color": "#8B5CF6",
+              "background": [{"type": "solid", "color": "#8B5CF6"}],
               "corner_radius": 12,
               "paddings": {
                 "left": 16,

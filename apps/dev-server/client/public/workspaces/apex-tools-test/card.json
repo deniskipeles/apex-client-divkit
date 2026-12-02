@@ -536,6 +536,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#0EA5E9"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 2,
                             "border": {
@@ -591,7 +597,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -624,13 +635,7 @@
                           "width": {
                             "type": "match_parent"
                           },
-                          "id": "metric_samples",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_samples"
                         },
                         {
                           "type": "container",
@@ -641,7 +646,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -675,12 +685,6 @@
                             "type": "match_parent"
                           },
                           "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ],
                           "margins": {
                             "left": 8
                           }
@@ -1926,6 +1930,12 @@
                       "items": [
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -1965,6 +1975,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -2258,7 +2274,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -2288,13 +2309,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -2309,6 +2324,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -2781,7 +2802,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -2811,13 +2837,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -2832,6 +2852,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -3455,7 +3481,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -3485,13 +3516,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -3506,6 +3531,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -3928,7 +3959,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -3958,13 +3994,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -3979,6 +4009,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -4267,7 +4303,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -4297,13 +4338,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -4318,6 +4353,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -4787,7 +4828,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -4817,13 +4863,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -4838,6 +4878,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -5300,7 +5346,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -5330,13 +5381,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -5351,6 +5396,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -5729,7 +5780,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -5759,13 +5815,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -5780,6 +5830,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -6034,7 +6090,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -6064,13 +6125,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -6085,6 +6140,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -6377,7 +6438,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -6407,13 +6473,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -6428,6 +6488,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -7151,7 +7217,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -7181,13 +7252,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -7202,6 +7267,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -7488,7 +7559,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -7518,13 +7594,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -7539,6 +7609,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -7825,7 +7901,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -7855,13 +7936,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -7876,6 +7951,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -8171,7 +8252,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -8201,13 +8287,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -8222,6 +8302,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -8478,7 +8564,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -8508,13 +8599,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -8529,6 +8614,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -8910,7 +9001,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -8940,13 +9036,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -8961,6 +9051,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -9562,7 +9658,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -9592,13 +9693,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -9613,6 +9708,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -10070,7 +10171,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -10100,13 +10206,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -10121,6 +10221,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -10776,7 +10882,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -10806,13 +10917,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -10827,6 +10932,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -11259,7 +11370,12 @@
                             "right": 12,
                             "bottom": 8
                           },
-                          "background_color": "#16233A",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#16233A"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 12,
                             "stroke": {
@@ -11289,13 +11405,7 @@
                               }
                             }
                           ],
-                          "id": "metric_status",
-                          "background": [
-                            {
-                              "type": "solid",
-                              "color": "#16233A"
-                            }
-                          ]
+                          "id": "metric_status"
                         },
                         {
                           "type": "custom",
@@ -11310,6 +11420,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -11680,6 +11796,12 @@
                       "items": [
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {
@@ -11793,6 +11915,12 @@
                         },
                         {
                           "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#111C2E"
+                            }
+                          ],
                           "border": {
                             "corner_radius": 16,
                             "stroke": {

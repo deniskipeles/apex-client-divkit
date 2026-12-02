@@ -37,7 +37,6 @@ export function WorkspaceView() {
   const [slug, setSlug] = useHashQueryParam('ws')
   const [deviceId, setDeviceId] = useHashQueryParam('device')
   const [rotatedParam, setRotatedParam] = useHashQueryParam('rotate')
-  const [themeParam, setThemeParam] = useHashQueryParam('theme')
 
   const [index, setIndex] = useState<WorkspaceIndex | null>(null)
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null)
@@ -58,7 +57,6 @@ export function WorkspaceView() {
 
   const device = getDevice(deviceId || 'iphone-14-pro')
   const rotated = rotatedParam === '1'
-  const isDark = themeParam !== 'light'
 
   useEffect(() => {
     let alive = true
@@ -182,13 +180,6 @@ export function WorkspaceView() {
             <IconButton title="Rotate" active={rotated} onClick={() => setRotatedParam(rotated ? null : '1')}>
               ⟲ Rotate
             </IconButton>
-            <IconButton
-              title="Toggle light/dark preview"
-              active={!isDark}
-              onClick={() => setThemeParam(isDark ? 'light' : null)}
-            >
-              {isDark ? '☀ Light' : '☾ Dark'}
-            </IconButton>
             <IconButton title="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(2)))}>
               −
             </IconButton>
@@ -265,7 +256,6 @@ export function WorkspaceView() {
               workspace={workspace}
               restartKey={restartKey}
               mode={mode}
-              isDark={isDark}
               openRequest={openRequest}
               backRequest={backRequest}
               onEvent={onEvent}

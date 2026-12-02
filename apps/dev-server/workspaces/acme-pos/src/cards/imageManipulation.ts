@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const imageManipulationCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#1E1B2E",
+  "background": [{"type": "solid", "color": "#1E1B2E"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

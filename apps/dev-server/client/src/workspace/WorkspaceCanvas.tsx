@@ -32,7 +32,6 @@ export interface WorkspaceCanvasProps {
   /** `local` runs only in-page implementations; `server` calls `/api/tools/invoke`. */
   mode?: ToolExecutionMode
   /** Light/dark preview, matching the Android system theme adaptation. */
-  isDark?: boolean
   /** Imperative jump used by the inspector (the kiosk hub itself has no nav buttons). */
   openRequest?: { cardId: string; nonce: number } | null
   /** Imperative pop used by the previewer chrome for cards without their own Back button. */
@@ -135,7 +134,6 @@ export function WorkspaceCanvas({
   workspace,
   restartKey,
   mode = 'local',
-  isDark = true,
   openRequest,
   backRequest,
   onEvent,
@@ -390,7 +388,7 @@ export function WorkspaceCanvas({
   return (
     <div
       className="relative h-full w-full overflow-hidden"
-      style={{ background: isDark ? '#0B1120' : '#F1F5F9' }}
+      style={{ background: '#0B1120' }}
     >
       {cardsForRender.map((id) => (
         <div
@@ -401,7 +399,6 @@ export function WorkspaceCanvas({
             card={cards.current.get(id)}
             variables={vars}
             getVariables={getVariables}
-            isDark={isDark}
             onAction={handleAction}
             onSetVariable={setVariable}
             onEvent={(text) => onEvent({ t: Date.now(), kind: 'action', text: `${id}: ${text}` })}
@@ -416,7 +413,6 @@ export function WorkspaceCanvas({
               card={sheetCard}
               variables={vars}
               getVariables={getVariables}
-              isDark={isDark}
               onAction={handleAction}
               onSetVariable={setVariable}
               onEvent={(text) => onEvent({ t: Date.now(), kind: 'action', text: `sheet: ${text}` })}
@@ -426,7 +422,7 @@ export function WorkspaceCanvas({
           <div className="absolute inset-0 flex flex-col justify-end bg-black/60">
             <div
               className="h-[85%] min-h-0 overflow-y-auto rounded-t-2xl pb-3 shadow-2xl"
-              style={{ background: isDark ? '#0B1120' : '#F1F5F9' }}
+              style={{ background: '#0B1120' }}
             >
               <div className="flex items-center justify-between px-4 py-2">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-ink-faint">sheet · {sheetId}</span>
@@ -445,7 +441,6 @@ export function WorkspaceCanvas({
                 card={sheetCard}
                 variables={vars}
                 getVariables={getVariables}
-                isDark={isDark}
                 onAction={handleAction}
                 onSetVariable={setVariable}
                 onEvent={(text) => onEvent({ t: Date.now(), kind: 'action', text: `sheet: ${text}` })}

@@ -279,7 +279,7 @@ export const metric = (opts: {
     orientation: 'vertical',
     item_spacing: space(1),
     paddings: { left: space(3), top: space(2), right: space(3), bottom: space(2) },
-    background_color: palette.surfaceAlt,
+    background: [{ type: 'solid', color: palette.surfaceAlt }],
     border: { corner_radius: radius.md, stroke: { color: palette.line, width: 1 } },
     items: [
       { type: 'text', text: opts.label, font_size: ramp.label, font_weight: 'bold', text_color: palette.textMuted },

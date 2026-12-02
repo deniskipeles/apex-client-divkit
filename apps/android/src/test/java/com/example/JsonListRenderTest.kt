@@ -53,7 +53,7 @@ class JsonListRenderTest {
         val host = FrameLayout(context)
         host.addView(renderer.view)
         activity.setContentView(host)
-        renderer.setCardJson(json, isDark = false)
+        renderer.setCardJson(json)
         idle()
         renderer.view.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),

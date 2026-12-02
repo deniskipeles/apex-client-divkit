@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const screenCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#0F172A",
+  "background": [{"type": "solid", "color": "#0F172A"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

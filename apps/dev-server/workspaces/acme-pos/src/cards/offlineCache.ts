@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const offlineCacheCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#1C1917",
+  "background": [{"type": "solid", "color": "#1C1917"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

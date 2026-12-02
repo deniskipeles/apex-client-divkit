@@ -1,5 +1,11 @@
 {
   "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#1F2937"
+    }
+  ],
   "border": {
     "corner_radius": 12,
     "stroke": {

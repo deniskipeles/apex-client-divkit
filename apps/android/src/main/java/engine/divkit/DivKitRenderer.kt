@@ -63,13 +63,12 @@ class DivKitRenderer(
      * bare DivKit document. A document DivKit cannot parse leaves the previous one on screen:
      * blanking a working card because a new payload is malformed hides the real failure.
      */
-    fun setCardJson(json: String, isDark: Boolean) {
-        customBlocks.isDark.value = isDark
-        val card = DivDocument.parseCard(json, isDark) ?: return
+    fun setCardJson(json: String) {
+        val card = DivDocument.parseCard(json) ?: return
         setDocument(card)
     }
 
-    /** Renders an already-themed DivKit document. */
+    /** Renders an already-built DivKit document. */
     fun setDocument(document: JSONObject) {
         val card = JSONObject(document.toString())
         val seeds = mutableMapOf<String, DivVariableValue>()
@@ -131,12 +130,6 @@ class DivKitRenderer(
         "array" -> Variable.ArrayVariable(name, value as? JSONArray ?: JSONArray())
         "dict" -> Variable.DictVariable(name, value as? JSONObject ?: JSONObject())
         else -> Variable.StringVariable(name, value?.toString() ?: "")
-    }
-
-    /** Applies the light/dark palette to a nested document the host composed itself. */
-    fun setDocument(document: JSONObject, isDark: Boolean) {
-        customBlocks.isDark.value = isDark
-        setDocument(DivThemePass.apply(DivDocument.normalizeDocument(document), isDark))
     }
 
     /**

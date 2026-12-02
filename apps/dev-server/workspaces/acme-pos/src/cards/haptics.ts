@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const hapticsCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#1F2937",
+  "background": [{"type": "solid", "color": "#1F2937"}],
   "corner_radius": 12,
   "paddings": {
     "left": 12,

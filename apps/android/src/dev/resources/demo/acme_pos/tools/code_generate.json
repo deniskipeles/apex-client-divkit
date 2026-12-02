@@ -1,5 +1,11 @@
 {
   "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#1A1200"
+    }
+  ],
   "border": {
     "corner_radius": 14,
     "stroke": {
@@ -32,6 +38,12 @@
     },
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#0D0900"
+        }
+      ],
       "items": [
         {
           "type": "text",
@@ -82,6 +94,12 @@
     },
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#FAFAFA"
+        }
+      ],
       "items": [
         {
           "type": "image",
@@ -278,6 +296,12 @@
     },
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#002020"
+        }
+      ],
       "items": [
         {
           "type": "text",

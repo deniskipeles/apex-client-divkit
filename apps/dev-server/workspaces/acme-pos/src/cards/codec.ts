@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const codecCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#071221",
+  "background": [{"type": "solid", "color": "#071221"}],
   "corner_radius": 14,
   "paddings": {
     "left": 14,

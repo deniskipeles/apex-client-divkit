@@ -3,7 +3,7 @@ import type { DivNode } from '../../../core/kit/div.ts'
 
 export const biometricsCard: DivNode = new DivContainer({
   "orientation": "vertical",
-  "background_color": "#0D0D0D",
+  "background": [{"type": "solid", "color": "#0D0D0D"}],
   "corner_radius": 14,
   "item_spacing": 12,
   "paddings": {
@@ -21,7 +21,7 @@ export const biometricsCard: DivNode = new DivContainer({
   },
   "items": [
     new DivContainer({
-      "background_color": "#1A0A0A",
+      "background": [{"type": "solid", "color": "#1A0A0A"}],
       "corner_radius": 10,
       "paddings": {
         "left": 12,
@@ -61,7 +61,7 @@ export const biometricsCard: DivNode = new DivContainer({
       ],
     } as any),
     new DivContainer({
-      "background_color": "#1A0A0A",
+      "background": [{"type": "solid", "color": "#1A0A0A"}],
       "corner_radius": 10,
       "paddings": {
         "left": 12,
