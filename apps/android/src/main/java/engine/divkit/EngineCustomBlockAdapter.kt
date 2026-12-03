@@ -2,18 +2,22 @@ package engine.divkit
 
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.runtime.staticCompositionLocalOf
 import engine.ui.WorkspaceTheme
 import com.yandex.div.core.DivCustomContainerViewAdapter
+import com.yandex.div.core.expression.variables.DivVariableController
 import com.yandex.div.core.state.DivStatePath
 import com.yandex.div.core.view2.Div2View
 import com.yandex.div.json.expressions.ExpressionResolver
 import com.yandex.div2.DivCustom
+import engine.state.CardVariables
 import engine.state.EngineStateBridge
 import engine.ui.SduiCustomBlocks
 import kotlinx.serialization.json.Json
@@ -31,6 +35,7 @@ import java.util.WeakHashMap
  */
 internal class EngineCustomBlockAdapter(
     private val dispatch: (url: String, payload: String?) -> Unit,
+    private val controller: () -> DivVariableController,
 ) : DivCustomContainerViewAdapter {
 
     /** `DivCustom` per hosted view. ComposeView is final, so the model lives beside it. */
@@ -49,8 +54,12 @@ internal class EngineCustomBlockAdapter(
         nodes[view] = node
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         view.setContent {
-            WorkspaceTheme {
-                CustomBlockContent(node, dispatch)
+            // A block that renders card JSON (a nav page, a sheet) hands the controller down, so
+            // the nested view resolves the card's own variables instead of an empty controller.
+            CompositionLocalProvider(LocalDivVariableController provides controller()) {
+                WorkspaceTheme {
+                    CustomBlockContent(node, dispatch)
+                }
             }
         }
         return view
@@ -74,14 +83,20 @@ internal class EngineCustomBlockAdapter(
     }
 }
 
+/** The controller of the card the block is rendered in; null outside a card. */
+val LocalDivVariableController = staticCompositionLocalOf<DivVariableController?> { null }
+
 @Composable
 private fun CustomBlockContent(node: MutableState<DivCustom?>, dispatch: (url: String, payload: String?) -> Unit) {
     val div = node.value ?: return
-    val variables by EngineStateBridge.state.collectAsState()
+    val bridgeState by EngineStateBridge.state.collectAsState()
+    val cardState by CardVariables.state.collectAsState()
     SduiCustomBlocks.Content(
         customType = div.customType ?: return,
         props = div.customProps.toJsonObject(),
-        variables = variables,
+        // `custom_props` is raw JSON a block evaluates itself, so it needs the card's variables
+        // too — `pos_view` and `qty_1` never reach `EngineStateBridge`, which is scoped.
+        variables = bridgeState + cardState,
         dispatch = dispatch,
     )
 }

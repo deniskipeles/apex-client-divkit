@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import engine.divkit.DivKitRenderer
+import engine.divkit.LocalDivVariableController
 import engine.state.EngineStateBridge
 import kotlinx.serialization.json.JsonObject
 import org.json.JSONArray
@@ -53,8 +54,17 @@ fun NestedDivDocument(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val dispatchState = rememberUpdatedState(dispatch)
-    val renderer = remember(context, lifecycleOwner) {
-        DivKitRenderer(context, lifecycleOwner) { url, payload -> dispatchState.value(url, payload) }
+    // The page is part of the card that contains it, so it renders against that card's variable
+    // controller. A fresh controller knows none of the card's variables and every `@{…}` in the
+    // page falls back to its DivKit default.
+    val parentController = LocalDivVariableController.current
+    val renderer = remember(context, lifecycleOwner, parentController) {
+        DivKitRenderer(
+            context = context,
+            lifecycleOwner = lifecycleOwner,
+            dispatch = { url, payload -> dispatchState.value(url, payload) },
+            sharedController = parentController,
+        )
     }
     DisposableEffect(renderer) { onDispose { renderer.release() } }
 

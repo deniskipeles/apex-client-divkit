@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import engine.crypto.currentTimeMillis
+import engine.state.CardVariableSink
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.tools.audio.AudioToneSynthesizer
@@ -30,6 +31,14 @@ object NativeToolsSuite {
         "MISMATCH", "KEY_CHANGED",
         // A JSON document that failed validation is a rejected input.
         "INVALID"
+    )
+
+    /**
+     * The field a `?out=<variable>` action reports: the result the card actually wants, in the
+     * order the tool families name it.
+     */
+    private val PRIMARY_OUTPUT_KEYS = listOf(
+        "raw_value", "value", "code_content", "content", "uri", "path", "text", "status"
     )
 
     /**
@@ -397,9 +406,13 @@ object NativeToolsSuite {
         tenantId: String = "default"
     ): ToolExecutionOutcome {
         val startTime = currentTimeMillis()
-        val path = url.removePrefix("tools://").removePrefix("tool://")
+        // A card writes `tools://scan/scan?out=scanned_sku`; the query carries arguments, so it is
+        // split off before the tool and operation, not after.
+        val pathAndQuery = url.removePrefix("tools://").removePrefix("tool://")
+        val path = pathAndQuery.substringBefore('?')
+        val queryOptions = parseQueryOptions(pathAndQuery.substringAfter('?', ""))
         val toolRaw = path.substringBefore('/')
-        val operation = path.substringAfter('/', "default").substringBefore('?')
+        val operation = path.substringAfter('/', "default")
 
         val toolId = normalizeToolId(toolRaw)
         val schema = registeredSchemas.firstOrNull { it.toolId.equals(toolId, ignoreCase = true) }
@@ -412,6 +425,7 @@ object NativeToolsSuite {
 
         val options = buildMap {
             schema.defaultOptions.forEach { (k, v) -> put(k, v) }
+            queryOptions.forEach { (k, v) -> put(k, v) }
             payload["options"]?.jsonObject?.forEach { (k, v) ->
                 put(k, v.jsonPrimitive.contentOrNull ?: v.toString())
             }
@@ -448,6 +462,7 @@ object NativeToolsSuite {
             "code-generate" -> executeCodeGenerate(operation, options, payload, tenantId)
             "screen" -> executeScreen(operation, options, payload, tenantId)
             "files" -> executeFiles(operation, options, payload, tenantId)
+            "image" -> executeImageSource(operation, options, payload)
             else -> executeGenericFallback(toolId, operation, payload)
         }
 
@@ -476,6 +491,17 @@ object NativeToolsSuite {
             }
         }
 
+        // `?out=<variable>` is how a card asks for a result in its own variable (`scanned_sku`),
+        // which `EngineStateBridge` cannot hold: its names are scoped to the workspace.
+        val outName = options["out"]?.takeIf { it.isNotBlank() }
+        if (outName != null) {
+            val primary = PRIMARY_OUTPUT_KEYS.firstNotNullOfOrNull { outcome.dataMap[it] }
+            if (primary != null) {
+                CardVariableSink.write(outName, primary.toString())
+                finalVariables[outName] = DivVariableValue.Str(primary.toString())
+            }
+        }
+
         return ToolExecutionOutcome(
             // Statuses are domain-specific ("ENCRYPTED", "ALREADY_PAIRED", ...), so success is
             // modelled as "not one of the explicit failure states" rather than an allowlist.
@@ -486,6 +512,74 @@ object NativeToolsSuite {
             latencyMs = totalLatency,
             resultData = outcome.resultJson,
             outputVariables = finalVariables
+        )
+    }
+
+    /**
+     * Flat arguments a card puts in the URL itself: `?out=scanned_sku&format=QR_CODE&data=…`.
+     * `payload.options` is folded on top, so an explicit option wins over the URL default.
+     */
+    private fun parseQueryOptions(query: String): Map<String, String> {
+        if (query.isBlank()) return emptyMap()
+        return query.split('&').mapNotNull { part ->
+            val index = part.indexOf('=')
+            if (index <= 0) null else decodePercent(part.substring(0, index)) to decodePercent(part.substring(index + 1))
+        }.toMap()
+    }
+
+    /** Percent-decoding without form encoding's `+`-means-space rule; cards send literal `+`. */
+    private fun decodePercent(raw: String): String {
+        if (!raw.contains('%')) return raw
+        val out = StringBuilder(raw.length)
+        var index = 0
+        while (index < raw.length) {
+            val char = raw[index]
+            if (char == '%' && index + 2 < raw.length) {
+                val code = raw.substring(index + 1, index + 3).toIntOrNull(16)
+                if (code != null) {
+                    out.append(code.toChar())
+                    index += 3
+                    continue
+                }
+            }
+            out.append(char)
+            index++
+        }
+        return out.toString()
+    }
+
+    /**
+     * `tools://image/source` — asks the host for an image (camera or file picker) and returns its
+     * uri. A card binds it with `?out=<variable>` to fill a preview.
+     */
+    private suspend fun executeImageSource(
+        operation: String,
+        options: Map<String, String>,
+        payload: JsonObject
+    ): InternalToolResult {
+        if (operation.trim().lowercase() !in setOf("source", "default", "pick", "capture")) {
+            return InternalToolResult(
+                summary = "Unsupported image operation: $operation",
+                dataMap = mapOf("status" to "UNSUPPORTED", "reason" to "operation '$operation'"),
+                resultJson = buildJsonObject {
+                    put("status", "UNSUPPORTED"); put("reason", "operation '$operation'")
+                }
+            )
+        }
+        val declared = payload["uri"]?.jsonPrimitive?.contentOrNull ?: options["uri"]
+        val allowCamera = (payload["allow_camera"]?.jsonPrimitive?.contentOrNull ?: options["allow_camera"])
+            ?.equals("false", ignoreCase = true) != true
+        val uri = declared ?: run {
+            val sink = imageSourceSink
+                ?: return noInput("image", "No image source host is installed")
+            sink(allowCamera) ?: return cancelled("image", "No image was captured or selected")
+        }
+        return InternalToolResult(
+            summary = "Image ready: $uri",
+            dataMap = mapOf("status" to "READY", "uri" to uri),
+            resultJson = buildJsonObject {
+                put("status", "READY"); put("uri", uri)
+            }
         )
     }
 

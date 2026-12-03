@@ -50,6 +50,7 @@ import engine.ui.text
 import androidx.compose.ui.unit.sp
 import engine.icons.NativeIconCatalog
 import engine.icons.NativeIconVectors
+import engine.state.CardVariableSink
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
@@ -325,13 +326,13 @@ private suspend fun runActionChain(
         val variableName = act["variable_name"]?.jsonPrimitive?.contentOrNull
         if (type == "set_variable" && variableName != null) {
             current = current + (variableName to variableValueFromAction(act["value"], current, rowContext))
-            EngineStateBridge.pushUpdate(variableName, current.getValue(variableName))
+            CardVariableSink.write(variableName, current.getValue(variableName))
             continue
         }
         if (type != null && type in ARRAY_ACTION_TYPES && variableName != null) {
             val updated = applyArrayAction(type, act, current[variableName], current, rowContext)
             current = current + (variableName to updated)
-            EngineStateBridge.pushUpdate(variableName, updated)
+            CardVariableSink.write(variableName, updated)
             continue
         }
         val rawUrl = act["url"]?.jsonPrimitive?.contentOrNull ?: continue

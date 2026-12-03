@@ -11,6 +11,9 @@ import com.yandex.div.core.expression.variables.DivVariableController
 import com.yandex.div.core.view2.Div2View
 import com.yandex.div.data.Variable
 import com.yandex.div.serialization.DivKitJsonParser
+import com.yandex.divkit.multiplatform.evalExpr
+import engine.state.CardVariableSink
+import engine.state.CardVariables
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
@@ -29,6 +32,12 @@ import org.json.JSONObject
 class DivKitRenderer(
     context: Context,
     lifecycleOwner: LifecycleOwner,
+    /**
+     * The controller of the card this document is nested in. A `custom` block renders card JSON
+     * in a second `Div2View`; without the parent's controller that view knows none of the card's
+     * variables, so every `@{pos_view}` in it resolves to nothing.
+     */
+    sharedController: DivVariableController? = null,
     dispatch: suspend (url: String, payload: String?) -> Unit,
 ) {
     private val parser = DivKitJsonParser.Builder().build()
@@ -36,27 +45,66 @@ class DivKitRenderer(
     private val actionHandler = EngineDivActionHandler(dispatch) {
         pushVariables(EngineStateBridge.state.value)
     }
-    private val customBlocks = EngineCustomBlockAdapter(actionHandler::enqueueResolved)
+    private val customBlocks = EngineCustomBlockAdapter(actionHandler::enqueueResolved) { controller }
     private val controller: DivVariableController
 
     val view: Div2View
 
+    /** Declared variables, so an expression can be evaluated against the card's own state. */
+    private val declared = mutableMapOf<String, Variable>()
+
+    private val cardRawWriter: (String, String) -> Boolean = { name, raw -> writeCardVariable(name, raw) }
+    private val cardValueWriter: (String, DivVariableValue) -> Boolean = { name, value ->
+        writeCardValue(name, value)
+    }
+
     init {
-        val variables = DivVariableController()
+        val variables = sharedController ?: DivVariableController()
         val configuration = DivConfiguration.Builder(CoilDivImageLoader(context))
             .divVariableController(variables)
             .actionHandler(actionHandler)
             .divCustomContainerViewAdapter(customBlocks)
             .build()
         val div2Context = Div2Context(
-            ContextThemeWrapper(context, 0),
+            // A card authors its own colours, but DivKit's defaults (input text, hints, dividers)
+            // come from the host theme. Inheriting `Theme.DeviceDefault` made them follow the
+            // system dark mode, so the base is pinned to a light framework theme.
+            ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_Light_NoActionBar),
             configuration,
             lifecycleOwner = lifecycleOwner,
         )
         view = Div2View(div2Context)
         controller = div2Context.divVariableController
         actionHandler.controller = controller
+        actionHandler.cardVariableWriter = cardRawWriter
+        CardVariableSink.rawWriter = cardRawWriter
+        CardVariableSink.valueWriter = cardValueWriter
     }
+
+    /**
+     * Applies a card-local write: `div-action://set_variable?name=…` and a tool's `?out=` both
+     * land here. The value may be an `@{…}` expression, which is evaluated against the live
+     * controller — the URL form has no typed half, so DivKit never evaluates it itself.
+     */
+    fun writeCardVariable(name: String, rawValue: String): Boolean {
+        if (!controller.isDeclared(name)) return false
+        val raw = runCatching { evalExpr(rawValue, currentVariables(), emptyMap()) }.getOrNull() ?: return false
+        return writeCardValue(name, DivVariableValue.Str(raw))
+    }
+
+    /** Applies an already-evaluated value; the variable's declared type does the coercion. */
+    fun writeCardValue(name: String, value: DivVariableValue): Boolean {
+        val target = controller.get(name) ?: return false
+        runCatching { applyVariableUpdate(target, value.toDivVariable(name)) }
+        controller.get(name)?.let { live ->
+            declared[name] = live
+            CardVariables.put(name, variableValueToAppValue(live.getValue()))
+        }
+        return true
+    }
+
+    private fun currentVariables(): Map<String, DivVariableValue> =
+        declared.mapValues { variableValueToAppValue(it.value.getValue()) } + EngineStateBridge.state.value
 
     /**
      * Renders [json], which is either the `{"card": …}` envelope the workspace bundles ship or a
@@ -89,9 +137,9 @@ class DivKitRenderer(
      * same names on the controller instead lets [pushVariables] drive them at runtime.
      */
     private fun adoptVariables(node: JSONObject, seeds: MutableMap<String, DivVariableValue>) {
-        (node.remove("variables") as? JSONArray)?.let { declared ->
-            for (index in 0 until declared.length()) {
-                val entry = declared.optJSONObject(index) ?: continue
+        (node.remove("variables") as? JSONArray)?.let { entries ->
+            for (index in 0 until entries.length()) {
+                val entry = entries.optJSONObject(index) ?: continue
                 val name = entry.optString("name").takeIf { it.isNotEmpty() } ?: continue
                 val variable = declaredVariable(name, entry.optString("type"), entry.opt("value")) ?: continue
                 if (controller.isDeclared(name)) {
@@ -103,12 +151,16 @@ class DivKitRenderer(
                             runCatching { applyVariableUpdate(current, variable) }
                         }
                     }
-                    continue
+                } else {
+                    if (!EngineStateBridge.state.value.containsKey(name)) {
+                        seeds[name] = variableValueToAppValue(variable.getValue())
+                    }
+                    runCatching { controller.declare(variable) }
                 }
-                if (!EngineStateBridge.state.value.containsKey(name)) {
-                    seeds[name] = variableValueToAppValue(variable.getValue())
+                controller.get(name)?.let { live ->
+                    declared[name] = live
+                    CardVariables.put(name, variableValueToAppValue(live.getValue()))
                 }
-                runCatching { controller.declare(variable) }
             }
         }
         node.optJSONArray("states")?.let { states ->
@@ -146,10 +198,16 @@ class DivKitRenderer(
                 val current = if (controller.isDeclared(name)) controller.get(name) else null
                 if (current == null) controller.declare(next) else applyVariableUpdate(current, next)
             }
+            declared[name] = next
+            CardVariables.put(name, value)
         }
     }
 
     fun release() {
+        if (CardVariableSink.rawWriter === cardRawWriter) {
+            CardVariableSink.rawWriter = null
+            CardVariableSink.valueWriter = null
+        }
         actionHandler.release()
         view.cleanup()
     }

@@ -1,0 +1,188 @@
+package com.example
+
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
+import com.example.enginehost.WorkspaceProvisioner
+import com.example.enginehost.demo.DemoCardRepository
+import engine.divkit.DivActionUrl
+import engine.divkit.DivKitRenderer
+import engine.divkit.EngineActionSchemes
+import engine.state.CardVariableSink
+import engine.state.CardVariables
+import engine.state.DivVariableValue
+import engine.state.EngineStateBridge
+import engine.tools.NativeToolsSuite
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * A card's own variables are the app's only state for tabs, filters and modals: they live in
+ * DivKit's controller and never reach `EngineStateBridge`, whose names are workspace-scoped.
+ * These are the paths that made a tapped tab or a closed modal do nothing.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class CardVariablePlumbingTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private lateinit var activity: ComponentActivity
+
+    @Before
+    fun setUp() {
+        activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        EngineStateBridge.clear()
+        CardVariables.clear()
+    }
+
+    @After
+    fun tearDown() {
+        CardVariableSink.rawWriter = null
+        CardVariableSink.valueWriter = null
+        CardVariables.clear()
+        EngineStateBridge.clear()
+        activity.finish()
+    }
+
+    private fun idle() = shadowOf(android.os.Looper.getMainLooper()).idle()
+
+    private fun texts(root: View): List<String> = buildList {
+        if (root is TextView) root.text?.toString()?.let { add(it) }
+        if (root is ViewGroup) for (index in 0 until root.childCount) addAll(texts(root.getChildAt(index)))
+    }
+
+    private fun views(root: View): List<View> = buildList {
+        add(root)
+        if (root is ViewGroup) for (index in 0 until root.childCount) addAll(views(root.getChildAt(index)))
+    }
+
+    private fun render(json: String): DivKitRenderer {
+        val renderer = DivKitRenderer(context, activity) { _, _ -> }
+        val host = FrameLayout(context)
+        host.addView(renderer.view)
+        activity.setContentView(host)
+        renderer.setCardJson(json)
+        idle()
+        renderer.view.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(6000, View.MeasureSpec.AT_MOST),
+        )
+        renderer.view.layout(0, 0, 1080, 6000)
+        idle()
+        return renderer
+    }
+
+    @Test
+    fun setVariableUrlParsesItsArguments() {
+        assertEquals(
+            "pos_view" to "cart",
+            DivActionUrl.setVariable("div-action://set_variable?name=pos_view&value=cart"),
+        )
+        // Cards send unencoded values; `+` must survive, while `%20` is a space.
+        assertEquals(
+            "note" to "Restocked +5 Coffee Grinder",
+            DivActionUrl.setVariable("div-action://set_variable?name=note&value=Restocked%20+5%20Coffee%20Grinder"),
+        )
+        assertEquals(null, DivActionUrl.setVariable("tools://scan/scan"))
+    }
+
+    @Test
+    fun terminalLeavesDivKitsOwnActionsAlone() {
+        // `set_variable` is DivKit's; swallowing it left every tab, filter and modal inert.
+        assertFalse(EngineActionSchemes.owns("div-action://set_variable?name=pos_view&value=cart"))
+        assertTrue(EngineActionSchemes.owns("div-action://terminal.tool.invoke?tool=scan"))
+        assertTrue(EngineActionSchemes.owns("tools://scan/scan"))
+    }
+
+    @Test
+    fun setVariableUrlUpdatesTheCardVariable() {
+        val renderer = render(
+            """
+            {"card":{"log_id":"t","variables":[
+              {"name":"pos_view","type":"string","value":"home"}
+            ],"states":[{"state_id":0,"div":{"type":"container","orientation":"vertical","items":[
+              {"type":"text","text":"view=@{pos_view}"},
+              {"type":"text","text":"Switch","actions":[
+                {"url":"div-action://set_variable?name=pos_view&value=cart"}
+              ]}
+            ]}}]}}
+            """.trimIndent()
+        )
+
+        assertTrue("seed value did not render: ${texts(renderer.view)}", texts(renderer.view).contains("view=home"))
+        views(renderer.view).filter { it.isClickable }.forEach { it.performClick() }
+        idle()
+
+        assertEquals(DivVariableValue.Str("cart"), CardVariables.snapshot()["pos_view"])
+        assertTrue(
+            "card variable did not reach the view: ${texts(renderer.view)}",
+            texts(renderer.view).contains("view=cart"),
+        )
+        renderer.release()
+    }
+
+    @Test
+    fun nestedPageSharesTheCardVariables() {
+        // The nav page is rendered by a second `Div2View`. With a controller of its own it knew
+        // none of the card's variables, so the cart readout came out empty and the page's `+`
+        // button could not change it.
+        val spec = WorkspaceProvisioner.defaultWorkspaces.first { it.tenantId == "owner_pos" }
+        val renderer = render(DemoCardRepository.hubCard(spec).toString())
+
+        assertTrue("cart readout missing: ${texts(renderer.view)}", texts(renderer.view).contains("Cart (1)"))
+
+        // The page's `+` writes `qty_2`; the shared controller is what makes the header follow.
+        assertTrue(renderer.writeCardVariable("qty_2", "1"))
+        idle()
+        assertTrue(
+            "nested page did not see the card write: ${texts(renderer.view)}",
+            texts(renderer.view).contains("Cart (2)"),
+        )
+        renderer.release()
+    }
+
+    @Test
+    fun toolUrlQueryCarriesItsArguments() = runBlocking {
+        // `?out=…` used to be read after the tool/operation split, so it became part of the
+        // operation and the call fell through to the scanner with no arguments at all.
+        val outcome = NativeToolsSuite.execute(
+            "tools://code-generate?out=code_uri&format=QR_CODE&data=hi",
+            JsonObject(emptyMap()),
+        )
+        assertEquals("code-generate", outcome.toolId)
+        assertEquals("default", outcome.operation)
+
+        val scan = NativeToolsSuite.execute(
+            "tools://scan/scan?out=scanned_sku&code=SKU-1&camera=false",
+            JsonObject(emptyMap()),
+        )
+        assertEquals("scan", scan.toolId)
+        assertEquals("scan", scan.operation)
+        assertEquals("SKU-1", (scan.outputVariables["scanned_sku"] as? DivVariableValue.Str)?.value)
+    }
+
+    @Test
+    fun toolOutWritesACardVariable() {
+        CardVariableSink.rawWriter = { name, raw -> name == "scanned_sku" && raw == "SKU-1" }
+        assertTrue(CardVariableSink.write("scanned_sku", "SKU-1"))
+        // A scoped name still belongs to the workspace bridge, not to a card.
+        CardVariableSink.rawWriter = null
+        assertTrue(CardVariableSink.write("user.total", DivVariableValue.IntVal(3)))
+        assertEquals(DivVariableValue.IntVal(3), EngineStateBridge.state.value["user.total"])
+    }
+}

@@ -21,7 +21,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
-/** URL schemes this app handles itself; everything else is DivKit's (web links, `div-action://`). */
+/**
+ * URL schemes this app handles itself; everything else is DivKit's.
+ *
+ * `div-action://` is deliberately absent: `set_state`, `timer` and the rest are DivKit's own
+ * actions, and swallowing them left a card's `div-action://set_variable?name=…` writes inert.
+ * Only the tool-invocation form belongs to the terminal.
+ */
 internal object EngineActionSchemes {
     private val OWNED = listOf(
         "tools://",
@@ -31,11 +37,11 @@ internal object EngineActionSchemes {
         "workspace://",
         "nav://",
         "sheet://",
-        "div-action://",
         "app://",
     )
 
-    fun owns(url: String): Boolean = OWNED.any(url::startsWith)
+    fun owns(url: String): Boolean =
+        OWNED.any(url::startsWith) || url.startsWith("div-action://terminal.tool.invoke")
 }
 
 /**
@@ -58,6 +64,9 @@ internal class EngineDivActionHandler(
 
     var controller: DivVariableController? = null
 
+    /** Writes a card-local variable into the controller that renders the card. */
+    var cardVariableWriter: ((name: String, rawValue: String) -> Boolean)? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var tail: Job = Job().apply { complete() }
 
@@ -71,6 +80,14 @@ internal class EngineDivActionHandler(
         resolver: ExpressionResolver,
     ): Boolean {
         val url = runCatching { action.url?.evaluate(resolver)?.toString() }.getOrNull()
+        // The URL form of `set_variable` carries no typed half, so DivKit would drop it; evaluate
+        // it here, which is what makes a card's tabs, filters and modals react at all.
+        if (url != null) {
+            DivActionUrl.setVariable(url)?.let { (name, rawValue) ->
+                runCatching { cardVariableWriter?.invoke(name, rawValue) }
+                return true
+            }
+        }
         if (url != null && EngineActionSchemes.owns(url)) {
             // One action may carry both a typed command and a url; run the typed half first so a
             // `set_variable` that feeds the url's payload still lands.

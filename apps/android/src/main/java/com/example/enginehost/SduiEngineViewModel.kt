@@ -38,6 +38,7 @@ import engine.notifications.NotificationSeed
 import engine.notifications.WorkspaceNotification
 import engine.router.EngineRouter
 import engine.state.DivVariableValue
+import engine.state.CardVariables
 import engine.state.EngineStateBridge
 import engine.sync.BackgroundSyncScheduler
 import engine.sync.SyncEngine
@@ -597,6 +598,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
                 // 5. Reset & hydrate EngineStateBridge for the newly attached tenant UI
                 EngineStateBridge.clear()
+                CardVariables.clear()
                 EngineStateBridge.pushBatch(
                     mapOf(
                         "user.workspace_title" to DivVariableValue.Str("${spec.displayName} (${spec.terminalCode})"),

@@ -366,7 +366,23 @@ app state instead of authoring defaults:
   - supported functions are a fixed table (`len`, `round`, `min`, `max`, `getArrayString`,
     `toString`, `toInteger`, substrings, date math); `chars`, `replace`, `startsWith` are not.
 - Custom blocks (`custom_type`) render through Compose, so their text is not in the Android view
-  tree: card-level assertions must read the payload, not the `TextView`s. Compose also does not
+  tree: card-level assertions must read the payload, not the `TextView`s.
+- **Card-local variables are DivKit's, not the bridge's.** `pos_view`, `qty_1`, `show_add_modal`
+  are hoisted onto the `DivVariableController`, and a block that renders card JSON (a nav page, a
+  sheet) builds its renderer with `sharedController`, so the page resolves the same names.
+  `CardVariables` mirrors the controller for `custom_props` evaluation, and `CardVariableSink` is
+  the only way a `div-action://set_variable?name=…` or a tool's `?out=` reaches it —
+  `EngineStateBridge` rejects a name without a `<scope>.` prefix. A second controller makes every
+  `@{…}` in the page resolve to empty, which reads as "the card ignored the tap".
+- **`div-action://` is DivKit's.** `EngineActionSchemes` owns only
+  `div-action://terminal.tool.invoke`; owning the whole scheme meant `set_variable` never reached
+  DivKit and every tab, filter and modal stayed inert. The URL form is evaluated in
+  `EngineDivActionHandler` (DivKit evaluates only the typed half), which is also where an
+  `@{…}` value is resolved against the live controller.
+- **`tools://<tool>/<op>?a=b&out=<variable>`**: the query is split off before the tool/operation
+  split and folded into the flat options (`payload.options` wins), and `out=` receives the tool's
+  primary result as a card variable (`PRIMARY_OUTPUT_KEYS`). Reading the query after the split
+  sent `image/source` to the scanner and dropped every URL argument. Compose also does not
   surface them as `clickable` in `uiautomator`, so a tap dump cannot tell a working block from an
   inert one — tap it and read the resulting screen or the workspace database instead.
 - `DivCustom` ignores node-level `action`/`actions`; `DivDocument.mirrorCustomActions` copies

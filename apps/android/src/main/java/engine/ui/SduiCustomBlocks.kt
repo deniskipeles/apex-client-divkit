@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +61,10 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.intOrNull
@@ -421,6 +428,15 @@ private fun SduiNavBlock(
     val pageScroll = rememberScrollState()
     LaunchedEffect(currentId) { pageScroll.scrollTo(0) }
 
+    // The bar is part of the card, so it takes the page's own surface: a light page under the
+    // shell's dark palette otherwise gets a dark strip pinned to it.
+    val pageSurface = remember(activeDiv) { pageSurfaceColor(activeDiv) }
+    val onLightPage = (pageSurface?.luminance() ?: 0f) > 0.5f
+    val barSurface = pageSurface ?: MaterialTheme.colorScheme.surface
+    val barSelected = if (onLightPage) Color(0xFF0F172A) else Color(0xFF38BDF8)
+    val barUnselected = if (onLightPage) Color(0xFF64748B) else Color(0xFF94A3B8)
+    val barIndicator = if (onLightPage) Color(0xFFE2E8F0) else Color(0xFF38BDF8).copy(alpha = 0.16f)
+
     Column(modifier = rootModifier) {
         if (activeDiv != null) {
             val isMatchParent =
@@ -458,8 +474,10 @@ private fun SduiNavBlock(
         // (a detail or modal on top of a tab) keeps the viewport for the card.
         if (currentId in tabIds) {
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
+                containerColor = barSurface,
+                tonalElevation = if (onLightPage) 0.dp else 4.dp,
+                // The host already sits under the system bar; a second inset would double it.
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("sdui_nav_footer_tabs")
@@ -481,12 +499,38 @@ private fun SduiNavBlock(
                         },
                         icon = { Icon(imageVector = resolveIcon(icon), contentDescription = label) },
                         label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = barSelected,
+                            selectedTextColor = barSelected,
+                            unselectedIconColor = barUnselected,
+                            unselectedTextColor = barUnselected,
+                            indicatorColor = barIndicator,
+                        ),
                         modifier = Modifier.testTag("sdui_nav_tab_$id")
                     )
                 }
             }
         }
     }
+}
+
+/**
+ * The surface a page paints, looking into its children: most pages wrap their content in a
+ * container that carries the background, so the page root alone is not enough.
+ */
+private fun pageSurfaceColor(div: JsonObject?, depth: Int = 0): Color? {
+    if (div == null || depth > 3) return null
+    val declared = div["background"]?.let { background ->
+        runCatching {
+            background.jsonArray.firstOrNull()?.jsonObject?.get("color")?.jsonPrimitive?.contentOrNull
+        }.getOrNull()
+    } ?: div["background_color"]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+    if (!declared.isNullOrBlank()) return parseHexColor(declared)
+    val items = div["items"]?.let { runCatching { it.jsonArray }.getOrNull() } ?: return null
+    for (child in items) {
+        pageSurfaceColor(child.jsonObject, depth + 1)?.let { return it }
+    }
+    return null
 }
 
 private fun chunkList(variables: Map<String, DivVariableValue>, name: String): List<String> {

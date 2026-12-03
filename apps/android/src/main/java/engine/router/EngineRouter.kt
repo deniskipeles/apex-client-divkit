@@ -5,6 +5,8 @@ import engine.db.EngineRegistry
 import engine.db.OpResult
 import engine.db.WorkspaceManager
 import engine.icons.NativeIconCatalog
+import engine.divkit.DivActionUrl
+import engine.state.CardVariableSink
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
@@ -66,21 +68,11 @@ class EngineRouter(
     }
 
     private suspend fun handleDivAction(url: String, payload: JsonObject?): ActionOutcome {
-        // `div-action://set_variable?name=…&value=…` is a card-local write; handle it here so the
-        // URL form works even when the action arrives through this router rather than DivKit.
-        if (url.startsWith("div-action://set_variable")) {
-            val params = url.substringAfter('?', "")
-                .split('&')
-                .mapNotNull { part ->
-                    val idx = part.indexOf('=')
-                    if (idx <= 0) null else decode(part.substring(0, idx)) to decode(part.substring(idx + 1))
-                }
-                .toMap()
-            val name = params["name"]
-            if (name != null && WorkspaceVariableScope.isValid(name)) {
-                EngineStateBridge.pushUpdate(name, DivVariableValue.Str(params["value"] ?: ""))
-                return ActionOutcome.Handled
-            }
+        // `div-action://set_variable?name=…&value=…` is a card-local write. DivKit handles it for
+        // its own views; a Compose block dispatches the same URL through this router, so it lands
+        // in the card's controller through the sink.
+        DivActionUrl.setVariable(url)?.let { (name, rawValue) ->
+            if (CardVariableSink.write(name, rawValue)) return ActionOutcome.Handled
         }
         val ws = activeWorkspace()
         val ctx = engine.tools.ToolContext(workspaceId = ws)
@@ -285,9 +277,6 @@ class EngineRouter(
     private fun requireVar(name: String) {
         WorkspaceVariableScope.requireValid(name)
     }
-
-    private fun decode(value: String): String =
-        runCatching { java.net.URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
 
 }
 

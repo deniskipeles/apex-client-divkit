@@ -329,7 +329,14 @@ Every tool is deliberately **unopinionated**: it exposes a generic capability co
 | `tools://code-generate` | **Barcode & QR Code Generator (`vision.generate_code@1`)** | `generate`, `qr`, `barcode`, `render` | `content`, `format` (`qr`\|`datamatrix`\|`aztec`\|`pdf417`\|`EAN_13`\|`UPC_A`\|`CODE_128`\|…), `width`, `height`, `margin`, `ec_level`, `fg_color`, `bg_color`, `encoding` (`uri`\|`base64`\|`both`) | `user.code_status`, `user.code_image_uri`, `user.code_content`, `user.code_format`, `user.code_kind`, `user.code_id`, `user.code_matrix` |
 | `tools://codec` | **Generic Text & JSON Codec (`data.codec@1`)** | `base64`, `base45`, `json/validate`, `json/extract`, `json/stringify`, `json/chunk`, `json/assemble` | `text`, `json`, `paths`, `keys`/`values`, `encoding` (`base45`\|`base64`), `max_bytes` (64-500), `max_chunks` (1-32), `chunks` | `user.codec_status`, `user.codec_text`, `user.codec_valid`, `user.codec_values`, `user.codec_json`, `user.codec_chunks`, `user.codec_checksum_ok` |
 | `tools://screen` | **Screen: Keep-Awake, Screenshot & Recording (`device.screen@1`)** | `keep-awake`, `screenshot`, `recording`, `status` | `action` (`enable`\|`disable`\|`start`\|`stop`), `level`, `timeout_ms`, `format`, `quality`, `tag` | `user.screen_status`, `user.screen_keep_awake`, `user.screen_recording`, `user.screen_media_uri`, `user.screen_duration_ms`, `user.screen_image_id`, `user.screen_error` |
+| `tools://image` | **Host Image Source (camera or picker)** | `source` | `allow_camera` (`true`\|`false`), `uri` | the variable named by `?out=` |
 | `tools://files` | **Workspace File Store (`storage.files@1`)** | `list`, `info`, `read`, `write`, `append`, `copy`, `move`, `delete`, `mkdir`, `exists`, `uri` | `op`, `path`, `from`\|`to`, `content`, `encoding` (`utf8`\|`base64`), `recursive`, `pattern`, `limit`, `overwrite` | `user.files_last_uri`, `user.files_last_path`, `user.files_status` |
+
+> **Image source (`tools://image`).** Asks the host for a photo — camera or file picker — and
+> reports its uri. A card binds the result with `?out=<variable>`
+> (`tools://image/source?out=new_item_image&allow_camera=true`), which writes a card variable
+> rather than a `user.*` state variable. It is dispatched by `NativeToolsSuite` without a
+> registry schema: the picker belongs to the host, so there is nothing to parameterise.
 
 > **Unified scanner.** The former split tools `tools://scan-barcode` (1D) and `tools://scan-qr` (2D) are replaced by a single `tools://scan` tool that decodes both symbologies by default. `target_format` restricts recognition (`both` by default, or `barcode`/`qr`/an explicit format), and a non-matching code returns `status = "FORMAT_MISMATCH"`. The legacy URIs are still accepted as aliases for backward compatibility.
 >

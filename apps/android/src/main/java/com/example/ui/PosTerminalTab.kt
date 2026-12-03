@@ -286,7 +286,7 @@ fun PosTerminalTab(
                 onOpen = { isAppBarExpanded = true },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
+                    .padding(top = 2.dp)
             )
         }
 
@@ -902,9 +902,11 @@ internal fun WorkspaceStandoutPill(
         contentAlignment = Alignment.Center
     ) {
         Box(
+            // Kept inside the top 14 dp: a taller bar covered the card's own title, which starts
+            // at 20 dp on the owner_pos pages.
             modifier = Modifier
-                .width(56.dp)
-                .height(20.dp)
+                .width(48.dp)
+                .height(10.dp)
                 .alpha(0.65f)
                 .clip(RoundedCornerShape(50))
                 .background(pillFill)
@@ -913,8 +915,8 @@ internal fun WorkspaceStandoutPill(
         ) {
             Box(
                 modifier = Modifier
-                    .width(24.dp)
-                    .height(3.dp)
+                    .width(20.dp)
+                    .height(2.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(Color.White)
             )
