@@ -1,9 +1,6 @@
 /**
- * Collection equivalents of the friend's SQL migrations.
- *
- * `inventory.barcode` is a normal field, not an `ALTER TABLE`; `cust_history` is a
- * collection with the same columns. The engine derives indexes from `unique`/`sql_indexed`
- * and roll-ups from `aggregates`, so no SQL is needed.
+ * Owner POS collections (`inventory`, `orders`, `order_lines`) plus `custHistory`/`custProfile`
+ * kept exported for `client/src/workspace/localDb.test.ts`.
  */
 
 export const inventory = {
@@ -25,15 +22,54 @@ export const inventory = {
       update: 'public',
       delete: 'public',
     },
-    // A scan may carry either the printed barcode or the SKU; the lookup resolves both.
     lookup: { field: 'barcode', secondary_field: 'sku' },
   },
   seed: [
-    { sku: 'LAT-01', name: 'Latte', price: 4.5, code: '0123456789012', barcode: '0123456789012', stock: 24, photo_url: '' },
-    { sku: 'TEA-01', name: 'Green Tea', price: 3.2, code: '0123456789029', barcode: '0123456789029', stock: 18, photo_url: '' },
-    { sku: 'MUF-01', name: 'Blueberry Muffin', price: 2.8, code: '0123456789036', barcode: '0123456789036', stock: 8, photo_url: '' },
-    { sku: 'WAT-01', name: 'Mineral Water', price: 1.5, code: '0123456789043', barcode: '0123456789043', stock: 40, photo_url: '' },
-    { sku: 'CRO-01', name: 'Croissant', price: 3.6, code: '0123456789050', barcode: '0123456789050', stock: 2, photo_url: '' },
+    {
+      sku: 'LAT-01',
+      name: 'Latte',
+      price: 4.5,
+      code: '0123456789012',
+      barcode: '0123456789012',
+      stock: 24,
+      photo_url: 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=150&h=150&fit=crop',
+    },
+    {
+      sku: 'TEA-01',
+      name: 'Green Tea',
+      price: 3.2,
+      code: '0123456789029',
+      barcode: '0123456789029',
+      stock: 18,
+      photo_url: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=150&h=150&fit=crop',
+    },
+    {
+      sku: 'MUF-01',
+      name: 'Blueberry Muffin',
+      price: 2.8,
+      code: '0123456789036',
+      barcode: '0123456789036',
+      stock: 8,
+      photo_url: 'https://images.unsplash.com/photo-1607958996333-41aef7caefaa?w=150&h=150&fit=crop',
+    },
+    {
+      sku: 'WAT-01',
+      name: 'Mineral Water',
+      price: 1.5,
+      code: '0123456789043',
+      barcode: '0123456789043',
+      stock: 40,
+      photo_url: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=150&h=150&fit=crop',
+    },
+    {
+      sku: 'CRO-01',
+      name: 'Croissant',
+      price: 3.6,
+      code: '0123456789050',
+      barcode: '0123456789050',
+      stock: 2,
+      photo_url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=150&h=150&fit=crop',
+    },
   ],
 }
 
@@ -70,7 +106,11 @@ export const orders = {
     fields: {
       status: { type: 'string', options: ['draft', 'submitted', 'paid', 'void'] },
       total: { type: 'number', min: 0 },
+      total_display: { type: 'string' },
       item_count: { type: 'number', min: 0 },
+      payment_method: { type: 'string', options: ['M-Pesa', 'Cash', 'Card'] },
+      receipt_no: { type: 'string' },
+      created_at: { type: 'string' },
       shop_name: { type: 'string' },
       shop_terminal: { type: 'string' },
       checksum: { type: 'string' },
@@ -111,12 +151,59 @@ export const orders = {
       child_count_key: 'item_count',
     },
   },
-  // Seeded so the Analytics tab renders a real chart and recent-order list immediately.
   seed: [
-    { status: 'paid', total: 12.4, item_count: 3, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-1', payload_json: '{}' },
-    { status: 'paid', total: 7.2, item_count: 2, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-2', payload_json: '{}' },
-    { status: 'submitted', total: 21.5, item_count: 5, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-3', payload_json: '{}' },
-    { status: 'void', total: 3.6, item_count: 1, shop_name: 'APEX Market', shop_terminal: 'Register', checksum: 'demo-4', payload_json: '{}' },
+    {
+      status: 'paid',
+      total: 12.4,
+      total_display: '12.40',
+      item_count: 3,
+      payment_method: 'M-Pesa',
+      receipt_no: '#RCP-1001',
+      created_at: 'Today, 1:32 PM',
+      shop_name: 'APEX Market',
+      shop_terminal: 'POS-001',
+      checksum: 'demo-1',
+      payload_json: '{}',
+    },
+    {
+      status: 'paid',
+      total: 7.2,
+      total_display: '7.20',
+      item_count: 2,
+      payment_method: 'Card',
+      receipt_no: '#RCP-1002',
+      created_at: 'Today, 12:48 PM',
+      shop_name: 'APEX Market',
+      shop_terminal: 'POS-001',
+      checksum: 'demo-2',
+      payload_json: '{}',
+    },
+    {
+      status: 'submitted',
+      total: 21.5,
+      total_display: '21.50',
+      item_count: 5,
+      payment_method: 'M-Pesa',
+      receipt_no: '#RCP-1003',
+      created_at: 'Today, 11:10 AM',
+      shop_name: 'APEX Market',
+      shop_terminal: 'POS-001',
+      checksum: 'demo-3',
+      payload_json: '{}',
+    },
+    {
+      status: 'void',
+      total: 3.6,
+      total_display: '3.60',
+      item_count: 1,
+      payment_method: 'Cash',
+      receipt_no: '#RCP-1004',
+      created_at: 'Today, 9:35 AM',
+      shop_name: 'APEX Market',
+      shop_terminal: 'POS-001',
+      checksum: 'demo-4',
+      payload_json: '{}',
+    },
   ],
 }
 
@@ -128,8 +215,6 @@ export const custHistory = {
       shop_name: { type: 'string', required: true },
       order_id: { type: 'string', required: true },
       payload_json: { type: 'string', required: true },
-      // The receiving terminal has no copy of the owner's digest, so a stored receipt
-      // records what it decoded rather than pretending the transfer was verified.
       checksum: { type: 'string' },
       item_count: { type: 'number', min: 0 },
       total: { type: 'string' },
@@ -137,8 +222,26 @@ export const custHistory = {
     },
   },
   seed: [
-    { shop_terminal: 'Register', shop_name: 'APEX Market', order_id: 'ORD-1042', payload_json: '{}', checksum: 'demo-1', item_count: 3, total: '12.40', received_at: '2026-11-28 09:14' },
-    { shop_terminal: 'Register', shop_name: 'APEX Market', order_id: 'ORD-1041', payload_json: '{}', checksum: 'demo-2', item_count: 2, total: '7.20', received_at: '2026-11-27 18:02' },
+    {
+      shop_terminal: 'Register',
+      shop_name: 'APEX Market',
+      order_id: 'ORD-1042',
+      payload_json: '{}',
+      checksum: 'demo-1',
+      item_count: 3,
+      total: '12.40',
+      received_at: '2026-11-28 09:14',
+    },
+    {
+      shop_terminal: 'Register',
+      shop_name: 'APEX Market',
+      order_id: 'ORD-1041',
+      payload_json: '{}',
+      checksum: 'demo-2',
+      item_count: 2,
+      total: '7.20',
+      received_at: '2026-11-27 18:02',
+    },
   ],
 }
 
@@ -159,7 +262,12 @@ export const custProfile = {
     },
   },
   seed: [
-    { customer_name: 'Ava Thompson', loyalty_id: 'LOY-1001', preferred_store: 'APEX Market · Register', loyalty_tier: 'Gold' },
+    {
+      customer_name: 'Ava Thompson',
+      loyalty_id: 'LOY-1001',
+      preferred_store: 'APEX Market · Register',
+      loyalty_tier: 'Gold',
+    },
   ],
 }
 

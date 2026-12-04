@@ -17,10 +17,31 @@
         "min": 0,
         "uid": "orders_total"
       },
+      "total_display": {
+        "type": "string",
+        "uid": "orders_total_display"
+      },
       "item_count": {
         "type": "number",
         "min": 0,
         "uid": "orders_item_count"
+      },
+      "payment_method": {
+        "type": "string",
+        "options": [
+          "M-Pesa",
+          "Cash",
+          "Card"
+        ],
+        "uid": "orders_payment_method"
+      },
+      "receipt_no": {
+        "type": "string",
+        "uid": "orders_receipt_no"
+      },
+      "created_at": {
+        "type": "string",
+        "uid": "orders_created_at"
       },
       "shop_name": {
         "type": "string",
@@ -83,7 +104,11 @@
         "id",
         "status",
         "total",
+        "total_display",
         "item_count",
+        "payment_method",
+        "receipt_no",
+        "created_at",
         "shop_name",
         "shop_terminal",
         "checksum",
@@ -95,36 +120,52 @@
     {
       "status": "paid",
       "total": 12.4,
+      "total_display": "12.40",
       "item_count": 3,
+      "payment_method": "M-Pesa",
+      "receipt_no": "#RCP-1001",
+      "created_at": "Today, 1:32 PM",
       "shop_name": "APEX Market",
-      "shop_terminal": "Register",
+      "shop_terminal": "POS-001",
       "checksum": "demo-1",
       "payload_json": "{}"
     },
     {
       "status": "paid",
       "total": 7.2,
+      "total_display": "7.20",
       "item_count": 2,
+      "payment_method": "Card",
+      "receipt_no": "#RCP-1002",
+      "created_at": "Today, 12:48 PM",
       "shop_name": "APEX Market",
-      "shop_terminal": "Register",
+      "shop_terminal": "POS-001",
       "checksum": "demo-2",
       "payload_json": "{}"
     },
     {
       "status": "submitted",
       "total": 21.5,
+      "total_display": "21.50",
       "item_count": 5,
+      "payment_method": "M-Pesa",
+      "receipt_no": "#RCP-1003",
+      "created_at": "Today, 11:10 AM",
       "shop_name": "APEX Market",
-      "shop_terminal": "Register",
+      "shop_terminal": "POS-001",
       "checksum": "demo-3",
       "payload_json": "{}"
     },
     {
       "status": "void",
       "total": 3.6,
+      "total_display": "3.60",
       "item_count": 1,
+      "payment_method": "Cash",
+      "receipt_no": "#RCP-1004",
+      "created_at": "Today, 9:35 AM",
       "shop_name": "APEX Market",
-      "shop_terminal": "Register",
+      "shop_terminal": "POS-001",
       "checksum": "demo-4",
       "payload_json": "{}"
     }

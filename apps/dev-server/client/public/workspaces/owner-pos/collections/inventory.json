@@ -62,7 +62,7 @@
       "code": "0123456789012",
       "barcode": "0123456789012",
       "stock": 24,
-      "photo_url": ""
+      "photo_url": "https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=150&h=150&fit=crop"
     },
     {
       "sku": "TEA-01",
@@ -71,7 +71,7 @@
       "code": "0123456789029",
       "barcode": "0123456789029",
       "stock": 18,
-      "photo_url": ""
+      "photo_url": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=150&h=150&fit=crop"
     },
     {
       "sku": "MUF-01",
@@ -80,7 +80,7 @@
       "code": "0123456789036",
       "barcode": "0123456789036",
       "stock": 8,
-      "photo_url": ""
+      "photo_url": "https://images.unsplash.com/photo-1607958996333-41aef7caefaa?w=150&h=150&fit=crop"
     },
     {
       "sku": "WAT-01",
@@ -89,7 +89,7 @@
       "code": "0123456789043",
       "barcode": "0123456789043",
       "stock": 40,
-      "photo_url": ""
+      "photo_url": "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=150&h=150&fit=crop"
     },
     {
       "sku": "CRO-01",
@@ -98,7 +98,7 @@
       "code": "0123456789050",
       "barcode": "0123456789050",
       "stock": 2,
-      "photo_url": ""
+      "photo_url": "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=150&h=150&fit=crop"
     }
   ],
   "id": 1

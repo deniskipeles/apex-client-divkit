@@ -11,12 +11,15 @@
     "printer",
     "haptics",
     "beeper",
-    "clipboard"
+    "biometrics",
+    "clipboard",
+    "push"
   ],
   "tools": {
     "hapticVibration": true,
     "hardwareBeeperAudio": true,
     "cameraBarcodeScanner": true,
+    "supervisorBiometricAuth": true,
     "clipboardAccess": true,
     "backgroundAlertsPush": true,
     "offlinePageCaching": true,
@@ -30,7 +33,7 @@
       "slug": "owner-pos"
     }
   },
-  "schemaVersion": "1.6",
+  "schemaVersion": "1.7",
   "unread": 0,
   "hub": "card.json",
   "catalog": "tool_catalog.json",

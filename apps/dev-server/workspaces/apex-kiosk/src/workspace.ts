@@ -8,8 +8,9 @@ import { inventory, orderLines, orders } from './collections.ts'
 const body = (card: any) => card.card.states[0].div
 
 /**
- * One page per screen. Every page lives inside the hub document, so the hub declares the
- * variables all three cards read; a pushed card reuses the hub's declarations.
+ * Merge every variable declared by the three screens onto `hub.card.variables`
+ * so `DivKitRenderer` declares the full `owner.*` / `user.*` state once on
+ * startup and preserves it across tab switches.
  */
 const declarations = (...cards: any[]) => {
   const byName = new Map<string, any>()
@@ -25,17 +26,75 @@ const pages = [
   { id: 'owner_sales', div: body(salesHistoryCard) },
 ]
 
+const stockValueOp = {
+  url: 'local-db://op/db.query',
+  payload: {
+    collection: 'inventory',
+    select: [
+      {
+        expr: "json_extract(records.data, '$.price') * json_extract(records.data, '$.stock')",
+        fn: 'sum',
+        as: 'stock_value',
+      },
+    ],
+    single: true,
+    output: { stock_value: 'owner.inv_total_value' },
+  },
+}
+
+const seedOps = [
+  {
+    url: 'local-db://op/db.query',
+    payload: {
+      collection: 'inventory',
+      sort: 'name',
+      limit: 50,
+      output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
+    },
+  },
+  {
+    url: 'local-db://op/db.query',
+    payload: {
+      collection: 'inventory',
+      sort: 'name',
+      limit: 100,
+      output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
+    },
+  },
+  {
+    url: 'local-db://op/db.query',
+    payload: {
+      collection: 'inventory',
+      where: { stock: { $lte: 5 } },
+      limit: 100,
+      output: { _count: 'owner.inv_low_count' },
+    },
+  },
+  {
+    url: 'local-db://op/db.query',
+    payload: {
+      collection: 'orders',
+      where: { status: { $neq: 'draft' } },
+      sort: '-id',
+      limit: 50,
+      output: { _json: 'owner.sales_json', _count: 'owner.sales_count' },
+    },
+  },
+  stockValueOp,
+]
+
 const meta: WorkspaceMeta = {
   title: 'APEX Owner',
   subtitle: 'POS, stock & handoff',
   terminal: 'POS-001',
   accent: '#6D4AFF',
   mode: 'HYBRID',
-  capabilities: ['scanner', 'printer', 'haptics', 'beeper', 'clipboard'],
+  capabilities: ['scanner', 'printer', 'haptics', 'beeper', 'biometrics', 'clipboard', 'push'],
   tools: {
     hapticVibration: true,
     hardwareBeeperAudio: true,
     cameraBarcodeScanner: true,
+    supervisorBiometricAuth: true,
     clipboardAccess: true,
     backgroundAlertsPush: true,
     offlinePageCaching: true,
@@ -47,7 +106,7 @@ const meta: WorkspaceMeta = {
     client_id: 'pk_live_bdbc75560c43b6605370bf4a',
     updates: { slug: 'owner-pos' },
   },
-  schemaVersion: '1.6',
+  schemaVersion: '1.7',
   unread: 0,
 }
 
@@ -55,15 +114,31 @@ const hub = {
   card: {
     log_id: 'owner_hub',
     variables: declarations(posCard, inventoryCard, salesHistoryCard),
+    seed_ops: seedOps,
     states: [
       {
         state_id: 0,
         div: nav({
           initial: 'owner_pos',
           tabs: [
-            { id: 'owner_pos', label: 'POS', icon: 'pos' },
-            { id: 'owner_inventory', label: 'Inventory', icon: 'stock' },
-            { id: 'owner_sales', label: 'Sales', icon: 'receipt' },
+            {
+              id: 'owner_pos',
+              label: 'POS',
+              icon: 'pos',
+              actions: [seedOps[0]],
+            },
+            {
+              id: 'owner_inventory',
+              label: 'Inventory',
+              icon: 'stock',
+              actions: [seedOps[1], seedOps[2], stockValueOp],
+            },
+            {
+              id: 'owner_sales',
+              label: 'Sales',
+              icon: 'receipt',
+              actions: [seedOps[3]],
+            },
           ],
           cards: pages as Array<{ id: string; div: any }>,
         }),
