@@ -244,8 +244,8 @@ class StorageRefactorTest {
     }
 
     /**
-     * `WorkspaceDriverFactory` issues `PRAGMA journal_mode = WAL`, which returns the resulting
-     * mode as a row. Routing it through `SQLiteStatement.execute()` throws
+     * `WorkspaceDriverFactory` issues `PRAGMA journal_mode = MEMORY`, which returns the
+     * resulting mode as a row. Routing it through `SQLiteStatement.execute()` throws
      * "Queries can be performed using SQLiteDatabase query or rawQuery methods only" and aborts
      * provisioning, so every workspace failed to open while the app itself started fine.
      */
@@ -256,7 +256,7 @@ class StorageRefactorTest {
 
         driver.executeQuery(null, "PRAGMA journal_mode", 0).use { c ->
             assertTrue("journal_mode should be readable", c.next().value)
-            assertEquals("wal", c.getString(0)?.lowercase())
+            assertEquals("memory", c.getString(0)?.lowercase())
         }
         driver.executeQuery(null, "PRAGMA foreign_keys", 0).use { c ->
             assertTrue(c.next().value)

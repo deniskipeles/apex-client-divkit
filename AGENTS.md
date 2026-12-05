@@ -419,6 +419,36 @@ untouched, so a card renders here exactly as it does in the DivKit playground:
 (`src/dev/resources/demo/<id>/`), so edit the workspace sources, not either copy.
 
 
+## Query engine (ApexQuery v1 + v2)
+
+`local-db://op/db.query` answers two document shapes. v1 is the flat sibling object
+(`collection`, `select[]`, `filter[]`, `sort`, `limit`, `offset`) compiled by
+`engine/db/query/QueryEngine.kt`. v2 adds `params`, `queries`, `expand`,
+`groupBy`/`aggregate`/`having`, `window`, set operations, `@recursive`, `@values`, `@ref`,
+`@query`, `@case`, `@cast`, `@now`/`@interval` and one `$fn` grammar; it is detected by
+presence and compiled to a single statement by `engine/db/query/V2Compiler.kt`. v1 is never
+migrated.
+
+- **One document, two runtimes.** The handset compiles it to SQL; the dev-server preview
+  interprets the same JSON (`packages/pos-ui/src/android-runtime/v2Query.ts`, wired in
+  `client/src/workspace/localDb.ts`). Never add query semantics to only one of them.
+- **The physical model is `records` + `_relations`.** A collection is
+  `records WHERE collection_id = ?`; a ref is the target id in `records.data[<name>]`; a
+  `many` is an id array there. `expand` joins on that value. `many` is not a reverse FK edge.
+- **Schema is required in v2** for `expand` / `groupBy` / `window` / `@recursive` /
+  `$in @ref`; a v2 document against a collection without one is a compile error rather than a
+  `data->>'…'` guess. v1 still runs without a schema.
+- **`$nin` against `@ref` is `NOT EXISTS`**, never `NOT IN` (a NULL in the set would drop
+  every row). `window` cannot share a statement with `GROUP BY`, so a window over a raw
+  collection is refused.
+- **`@apex/query`** (`packages/query`) builds both documents: `defineCollection`/`field` emits
+  the collection JSON (engine types only: `string`, `number`, `boolean`, `date`, `select`,
+  `json` — `enum` → `select`, `array` → `json`), and `query()` emits the v2 document with
+  typed accessors. It emits no SQL on purpose; `explain()` lists the stages.
+- Reference: [`docs/tools/local-db/`](docs/tools/local-db/README.md). Tests:
+  `ApexQueryV2Test`, `FilterNodeOperatorsTest`, `apps/dev-server/tests/query/*.test.ts`,
+  `packages/query/tests/types.test.ts`.
+
 ## Storage engine (SQLite, schema v4)
 
 `engine/db/WorkspaceDatabase.kt` (Android) and `Sources/Engine/DB/WorkspaceDatabase.swift`
@@ -510,10 +540,11 @@ so the Files tab reports those same two figures plus a disjoint breakdown betwee
 - `engine/fs/TempImageStore.kt` bounds the vision-tool source images under
   `cacheDir/image_source/` (keeps the newest 4 on write, 2 at app start) and prunes the legacy
   `picked_*.jpg` / `captured_*.jpg` written at the cache root by earlier builds.
-- `WorkspaceDriverFactory` sets `PRAGMA journal_size_limit = 4194304`; `WorkspaceManager.checkpoint`
-  / `checkpointAll` run `PRAGMA wal_checkpoint(TRUNCATE)` (after provisioning and from the Files
-  tab's **Reclaim storage** action). A checkpoint blocked by a reader returns 0 and the next
-  refresh retries. Checkpointing moves WAL pages into the main `.db`; it does not shrink it.
+- Tenants run `PRAGMA journal_mode = MEMORY` (no WAL, no `-wal`/`-shm` sidecars) and
+  `PRAGMA temp_store = MEMORY`; the read side is `QueryResultCache` (LRU keyed by compiled SQL +
+  params, invalidated on every write op). `WorkspaceManager.reclaim` / `reclaimAll` delete legacy
+  sidecars and `VACUUM`, and back the Files tab's **Reclaim storage** action. `-wal`/`-shm`
+  remain in the storage report only so an older build's leftovers are still counted.
 - The Files tab renders `storage_row_*` / `storage_total` / `storage_breakdown` test tags and a
   `file_manager_reclaim_storage` action; `workspace_folder_split_<id>` shows the media/db split.
 

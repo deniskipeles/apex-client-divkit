@@ -5,6 +5,8 @@ import {
   type DivVars,
   type QueryRow,
   type WorkspaceMemoryDb,
+  executeV2Query,
+  isV2Query,
 } from '@apex/pos-ui/android-runtime'
 
 // ---------------------------------------------------------------------------
@@ -109,6 +111,17 @@ async function runOperation(operation: string, payload: Record<string, unknown>,
     }
     case 'db.query':
     case 'records.query': {
+      if (isV2Query(payload)) {
+        // v2 is evaluated by the shared interpreter, so the preview answers the same
+        // aggregates/windows/refs/recursion the device compiles to SQL.
+        const rows = executeV2Query(db, payload)
+        if (payload.single === true) {
+          const first = rows[0]
+          if (!first) throw new Error(`No saved ${collection || 'row'} yet`)
+          return { kind: 'row', row: first }
+        }
+        return { kind: 'rows', rows }
+      }
       requireName(collection, 'collection')
       const limit = asNumber(payload.limit) ?? 100
       const offset = asNumber(payload.offset) ?? 0
