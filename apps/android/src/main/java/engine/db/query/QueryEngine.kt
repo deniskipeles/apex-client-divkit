@@ -134,7 +134,7 @@ object QueryEngine {
         return JsonArray(processed)
     }
 
-    private fun executeSql(driver: SqlDriver, sql: String, params: List<Any?>): List<JsonObject> {
+    internal fun executeSql(driver: SqlDriver, sql: String, params: List<Any?>): List<JsonObject> {
         val rows = mutableListOf<JsonObject>()
         driver.executeQuery(null, sql, params.size) {
             params.forEachIndexed { index, param ->

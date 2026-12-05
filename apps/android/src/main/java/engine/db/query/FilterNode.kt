@@ -8,7 +8,8 @@ sealed class FilterNode {
     object Empty : FilterNode()
 
     enum class FilterOp {
-        EQ, NEQ, GT, GTE, LT, LTE, IN, NIN, LIKE, CONTAINS
+        EQ, NEQ, GT, GTE, LT, LTE, IN, NIN, LIKE, CONTAINS,
+        BETWEEN, NULL, NOT_NULL, ANY_IN, ALL_IN, NONE_IN
     }
 
     enum class LogicOp {
@@ -17,6 +18,16 @@ sealed class FilterNode {
 
     companion object {
         fun parse(json: JsonElement?): FilterNode {
+            // Cards send the documented array form `[{field, op, value}, …]`; the object form is
+            // the ApexQuery AST. Both compile to the same tree, entries ANDed.
+            if (json is JsonArray) {
+                val conditions = json.map { parseFlatCondition(it) }.filter { it !is Empty }
+                return when {
+                    conditions.isEmpty() -> Empty
+                    conditions.size == 1 -> conditions[0]
+                    else -> Group(LogicOp.AND, conditions)
+                }
+            }
             if (json !is JsonObject) return Empty
             val conditions = mutableListOf<FilterNode>()
 
@@ -39,6 +50,36 @@ sealed class FilterNode {
             }
         }
 
+        private fun parseFlatCondition(json: JsonElement): FilterNode {
+            val obj = json as? JsonObject ?: return Empty
+            val field = obj["field"]?.jsonPrimitive?.contentOrNull
+                ?: obj["column"]?.jsonPrimitive?.contentOrNull
+                ?: return Empty
+            val rawOp = obj["op"]?.jsonPrimitive?.contentOrNull ?: "eq"
+            val value = obj["value"] ?: JsonNull
+            return Condition(field, mapOp(rawOp), value)
+        }
+
+        private fun mapOp(raw: String): FilterOp = when (raw.trim().lowercase()) {
+            "=", "==", "eq" -> FilterOp.EQ
+            "!=", "<>", "ne", "neq" -> FilterOp.NEQ
+            ">", "gt" -> FilterOp.GT
+            ">=", "gte" -> FilterOp.GTE
+            "<", "lt" -> FilterOp.LT
+            "<=", "lte" -> FilterOp.LTE
+            "in" -> FilterOp.IN
+            "nin", "notin", "not_in" -> FilterOp.NIN
+            "like" -> FilterOp.LIKE
+            "contains" -> FilterOp.CONTAINS
+            "between" -> FilterOp.BETWEEN
+            "null", "isnull", "is_null" -> FilterOp.NULL
+            "notnull", "is_not_null" -> FilterOp.NOT_NULL
+            "anyin" -> FilterOp.ANY_IN
+            "allin" -> FilterOp.ALL_IN
+            "nonein" -> FilterOp.NONE_IN
+            else -> throw IllegalArgumentException("Unknown filter op '$raw'")
+        }
+
         private fun parseFieldCondition(field: String, valElement: JsonElement): FilterNode {
             if (valElement is JsonObject) {
                 val entry = valElement.entries.firstOrNull()
@@ -54,7 +95,20 @@ sealed class FilterNode {
                         "\$nin", "nin", "_nin" -> FilterOp.NIN
                         "\$like", "like", "_like" -> FilterOp.LIKE
                         "\$contains", "contains", "_contains" -> FilterOp.CONTAINS
-                        else -> return Condition(field, FilterOp.EQ, valElement)
+                        "\$between", "between", "_between" -> FilterOp.BETWEEN
+                        "\$null", "null", "isnull", "is_null", "_null" -> FilterOp.NULL
+                        "\$notnull", "notnull", "is_not_null", "_notnull" -> FilterOp.NOT_NULL
+                        "\$anyin", "anyin", "_anyin" -> FilterOp.ANY_IN
+                        "\$allin", "allin", "_allin" -> FilterOp.ALL_IN
+                        "\$nonein", "nonein", "_nonein" -> FilterOp.NONE_IN
+                        else -> {
+                            // A `$`/`_` key is an operator. Treating an unknown one as equality
+                            // silently matched nothing, which reads as "no rows" not "bad card".
+                            if (entry.key.startsWith("$") || entry.key.startsWith("_")) {
+                                throw IllegalArgumentException("Unknown filter operator '${entry.key}'")
+                            }
+                            return Condition(field, FilterOp.EQ, valElement)
+                        }
                     }
                     return Condition(field, op, entry.value)
                 }
@@ -86,6 +140,42 @@ sealed class FilterNode {
                         val sqlOp = if (op == FilterOp.NIN) "NOT IN" else "IN"
                         "$column $sqlOp ($placeholders)"
                     }
+                    FilterOp.BETWEEN -> {
+                        val bounds = value as? JsonArray
+                        if (bounds == null || bounds.size < 2) {
+                            throw IllegalArgumentException("\$between needs a [low, high] pair")
+                        }
+                        params.add(jsonToSqlVal(bounds[0]))
+                        params.add(jsonToSqlVal(bounds[1]))
+                        "$column BETWEEN ? AND ?"
+                    }
+                    FilterOp.NULL -> if (value is JsonPrimitive && value.booleanOrNull == false) {
+                        "$column IS NOT NULL"
+                    } else {
+                        "$column IS NULL"
+                    }
+                    FilterOp.NOT_NULL -> "$column IS NOT NULL"
+                    FilterOp.ANY_IN, FilterOp.ALL_IN, FilterOp.NONE_IN -> {
+                        val wanted = (value as? JsonArray)?.map { jsonToSqlVal(it) } ?: emptyList()
+                        if (wanted.isEmpty()) {
+                            // `$anyIn []` can never hold; `$allIn []` / `$noneIn []` are vacuous.
+                            if (op == FilterOp.ANY_IN) "1=0" else "1=1"
+                        } else {
+                            val placeholders = wanted.joinToString(", ") { "?" }
+                            wanted.forEach { params.add(it) }
+                            when (op) {
+                                FilterOp.ANY_IN ->
+                                    "EXISTS (SELECT 1 FROM json_each($column) WHERE json_each.value IN ($placeholders))"
+                                FilterOp.NONE_IN ->
+                                    "NOT EXISTS (SELECT 1 FROM json_each($column) WHERE json_each.value IN ($placeholders))"
+                                else -> {
+                                    // `$allIn` holds only when every wanted value is present.
+                                    "(SELECT COUNT(DISTINCT json_each.value) FROM json_each($column)" +
+                                        " WHERE json_each.value IN ($placeholders)) = ${wanted.size}"
+                                }
+                            }
+                        }
+                    }
                     else -> {
                         val sqlOp = when (op) {
                             FilterOp.EQ -> "="
@@ -95,7 +185,7 @@ sealed class FilterNode {
                             FilterOp.LT -> "<"
                             FilterOp.LTE -> "<="
                             FilterOp.LIKE, FilterOp.CONTAINS -> "LIKE"
-                            FilterOp.IN, FilterOp.NIN -> "IN"
+                            else -> "="
                         }
 
                         var finalVal = jsonToSqlVal(value)
@@ -143,6 +233,34 @@ sealed class FilterNode {
                 (value as? JsonPrimitive)?.contentOrNull ?: value.toString(),
                 ignoreCase = true,
             ) ?: false
+            FilterOp.BETWEEN -> {
+                val bounds = value as? JsonArray
+                bounds != null && bounds.size >= 2 &&
+                    compareValues(actualText, bounds[0]) >= 0 &&
+                    compareValues(actualText, bounds[1]) <= 0
+            }
+            FilterOp.NULL ->
+                if (value is JsonPrimitive && value.booleanOrNull == false) actualText != null
+                else actualText == null
+            FilterOp.NOT_NULL -> actualText != null
+            FilterOp.ANY_IN -> arrayContainsAny(actualText, value, all = false, none = false)
+            FilterOp.ALL_IN -> arrayContainsAny(actualText, value, all = true, none = false)
+            FilterOp.NONE_IN -> arrayContainsAny(actualText, value, all = false, none = true)
+        }
+    }
+
+    /** JSON-array containment, matching the `json_each` SQL forms above. */
+    private fun arrayContainsAny(actualText: String?, value: JsonElement, all: Boolean, none: Boolean): Boolean {
+        val actual = actualText?.let {
+            runCatching { Json.parseToJsonElement(it) }.getOrNull() as? JsonArray
+        } ?: return if (none) true else false
+        val wanted = (value as? JsonArray)?.map { it.toString().trim('"') } ?: emptyList()
+        val present = actual.map { it.toString().trim('"') }
+        return when {
+            wanted.isEmpty() -> none
+            none -> present.none { it in wanted }
+            all -> wanted.all { it in present }
+            else -> present.any { it in wanted }
         }
     }
 

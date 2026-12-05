@@ -224,9 +224,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                     ensureTenantInitiatedWithCachedSchema(spec)
                 }
                 refreshTenantCachedBadges()
-                // Fold each tenant's WAL back into its database once provisioning is done, so a
-                // cold start does not leave megabytes in a sidecar the Files tab now counts.
-                runCatching { workspaceManager.checkpointAll() }
                 val dbFiles = workspaceManager.activeDatabaseFileNames()
                 _uiState.update {
                     it.copy(
@@ -1836,16 +1833,16 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     }
 
     /**
-     * Clears the app cache and folds every tenant WAL back into its database, then republishes
-     * the snapshot. Workspace files and `offline_cache` are data, not cache, so they are kept.
+     * Clears the app cache, drops the query cache and vacuums every tenant database, then
+     * republishes the snapshot. Workspace files and `offline_cache` are data, not cache.
      */
     fun reclaimStorage() {
         viewModelScope.launch(Dispatchers.IO) {
             val cacheFreed = TempImageStore.clear(context.cacheDir)
-            val walFreed = runCatching { workspaceManager.checkpointAll() }.getOrDefault(0L)
+            val dbFreed = runCatching { workspaceManager.reclaimAll() }.getOrDefault(0L)
             val (folders, report) = buildWorkspaceSnapshot()
-            val message = "Reclaimed ${WorkspaceFileSystem.humanSize(cacheFreed + walFreed)} " +
-                "(cache ${WorkspaceFileSystem.humanSize(cacheFreed)} • WAL ${WorkspaceFileSystem.humanSize(walFreed)})"
+            val message = "Reclaimed ${WorkspaceFileSystem.humanSize(cacheFreed + dbFreed)} " +
+                "(cache ${WorkspaceFileSystem.humanSize(cacheFreed)} • db ${WorkspaceFileSystem.humanSize(dbFreed)})" 
             _uiState.update {
                 it.copy(
                     workspaceFolders = folders,

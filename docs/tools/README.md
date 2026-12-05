@@ -34,7 +34,7 @@ dispatch contract and the provenance gate.
 | [codec.md](codec.md) | `tools://codec` | `data.codec@1` | Base64/Base45 and JSON validate/extract/stringify/chunk/assemble. |
 | [screen.md](screen.md) | `tools://screen/{keep-awake,screenshot,recording}` | `device.screen@1` | Wake-lock, screenshot and MP4 screen recording. |
 | [files.md](files.md) | `tools://files` | `storage.files@1` | Tenant-scoped workspace file store (bytes in, bytes out). |
-| [local-db.md](local-db.md) | `local-db://op/<name>` | `db.*` / `records.*` | Tenant SQLite bridge — insert/query/count/delete via DivKit actions. |
+| [local-db.md](local-db.md) | `local-db://op/<name>` | `db.*` / `records.*` | Tenant SQLite bridge — insert/query/count/delete via DivKit actions. Engine reference: [local-db/](local-db/README.md) (ApexQuery v1/v2, compiler, schema, `@apex/query` builder). |
 | [icons.md](icons.md) | `icons://native/<name>` | — | Bundled native POS icon catalog (285 icons) + Compose vector resolver. |
 
 > `vision.remove_background@1` is reachable through two entry points: the higher-level

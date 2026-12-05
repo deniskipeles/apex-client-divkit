@@ -87,6 +87,54 @@ catalog `json_list` renders before the first `db.query` action.
 `where` is an array of `{ field | column, op, value }` objects (`op` defaults to `=`).
 Example: `{"field": "status", "op": "=", "value": "OPEN"}`.
 
+### ApexQuery v2
+
+v1 stays as it is; v2 is opt-in per document and detected by any v2 directive (or by an
+object-valued `select` / `collection`). The document compiles to one SQLite statement over
+`records`; a relation field is the id (or id array) stored in `records.data[<relation>]`, so
+`expand` joins on that value rather than a second table.
+
+```json
+{
+  "collection": "orders",
+  "filter": { "$and": [{ "status": "completed" }, { "total": { "$between": [1, 500] } }] },
+  "expand": { "customer": { "required": true, "select": { "tier": "tier" } } },
+  "select": {
+    "id": "id",
+    "tier": "customer.tier",
+    "band": { "@case": { "cases": [{ "when": { "$lt": ["total", 50] }, "then": "small" }], "else": "large" } }
+  },
+  "orderBy": [{ "total": "desc" }],
+  "limit": 50
+}
+```
+
+The full reference lives in [`local-db/`](local-db/README.md):
+
+| Document | Covers |
+| :--- | :--- |
+| [local-db/apexquery-v2.md](local-db/apexquery-v2.md) | every directive, the stage order, the errors |
+| [local-db/operators.md](local-db/operators.md) | filter operators and expression functions |
+| [local-db/compilation.md](local-db/compilation.md) | how each fragment becomes SQL |
+| [local-db/schema.md](local-db/schema.md) | collection schema: fields, relations, policies |
+| [local-db/builder.md](local-db/builder.md) | `@apex/query` — typed collections and queries |
+| [local-db/preview-runtime.md](local-db/preview-runtime.md) | the browser interpreter |
+| [local-db/cache-and-storage.md](local-db/cache-and-storage.md) | result cache, in-memory journal, reclaim |
+| [local-db/cookbook.md](local-db/cookbook.md) | whole-document recipes |
+| [local-db/testing.md](local-db/testing.md) | the suites that pin the engine |
+
+Three rules worth repeating here:
+
+- `window` cannot share a statement with `GROUP BY`; group first (a `@ref` stage) and window
+  the result. A window over a raw collection is refused.
+- `$nin` against `@ref` compiles to `NOT EXISTS`, never `NOT IN`.
+- v2 needs SQLite JSON1; a build without it rejects v2 rather than answering a different
+  shape.
+
+Results are cached per workspace, keyed by the compiled SQL and its parameters, and every
+write drops the workspace's entries. The tenant journal is `PRAGMA journal_mode = MEMORY`, so
+there are no `-wal`/`-shm` sidecars to checkpoint.
+
 ### Limits
 
 - Payloads larger than **128 KB** are rejected with `SecurityException`.
@@ -176,3 +224,5 @@ Errors are written to `user.engine_error`, and to `payload.error_variable` when 
   [`WorkspaceProvisioner`](../../apps/android/src/main/java/com/example/enginehost/WorkspaceProvisioner.kt).
 - The `local-db://` examples above are exercised live by the built-in demo tenant's catalog
   grid and order ledger.
+- The engine reference (physical model, v2 document, compiler, schema, TypeScript builder,
+  preview runtime, cache, cookbook) is [`local-db/`](local-db/README.md).

@@ -220,16 +220,89 @@ function matchesOp(actual: unknown, op: string, expected: unknown): boolean {
       const source = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')
       return new RegExp(`^${source}$`, 'i').test(asText(actual) ?? '')
     }
+    case 'between': {
+      const bounds = Array.isArray(expected) ? expected : []
+      if (bounds.length < 2) return false
+      return compareValues(actual, bounds[0]) >= 0 && compareValues(actual, bounds[1]) <= 0
+    }
+    case 'null':
+      return expected === false ? actual !== null && actual !== undefined : actual === null || actual === undefined
+    case 'notnull':
+      return actual !== null && actual !== undefined
+    case 'anyin':
+      return arrayContains(actual, expected, 'any')
+    case 'allin':
+      return arrayContains(actual, expected, 'all')
+    case 'nonein':
+      return arrayContains(actual, expected, 'none')
     default:
       return false
   }
 }
 
-const KNOWN_OPS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'nin', 'like', 'contains'])
+/** A JSON array column arrives as an array or as its stored JSON text. */
+function asArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => asText(item) ?? '')
+  if (typeof value === 'string' && value.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(value)
+      if (Array.isArray(parsed)) return parsed.map((item) => asText(item) ?? '')
+    } catch {
+      return []
+    }
+  }
+  return []
+}
+
+/** JSON-array column containment, mirroring the `json_each` SQL forms. */
+function arrayContains(actual: unknown, expected: unknown, mode: 'any' | 'all' | 'none'): boolean {
+  const list = asArray(actual)
+  const wanted = asArray(expected)
+  if (wanted.length === 0) return mode === 'none'
+  if (mode === 'none') return !wanted.some((item) => list.includes(item))
+  if (mode === 'all') return wanted.every((item) => list.includes(item))
+  return wanted.some((item) => list.includes(item))
+}
+
+const KNOWN_OPS = new Set([
+  'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'nin', 'like', 'contains',
+  'between', 'null', 'notnull', 'anyin', 'allin', 'nonein',
+])
+
+const OP_ALIASES: Record<string, string> = {
+  '=': 'eq', '==': 'eq', '!=': 'neq', '<>': 'neq', '>': 'gt', '>=': 'gte',
+  '<': 'lt', '<=': 'lte', 'notin': 'nin', 'not_in': 'nin', 'isnull': 'null',
+  'is_null': 'null', 'is_not_null': 'notnull',
+}
+
+function normalizeOp(raw: string): string {
+  const lowered = raw.trim().toLowerCase()
+  return OP_ALIASES[lowered] ?? lowered.replace(/^[$_]/, '')
+}
+
+/** The documented flat form: `[{field | column, op, value}, …]`, entries ANDed. */
+function parseFlatCondition(entry: unknown): Predicate | null {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null
+  const spec = entry as Record<string, unknown>
+  const field = asText(spec.field) ?? asText(spec.column)
+  if (!field) return null
+  const rawOp = asText(spec.op) ?? 'eq'
+  const op = normalizeOp(rawOp)
+  if (!KNOWN_OPS.has(op)) throw new Error(`Unknown filter op '${rawOp}'`)
+  const expected = spec.value
+  return (row) => matchesOp(fieldValue(row, field), op, expected)
+}
 
 /** `FilterNode.parse`: `{field: value}`, `{field: {$op: value}}`, `$and` / `$or`. */
 export function parseWhere(where: unknown): Predicate {
-  if (!where || typeof where !== 'object' || Array.isArray(where)) return EMPTY
+  if (Array.isArray(where)) {
+    const children = where
+      .map(parseFlatCondition)
+      .filter((predicate): predicate is Predicate => predicate !== null)
+    if (children.length === 0) return EMPTY
+    return (row) => children.every((predicate) => predicate(row))
+  }
+  if (!where || typeof where !== 'object') return EMPTY
   const predicates: Predicate[] = []
   for (const [key, value] of Object.entries(where as Record<string, unknown>)) {
     const lower = key.toLowerCase()
@@ -248,7 +321,11 @@ export function parseWhere(where: unknown): Predicate {
         continue
       }
       const [rawOp, expected] = entries[0]
-      const op = rawOp.toLowerCase().replace(/^[$_]/, '')
+      const op = normalizeOp(rawOp)
+      if (rawOp.startsWith('$') || rawOp.startsWith('_')) {
+        // An unknown operator is a card bug; silently comparing the operator object hid it.
+        if (!KNOWN_OPS.has(op)) throw new Error(`Unknown filter op '${rawOp}'`)
+      }
       predicates.push((row) =>
         KNOWN_OPS.has(op)
           ? matchesOp(fieldValue(row, key), op, expected)

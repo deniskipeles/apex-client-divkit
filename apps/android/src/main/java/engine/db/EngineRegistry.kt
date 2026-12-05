@@ -12,6 +12,10 @@ class EngineRegistry(
     companion object {
         private const val HARD_MAX_LIMIT = 500
         private const val MAX_PAYLOAD_BYTES = 128 * 1024
+        private val READ_ONLY_OPS = setOf(
+            "db.query", "records.query", "db.query_one", "records.get",
+            "db.count", "records.count", "db.list_collections", "schema.collections",
+        )
     }
 
     fun execute(
@@ -79,9 +83,26 @@ class EngineRegistry(
                 // Generic Collection Query
                 // Advanced Schema-Driven Collection Query (ApexQuery AST with Pipelines)
                 "db.query", "records.query" -> {
-                    val colName = payload["from"]?.jsonPrimitive?.contentOrNull
-                        ?: payload["collection"]?.jsonPrimitive?.contentOrNull
-                        ?: payload["table"]?.jsonPrimitive?.contentOrNull
+                    if (V2Query.isV2(payload)) {
+                        val compiled = V2Compiler(
+                            { name -> apexEngine.getCollection(name)?.id },
+                            { name -> apexEngine.getCollection(name)?.schema },
+                            clock,
+                        ).compile(payload)
+                        val cacheKey = QueryResultCache.key(workspaceId, compiled.sql, compiled.params)
+                        val jsonRows = QueryResultCache.get(cacheKey)
+                            ?: V2Executor.execute(db.driver, compiled.sql, compiled.params)
+                                .also { QueryResultCache.put(cacheKey, it) }
+                        val rows = jsonRows.map { flattenRecordRow(it.jsonObject) }
+                        if (payload["single"]?.jsonPrimitive?.booleanOrNull == true) {
+                            OpResult.Row(rows.firstOrNull() ?: error("No saved row yet"))
+                        } else {
+                            OpResult.Rows(rows)
+                        }
+                    } else {
+                    val colName = (payload["from"] as? JsonPrimitive)?.contentOrNull
+                        ?: (payload["collection"] as? JsonPrimitive)?.contentOrNull
+                        ?: (payload["table"] as? JsonPrimitive)?.contentOrNull
                         ?: error("Missing 'from' or 'collection' parameter")
 
                     val col = apexEngine.getCollection(colName)
@@ -117,7 +138,16 @@ class EngineRegistry(
                         offset = offset
                     )
 
-                    val jsonResultArray = QueryEngine.execute(db.driver, apexQuery, colId)
+                    // v1 keeps its own compiled shape; caching the raw rows means the child
+                    // projection below still runs against the live schema on every read.
+                    val v1Key = QueryResultCache.key(
+                        workspaceId,
+                        "v1\u0000$colName\u0000$colId",
+                        listOf(apexQuery.toString()),
+                    )
+                    val jsonResultArray = QueryResultCache.get(v1Key)
+                        ?: JsonArray(QueryEngine.execute(db.driver, apexQuery, colId))
+                            .also { QueryResultCache.put(v1Key, it) }
 
                     // Convert to map rows for OpResult.Rows, carrying the canonical child
                     // projection (lines_json / line_count) a card renders its detail list from.
@@ -136,6 +166,7 @@ class EngineRegistry(
                         OpResult.Row(rows.firstOrNull() ?: error("No saved $colName yet"))
                     } else {
                         OpResult.Rows(rows)
+                    }
                     }
                 }
 
@@ -401,6 +432,10 @@ class EngineRegistry(
 
                 else -> throw SecurityException("Unknown operation: $opName")
             }
+
+            // Any write invalidates the workspace's cached reads; the read ops below are the
+            // only ones that can leave it intact.
+            if (opName !in READ_ONLY_OPS) QueryResultCache.invalidate(workspaceId)
 
             db.queries.insertOpLog(
                 ts = clock(),

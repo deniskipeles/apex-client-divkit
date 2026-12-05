@@ -1,5 +1,7 @@
 package engine.db
 
+import engine.db.query.QueryResultCache
+
 import engine.sqlite.SqlDriver
 import java.io.File
 
@@ -50,28 +52,29 @@ class WorkspaceManager(
     fun activeDatabaseFileNames(): List<String> = openDrivers.keys.map { "workspace_${it}.db" }
 
     /**
-     * Folds the tenant WAL back into the main database and truncates it, returning the bytes
-     * that disappeared from the `-wal` file. A checkpoint blocked by an active reader leaves
-     * the WAL untouched and returns 0; the next refresh retries.
+     * Drops the workspace's cached query results, deletes any legacy `-wal`/`-shm`/`-journal`
+     * sidecar and vacuums the main file, returning the bytes that disappeared. Tenants journal
+     * in memory, so a sidecar can only survive from an older build.
      */
-    suspend fun checkpoint(workspaceId: String): Long {
-        val driver = getDriver(workspaceId)
-        val wal = File(driverPath(workspaceId) + "-wal")
-        val before = wal.length()
-        runCatching {
-            driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE);", 0, null).use { cursor ->
-                cursor.next()
-            }
-        }
-        return (before - wal.length()).coerceAtLeast(0L)
+    suspend fun reclaim(workspaceId: String): Long {
+        validateWorkspaceId(workspaceId)
+        QueryResultCache.invalidate(workspaceId)
+        val path = driverPath(workspaceId)
+        if (path.isEmpty()) return 0L
+        getDriver(workspaceId)
+        fun size(): Long = listOf("", "-wal", "-shm", "-journal").sumOf { File(path + it).length() }
+        val before = size()
+        listOf("-wal", "-shm", "-journal").forEach { File(path + it).delete() }
+        runCatching { getDriver(workspaceId).executeUpdate(null, "VACUUM;", 0) }
+        return (before - size()).coerceAtLeast(0L)
     }
 
     /**
-     * Checkpoints every open tenant database. The key set is snapshotted under [lock] and the
-     * drivers are checkpointed outside it: [getDriver] takes the same non-reentrant mutex, so
+     * Reclaims every open tenant database. The key set is snapshotted under [lock] and the
+     * drivers are touched outside it: [getDriver] takes the same non-reentrant mutex, so
      * holding it here would deadlock.
      */
-    suspend fun checkpointAll(): Long {
+    suspend fun reclaimAll(): Long {
         lock.lock()
         val ids = try {
             openDrivers.keys.toList()
@@ -80,7 +83,7 @@ class WorkspaceManager(
         }
         var freed = 0L
         for (id in ids) {
-            freed += runCatching { checkpoint(id) }.getOrDefault(0L)
+            freed += runCatching { reclaim(id) }.getOrDefault(0L)
         }
         return freed
     }
