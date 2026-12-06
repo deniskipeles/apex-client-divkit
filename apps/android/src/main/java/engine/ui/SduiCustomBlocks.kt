@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +57,7 @@ import com.yandex.divkit.multiplatform.resolveVariable
 import com.yandex.divkit.multiplatform.RenderDivChartBlock
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -408,30 +408,21 @@ private fun SduiNavBlock(
 
     // Visited pages stay mounted: the outgoing one keeps painting until the incoming one has been
     // laid out, so a tab switch never exposes the canvas behind the card.
-    val mounted = remember { mutableStateListOf(initialId) }
-    var visibleId by remember { mutableStateOf(initialId) }
+    val nav = remember(initialId) { NavPageStack(MAX_MOUNTED_PAGES).also { it.start(initialId) } }
 
     LaunchedEffect(currentId) {
-        if (currentId.isNotEmpty() && currentId !in mounted) mounted.add(0, currentId)
-    }
-
-    fun markReady(id: String) {
-        if (id != currentId) return
-        visibleId = id
-        // The visible page is drawn last so it owns the touch stream.
-        if (mounted.lastOrNull() != id) {
-            mounted.remove(id)
-            mounted.add(id)
-        }
-        while (mounted.size > MAX_MOUNTED_PAGES) {
-            val drop = mounted.firstOrNull { it != visibleId }
-            if (drop == null) break
-            mounted.remove(drop)
+        if (nav.open(currentId)) {
+            // A page that never lays out (no window, zero size) must not strand the user on the
+            // page they just left.
+            delay(READY_TIMEOUT_MS)
+            nav.ready(currentId, currentId)
         }
     }
 
-    BackHandler(enabled = stack.size > 1) {
-        if (stack.size > 1) stack = stack.dropLast(1)
+    // Back walks the page stack; a tab that is not the start tab returns to it, and anything
+    // shallower belongs to the host (which asks for a second press before exiting).
+    BackHandler(enabled = stack.size > 1 || (currentId != initialId && currentId in tabIds)) {
+        stack = if (stack.size > 1) stack.dropLast(1) else listOf(initialId)
     }
 
     val navDispatch: suspend (String, String?) -> Unit = { url, payload ->
@@ -453,27 +444,33 @@ private fun SduiNavBlock(
         }
     }
 
-    // The bar is part of the card, so it takes the page's own surface: a light page under the
-    // shell's dark palette otherwise gets a dark strip pinned to it.
+    // The bar is part of the card, so it takes the page's own surface unless the card styles it:
+    // a light page under the shell's dark palette otherwise gets a dark strip pinned to it.
+    // Every colour below is overridable from `custom_props`, so a workspace can own its chrome.
     val pageSurface = remember(activeDiv) { pageSurfaceColor(activeDiv) }
-    val onLightPage = (pageSurface?.luminance() ?: 0f) > 0.5f
-    val barSurface = pageSurface ?: MaterialTheme.colorScheme.surface
-    val barSelected = if (onLightPage) Color(0xFF0F172A) else Color(0xFF38BDF8)
-    val barUnselected = if (onLightPage) Color(0xFF64748B) else Color(0xFF94A3B8)
-    val barIndicator = if (onLightPage) Color(0xFFE2E8F0) else Color(0xFF38BDF8).copy(alpha = 0.16f)
+    val barSurface = colorProp(props, "background_color") ?: pageSurface ?: MaterialTheme.colorScheme.surface
+    val onLightBar = barSurface.luminance() > 0.5f
+    val barSelected = colorProp(props, "tab_active_color")
+        ?: if (onLightBar) Color(0xFF0F172A) else Color(0xFF38BDF8)
+    val barUnselected = colorProp(props, "tab_inactive_color")
+        ?: if (onLightBar) Color(0xFF64748B) else Color(0xFF94A3B8)
+    val barIndicator = colorProp(props, "tab_indicator_color")
+        ?: if (onLightBar) Color(0xFFE2E8F0) else Color(0xFF38BDF8).copy(alpha = 0.16f)
+    val barElevation = props.text("tab_bar_elevation").toIntOrNull()?.dp ?: if (onLightBar) 0.dp else 4.dp
+    val tabLabelSize = props.text("tab_label_size").toIntOrNull()?.sp ?: 11.sp
 
     Column(modifier = modifier.fillMaxSize()) {
         if (activeDiv != null) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                mounted.forEach { id ->
+                nav.mounted.forEach { id ->
                     val div = pages[id]?.get("div")?.let { runCatching { it.jsonObject }.getOrNull() }
                         ?: return@forEach
                     key(id) {
                         NavPageHost(
                             div = div,
                             dispatch = navDispatch,
-                            isVisible = id == visibleId,
-                            onReady = { markReady(id) },
+                            isVisible = id == nav.visible,
+                            onReady = { nav.ready(id, currentId) },
                         )
                     }
                 }
@@ -485,7 +482,7 @@ private fun SduiNavBlock(
         if (currentId in tabIds) {
             NavigationBar(
                 containerColor = barSurface,
-                tonalElevation = if (onLightPage) 0.dp else 4.dp,
+                tonalElevation = barElevation,
                 // The host already sits under the system bar; a second inset would double it.
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 modifier = Modifier
@@ -508,7 +505,9 @@ private fun SduiNavBlock(
                             }
                         },
                         icon = { Icon(imageVector = resolveIcon(icon), contentDescription = label) },
-                        label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = {
+                            Text(label, fontSize = tabLabelSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = barSelected,
                             selectedTextColor = barSelected,
@@ -565,7 +564,10 @@ private fun NavPageHost(
     }
 }
 
-private const val MAX_MOUNTED_PAGES = 4
+private const val MAX_MOUNTED_PAGES = NavPageStack.DEFAULT_MAX_MOUNTED
+
+/** How long a first-render page may take to lay out before it is shown anyway. */
+private const val READY_TIMEOUT_MS = 400L
 
 /**
  * The surface a page paints, looking into its children: most pages wrap their content in a
@@ -585,6 +587,10 @@ private fun pageSurfaceColor(div: JsonObject?, depth: Int = 0): Color? {
     }
     return null
 }
+
+/** A `custom_props` colour, or null when the card does not set one. */
+private fun colorProp(props: JsonObject, key: String): Color? =
+    props.text(key).takeIf { it.isNotBlank() }?.let { runCatching { parseHexColor(it) }.getOrNull() }
 
 private fun chunkList(variables: Map<String, DivVariableValue>, name: String): List<String> {
     if (name.isBlank()) return emptyList()

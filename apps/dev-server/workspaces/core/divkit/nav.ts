@@ -72,12 +72,30 @@ const plain = (node: unknown): DivNode => plainValue(node) as DivNode
  */
 export const escapeProof = plainValue
 
+/**
+ * Footer chrome. Every value is optional: with none set the bar takes the page's own surface and
+ * a palette that contrasts with it, which is what a card that does not care about chrome wants.
+ */
+export interface NavStyle {
+  /** Bar surface. Defaults to the page background. */
+  background_color?: string
+  tab_active_color?: string
+  tab_inactive_color?: string
+  tab_indicator_color?: string
+  /** Bar elevation in dp. */
+  tab_bar_elevation?: number
+  /** Tab label size in sp. */
+  tab_label_size?: number
+}
+
 export interface NavOptions {
   /** Page shown first. Must be one of `cards`. */
   initial: string
   cards: NavPage[]
   /** Footer navigation tabs. Omitted for a plain push/pop stack. */
   tabs?: NavTab[]
+  /** Footer colours and metrics, straight from the card. */
+  style?: NavStyle
   id?: string
 }
 
@@ -98,6 +116,7 @@ export const nav = (opts: NavOptions): DivNode => {
       initial: opts.initial,
       cards: opts.cards,
       ...(opts.tabs ? { tabs: opts.tabs } : {}),
+      ...(opts.style ?? {}),
     },
   } as any)
   if (opts.id) (node as unknown as { id: string }).id = opts.id

@@ -116,16 +116,25 @@ fun PosTerminalTab(
     val permissions = uiState.tenantToolsMap[spec.tenantId] ?: spec.defaultTools
     val activeSchemaTag = uiState.activeSchemaVersion?.let { "v${it.schemaVersion}" } ?: "v1.1"
 
-    // Device back button: consume it to dismiss in-tenant popups first (overlay sheets,
-    // overflow menu, expanded app bar). When nothing is left to pop, we do NOT handle it —
-    // the event falls through to the Activity so it exits the app rather than the tenant.
-    val hasOpenTenantPopup =
-        activeOverlay != ActiveHostOverlay.NONE || showOverflowMenu || isAppBarExpanded
-    BackHandler(enabled = hasOpenTenantPopup) {
+    // Device back never leaves the workspace and never finishes the activity on a single press:
+    // it dismisses what is open, pops the card stack, and at the root asks for a second press.
+    // Falling through to the Activity (the old behaviour) exited the app the moment the stack was
+    // empty, which is the "single back closes everything" report.
+    val exitGate = remember { DoubleBackExit(BACK_EXIT_WINDOW_MS) }
+    val activity = androidx.activity.compose.LocalActivity.current
+    BackHandler {
         when {
             activeOverlay != ActiveHostOverlay.NONE -> activeOverlay = ActiveHostOverlay.NONE
             showOverflowMenu -> showOverflowMenu = false
-            else -> isAppBarExpanded = false
+            isAppBarExpanded -> isAppBarExpanded = false
+            uiState.cardStack.size > 1 -> viewModel.navigateBack()
+            else -> {
+                if (exitGate.press(android.os.SystemClock.uptimeMillis())) {
+                    activity?.finish()
+                } else {
+                    Toast.makeText(context, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
@@ -133,10 +142,6 @@ fun PosTerminalTab(
     // inheriting the scroll offset of the card the user navigated away from.
     val workspaceScrollState = rememberScrollState()
     LaunchedEffect(uiState.activeCardId) { workspaceScrollState.scrollTo(0) }
-
-    // A pushed card is one level of history: back pops to the hub before leaving the tenant.
-    val canPopCard = uiState.cardStack.size > 1
-    BackHandler(enabled = !hasOpenTenantPopup && canPopCard) { viewModel.navigateBack() }
 
     Box(
         modifier = Modifier
@@ -974,3 +979,6 @@ private fun WorkspaceCardHost(
         }
     }
 }
+
+/** How long the second back press stays armed at the workspace root. */
+private const val BACK_EXIT_WINDOW_MS = 2_000L
