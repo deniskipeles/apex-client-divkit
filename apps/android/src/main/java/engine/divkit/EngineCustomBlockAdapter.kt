@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -34,7 +35,7 @@ import java.util.WeakHashMap
  * renders with.
  */
 internal class EngineCustomBlockAdapter(
-    private val dispatch: (url: String, payload: String?) -> Unit,
+    private val dispatch: suspend (url: String, payload: String?) -> Unit,
     private val controller: () -> DivVariableController,
 ) : DivCustomContainerViewAdapter {
 
@@ -87,13 +88,19 @@ internal class EngineCustomBlockAdapter(
 val LocalDivVariableController = staticCompositionLocalOf<DivVariableController?> { null }
 
 @Composable
-private fun CustomBlockContent(node: MutableState<DivCustom?>, dispatch: (url: String, payload: String?) -> Unit) {
+private fun CustomBlockContent(
+    node: MutableState<DivCustom?>,
+    dispatch: suspend (url: String, payload: String?) -> Unit,
+) {
     val div = node.value ?: return
+    // `custom_props` is re-parsed only when DivKit hands over a different node; every variable
+    // tick otherwise rebuilt the whole block tree, list rows included.
+    val props = remember(div) { div.customProps.toJsonObject() }
     val bridgeState by EngineStateBridge.state.collectAsState()
     val cardState by CardVariables.state.collectAsState()
     SduiCustomBlocks.Content(
         customType = div.customType ?: return,
-        props = div.customProps.toJsonObject(),
+        props = props,
         // `custom_props` is raw JSON a block evaluates itself, so it needs the card's variables
         // too — `pos_view` and `qty_1` never reach `EngineStateBridge`, which is scoped.
         variables = bridgeState + cardState,

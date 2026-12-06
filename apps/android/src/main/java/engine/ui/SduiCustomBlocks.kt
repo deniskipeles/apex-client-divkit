@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -109,11 +110,11 @@ object SduiCustomBlocks {
         customType: String,
         props: JsonObject,
         variables: Map<String, DivVariableValue>,
-        dispatch: (url: String, payload: String?) -> Unit,
+        dispatch: suspend (url: String, payload: String?) -> Unit,
         modifier: Modifier = Modifier,
     ) {
         val scope = rememberCoroutineScope()
-        val send: suspend (url: String, payload: String?) -> Unit = { url, payload -> dispatch(url, payload) }
+        val send: suspend (url: String, payload: String?) -> Unit = dispatch
         val rowContext = emptyMap<String, Any?>()
 
         fun text(key: String, fallback: String = "") =
@@ -337,20 +338,26 @@ object SduiCustomBlocks {
 private fun JsonListBlock(
     props: JsonObject,
     variables: Map<String, DivVariableValue>,
-    dispatch: (url: String, payload: String?) -> Unit,
+    dispatch: suspend (url: String, payload: String?) -> Unit,
     modifier: Modifier,
 ) {
     val dataVar = props.text("data_var", "user.items")
     val emptyText = props.text("empty_text", "No records")
     val itemSpacing = props.text("item_spacing").toIntOrNull() ?: 8
     val rowCard = props["row_card"]?.let { runCatching { it.jsonObject }.getOrNull() }
-    val rows = remember(variables, dataVar) { parseJsonListVariable(resolveVariable(variables, dataVar)) }
+    // Keyed on the list's own variable, never on the whole map: a status or cart-total update
+    // used to rebuild the rows, which tore down the Android views mid-tap.
+    val listValue = resolveVariable(variables, dataVar)
+    val rows = remember(listValue) { parseJsonListVariable(listValue) }
+    val document = remember(rows, rowCard, itemSpacing) {
+        rowCard?.let { jsonListDocument(rows, it, itemSpacing) }
+    }
 
     Column(modifier = modifier) {
         when {
             rows.isEmpty() && emptyText.isNotBlank() -> EmptyListRow(emptyText)
-            rowCard != null -> NestedDivDocument(
-                document = jsonListDocument(rows, rowCard, itemSpacing),
+            document != null -> NestedDivDocument(
+                document = document,
                 dispatch = dispatch,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -387,11 +394,10 @@ private fun EmptyListRow(text: String) {
 @Composable
 private fun SduiNavBlock(
     props: JsonObject,
-    dispatch: (url: String, payload: String?) -> Unit,
+    dispatch: suspend (url: String, payload: String?) -> Unit,
     modifier: Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    val send: suspend (String, String?) -> Unit = { url, payload -> dispatch(url, payload) }
     val pages = remember(props) { props.items("cards").associateBy { it.text("id") } }
     val tabs = remember(props) { props.items("tabs") }
     val tabIds = remember(tabs) { tabs.map { it.text("id") }.toSet() }
@@ -400,16 +406,39 @@ private fun SduiNavBlock(
     val currentId = stack.lastOrNull().orEmpty()
     val activeDiv = pages[currentId]?.get("div")?.let { runCatching { it.jsonObject }.getOrNull() }
 
+    // Visited pages stay mounted: the outgoing one keeps painting until the incoming one has been
+    // laid out, so a tab switch never exposes the canvas behind the card.
+    val mounted = remember { mutableStateListOf(initialId) }
+    var visibleId by remember { mutableStateOf(initialId) }
+
+    LaunchedEffect(currentId) {
+        if (currentId.isNotEmpty() && currentId !in mounted) mounted.add(0, currentId)
+    }
+
+    fun markReady(id: String) {
+        if (id != currentId) return
+        visibleId = id
+        // The visible page is drawn last so it owns the touch stream.
+        if (mounted.lastOrNull() != id) {
+            mounted.remove(id)
+            mounted.add(id)
+        }
+        while (mounted.size > MAX_MOUNTED_PAGES) {
+            val drop = mounted.firstOrNull { it != visibleId }
+            if (drop == null) break
+            mounted.remove(drop)
+        }
+    }
+
     BackHandler(enabled = stack.size > 1) {
         if (stack.size > 1) stack = stack.dropLast(1)
     }
 
-    val navDispatch: (String, String?) -> Unit = { url, payload ->
+    val navDispatch: suspend (String, String?) -> Unit = { url, payload ->
         val parsed = engine.navigation.NavigationUrlParser.parse(url)
         when (parsed) {
             is engine.navigation.NavOp.Push -> if (pages.containsKey(parsed.cardId)) {
                 stack = stack + parsed.cardId
-                Unit
             } else dispatch(url, payload)
             engine.navigation.NavOp.Pop -> if (stack.size > 1) {
                 stack = stack.dropLast(1)
@@ -424,10 +453,6 @@ private fun SduiNavBlock(
         }
     }
 
-    val rootModifier = modifier.fillMaxSize()
-    val pageScroll = rememberScrollState()
-    LaunchedEffect(currentId) { pageScroll.scrollTo(0) }
-
     // The bar is part of the card, so it takes the page's own surface: a light page under the
     // shell's dark palette otherwise gets a dark strip pinned to it.
     val pageSurface = remember(activeDiv) { pageSurfaceColor(activeDiv) }
@@ -437,34 +462,19 @@ private fun SduiNavBlock(
     val barUnselected = if (onLightPage) Color(0xFF64748B) else Color(0xFF94A3B8)
     val barIndicator = if (onLightPage) Color(0xFFE2E8F0) else Color(0xFF38BDF8).copy(alpha = 0.16f)
 
-    Column(modifier = rootModifier) {
+    Column(modifier = modifier.fillMaxSize()) {
         if (activeDiv != null) {
-            val isMatchParent =
-                activeDiv["height"]?.let { runCatching { it.jsonObject.text("type") }.getOrNull() } == "match_parent"
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                key(currentId) {
-                    if (isMatchParent) {
-                        NestedDiv(
-                            items = listOf(activeDiv),
+                mounted.forEach { id ->
+                    val div = pages[id]?.get("div")?.let { runCatching { it.jsonObject }.getOrNull() }
+                        ?: return@forEach
+                    key(id) {
+                        NavPageHost(
+                            div = div,
                             dispatch = navDispatch,
-                            modifier = Modifier.fillMaxSize(),
-                            matchParentHeight = true,
+                            isVisible = id == visibleId,
+                            onReady = { markReady(id) },
                         )
-                    } else {
-                        // A page without an explicit match_parent height still has to scroll:
-                        // `apex_tools_test`'s hub is a plain column of tiles.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(pageScroll)
-                        ) {
-                            NestedDiv(
-                                items = listOf(activeDiv),
-                                dispatch = navDispatch,
-                                modifier = Modifier.fillMaxWidth(),
-                                matchParentHeight = false,
-                            )
-                        }
                     }
                 }
             }
@@ -494,7 +504,7 @@ private fun SduiNavBlock(
                             val actions = extractActions(tab)
                             if (actions.isNotEmpty()) {
                                 val vars = engine.state.EngineStateBridge.state.value
-                                scope.launch { dispatchAllActions(actions, vars, emptyMap(), send) }
+                                scope.launch { dispatchAllActions(actions, vars, emptyMap(), dispatch) }
                             }
                         },
                         icon = { Icon(imageVector = resolveIcon(icon), contentDescription = label) },
@@ -513,6 +523,49 @@ private fun SduiNavBlock(
         }
     }
 }
+
+/** Keeps a page's own scroll offset, and its `Div2View`, alive while it is not the visible one. */
+@Composable
+private fun NavPageHost(
+    div: JsonObject,
+    dispatch: suspend (String, String?) -> Unit,
+    isVisible: Boolean,
+    onReady: () -> Unit,
+) {
+    val isMatchParent =
+        div["height"]?.let { runCatching { it.jsonObject.text("type") }.getOrNull() } == "match_parent"
+    if (isMatchParent) {
+        NestedDiv(
+            items = listOf(div),
+            dispatch = dispatch,
+            modifier = Modifier.fillMaxSize(),
+            matchParentHeight = true,
+            isVisible = isVisible,
+            onReady = onReady,
+        )
+        return
+    }
+    // A page without an explicit match_parent height still has to scroll:
+    // `apex_tools_test`'s hub is a plain column of tiles.
+    val pageScroll = rememberScrollState()
+    LaunchedEffect(isVisible) { if (isVisible) pageScroll.scrollTo(0) }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(pageScroll)
+    ) {
+        NestedDiv(
+            items = listOf(div),
+            dispatch = dispatch,
+            modifier = Modifier.fillMaxWidth(),
+            matchParentHeight = false,
+            isVisible = isVisible,
+            onReady = onReady,
+        )
+    }
+}
+
+private const val MAX_MOUNTED_PAGES = 4
 
 /**
  * The surface a page paints, looking into its children: most pages wrap their content in a

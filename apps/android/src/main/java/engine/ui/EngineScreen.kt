@@ -18,7 +18,8 @@ fun EngineScreen(
     initialJson: String,
     cardId: String = "engine_root",
     modifier: Modifier = Modifier,
-    onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> }
+    onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> },
+    onReady: () -> Unit = {},
 ) {
     var json by remember(initialJson) { mutableStateOf(initialJson) }
 
@@ -30,7 +31,8 @@ fun EngineScreen(
                 cardId = cardId,
                 jsonData = json,
                 modifier = modifier,
-                onAction = onAction
+                onAction = onAction,
+                onReady = onReady,
             )
         }
     }

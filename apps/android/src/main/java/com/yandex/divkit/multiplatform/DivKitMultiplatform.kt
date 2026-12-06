@@ -107,7 +107,8 @@ fun DivView(
     cardId: String,
     jsonData: String,
     modifier: Modifier = Modifier,
-    onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> }
+    onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> },
+    onReady: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -129,13 +130,26 @@ fun DivView(
     }
 
     val bridgeState by EngineStateBridge.state.collectAsState()
+    val readyState = rememberUpdatedState(onReady)
+    val rendered = remember(renderer) { mutableStateOf<String?>(null) }
     AndroidView(
-        factory = { renderer.view },
+        factory = {
+            // Rendering before the view is attached means its first draw already has the card;
+            // a `LaunchedEffect` would leave one empty frame showing the canvas behind it.
+            renderer.setCardJson(jsonData, readyState.value)
+            rendered.value = jsonData
+            renderer.view
+        },
         modifier = modifier
             .fillMaxWidth()
             .testTag("divkit_root_$cardId")
     )
-    LaunchedEffect(jsonData) { renderer.setCardJson(jsonData) }
+    LaunchedEffect(jsonData) {
+        if (rendered.value != jsonData) {
+            renderer.setCardJson(jsonData, readyState.value)
+            rendered.value = jsonData
+        }
+    }
     LaunchedEffect(bridgeState) { renderer.pushVariables(bridgeState) }
 }
 
