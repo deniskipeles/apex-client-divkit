@@ -385,6 +385,23 @@ app state instead of authoring defaults:
   sent `image/source` to the scanner and dropped every URL argument. Compose also does not
   surface them as `clickable` in `uiautomator`, so a tap dump cannot tell a working block from an
   inert one — tap it and read the resulting screen or the workspace database instead.
+- **Block and nested-page actions are sequential and awaiting.** `EngineCustomBlockAdapter` hands
+  blocks `EngineDivActionHandler.dispatchAndSync`, so `dispatchAllActions` waits for each
+  `tools://…?out=` / `local-db://` call before it resolves the next action's `@{…}`. A typed
+  `set_variable` that follows a pending URL action is queued on the same tail; running it during
+  the tap evaluated the *previous* scan's values. Two bugs came from the old fire-and-forget:
+  `lookup.resolve` read an empty `owner.scanned_code`, and `db.append_child` ran before
+  `db.upsert` had written `owner.cart_id` (`Record '' not found`).
+- **Card switches must not expose the canvas.** `DivKitRenderer.setDocument`/`setCardJson` take an
+  `onReady` that fires after the next layout; `DivView`/`NestedDivDocument` render inside
+  `AndroidView(factory = …)` so the first frame already has the document. `SduiNavBlock` and
+  `WorkspaceCardHost` keep the outgoing page/card mounted (`View.INVISIBLE` for the incoming one,
+  which still lays out) and flip only when `onReady` fires.
+- **`json_list` keys on its own variable.** `JsonListBlock` memoises rows on
+  `resolveVariable(variables, data_var)` and the document on `(rows, row_card, item_spacing)`;
+  keying on the whole variable map rebuilt every row (new `org.json.JSONObject` each time) on any
+  status/total push, which is why taps inside a list needed a second click. Only the root
+  renderer registers `CardVariableSink`; a nested page shares its card's controller.
 - `DivCustom` ignores node-level `action`/`actions`; `DivDocument.mirrorCustomActions` copies
   them into `custom_props` (a dispatch shim, not a visual rewrite), and blocks read them with
   `actionListOf` (a lone action object, the kit's `{actions: […]}` wrapper, or a bare array).

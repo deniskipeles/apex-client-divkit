@@ -183,23 +183,17 @@ fun PosTerminalTab(
                         }
                 ) {
                     if (visibleCardJson.isNotBlank()) {
-                        key(
-                            uiState.activeSchemaVersion?.versionId ?: 0L,
-                            uiState.activeCardId,
-                            visibleCardJson.hashCode()
-                        ) {
-                            EngineScreen(
-                                divKitDependencies = divKitDeps,
-                                initialJson = visibleCardJson,
-                                cardId = uiState.activeCardId.ifBlank {
-                                    "pos_card_${spec.tenantId}_$activeSchemaTag"
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                                onAction = { url, payload ->
-                                    viewModel.dispatchDivKitActionAwait(url, payload)
-                                }
-                            )
-                        }
+                        WorkspaceCardHost(
+                            schemaVersion = uiState.activeSchemaVersion?.versionId ?: 0L,
+                            cardId = uiState.activeCardId.ifBlank {
+                                "pos_card_${spec.tenantId}_$activeSchemaTag"
+                            },
+                            json = visibleCardJson,
+                            divKitDeps = divKitDeps,
+                            modifier = Modifier.fillMaxSize(),
+                            cardModifier = Modifier.fillMaxSize(),
+                            onAction = { url, payload -> viewModel.dispatchDivKitActionAwait(url, payload) },
+                        )
                     }
                 }
             } else {
@@ -227,22 +221,17 @@ fun PosTerminalTab(
                         .verticalScroll(workspaceScrollState)
                 ) {
                     if (visibleCardJson.isNotBlank()) {
-                        key(
-                            uiState.activeSchemaVersion?.versionId ?: 0L,
-                            uiState.activeCardId,
-                            visibleCardJson.hashCode()
-                        ) {
-                            EngineScreen(
-                                divKitDependencies = divKitDeps,
-                                initialJson = visibleCardJson,
-                                cardId = uiState.activeCardId.ifBlank {
-                                    "pos_card_${spec.tenantId}_$activeSchemaTag"
-                                },
-                                onAction = { url, payload ->
-                                    viewModel.dispatchDivKitActionAwait(url, payload)
-                                }
-                            )
-                        }
+                        WorkspaceCardHost(
+                            schemaVersion = uiState.activeSchemaVersion?.versionId ?: 0L,
+                            cardId = uiState.activeCardId.ifBlank {
+                                "pos_card_${spec.tenantId}_$activeSchemaTag"
+                            },
+                            json = visibleCardJson,
+                            divKitDeps = divKitDeps,
+                            modifier = Modifier.fillMaxWidth(),
+                            cardModifier = Modifier.fillMaxWidth(),
+                            onAction = { url, payload -> viewModel.dispatchDivKitActionAwait(url, payload) },
+                        )
                     }
                 }
             }
@@ -920,6 +909,68 @@ internal fun WorkspaceStandoutPill(
                     .clip(RoundedCornerShape(2.dp))
                     .background(Color.White)
             )
+        }
+    }
+}
+
+/**
+ * One workspace card at a time, without the blank frame between two of them.
+ *
+ * A pushed card is a different document, so it needs a new `Div2View`; mounting it and applying
+ * the document in a `LaunchedEffect` exposed the canvas for a frame. The incoming card is built
+ * behind the outgoing one — transparent but measured, which is what lets it lay out — and only
+ * becomes the visible card once it reports its first layout.
+ */
+private data class MountedWorkspaceCard(
+    val schemaVersion: Long,
+    val cardId: String,
+    val json: String,
+)
+
+@Composable
+private fun WorkspaceCardHost(
+    schemaVersion: Long,
+    cardId: String,
+    json: String,
+    divKitDeps: com.yandex.divkit.multiplatform.DivKitDependencies,
+    modifier: Modifier = Modifier,
+    cardModifier: Modifier = Modifier,
+    onAction: suspend (String, String?) -> Unit,
+) {
+    val target = remember(schemaVersion, cardId, json) { MountedWorkspaceCard(schemaVersion, cardId, json) }
+    val mounted = remember { mutableStateListOf<MountedWorkspaceCard>() }
+    var visible by remember { mutableStateOf<MountedWorkspaceCard?>(null) }
+
+    LaunchedEffect(target) {
+        when {
+            visible == null -> {
+                visible = target
+                if (target !in mounted) mounted.add(target)
+            }
+            target != visible && target !in mounted -> mounted.add(0, target)
+        }
+    }
+
+    Box(modifier) {
+        mounted.forEach { card ->
+            key(card) {
+                val isVisible = card == visible
+                EngineScreen(
+                    divKitDependencies = divKitDeps,
+                    initialJson = card.json,
+                    cardId = card.cardId,
+                    // The outgoing card stays on top and keeps the touch stream until the new one
+                    // is ready; `alpha(0f)` alone would let an invisible card swallow taps.
+                    modifier = cardModifier.then(if (isVisible) Modifier else Modifier.alpha(0f)),
+                    onAction = onAction,
+                    onReady = {
+                        if (!isVisible && card == target) {
+                            visible = card
+                            mounted.removeAll { it != card }
+                        }
+                    },
+                )
+            }
         }
     }
 }

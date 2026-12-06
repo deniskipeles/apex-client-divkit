@@ -144,10 +144,11 @@ class CardVariablePlumbingTest {
         val spec = WorkspaceProvisioner.defaultWorkspaces.first { it.tenantId == "owner_pos" }
         val renderer = render(DemoCardRepository.hubCard(spec).toString())
 
-        assertTrue("cart readout missing: ${texts(renderer.view)}", texts(renderer.view).contains("Cart (1)"))
+        assertTrue("cart readout missing: ${texts(renderer.view)}", texts(renderer.view).contains("Cart (0)"))
 
-        // The page's `+` writes `qty_2`; the shared controller is what makes the header follow.
-        assertTrue(renderer.writeCardVariable("qty_2", "1"))
+        // A write into the card's own variable is what the header reads; the shared controller is
+        // what makes the nested page see it.
+        assertTrue(renderer.writeCardVariable("owner.cart_items", "2"))
         idle()
         assertTrue(
             "nested page did not see the card write: ${texts(renderer.view)}",

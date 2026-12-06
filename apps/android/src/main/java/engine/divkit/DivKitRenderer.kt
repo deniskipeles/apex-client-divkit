@@ -2,6 +2,7 @@ package engine.divkit
 
 import android.content.Context
 import android.view.ContextThemeWrapper
+import androidx.core.view.doOnNextLayout
 import androidx.lifecycle.LifecycleOwner
 import com.yandex.div.DivDataTag
 import com.yandex.div.core.annotations.ExperimentalApi
@@ -19,6 +20,7 @@ import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * One DivKit render tree for one card.
@@ -45,13 +47,20 @@ class DivKitRenderer(
     private val actionHandler = EngineDivActionHandler(dispatch) {
         pushVariables(EngineStateBridge.state.value)
     }
-    private val customBlocks = EngineCustomBlockAdapter(actionHandler::enqueueResolved) { controller }
+    private val customBlocks = EngineCustomBlockAdapter(actionHandler::dispatchAndSync) { controller }
     private val controller: DivVariableController
 
     val view: Div2View
 
     /** Declared variables, so an expression can be evaluated against the card's own state. */
     private val declared = mutableMapOf<String, Variable>()
+
+    /**
+     * A nested page shares its card's controller, so only the root renderer may register the
+     * process-wide sink: a nested one used to overwrite it and then null it on release, leaving
+     * the still-active card unable to write its own variables.
+     */
+    private val ownsCardSink = sharedController == null
 
     private val cardRawWriter: (String, String) -> Boolean = { name, raw -> writeCardVariable(name, raw) }
     private val cardValueWriter: (String, DivVariableValue) -> Boolean = { name, value ->
@@ -77,8 +86,10 @@ class DivKitRenderer(
         controller = div2Context.divVariableController
         actionHandler.controller = controller
         actionHandler.cardVariableWriter = cardRawWriter
-        CardVariableSink.rawWriter = cardRawWriter
-        CardVariableSink.valueWriter = cardValueWriter
+        if (ownsCardSink) {
+            CardVariableSink.rawWriter = cardRawWriter
+            CardVariableSink.valueWriter = cardValueWriter
+        }
     }
 
     /**
@@ -111,22 +122,41 @@ class DivKitRenderer(
      * bare DivKit document. A document DivKit cannot parse leaves the previous one on screen:
      * blanking a working card because a new payload is malformed hides the real failure.
      */
-    fun setCardJson(json: String) {
+    fun setCardJson(json: String, onReady: (() -> Unit)? = null) {
         val card = DivDocument.parseCard(json) ?: return
-        setDocument(card)
+        setDocument(card, onReady)
     }
 
-    /** Renders an already-built DivKit document. */
-    fun setDocument(document: JSONObject) {
+    /**
+     * Renders an already-built DivKit document.
+     *
+     * [onReady] fires once the view has been laid out with the new document, which is what lets a
+     * host keep the outgoing card on screen until the incoming one can actually draw. Without it
+     * the new `Div2View` is composed empty for a frame and the canvas behind it shows through.
+     */
+    fun setDocument(document: JSONObject, onReady: (() -> Unit)? = null) {
         val card = JSONObject(document.toString())
         val seeds = mutableMapOf<String, DivVariableValue>()
-        adoptVariables(card, seeds)
+        val mirrored = mutableMapOf<String, DivVariableValue>()
+        adoptVariables(card, seeds, mirrored)
+        if (mirrored.isNotEmpty()) CardVariables.putAll(mirrored)
         if (seeds.isNotEmpty()) {
             EngineStateBridge.pushBatch(seeds.filterKeys(WorkspaceVariableScope::isValid))
         }
         val data = runCatching { parser.deserializeData(card) }.getOrNull() ?: return
         pushVariables(EngineStateBridge.state.value)
         view.setData(data, tag)
+        if (onReady != null) notifyWhenLaidOut(onReady)
+    }
+
+    /** Runs [callback] once the view has been laid out with the document just applied. */
+    private fun notifyWhenLaidOut(callback: () -> Unit) {
+        val fired = AtomicBoolean(false)
+        val once = { if (fired.compareAndSet(false, true)) callback() }
+        // `setData` normally invalidates the view, but a request of our own guarantees the pass
+        // the callback waits for.
+        view.requestLayout()
+        view.doOnNextLayout { once() }
     }
 
     /**
@@ -136,7 +166,11 @@ class DivKitRenderer(
      * app pushes state into — so a card would keep rendering its authoring defaults. Declaring the
      * same names on the controller instead lets [pushVariables] drive them at runtime.
      */
-    private fun adoptVariables(node: JSONObject, seeds: MutableMap<String, DivVariableValue>) {
+    private fun adoptVariables(
+        node: JSONObject,
+        seeds: MutableMap<String, DivVariableValue>,
+        mirrored: MutableMap<String, DivVariableValue>,
+    ) {
         (node.remove("variables") as? JSONArray)?.let { entries ->
             for (index in 0 until entries.length()) {
                 val entry = entries.optJSONObject(index) ?: continue
@@ -159,18 +193,18 @@ class DivKitRenderer(
                 }
                 controller.get(name)?.let { live ->
                     declared[name] = live
-                    CardVariables.put(name, variableValueToAppValue(live.getValue()))
+                    mirrored[name] = variableValueToAppValue(live.getValue())
                 }
             }
         }
         node.optJSONArray("states")?.let { states ->
             for (index in 0 until states.length()) {
-                states.optJSONObject(index)?.optJSONObject("div")?.let { adoptVariables(it, seeds) }
+                states.optJSONObject(index)?.optJSONObject("div")?.let { adoptVariables(it, seeds, mirrored) }
             }
         }
         node.optJSONArray("items")?.let { items ->
             for (index in 0 until items.length()) {
-                items.optJSONObject(index)?.let { adoptVariables(it, seeds) }
+                items.optJSONObject(index)?.let { adoptVariables(it, seeds, mirrored) }
             }
         }
     }
@@ -192,6 +226,8 @@ class DivKitRenderer(
      * here (a pushed card may reference a variable its own document never lists).
      */
     fun pushVariables(state: Map<String, DivVariableValue>) {
+        val mirrored = CardVariables.snapshot()
+        val changed = mutableMapOf<String, DivVariableValue>()
         for ((name, value) in state) {
             val next = value.toDivVariable(name) ?: continue
             runCatching {
@@ -199,12 +235,15 @@ class DivKitRenderer(
                 if (current == null) controller.declare(next) else applyVariableUpdate(current, next)
             }
             declared[name] = next
-            CardVariables.put(name, value)
+            // Blocks already collect `EngineStateBridge` directly; mirroring an unchanged value
+            // only re-emits the state flow and rebuilds every list row bound to it.
+            if (mirrored[name] != value) changed[name] = value
         }
+        if (changed.isNotEmpty()) CardVariables.putAll(changed)
     }
 
     fun release() {
-        if (CardVariableSink.rawWriter === cardRawWriter) {
+        if (ownsCardSink && CardVariableSink.rawWriter === cardRawWriter) {
             CardVariableSink.rawWriter = null
             CardVariableSink.valueWriter = null
         }

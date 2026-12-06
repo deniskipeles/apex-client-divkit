@@ -84,18 +84,28 @@ internal class EngineDivActionHandler(
         // it here, which is what makes a card's tabs, filters and modals react at all.
         if (url != null) {
             DivActionUrl.setVariable(url)?.let { (name, rawValue) ->
-                runCatching { cardVariableWriter?.invoke(name, rawValue) }
+                // A write that follows a tool call must land after it: the tool is what produced
+                // the value the card is about to display.
+                if (tail.isCompleted) {
+                    runCatching { cardVariableWriter?.invoke(name, rawValue) }
+                } else {
+                    enqueueTail { runCatching { cardVariableWriter?.invoke(name, rawValue) } }
+                }
                 return true
             }
         }
         if (url != null && EngineActionSchemes.owns(url)) {
-            // One action may carry both a typed command and a url; run the typed half first so a
-            // `set_variable` that feeds the url's payload still lands.
-            if (action.typed != null) {
-                super.handleAction(action, divView, resolver)
+            enqueue(url, action, divView, resolver)
+            return true
+        }
+        // A typed action — `set_variable`, an array op, `set_state` — that follows a pending tool
+        // call has to wait for it. Running it during the tap loop made `owner.scan_feedback`
+        // evaluate the *previous* scan's values, one item behind the banner.
+        if (action.typed != null && !tail.isCompleted) {
+            enqueueTail {
+                runCatching { super@EngineDivActionHandler.handleAction(action, divView, resolver) }
                 mirror(action, resolver)
             }
-            enqueue(url, action.payload?.toJsonObject(), resolver)
             return true
         }
         val handled = super.handleAction(action, divView, resolver)
@@ -103,25 +113,57 @@ internal class EngineDivActionHandler(
         return handled
     }
 
-    private fun enqueue(url: String, payload: JsonObject?, resolver: ExpressionResolver) {
+    /**
+     * Compose blocks resolve their own expressions, but their actions join the same queue.
+     *
+     * The caller waits: a block that runs `tools://scan` and then a `local-db://` lookup needs
+     * the scan's `out=` variable written before the lookup resolves `@{…}`.
+     */
+    suspend fun dispatchAndSync(url: String, payload: String?) {
+        enqueueResolvedJob(url, payload).join()
+    }
+
+    private fun enqueue(url: String, action: DivAction, divView: DivViewFacade, resolver: ExpressionResolver) {
         val previous = tail
         tail = scope.launch {
             previous.join()
             runCatching { syncVariables() }
-            val resolved = payload?.let { runCatching { resolvePayload(it, resolver) }.getOrNull() }
+            // One action may carry both a typed command and a url; run the typed half first so a
+            // `set_variable` that feeds the url's payload still lands.
+            if (action.typed != null) {
+                runCatching { super@EngineDivActionHandler.handleAction(action, divView, resolver) }
+                mirror(action, resolver)
+            }
+            val resolved = action.payload?.toJsonObject()?.let {
+                runCatching { resolvePayload(it, resolver) }.getOrNull()
+            }
             runCatching { dispatch(url, resolved?.toString()) }
             runCatching { syncVariables() }
         }
     }
 
-    /** Compose blocks resolve their own expressions, but their actions join the same queue. */
-    fun enqueueResolved(url: String, payload: String?) {
+    private fun enqueueResolvedJob(url: String, payload: String?): Job {
         val previous = tail
-        tail = scope.launch {
+        val job = scope.launch {
             previous.join()
+            runCatching { syncVariables() }
             runCatching { dispatch(url, payload) }
             runCatching { syncVariables() }
         }
+        tail = job
+        return job
+    }
+
+    /** Queues [block] behind the work already in flight. */
+    private fun enqueueTail(block: suspend () -> Unit): Job {
+        val previous = tail
+        val job = scope.launch {
+            previous.join()
+            runCatching { syncVariables() }
+            runCatching { block() }
+        }
+        tail = job
+        return job
     }
 
     private fun mirror(action: DivAction, resolver: ExpressionResolver) {
