@@ -132,6 +132,31 @@ describe('defineCollection', () => {
       customer_id: { type: 'string' },
     })
   })
+
+  it('merges engine blocks the builder does not model', () => {
+    const Ledger = defineCollection(
+      'ledger',
+      { total: field.number() },
+      {
+        schema: {
+          aggregates: [{ target: 'lines', foreign_field: 'ledger_id', outputs: { total: 'sum(amount)' } }],
+          canonical: { child: 'lines', child_json_key: 'lines_json' },
+        },
+      },
+    )
+    const json = Ledger.toJSON()
+    expect(json.schema.aggregates).toEqual([
+      { target: 'lines', foreign_field: 'ledger_id', outputs: { total: 'sum(amount)' } },
+    ])
+    expect(json.schema.canonical).toEqual({ child: 'lines', child_json_key: 'lines_json' })
+    expect(Object.keys(json.schema.fields)).toEqual(['total'])
+  })
+
+  it('refuses a schema block that would shadow a derived key', () => {
+    expect(() =>
+      defineCollection('shadowed', { total: field.number() }, { schema: { fields: {} } }),
+    ).toThrow(/derived from the field map/)
+  })
 })
 
 describe('query builder', () => {
@@ -172,8 +197,22 @@ describe('query builder', () => {
       .toJSON()
     expect(doc.filter).toEqual({
       $and: [
-        { $and: [{ status: { $eq: 'open' } }, { total: { $gt: 100 } }] },
+        { status: { $eq: 'open' } },
+        { total: { $gt: 100 } },
         { tags: { $anyIn: ['vip'] } },
+      ],
+    })
+  })
+
+  it('flattens a chain of the same boolean operator', () => {
+    const doc = query(Order)
+      .filter((o) => o.status.eq('open').or(o.status.eq('closed')).or(o.total.gt(0)))
+      .toJSON()
+    expect(doc.filter).toEqual({
+      $or: [
+        { status: { $eq: 'open' } },
+        { status: { $eq: 'closed' } },
+        { total: { $gt: 0 } },
       ],
     })
   })

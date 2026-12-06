@@ -11,6 +11,13 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
+import {
+  inventoryByStock,
+  inventoryList,
+  inventoryLowCount,
+  inventorySearch,
+  inventoryStockValue,
+} from '../queries.ts'
 import { container, filterPill, formInput, headerBar, kpiCard, listBlock, setVar } from './shared.ts'
 
 const variables = [
@@ -38,44 +45,36 @@ const refreshAllInventoryActions = (prefix: string) => [
   {
     log_id: `${prefix}_query_inv`,
     url: 'local-db://op/db.query',
-    payload: { collection: 'inventory', sort: 'name', limit: 100, output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' } },
+    payload: {
+      ...inventoryList(100),
+      output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
+    },
   },
   {
     log_id: `${prefix}_query_low`,
     url: 'local-db://op/db.query',
-    payload: { collection: 'inventory', where: { stock: { $lte: 5 } }, limit: 100, output: { _count: 'owner.inv_low_count' } },
+    payload: { ...inventoryLowCount(), output: { _count: 'owner.inv_low_count' } },
   },
   {
     log_id: `${prefix}_query_value`,
     url: 'local-db://op/db.query',
-    payload: {
-      collection: 'inventory',
-      select: [
-        {
-          expr: "json_extract(records.data, '$.price') * json_extract(records.data, '$.stock')",
-          fn: 'sum',
-          as: 'stock_value',
-        },
-      ],
-      single: true,
-      output: { stock_value: 'owner.inv_total_value' },
-    },
+    payload: { ...inventoryStockValue, output: { stock_value: 'owner.inv_total_value' } },
   },
   {
     log_id: `${prefix}_sync_pos`,
     url: 'local-db://op/db.query',
-    payload: { collection: 'inventory', sort: 'name', limit: 50, output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' } },
+    payload: {
+      ...inventoryList(50),
+      output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
+    },
   },
 ]
 
-const invFilterQuery = (modeValue: string, where?: Record<string, unknown>) => ({
+const invFilterQuery = (modeValue: string, band: 'all' | 'low' | 'healthy' = 'all') => ({
   log_id: `inv_filter_query_${modeValue}`,
   url: 'local-db://op/db.query',
   payload: {
-    collection: 'inventory',
-    ...(where ? { where } : {}),
-    sort: 'name',
-    limit: 100,
+    ...(band === 'all' ? inventoryList(100) : inventoryByStock(band, 100)),
     output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
   },
 })
@@ -86,16 +85,7 @@ const invSearchActions = (logId: string) => [
     log_id: logId,
     url: 'local-db://op/db.query',
     payload: {
-      collection: 'inventory',
-      where: {
-        $or: [
-          { name: { $contains: '@{owner.inv_search}' } },
-          { sku: { $contains: '@{owner.inv_search}' } },
-          { barcode: { $contains: '@{owner.inv_search}' } },
-        ],
-      },
-      sort: 'name',
-      limit: 100,
+      ...inventorySearch('@{owner.inv_search}', 100),
       output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
     },
   },
@@ -296,9 +286,9 @@ const mainInventoryLayer = container({
           items: [
             filterPill('inv_filter', 'owner.inv_filter', 'All Items', 'All', invFilterQuery('All')),
             container({ width: { type: 'fixed', value: 8 } }),
-            filterPill('inv_filter', 'owner.inv_filter', 'Low / Out', 'Low', invFilterQuery('Low', { stock: { $lte: 5 } })),
+            filterPill('inv_filter', 'owner.inv_filter', 'Low / Out', 'Low', invFilterQuery('Low', 'low')),
             container({ width: { type: 'fixed', value: 8 } }),
-            filterPill('inv_filter', 'owner.inv_filter', 'Healthy', 'Healthy', invFilterQuery('Healthy', { stock: { $gt: 5 } })),
+            filterPill('inv_filter', 'owner.inv_filter', 'Healthy', 'Healthy', invFilterQuery('Healthy', 'healthy')),
           ],
         }),
         container({

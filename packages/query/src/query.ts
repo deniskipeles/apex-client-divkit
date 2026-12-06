@@ -22,14 +22,28 @@ const unwrap = (value: unknown): unknown => {
 
 /** A boolean expression: `$and` / `$or` over field conditions. */
 export class Predicate {
-  constructor(readonly node: Json) {}
+  readonly node: Json
+
+  constructor(node: Json) {
+    this.node = node
+  }
 
   and(other: Predicate): Predicate {
-    return new Predicate({ $and: [this.node, other.node] })
+    return new Predicate({ $and: [...this.siblings('$and', other)] })
   }
 
   or(other: Predicate): Predicate {
-    return new Predicate({ $or: [this.node, other.node] })
+    return new Predicate({ $or: [...this.siblings('$or', other)] })
+  }
+
+  /** A chain of the same operator reads as one flat list, not a left-leaning tree. */
+  private siblings(key: '$and' | '$or', other: Predicate): Json[] {
+    const own = (this.node as Record<string, unknown>)[key]
+    const theirs = (other.node as Record<string, unknown>)[key]
+    return [
+      ...(Array.isArray(own) ? (own as Json[]) : [this.node]),
+      ...(Array.isArray(theirs) ? (theirs as Json[]) : [other.node]),
+    ]
   }
 
   not(): Predicate {
@@ -43,7 +57,11 @@ export class Predicate {
 
 /** A value expression: `$op`, `@fn`, `@case`, `@cast`, `@query`, a column name or a literal. */
 export class Expr {
-  constructor(readonly node: unknown) {}
+  readonly node: unknown
+
+  constructor(node: unknown) {
+    this.node = node
+  }
 
   toJSON(): unknown {
     return this.node
@@ -51,10 +69,13 @@ export class Expr {
 }
 
 export class OrderTerm {
-  constructor(
-    readonly field: string,
-    readonly direction: OrderDirection,
-  ) {}
+  readonly field: string
+  readonly direction: OrderDirection
+
+  constructor(field: string, direction: OrderDirection) {
+    this.field = field
+    this.direction = direction
+  }
 
   toJSON(): Json {
     return { [this.field]: this.direction }
@@ -65,7 +86,11 @@ export class OrderTerm {
 export class FieldRef<T = unknown> {
   declare readonly __value?: T
 
-  constructor(readonly name: string) {}
+  readonly name: string
+
+  constructor(name: string) {
+    this.name = name
+  }
 
   private compare(op: string, value: unknown): Predicate {
     return new Predicate({ [this.name]: { [op]: unwrap(value) } })
@@ -169,10 +194,13 @@ const collectionColumns = (fields: FieldMap): string[] => [
 
 /** An aggregate to resolve inside `.group({ aggregate })`. */
 export class AggPick {
-  constructor(
-    readonly op: string,
-    readonly pick?: (accessor: any) => FieldRef | Expr | string,
-  ) {}
+  readonly op: string
+  readonly pick?: (accessor: any) => FieldRef | Expr | string
+
+  constructor(op: string, pick?: (accessor: any) => FieldRef | Expr | string) {
+    this.op = op
+    this.pick = pick
+  }
 }
 
 const aggregateField = (pick: ((accessor: any) => FieldRef | Expr | string) | undefined, accessor: Accessor<any>): unknown => {
@@ -244,7 +272,11 @@ export const scalarQuery = (builder: QueryBuilder<any> | Json): Expr =>
   new Expr({ '@query': builder instanceof QueryBuilder ? builder.toJSON() : builder })
 
 export class CaseBuilder {
-  constructor(private readonly cases: Array<{ when: Predicate; then: unknown }> = []) {}
+  private readonly cases: Array<{ when: Predicate; then: unknown }>
+
+  constructor(cases: Array<{ when: Predicate; then: unknown }> = []) {
+    this.cases = cases
+  }
 
   when(predicate: Predicate, then: unknown): CaseBuilder {
     return new CaseBuilder([...this.cases, { when: predicate, then }])
@@ -269,11 +301,13 @@ export class WindowSpec {
   private partitions: string[] = []
   private frame?: { preceding: number; following: number }
   private offsetValue?: number
+  readonly fn: string
+  readonly field?: string
 
-  constructor(
-    readonly fn: string,
-    readonly field?: string,
-  ) {}
+  constructor(fn: string, field?: string) {
+    this.fn = fn
+    this.field = field
+  }
 
   partitionBy(...fields: string[]): this {
     this.partitions = fields
@@ -446,7 +480,15 @@ export class QueryBuilder<R> {
     )
     const existing = this.doc.filter as Json | undefined
     const combined = nodes.length === 1 ? nodes[0] : { $and: nodes }
-    this.doc.filter = existing ? { $and: [existing, combined] } : combined
+    if (!existing) {
+      this.doc.filter = combined
+      return this
+    }
+    const flat = (node: Json): Json[] => {
+      const conjuncts = (node as Record<string, unknown>).$and
+      return Array.isArray(conjuncts) ? (conjuncts as Json[]) : [node]
+    }
+    this.doc.filter = { $and: [...flat(existing), ...flat(combined)] }
     return this
   }
 
@@ -607,10 +649,13 @@ export const values = (columns: string[], rows: unknown[][]): Json => ({
 })
 
 export class SetQuery {
-  constructor(
-    private readonly key: string,
-    private readonly parts: Json[],
-  ) {}
+  private readonly key: string
+  private readonly parts: Json[]
+
+  constructor(key: string, parts: Json[]) {
+    this.key = key
+    this.parts = parts
+  }
 
   toJSON(): Json {
     return { [this.key]: this.parts }

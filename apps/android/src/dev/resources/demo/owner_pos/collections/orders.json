@@ -3,7 +3,7 @@
   "schema": {
     "fields": {
       "status": {
-        "type": "string",
+        "type": "select",
         "options": [
           "draft",
           "submitted",
@@ -27,7 +27,7 @@
         "uid": "orders_item_count"
       },
       "payment_method": {
-        "type": "string",
+        "type": "select",
         "options": [
           "M-Pesa",
           "Cash",
@@ -60,6 +60,7 @@
         "uid": "orders_payload_json"
       }
     },
+    "relations": {},
     "policies": {
       "read": "public",
       "create": "public",

@@ -167,7 +167,7 @@ A scanned bundle names its own workspace, so the dialog's target selection is no
 ### Dev-server authoring (TypeScript-only)
 
 `apps/dev-server/workspaces/**` is the single source for `acme_pos`, `apex_tools_test`,
-`customer_pos`, `motorbike` and `owner_pos`. It contains no `.json` sources or imports; the
+`motorbike` and `owner_pos`. It contains no `.json` sources or imports; the
 `build-workspaces.mjs` guard fails the build if either appears. Shared infrastructure lives in
 `workspaces/core/` (`types.ts`, `registry.ts`, `build.ts`, `kit/`, `divkit/`). Each workspace is
 `workspaces/<slug>/index.ts` plus a `src/` tree for its cards, collections and variables.
@@ -179,6 +179,22 @@ each `cards[].card` is a raw div body, which `DemoCardRepository.toolCardDocumen
 under a Back button. Multi-page navigation uses `sdui_nav` (`nav://push|pop`) and simple
 switching uses native `state`; both render in `DivKitMultiplatform` and the browser parity
 runtime.
+
+`apex-kiosk` (`owner_pos`) authors its collections with `@apex/query/schema`
+(`src/collections.ts` — `defineCollection(...).toJSON()` is the shipped JSON) and its reads as
+ApexQuery v2 documents (`src/queries.ts`, spread into a card payload plus that card's own
+`output` map). Two reads stay on the v1 form: `db.query_one` for the receipt detail (only the v1
+path applies the schema's `canonical` child projection, which is where `lines_json` comes from)
+and the stock-value roll-up (v2 requires a `groupBy` for every `aggregate`, and a grand total
+has no column to group by). Every v2 document must carry a `select` object — the engine
+dispatches on presence, so a `filter`/`orderBy`-only payload would take the v1 path and ignore
+`orderBy`. `OwnerPosV2QueryTest` dispatches every packaged `db.query` payload through
+`EngineRegistry`, so an uncompilable document fails the Android suite instead of rendering an
+empty list.
+
+`packages/query` is imported directly by `build-workspaces.mjs`, so Node's strip-only TypeScript
+loader reads it: no `enum`, no `namespace`, and no constructor parameter properties
+(`constructor(readonly x: T)`) — those must be declared as fields and assigned in the body.
 
 `pnpm schemas:build` regenerates every committed artefact from the TypeScript sources: the
 dev-server bundles, the Android demo tenants (`apps/android/src/dev/resources/demo`, which
@@ -430,6 +446,18 @@ untouched, so a card renders here exactly as it does in the DivKit playground:
 - `sdui_nav` is UI-dumb: it renders a tab bar only for the pages the card declares as tabs. A
   pushed page the card did not declare renders with no footer, and the block never injects a
   back/nav bar of its own.
+- `sdui_nav` keeps every visited page mounted (`engine/ui/NavPageStack.kt`) and mounts a
+  first-visit page *behind* the visible one until it reports its first layout, so a tab switch
+  never exposes the canvas. A page that is already mounted is revealed at once — the ready
+  callback only fires on a first render, and waiting for it again left a visited tab
+  unreachable (`SduiNavTabsTest`).
+- The tab bar's chrome is card data: `background_color`, `tab_active_color`,
+  `tab_inactive_color`, `tab_indicator_color`, `tab_bar_elevation` and `tab_label_size` in
+  `custom_props` (typed as `NavStyle` on the `nav()` kit builder). With none set the bar takes
+  the page's own surface plus a palette that contrasts with it.
+- Device back inside a workspace is a stack walk, never an exit on one press: popups → card
+  stack → back to the start tab → `DoubleBackExit` asks for a second press before
+  `activity.finish()`. Back never calls `returnToLauncher`.
 
 `apps/dev-server/scripts/build-workspaces.mjs` writes both the dev-server bundles
 (`client/public/workspaces/<id>/`) and the Android demo resources

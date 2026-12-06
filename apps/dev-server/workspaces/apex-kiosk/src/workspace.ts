@@ -4,6 +4,7 @@ import { inventoryCard } from './cards/inventory-card.ts'
 import { posCard } from './cards/pos-card.ts'
 import { salesHistoryCard } from './cards/sales-history-card.ts'
 import { inventory, orderLines, orders } from './collections.ts'
+import { inventoryList, inventoryLowCount, inventoryStockValue, salesList } from './queries.ts'
 
 const body = (card: any) => card.card.states[0].div
 
@@ -28,57 +29,31 @@ const pages = [
 
 const stockValueOp = {
   url: 'local-db://op/db.query',
-  payload: {
-    collection: 'inventory',
-    select: [
-      {
-        expr: "json_extract(records.data, '$.price') * json_extract(records.data, '$.stock')",
-        fn: 'sum',
-        as: 'stock_value',
-      },
-    ],
-    single: true,
-    output: { stock_value: 'owner.inv_total_value' },
-  },
+  payload: { ...inventoryStockValue, output: { stock_value: 'owner.inv_total_value' } },
 }
 
 const seedOps = [
   {
     url: 'local-db://op/db.query',
     payload: {
-      collection: 'inventory',
-      sort: 'name',
-      limit: 50,
+      ...inventoryList(50),
       output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
     },
   },
   {
     url: 'local-db://op/db.query',
     payload: {
-      collection: 'inventory',
-      sort: 'name',
-      limit: 100,
+      ...inventoryList(100),
       output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
     },
   },
   {
     url: 'local-db://op/db.query',
-    payload: {
-      collection: 'inventory',
-      where: { stock: { $lte: 5 } },
-      limit: 100,
-      output: { _count: 'owner.inv_low_count' },
-    },
+    payload: { ...inventoryLowCount(), output: { _count: 'owner.inv_low_count' } },
   },
   {
     url: 'local-db://op/db.query',
-    payload: {
-      collection: 'orders',
-      where: { status: { $neq: 'draft' } },
-      sort: '-id',
-      limit: 50,
-      output: { _json: 'owner.sales_json', _count: 'owner.sales_count' },
-    },
+    payload: { ...salesList(), output: { _json: 'owner.sales_json', _count: 'owner.sales_count' } },
   },
   stockValueOp,
 ]

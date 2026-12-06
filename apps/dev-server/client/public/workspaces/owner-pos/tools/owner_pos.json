@@ -456,7 +456,7 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "where": {
+                                    "filter": {
                                       "$or": [
                                         {
                                           "name": {
@@ -475,7 +475,19 @@
                                         }
                                       ]
                                     },
-                                    "sort": "name",
+                                    "select": {
+                                      "id": "id",
+                                      "name": "name",
+                                      "sku": "sku",
+                                      "price": "price",
+                                      "stock": "stock",
+                                      "photo_url": "photo_url"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "name": "asc"
+                                      }
+                                    ],
                                     "limit": 50,
                                     "output": {
                                       "_json": "owner.catalog_json",
@@ -505,7 +517,7 @@
                                 "url": "local-db://op/db.query",
                                 "payload": {
                                   "collection": "inventory",
-                                  "where": {
+                                  "filter": {
                                     "$or": [
                                       {
                                         "name": {
@@ -524,7 +536,19 @@
                                       }
                                     ]
                                   },
-                                  "sort": "name",
+                                  "select": {
+                                    "id": "id",
+                                    "name": "name",
+                                    "sku": "sku",
+                                    "price": "price",
+                                    "stock": "stock",
+                                    "photo_url": "photo_url"
+                                  },
+                                  "orderBy": [
+                                    {
+                                      "name": "asc"
+                                    }
+                                  ],
                                   "limit": 50,
                                   "output": {
                                     "_json": "owner.catalog_json",
@@ -761,7 +785,19 @@
                                 "url": "local-db://op/db.query",
                                 "payload": {
                                   "collection": "inventory",
-                                  "sort": "name",
+                                  "select": {
+                                    "id": "id",
+                                    "name": "name",
+                                    "sku": "sku",
+                                    "price": "price",
+                                    "stock": "stock",
+                                    "photo_url": "photo_url"
+                                  },
+                                  "orderBy": [
+                                    {
+                                      "name": "asc"
+                                    }
+                                  ],
                                   "limit": 50,
                                   "output": {
                                     "_json": "owner.catalog_json",
@@ -1860,12 +1896,25 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "orders",
-                        "where": {
+                        "filter": {
                           "status": {
-                            "$neq": "draft"
+                            "$ne": "draft"
                           }
                         },
-                        "sort": "-id",
+                        "select": {
+                          "id": "id",
+                          "receipt_no": "receipt_no",
+                          "created_at": "created_at",
+                          "payment_method": "payment_method",
+                          "total_display": "total_display",
+                          "item_count": "item_count",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "id": "desc"
+                          }
+                        ],
                         "limit": 50,
                         "output": {
                           "_json": "owner.sales_json",

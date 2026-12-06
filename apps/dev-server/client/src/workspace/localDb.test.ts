@@ -1,7 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { WorkspaceMemoryDb } from '@apex/pos-ui/android-runtime'
+import { WorkspaceMemoryDb, isV2Query } from '@apex/pos-ui/android-runtime'
 import { dispatchWorkspaceUrl } from './toolRuntime'
-import { custHistory, inventory, orderLines, orders } from '../../../workspaces/apex-kiosk/src/collections.ts'
+import { inventory, orderLines, orders } from '../../../workspaces/apex-kiosk/src/collections.ts'
+import {
+  inventoryByStock,
+  inventoryList,
+  inventoryLowCount,
+  inventorySearch,
+  inventoryStockValue,
+  salesList,
+} from '../../../workspaces/apex-kiosk/src/queries.ts'
+
+/** A handoff ledger for the doc-transfer flow; no workspace ships it. */
+const custHistory = {
+  name: 'cust_history',
+  schema: {
+    fields: {
+      shop_terminal: { type: 'string', required: true },
+      shop_name: { type: 'string', required: true },
+      order_id: { type: 'string', required: true },
+      payload_json: { type: 'string', required: true },
+      checksum: { type: 'string' },
+      item_count: { type: 'number', min: 0 },
+      total: { type: 'string' },
+      received_at: { type: 'string' },
+    },
+  },
+  seed: [],
+}
 
 const ownerDb = () => new WorkspaceMemoryDb([inventory, orderLines, orders] as never)
 
@@ -207,5 +233,87 @@ describe('local-db:// customer handoff flow', () => {
     expect(detail.updates['cust.detail_order_id']).toBe(orderId)
     expect(detail.updates['cust.detail_total']).toBe(9)
     expect(detail.updates['cust.detail_received']).toBe('2026-11-27 10:00')
+  })
+})
+
+describe('local-db:// owner-pos v2 queries', () => {
+  it('lists the catalog through the v2 compiler, in name order', async () => {
+    const result = await run(ownerDb(), 'local-db://op/db.query', {
+      ...inventoryList(50),
+      output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
+    })
+
+    expect(result.status).toBe('ok')
+    expect(result.updates['owner.catalog_count']).toBe(5)
+    const rows = JSON.parse(String(result.updates['owner.catalog_json'])) as Array<Record<string, unknown>>
+    expect(rows.map((row) => row.name)).toEqual([
+      'Blueberry Muffin',
+      'Croissant',
+      'Green Tea',
+      'Latte',
+      'Mineral Water',
+    ])
+    expect(rows[0]).toMatchObject({ sku: 'MUF-01', price: 2.8, stock: 8 })
+    expect(rows[0].photo_url).toBeTruthy()
+  })
+
+  it('narrows by stock band and counts the low rows', async () => {
+    const db = ownerDb()
+    const low = await run(db, 'local-db://op/db.query', {
+      ...inventoryByStock('low', 100),
+      output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
+    })
+    expect(low.updates['owner.inventory_count']).toBe(1)
+    expect(JSON.parse(String(low.updates['owner.inventory_json']))).toMatchObject([{ sku: 'CRO-01' }])
+
+    const healthy = await run(db, 'local-db://op/db.query', {
+      ...inventoryByStock('healthy', 100),
+      output: { _json: 'owner.inventory_json' },
+    })
+    expect(JSON.parse(String(healthy.updates['owner.inventory_json']))).toHaveLength(4)
+
+    const counted = await run(db, 'local-db://op/db.query', {
+      ...inventoryLowCount(),
+      output: { _count: 'owner.inv_low_count' },
+    })
+    expect(counted.updates['owner.inv_low_count']).toBe(1)
+  })
+
+  it('matches a search term against name, sku and barcode', async () => {
+    const search = await run(ownerDb(), 'local-db://op/db.query', {
+      ...inventorySearch('lat', 100),
+      output: { _json: 'owner.inventory_json' },
+    })
+    const rows = JSON.parse(String(search.updates['owner.inventory_json'])) as Array<Record<string, unknown>>
+    expect(rows.map((row) => row.sku)).toEqual(['LAT-01'])
+
+    const byBarcode = await run(ownerDb(), 'local-db://op/db.query', {
+      ...inventorySearch('0123456789043', 100),
+      output: { _json: 'owner.inventory_json' },
+    })
+    expect(JSON.parse(String(byBarcode.updates['owner.inventory_json']))).toMatchObject([{ sku: 'WAT-01' }])
+  })
+
+  it('lists the committed ledger and filters it by payment method', async () => {
+    const all = await run(ownerDb(), 'local-db://op/db.query', {
+      ...salesList(),
+      output: { _json: 'owner.sales_json', _count: 'owner.sales_count' },
+    })
+    expect(all.updates['owner.sales_count']).toBe(4)
+    const rows = JSON.parse(String(all.updates['owner.sales_json'])) as Array<Record<string, unknown>>
+    expect(rows.map((row) => row.receipt_no)).toEqual(['#RCP-1004', '#RCP-1003', '#RCP-1002', '#RCP-1001'])
+    expect(rows[0]).toMatchObject({ total_display: '3.60', item_count: 1, status: 'void' })
+
+    const cash = await run(ownerDb(), 'local-db://op/db.query', {
+      ...salesList('Cash'),
+      output: { _json: 'owner.sales_json' },
+    })
+    expect(JSON.parse(String(cash.updates['owner.sales_json']))).toMatchObject([{ receipt_no: '#RCP-1004' }])
+  })
+
+  it('keeps the group-less roll-up on the v1 projection', () => {
+    // v2 needs a `groupBy` for every aggregate, and no column is constant across the rows a
+    // grand total spans, so the stock value stays on the v1 `fn: 'sum'` projection.
+    expect(isV2Query(inventoryStockValue)).toBe(false)
   })
 })

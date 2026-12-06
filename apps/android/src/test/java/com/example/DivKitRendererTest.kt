@@ -88,30 +88,6 @@ class DivKitRendererTest {
     }
 
     @Test
-    fun customerPosHubExposesFooterTabsAndEachTabRenders() {
-        val bundle = WorkspaceRepository.loadAll(filesDir = null).bundles
-            .firstOrNull { it.id == "customer_pos" }
-        assertTrue("customer_pos is not packaged", bundle != null)
-
-        val hub = bundle!!.hub.toString()
-        assertTrue("hub must be an sdui_nav document", hub.contains("\"custom_type\":\"sdui_nav\""))
-        for (tab in listOf("Products", "History", "Profile")) {
-            assertTrue("hub is missing the \"$tab\" footer tab: $hub", hub.contains("\"label\":\"$tab\""))
-        }
-
-        // The products page reads `cust.shop_name`, which the hub declares; the bare page card
-        // carries no variables of its own.
-        val products = texts(render(bundle.hub.toString()).view)
-        assertTrue("DivKit did not render the active products page: $products", products.any { it == "APEX Market" })
-
-        for ((name, copy) in listOf("history" to "History", "profile" to "Profile")) {
-            val card = bundle.cards.first { it.name == name }
-            val rendered = texts(render(card.body.toString()).view)
-            assertTrue("DivKit did not render \"$copy\" for $name: $rendered", rendered.any { it == copy })
-        }
-    }
-
-    @Test
     fun everyPackagedCardRendersText() {
         val report = WorkspaceRepository.loadAll(filesDir = null)
         assertTrue("workspace load failures: ${report.failures}", report.failures.isEmpty())

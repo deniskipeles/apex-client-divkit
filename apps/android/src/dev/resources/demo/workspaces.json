@@ -2,7 +2,6 @@
   "workspaces": [
     "acme_pos",
     "apex_tools_test",
-    "customer_pos",
     "owner_pos"
   ]
 }

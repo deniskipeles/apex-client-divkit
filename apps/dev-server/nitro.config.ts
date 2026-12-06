@@ -40,7 +40,6 @@ export default defineNitroConfig({
       '/api/workspaces/motorbike',
       '/api/workspaces/apex-tools-test',
       '/api/workspaces/owner-pos',
-      '/api/workspaces/customer-pos',
     ],
   },
 })

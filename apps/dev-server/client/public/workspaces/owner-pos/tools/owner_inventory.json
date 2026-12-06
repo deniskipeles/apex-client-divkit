@@ -343,7 +343,19 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "sort": "name",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "sku": "sku",
+                          "price": "price",
+                          "stock": "stock",
+                          "photo_url": "photo_url"
+                        },
+                        "orderBy": [
+                          {
+                            "name": "asc"
+                          }
+                        ],
                         "limit": 100,
                         "output": {
                           "_json": "owner.inventory_json",
@@ -418,12 +430,24 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "where": {
+                        "filter": {
                           "stock": {
                             "$lte": 5
                           }
                         },
-                        "sort": "name",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "sku": "sku",
+                          "price": "price",
+                          "stock": "stock",
+                          "photo_url": "photo_url"
+                        },
+                        "orderBy": [
+                          {
+                            "name": "asc"
+                          }
+                        ],
                         "limit": 100,
                         "output": {
                           "_json": "owner.inventory_json",
@@ -498,12 +522,24 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "where": {
+                        "filter": {
                           "stock": {
                             "$gt": 5
                           }
                         },
-                        "sort": "name",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "sku": "sku",
+                          "price": "price",
+                          "stock": "stock",
+                          "photo_url": "photo_url"
+                        },
+                        "orderBy": [
+                          {
+                            "name": "asc"
+                          }
+                        ],
                         "limit": 100,
                         "output": {
                           "_json": "owner.inventory_json",
@@ -621,7 +657,7 @@
                         "url": "local-db://op/db.query",
                         "payload": {
                           "collection": "inventory",
-                          "where": {
+                          "filter": {
                             "$or": [
                               {
                                 "name": {
@@ -640,7 +676,19 @@
                               }
                             ]
                           },
-                          "sort": "name",
+                          "select": {
+                            "id": "id",
+                            "name": "name",
+                            "sku": "sku",
+                            "price": "price",
+                            "stock": "stock",
+                            "photo_url": "photo_url"
+                          },
+                          "orderBy": [
+                            {
+                              "name": "asc"
+                            }
+                          ],
                           "limit": 100,
                           "output": {
                             "_json": "owner.inventory_json",
@@ -670,7 +718,7 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "where": {
+                        "filter": {
                           "$or": [
                             {
                               "name": {
@@ -689,7 +737,19 @@
                             }
                           ]
                         },
-                        "sort": "name",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "sku": "sku",
+                          "price": "price",
+                          "stock": "stock",
+                          "photo_url": "photo_url"
+                        },
+                        "orderBy": [
+                          {
+                            "name": "asc"
+                          }
+                        ],
                         "limit": 100,
                         "output": {
                           "_json": "owner.inventory_json",
@@ -978,7 +1038,19 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "sort": "name",
+                                    "select": {
+                                      "id": "id",
+                                      "name": "name",
+                                      "sku": "sku",
+                                      "price": "price",
+                                      "stock": "stock",
+                                      "photo_url": "photo_url"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "name": "asc"
+                                      }
+                                    ],
                                     "limit": 100,
                                     "output": {
                                       "_json": "owner.inventory_json",
@@ -991,10 +1063,13 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "where": {
+                                    "filter": {
                                       "stock": {
                                         "$lte": 5
                                       }
+                                    },
+                                    "select": {
+                                      "id": "id"
                                     },
                                     "limit": 100,
                                     "output": {
@@ -1025,7 +1100,19 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "sort": "name",
+                                    "select": {
+                                      "id": "id",
+                                      "name": "name",
+                                      "sku": "sku",
+                                      "price": "price",
+                                      "stock": "stock",
+                                      "photo_url": "photo_url"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "name": "asc"
+                                      }
+                                    ],
                                     "limit": 50,
                                     "output": {
                                       "_json": "owner.catalog_json",
@@ -1101,7 +1188,19 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "sort": "name",
+                                    "select": {
+                                      "id": "id",
+                                      "name": "name",
+                                      "sku": "sku",
+                                      "price": "price",
+                                      "stock": "stock",
+                                      "photo_url": "photo_url"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "name": "asc"
+                                      }
+                                    ],
                                     "limit": 100,
                                     "output": {
                                       "_json": "owner.inventory_json",
@@ -1114,10 +1213,13 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "where": {
+                                    "filter": {
                                       "stock": {
                                         "$lte": 5
                                       }
+                                    },
+                                    "select": {
+                                      "id": "id"
                                     },
                                     "limit": 100,
                                     "output": {
@@ -1148,7 +1250,19 @@
                                   "url": "local-db://op/db.query",
                                   "payload": {
                                     "collection": "inventory",
-                                    "sort": "name",
+                                    "select": {
+                                      "id": "id",
+                                      "name": "name",
+                                      "sku": "sku",
+                                      "price": "price",
+                                      "stock": "stock",
+                                      "photo_url": "photo_url"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "name": "asc"
+                                      }
+                                    ],
                                     "limit": 50,
                                     "output": {
                                       "_json": "owner.catalog_json",
@@ -1269,7 +1383,19 @@
                               "url": "local-db://op/db.query",
                               "payload": {
                                 "collection": "inventory",
-                                "sort": "name",
+                                "select": {
+                                  "id": "id",
+                                  "name": "name",
+                                  "sku": "sku",
+                                  "price": "price",
+                                  "stock": "stock",
+                                  "photo_url": "photo_url"
+                                },
+                                "orderBy": [
+                                  {
+                                    "name": "asc"
+                                  }
+                                ],
                                 "limit": 100,
                                 "output": {
                                   "_json": "owner.inventory_json",
@@ -1282,10 +1408,13 @@
                               "url": "local-db://op/db.query",
                               "payload": {
                                 "collection": "inventory",
-                                "where": {
+                                "filter": {
                                   "stock": {
                                     "$lte": 5
                                   }
+                                },
+                                "select": {
+                                  "id": "id"
                                 },
                                 "limit": 100,
                                 "output": {
@@ -1316,7 +1445,19 @@
                               "url": "local-db://op/db.query",
                               "payload": {
                                 "collection": "inventory",
-                                "sort": "name",
+                                "select": {
+                                  "id": "id",
+                                  "name": "name",
+                                  "sku": "sku",
+                                  "price": "price",
+                                  "stock": "stock",
+                                  "photo_url": "photo_url"
+                                },
+                                "orderBy": [
+                                  {
+                                    "name": "asc"
+                                  }
+                                ],
                                 "limit": 50,
                                 "output": {
                                   "_json": "owner.catalog_json",
@@ -1386,7 +1527,19 @@
                               "url": "local-db://op/db.query",
                               "payload": {
                                 "collection": "inventory",
-                                "sort": "name",
+                                "select": {
+                                  "id": "id",
+                                  "name": "name",
+                                  "sku": "sku",
+                                  "price": "price",
+                                  "stock": "stock",
+                                  "photo_url": "photo_url"
+                                },
+                                "orderBy": [
+                                  {
+                                    "name": "asc"
+                                  }
+                                ],
                                 "limit": 100,
                                 "output": {
                                   "_json": "owner.inventory_json",
@@ -1399,10 +1552,13 @@
                               "url": "local-db://op/db.query",
                               "payload": {
                                 "collection": "inventory",
-                                "where": {
+                                "filter": {
                                   "stock": {
                                     "$lte": 5
                                   }
+                                },
+                                "select": {
+                                  "id": "id"
                                 },
                                 "limit": 100,
                                 "output": {
@@ -1433,7 +1589,19 @@
                               "url": "local-db://op/db.query",
                               "payload": {
                                 "collection": "inventory",
-                                "sort": "name",
+                                "select": {
+                                  "id": "id",
+                                  "name": "name",
+                                  "sku": "sku",
+                                  "price": "price",
+                                  "stock": "stock",
+                                  "photo_url": "photo_url"
+                                },
+                                "orderBy": [
+                                  {
+                                    "name": "asc"
+                                  }
+                                ],
                                 "limit": 50,
                                 "output": {
                                   "_json": "owner.catalog_json",
@@ -2296,7 +2464,19 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "sort": "name",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "sku": "sku",
+                          "price": "price",
+                          "stock": "stock",
+                          "photo_url": "photo_url"
+                        },
+                        "orderBy": [
+                          {
+                            "name": "asc"
+                          }
+                        ],
                         "limit": 100,
                         "output": {
                           "_json": "owner.inventory_json",
@@ -2309,10 +2489,13 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "where": {
+                        "filter": {
                           "stock": {
                             "$lte": 5
                           }
+                        },
+                        "select": {
+                          "id": "id"
                         },
                         "limit": 100,
                         "output": {
@@ -2343,7 +2526,19 @@
                       "url": "local-db://op/db.query",
                       "payload": {
                         "collection": "inventory",
-                        "sort": "name",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "sku": "sku",
+                          "price": "price",
+                          "stock": "stock",
+                          "photo_url": "photo_url"
+                        },
+                        "orderBy": [
+                          {
+                            "name": "asc"
+                          }
+                        ],
                         "limit": 50,
                         "output": {
                           "_json": "owner.catalog_json",

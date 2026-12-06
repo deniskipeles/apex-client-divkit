@@ -12,6 +12,7 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
+import { inventoryList, inventorySearch, salesList } from '../queries.ts'
 import { container, headerBar, listBlock, setVar } from './shared.ts'
 
 const variables = [
@@ -52,20 +53,7 @@ const queryCatalogAction = (logId: string, withSearch = false) => ({
   log_id: logId,
   url: 'local-db://op/db.query',
   payload: {
-    collection: 'inventory',
-    ...(withSearch
-      ? {
-          where: {
-            $or: [
-              { name: { $contains: '@{owner.pos_search}' } },
-              { sku: { $contains: '@{owner.pos_search}' } },
-              { barcode: { $contains: '@{owner.pos_search}' } },
-            ],
-          },
-        }
-      : {}),
-    sort: 'name',
-    limit: 50,
+    ...(withSearch ? inventorySearch('@{owner.pos_search}', 50) : inventoryList(50)),
     output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
   },
 })
@@ -818,10 +806,7 @@ const mainPosLayer = container({
                   log_id: 'charge_refresh_sales',
                   url: 'local-db://op/db.query',
                   payload: {
-                    collection: 'orders',
-                    where: { status: { $neq: 'draft' } },
-                    sort: '-id',
-                    limit: 50,
+                    ...salesList(),
                     output: { _json: 'owner.sales_json', _count: 'owner.sales_count' },
                   },
                 },

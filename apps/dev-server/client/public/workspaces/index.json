@@ -34,17 +34,6 @@
       "android": true
     },
     {
-      "slug": "customer-pos",
-      "manifestId": "customer_pos",
-      "title": "APEX Customer",
-      "subtitle": "Catalog, receipts & loyalty",
-      "accent": "#0EA5E9",
-      "terminal": "KIOSK-01",
-      "cardCount": 5,
-      "collectionCount": 3,
-      "android": true
-    },
-    {
       "slug": "acme-pos",
       "manifestId": "acme_pos",
       "title": "Apex POS Terminal",

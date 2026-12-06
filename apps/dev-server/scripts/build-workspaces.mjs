@@ -153,9 +153,10 @@ for (const definition of selected) {
 if (!only) {
   emit(join(publicRoot, 'index.json'), serialize({ workspaces: index }))
   const androidIndex = join(androidDemoRoot, 'workspaces.json')
-  const existing = existsSync(androidIndex)
+  const existing = (existsSync(androidIndex)
     ? JSON.parse(readFileSync(androidIndex, 'utf8')).workspaces ?? []
     : []
+  ).filter((id) => existsSync(join(androidDemoRoot, id)))
   const merged = [...existing]
   for (const entry of index) {
     if (!merged.includes(entry.manifestId) && WORKSPACES.find((w) => w.slug === entry.slug)?.targets?.android) {

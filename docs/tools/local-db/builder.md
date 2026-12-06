@@ -73,6 +73,34 @@ Modifiers are chainable and return a new field: `.required()`, `.optional()`, `.
 `.sqlIndexed()`, `.uid(name)`, `.generated()`, `.default(value)`. `field.ref(...)` adds
 `.denormalized()`, which also emits a `<name>_id` scalar mirror.
 
+### Engine blocks the builder does not model
+
+`aggregates`, `canonical` and `append` are collection-schema blocks with no typed surface yet.
+Pass them through with `schema` and they are merged into the emitted document after the derived
+keys:
+
+```ts
+export const Orders = defineCollection(
+  'orders',
+  { total: field.number({ min: 0 }), item_count: field.number({ min: 0 }) },
+  {
+    schema: {
+      aggregates: [
+        {
+          target: 'order_lines',
+          foreign_field: 'order_id',
+          outputs: { total: 'round2(sum(unit_price * quantity))' },
+          commit_status: 'submitted',
+        },
+      ],
+      canonical: { child: 'order_lines', child_json_key: 'lines_json' },
+    },
+  },
+)
+```
+
+`fields`, `relations` and `policies` are derived from the field map, so passing them throws.
+
 `Row<typeof Order>` is the row type the engine returns: the declared fields plus `id`,
 `created` and `updated`.
 

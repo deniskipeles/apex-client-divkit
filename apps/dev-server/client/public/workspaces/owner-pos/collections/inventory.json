@@ -43,6 +43,7 @@
         "uid": "inventory_stock"
       }
     },
+    "relations": {},
     "policies": {
       "read": "public",
       "create": "public",

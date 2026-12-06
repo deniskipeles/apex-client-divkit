@@ -27,6 +27,7 @@
         "uid": "order_lines_quantity"
       }
     },
+    "relations": {},
     "policies": {
       "read": "public",
       "create": "public",

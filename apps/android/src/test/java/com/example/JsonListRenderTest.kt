@@ -72,26 +72,25 @@ class JsonListRenderTest {
     }
 
     @Test
-    fun customerShopCatalogRendersQueryRows() {
+    fun ownerPosSalesListRendersQueryRows() {
         val card = WorkspaceRepository.loadAll(filesDir = null).bundles
-            .first { it.id == "customer_pos" }
-            .cards.first { it.name == "products" }
+            .first { it.id == "owner_pos" }
+            .cards.first { it.name == "owner_sales" }
 
         EngineStateBridge.pushBatch(
             mapOf(
-                "cust.catalog_preview" to DivVariableValue.Str(
-                    """[{"name":"Latte","price":4.5},{"name":"Green Tea","price":3.2}]""",
+                "owner.sales_json" to DivVariableValue.Str(
+                    """[{"id":"1","receipt_no":"#RCP-1001","item_count":3,"payment_method":"M-Pesa",""" +
+                        """"created_at":"Today, 1:32 PM","total_display":"12.40","status":"paid"}]""",
                 ),
-                "cust.catalog_count" to DivVariableValue.IntVal(2),
-                "cust.history_count" to DivVariableValue.IntVal(0),
+                "owner.sales_count" to DivVariableValue.IntVal(1),
             ),
         )
 
         val rendered = texts(render(card.body.toString()).view)
 
-        assertTrue("catalog rows did not render: $rendered", rendered.any { it.contains("Latte") })
-        assertTrue("row price did not render as money: $rendered", rendered.any { it == "$4.50" })
-        assertTrue("row count did not reach the card: $rendered", rendered.none { it.contains("catalog is empty") })
-        assertTrue("the list's own empty row leaked through: $rendered", rendered.none { it.contains("No records") })
+        assertTrue("order rows did not render: $rendered", rendered.any { it.contains("#RCP-1001") })
+        assertTrue("row total did not render as money: $rendered", rendered.any { it == "$12.40" })
+        assertTrue("the list's own empty row leaked through: $rendered", rendered.none { it.contains("No orders match this filter") })
     }
 }

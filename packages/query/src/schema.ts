@@ -57,8 +57,11 @@ const wireOptions = (options: FieldOptions): WireField => {
  */
 export class Field<TValue = unknown> {
   declare readonly __value?: TValue
+  readonly wire: WireField
 
-  constructor(readonly wire: WireField) {}
+  constructor(wire: WireField) {
+    this.wire = wire
+  }
 
   private with(patch: WireField): this {
     return new Field({ ...this.wire, ...patch }) as this
@@ -98,18 +101,22 @@ export class Field<TValue = unknown> {
 }
 
 export class ArrayField<TValue> extends Field<TValue[]> {
-  constructor(readonly of: Field<TValue>) {
+  readonly of: Field<TValue>
+
+  constructor(of: Field<TValue>) {
     super({ type: 'json' })
+    this.of = of
   }
 }
 
 export class RefField<Target extends AnyCollection> extends Field<string> {
-  constructor(
-    readonly target: Target,
-    readonly mirrored: boolean,
-    wire: WireField,
-  ) {
+  readonly target: Target
+  readonly mirrored: boolean
+
+  constructor(target: Target, mirrored: boolean, wire: WireField) {
     super(wire)
+    this.target = target
+    this.mirrored = mirrored
   }
 
   /** Also store `<name>_id` as a scalar, so a filter can skip the edge traversal. */
@@ -119,8 +126,11 @@ export class RefField<Target extends AnyCollection> extends Field<string> {
 }
 
 export class ManyField<Target extends AnyCollection> extends Field<string[]> {
-  constructor(readonly target: Target) {
+  readonly target: Target
+
+  constructor(target: Target) {
     super({ type: 'json' })
+    this.target = target
   }
 }
 
@@ -164,6 +174,11 @@ export interface CollectionOptions<R> {
   lookup?: LookupRule
   references?: ReferenceRule[]
   seed?: Array<Partial<R> & Record<string, unknown>>
+  /**
+   * Engine blocks the builder does not model — `aggregates`, `canonical`, `append` — merged
+   * into the emitted `schema`. `fields`, `relations` and `policies` are derived and rejected.
+   */
+  schema?: Record<string, unknown>
 }
 
 export interface CollectionJson {
@@ -253,6 +268,13 @@ export function defineCollection<Name extends string, F extends FieldMap>(
       ...(rule.restrictDelete ? { restrict_delete: true } : {}),
       ...(rule.message ? { message: rule.message } : {}),
     }))
+  }
+
+  for (const [key, value] of Object.entries(options.schema ?? {})) {
+    if (key === 'fields' || key === 'relations' || key === 'policies') {
+      throw new Error(`defineCollection: '${key}' is derived from the field map, not a schema block`)
+    }
+    ;(json.schema as Record<string, unknown>)[key] = value
   }
 
   return { name, fields, toJSON: () => json }

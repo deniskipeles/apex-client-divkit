@@ -11,6 +11,7 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
+import { salesList, type PaymentMethod } from '../queries.ts'
 import { container, filterPill, headerBar, kpiCard, listBlock, setVar } from './shared.ts'
 
 const variables = [
@@ -39,15 +40,12 @@ const variables = [
   new StringVariable({ name: 'owner.bio_status', value: 'IDLE' }),
 ]
 
-function queryOrdersAction(logId: string, method?: string) {
+function queryOrdersAction(logId: string, method?: PaymentMethod) {
   return {
     log_id: logId,
     url: 'local-db://op/db.query',
     payload: {
-      collection: 'orders',
-      where: method ? { status: { $neq: 'draft' }, payment_method: method } : { status: { $neq: 'draft' } },
-      sort: '-id',
-      limit: 50,
+      ...salesList(method),
       output: { _json: 'owner.sales_json', _count: 'owner.sales_count' },
     },
   }
@@ -62,6 +60,8 @@ const saleRowCard = container({
   content_alignment_vertical: 'center',
   actions: [
     {
+      // Stays on the v1 op: `lines_json` is the schema's canonical child projection, which the
+      // v2 compiler does not emit (`db.query_one` runs it through `SchemaOps.project`).
       log_id: 'sales_open_order',
       url: 'local-db://op/db.query_one',
       payload: {
