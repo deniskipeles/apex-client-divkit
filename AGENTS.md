@@ -514,6 +514,13 @@ contract is in `packages/contract/docs/schema.md`. Key invariants:
   FKs, so deleting either endpoint removes the edge. A plain single reference lives in
   `records.data` only. Application cascade walks cascade-marked origins in the engine (the FK
   cascade removes the edge rows first); a visited-set guards cycles.
+- **The tenant database runs on bundled SQLite** (`androidx.sqlite:sqlite-bundled`, wired in
+  `engine/sqlite/DirectSqliteDriver.kt`). JSON1 is a compile flag of the platform library and
+  Android below API 31 usually omits it, so every ApexQuery v2 document would fail there with
+  `no such function`. One connection per workspace plus a reentrant lock stands in for the
+  platform driver's transaction lock; nested `beginTransaction` levels are savepoints. Unit
+  tests resolve `sqlite-bundled-jvm` (host natives) through a dependency substitution in
+  `build.gradle.kts`, so the suite exercises the same driver the APK ships.
 - `SqlDriver` gained `beginTransaction()`/`setTransactionSuccessful()`/`endTransaction()` (and
   `lastErrorMessage()` on iOS). Enable `PRAGMA foreign_keys = ON` per connection — it is off by
   default and is what makes the cascades fire.

@@ -265,33 +265,12 @@ class StorageRefactorTest {
         driver.close()
     }
 
-    /**
-     * Robolectric's SQLite does not reproduce Android's "queries can only be performed with
-     * rawQuery" guard, so the integration test above passes even when the bug is present.
-     * Pin the statement classification directly.
-     */
-    @Test
-    fun rowReturningStatementsAreClassified() {
-        assertTrue(engine.sqlite.returnsRows("PRAGMA JOURNAL_MODE = WAL;"))
-        assertTrue(engine.sqlite.returnsRows("PRAGMA FOREIGN_KEYS = ON;"))
-        assertTrue(engine.sqlite.returnsRows("SELECT * FROM records"))
-        assertTrue(engine.sqlite.returnsRows("EXPLAIN SELECT 1"))
-
-        // Write statements must keep using execute() so their row counts survive.
-        assertFalse(engine.sqlite.returnsRows("INSERT INTO t VALUES (1)"))
-        assertFalse(engine.sqlite.returnsRows("INSERT INTO t SELECT * FROM u"))
-        assertFalse(engine.sqlite.returnsRows("UPDATE t SET a = 1"))
-        assertFalse(engine.sqlite.returnsRows("DELETE FROM t"))
-        assertFalse(engine.sqlite.returnsRows("CREATE TABLE t (a INT)"))
-        assertFalse(engine.sqlite.returnsRows("WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x"))
-    }
-
     /** Row-returning statements must survive the executeUpdate entry point. */
     @Test
     fun executeUpdateAcceptsRowReturningStatements() {
         val driver = engine("row_returning").driver
 
-        // Returns a row, so it must not be handed to SQLiteStatement.execute().
+        // Returns a row, so it must be stepped and its row discarded.
         assertEquals(0L, driver.executeUpdate(null, "PRAGMA journal_mode = WAL;", 0))
         assertEquals(0L, driver.executeUpdate(null, "PRAGMA journal_mode;", 0))
 
@@ -300,7 +279,7 @@ class StorageRefactorTest {
         assertEquals(1L, driver.executeUpdate(null, "INSERT INTO t (v) VALUES ('a')", 0))
         assertEquals(1L, driver.executeUpdate(null, "UPDATE t SET v = 'b' WHERE id = 1", 0))
 
-        // INSERT ... SELECT contains SELECT but returns no rows, so it must use execute().
+        // INSERT ... SELECT reports its row count like any other insert.
         driver.executeUpdate(null, "CREATE TABLE t2 (id INTEGER PRIMARY KEY, v TEXT)", 0)
         assertEquals(
             1L,

@@ -128,8 +128,9 @@ Three rules worth repeating here:
 - `window` cannot share a statement with `GROUP BY`; group first (a `@ref` stage) and window
   the result. A window over a raw collection is refused.
 - `$nin` against `@ref` compiles to `NOT EXISTS`, never `NOT IN`.
-- v2 needs SQLite JSON1; a build without it rejects v2 rather than answering a different
-  shape.
+- v2 needs SQLite JSON1; the workspace driver bundles its own SQLite, so the engine does not
+  depend on the platform library's compile flags. A library without JSON1 still rejects v2
+  rather than answering a different shape.
 
 Results are cached per workspace, keyed by the compiled SQL and its parameters, and every
 write drops the workspace's entries. The tenant journal is `PRAGMA journal_mode = MEMORY`, so

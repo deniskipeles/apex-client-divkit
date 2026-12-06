@@ -19,6 +19,23 @@ write is durable in the main database file, and the storage report cannot drift 
 sidecar. A `-wal`/`-shm`/`-journal` file can still exist from an older build; the Files tab
 counts it and **Reclaim storage** deletes it.
 
+## SQLite library
+
+The tenant database runs on the SQLite the APK ships (`androidx.sqlite:sqlite-bundled`), not on
+the platform's copy. JSON1 (`json_extract`, `json_valid`) is a compile-time flag of the platform
+library and Android below API 31 commonly omits it, which would make every v2 document fail with
+`no such function`. `engine/sqlite/DirectSqliteDriver.kt` opens the bundled library at the same
+`databases/workspace_<id>.db` path, so an existing tenant file keeps its data and its
+`PRAGMA user_version`.
+
+One connection serves a workspace, and a transaction holds the driver lock for its whole
+duration (nested `beginTransaction` levels become savepoints), which is what the platform
+driver's exclusive transaction lock provided. `supportsJson1` stays as a tripwire: v2 refuses to
+run on a library without JSON1 instead of answering a different shape.
+
+Unit tests run on the host JVM, so `build.gradle.kts` substitutes `sqlite-bundled-jvm` on the
+unit-test runtime classpath — same Kotlin API, host natives.
+
 ## Query result cache
 
 `engine/db/query/QueryResultCache.kt` is an LRU (512 entries) in front of SQLite:

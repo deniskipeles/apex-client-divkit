@@ -196,10 +196,25 @@ dependencies {
   // ZXing renders the tools://code-generate bar/QR code matrices and images.
   implementation(libs.zxing.core)
 
+  // The workspace database runs on the SQLite shipped in the APK. JSON1 (`json_extract`) is a
+  // compile-time flag of the platform's library and is absent on Android below API 31, which
+  // would make every ApexQuery v2 document unrunnable on those handsets.
+  implementation(libs.androidx.sqlite.bundled)
+
   // DivKit renders the workspace cards. The cards are DivKit documents; this repo owns only
   // the `custom` blocks DivKit has no primitive for (charts, json_list, the icon button).
   implementation(libs.divkit)
 
+}
+
+// `sqlite-bundled` ships native libraries per Android ABI; the unit tests run on the host JVM,
+// so their runtime classpath resolves the JVM build of the same library (host natives, same
+// Kotlin API). The app itself always uses the Android artifact.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+  resolutionStrategy.dependencySubstitution {
+    substitute(module("androidx.sqlite:sqlite-bundled"))
+      .using(module("androidx.sqlite:sqlite-bundled-jvm:${libs.versions.sqliteBundled.get()}"))
+  }
 }
 
 // ---- workspace packaging (dev plaintext -> prod encrypted) -----------------------------

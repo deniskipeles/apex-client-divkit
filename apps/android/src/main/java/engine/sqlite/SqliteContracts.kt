@@ -28,7 +28,11 @@ interface SqlPreparedStatement {
 }
 
 interface SqlDriver : Closeable {
-    /** False on Android builds whose bundled SQLite omits the JSON1 extension (e.g. API 28). */
+    /**
+     * False only if the loaded SQLite lacks the JSON1 extension. The workspace driver ships its
+     * own library ([engine.sqlite.DirectSqliteDriver]), so this is a tripwire rather than a
+     * property of the device's OS image.
+     */
     val supportsJson1: Boolean get() = true
 
     fun executeQuery(

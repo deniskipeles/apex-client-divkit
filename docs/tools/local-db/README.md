@@ -38,7 +38,7 @@ rather than a name/array. v1 is never migrated and never deprecated; both paths 
 | :--- | :--- |
 | `apps/android/src/main/java/engine/db/EngineRegistry.kt` | Op dispatch; picks v1 or v2, reads/writes the result cache. |
 | `apps/android/src/main/java/engine/db/query/V2Compiler.kt` | v2 document → SQLite SQL + bound params. |
-| `apps/android/src/main/java/engine/db/query/V2Executor.kt` | Runs the statement; refuses builds without JSON1. |
+| `apps/android/src/main/java/engine/db/query/V2Executor.kt` | Runs the statement; refuses a library without JSON1. |
 | `apps/android/src/main/java/engine/db/query/QueryResultCache.kt` | Per-workspace LRU over compiled SQL + params. |
 | `apps/android/src/main/java/engine/db/query/FilterNode.kt` | v1 filter AST, array form and the v2 operators. |
 | `packages/pos-ui/src/android-runtime/v2Query.ts` | Browser interpreter (preview parity). |
@@ -52,5 +52,6 @@ rather than a name/array. v1 is never migrated and never deprecated; both paths 
   and the tests are the guard rails.
 - The cache is keyed by the compiled SQL *and* its parameters, and every non-read op clears
   the workspace's entries. A read never sees a stale row.
-- v2 needs SQLite JSON1. A build without it rejects v2 instead of answering a different
-  shape.
+- v2 needs SQLite JSON1, and the workspace driver ships its own SQLite
+  (`androidx.sqlite:sqlite-bundled`), so the engine does not inherit the platform library's
+  compile flags. A library without JSON1 is still refused rather than answered differently.

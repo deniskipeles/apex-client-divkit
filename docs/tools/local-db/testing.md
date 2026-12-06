@@ -1,6 +1,6 @@
 # Testing
 
-Four suites pin the engine. A change that breaks one of them is a change that would break a
+Five suites pin the engine. A change that breaks one of them is a change that would break a
 card.
 
 | Suite | Command | Pins |
@@ -8,14 +8,16 @@ card.
 | `ApexQueryV2Test` (Kotlin) | `./gradlew testDevDebugUnitTest --tests "com.example.ApexQueryV2Test"` | the compiler against a real SQLite database |
 | `FilterNodeOperatorsTest` (Kotlin) | same task, `--tests "com.example.FilterNodeOperatorsTest"` | v1 filters, the array form, the v2 operators, SQL and in-memory parity |
 | `tests/query/*.test.ts` (vitest) | `pnpm test:dev-server` | the preview interpreter, the builder's documents and their answers |
+| `BundledSqliteTest` (Robolectric) | `./gradlew testDevDebugUnitTest --tests "com.example.BundledSqliteTest"` | the shipped SQLite has JSON1, the schema is created and versioned, transactions roll back and nest as savepoints |
 | `WorkspaceReclaimTest` (Robolectric) | `./gradlew testDevDebugUnitTest --tests "com.example.WorkspaceReclaimTest"` | in-memory journal, legacy sidecar removal, rows still readable |
 
 ## `ApexQueryV2Test`
 
-Runs the real compiler against a Robolectric SQLite database, so it exercises JSON1, casts,
-CTEs and the window frames — not a mock. It covers filters, expand (one and many), `@case` /
-`@cast`, `@query`, `groupBy` / `aggregate` / `having`, `window`, set operations, `@values`,
-`@recursive`, `$in` / `$nin` with `@ref`, parameters and the result cache.
+Runs the real compiler against the bundled SQLite (host natives under Robolectric), so it
+exercises JSON1, casts, CTEs and the window frames — not a mock. It covers filters, expand
+(one and many), `@case` / `@cast`, `@query`, `groupBy` / `aggregate` / `having`, `window`, set
+operations, `@values`, `@recursive`, `$in` / `$nin` with `@ref`, parameters and the result
+cache.
 
 Adding a directive means adding a case here first: the test is the specification.
 

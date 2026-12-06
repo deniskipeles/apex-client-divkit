@@ -1,47 +1,63 @@
 package engine.sqlite
 
 import android.content.Context
-import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
-import java.util.concurrent.atomic.AtomicLong
+import androidx.sqlite.SQLITE_DATA_BLOB
+import androidx.sqlite.SQLITE_DATA_FLOAT
+import androidx.sqlite.SQLITE_DATA_INTEGER
+import androidx.sqlite.SQLITE_DATA_TEXT
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
+/**
+ * The workspace database, on the SQLite that ships inside the APK.
+ *
+ * JSON1 (`json_extract`, `json_valid`) is a compile-time flag of the platform's library, and
+ * Android below API 31 commonly ships without it — every ApexQuery v2 document would then fail
+ * at runtime with "no such function". Bundling the library takes the device out of that
+ * equation, so the SQL surface is identical on every handset the APK installs on.
+ *
+ * One connection serves the workspace, so every statement takes [lock]; a transaction holds it
+ * for its whole duration, which is what the platform driver's exclusive transaction lock did.
+ */
 class DirectSqliteDriver(
     private val schema: SqlSchema,
     context: Context,
-    name: String
+    name: String,
 ) : SqlDriver {
 
-    private val lastRowId = AtomicLong(0L)
+    private val library = BundledSQLiteDriver()
+    private val file = context.getDatabasePath(name)
+    private val lock = ReentrantLock()
 
-    private val helper = object : SQLiteOpenHelper(context, name, null, schema.version.toInt().coerceAtLeast(1)) {
-        override fun onCreate(db: SQLiteDatabase) {
-            schema.create( DirectDriver(db, lastRowId) )
-        }
+    /** One entry per open transaction level: `true` once that level called [setTransactionSuccessful]. */
+    private val transactions = ArrayDeque<Boolean>()
 
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            schema.migrate(DirectDriver(db, lastRowId), oldVersion.toLong(), newVersion.toLong())
-        }
-    }
-
-    val writableDb: SQLiteDatabase
-        get() = helper.writableDatabase
+    private var connection: SQLiteConnection? = null
+    private var lastRowId = 0L
 
     override val supportsJson1: Boolean by lazy {
         try {
-            writableDb.rawQuery("SELECT json_extract('{\"a\":1}', '$.a')", null).use { it.count == 1 }
-        } catch (_: Exception) {
+            scalar("SELECT json_extract('{\"a\":1}', '$.a')") == 1L
+        } catch (_: Throwable) {
             false
         }
     }
 
+    // ------------------------------------------------------------------ statements
+
     override fun executeQuery(
         identifier: Int?,
         sql: String,
         parameters: Int,
         binders: (SqlPreparedStatement.() -> Unit)?
-    ): SqlCursor {
-        return DirectDriver(writableDb, lastRowId).executeQuery(identifier, sql, parameters, binders)
+    ): SqlCursor = lock.withLock {
+        connection().prepare(sql).use { statement ->
+            binders?.let { StatementBinder(statement).it() }
+            materialise(statement)
+        }
     }
 
     override fun executeUpdate(
@@ -49,264 +65,216 @@ class DirectSqliteDriver(
         sql: String,
         parameters: Int,
         binders: (SqlPreparedStatement.() -> Unit)?
-    ): Long {
-        return DirectDriver(writableDb, lastRowId).executeUpdate(identifier, sql, parameters, binders)
+    ): Long = lock.withLock {
+        val conn = connection()
+        conn.prepare(sql).use { statement ->
+            binders?.let { StatementBinder(statement).it() }
+            // A PRAGMA hands back a row (`journal_mode`); stepping once is what runs it.
+            while (statement.step()) Unit
+        }
+        when (leadingKeyword(sql)) {
+            "INSERT", "REPLACE" -> {
+                lastRowId = scalar("SELECT last_insert_rowid()")
+                scalar("SELECT changes()")
+            }
+            "UPDATE", "DELETE" -> scalar("SELECT changes()")
+            else -> 0L
+        }
     }
 
-    override fun lastInsertedRowId(): Long = lastRowId.get()
+    override fun lastInsertedRowId(): Long = lastRowId
+
+    private fun materialise(statement: SQLiteStatement): SqlCursor {
+        val columns = statement.getColumnCount()
+        val names = List(columns) { statement.getColumnName(it) }
+        val rows = mutableListOf<List<Any?>>()
+        while (statement.step()) rows.add(List(columns) { read(statement, it) })
+        return RowCursor(names, rows)
+    }
+
+    private fun read(statement: SQLiteStatement, index: Int): Any? =
+        when (statement.getColumnType(index)) {
+            SQLITE_DATA_INTEGER -> statement.getLong(index)
+            SQLITE_DATA_FLOAT -> statement.getDouble(index)
+            SQLITE_DATA_TEXT -> statement.getText(index)
+            SQLITE_DATA_BLOB -> statement.getBlob(index)
+            else -> null
+        }
+
+    private fun scalar(sql: String): Long = connection().prepare(sql).use { statement ->
+        if (statement.step()) statement.getLong(0) else 0L
+    }
+
+    // ------------------------------------------------------------------ transactions
 
     override fun beginTransaction() {
-        writableDb.beginTransaction()
+        connection()
+        // The lock is held until endTransaction: another thread must not interleave a statement
+        // into a transaction it does not own, which is what the platform driver guaranteed.
+        lock.lock()
+        try {
+            val conn = connection()
+            val depth = transactions.size
+            if (depth == 0) {
+                exec(conn, "BEGIN IMMEDIATE")
+            } else {
+                exec(conn, "SAVEPOINT ${savepoint(depth)}")
+            }
+            transactions.addLast(false)
+        } catch (t: Throwable) {
+            lock.unlock()
+            throw t
+        }
     }
 
     override fun setTransactionSuccessful() {
-        writableDb.setTransactionSuccessful()
+        lock.withLock {
+            if (transactions.isNotEmpty()) transactions[transactions.lastIndex] = true
+        }
     }
 
     override fun endTransaction() {
-        writableDb.endTransaction()
-    }
-
-    override fun close() {
-        helper.close()
-    }
-}
-
-private class DirectDriver(
-    private val db: SQLiteDatabase,
-    private val lastRowId: AtomicLong
-) : SqlDriver {
-
-    override fun executeQuery(
-        identifier: Int?,
-        sql: String,
-        parameters: Int,
-        binders: (SqlPreparedStatement.() -> Unit)?
-    ): SqlCursor {
-        val stmt = RecordingStatement(parameters)
-        binders?.invoke(stmt)
-        val trimmed = sql.trim()
-        val upper = trimmed.uppercase()
-        if (upper.startsWith("INSERT") || upper.startsWith("UPDATE") || upper.startsWith("DELETE") || upper.startsWith("CREATE") || upper.startsWith("DROP") || upper.startsWith("ALTER")) {
-            executeUpdate(identifier, sql, parameters, binders)
-            return EmptySqlCursor
-        }
-        // rawQuery() only accepts String[] selection args, which would bind every
-        // parameter as TEXT and break numeric comparisons (json_extract returns an
-        // INTEGER, which never compares equal to a TEXT arg). Inline typed literals
-        // instead so numbers stay numbers.
-        val inlined = inlineArgs(sql, stmt.args)
-        val cursor = db.rawQuery(inlined, null)
-        return AndroidCursor(cursor)
-    }
-
-    override fun executeUpdate(
-        identifier: Int?,
-        sql: String,
-        parameters: Int,
-        binders: (SqlPreparedStatement.() -> Unit)?
-    ): Long {
-        val stmt = RecordingStatement(parameters)
-        binders?.invoke(stmt)
-        val trimmed = sql.trim()
-        val upper = trimmed.uppercase()
-
-        // Some statements are routed here that still produce a result set. SQLiteStatement
-        // .execute() throws "Queries can be performed using SQLiteDatabase query or rawQuery
-        // methods only" for those, so run them through rawQuery and discard the rows.
-        // `PRAGMA journal_mode = WAL` is the important one: it returns the resulting mode.
-        if (returnsRows(upper)) {
-            db.rawQuery(inlineArgs(sql, stmt.args), null).use { it.moveToFirst() }
-            return 0L
-        }
-
-        val compiled = db.compileStatement(sql)
-        return try {
-            stmt.args.forEachIndexed { idx, value ->
-                val bindIdx = idx + 1 // SQLiteStatement is 1-indexed
-                when (value) {
-                    null -> compiled.bindNull(bindIdx)
-                    is Long -> compiled.bindLong(bindIdx, value)
-                    is Int -> compiled.bindLong(bindIdx, value.toLong())
-                    is Double -> compiled.bindDouble(bindIdx, value)
-                    is Float -> compiled.bindDouble(bindIdx, value.toDouble())
-                    is Boolean -> compiled.bindLong(bindIdx, if (value) 1L else 0L)
-                    is ByteArray -> compiled.bindBlob(bindIdx, value)
-                    else -> compiled.bindString(bindIdx, value.toString())
-                }
-            }
-            when {
-                upper.startsWith("INSERT") -> {
-                    val id = compiled.executeInsert()
-                    if (id >= 0) lastRowId.set(id)
-                    if (id >= 0) 1L else 0L
-                }
-                upper.startsWith("UPDATE") || upper.startsWith("DELETE") -> {
-                    compiled.executeUpdateDelete().toLong()
-                }
-                else -> {
-                    compiled.execute()
-                    0L
+        try {
+            lock.withLock {
+                val successful = transactions.removeLastOrNull() ?: return
+                val conn = connection ?: return
+                if (transactions.isEmpty()) {
+                    exec(conn, if (successful) "COMMIT" else "ROLLBACK")
+                } else {
+                    val savepoint = savepoint(transactions.size)
+                    if (successful) {
+                        exec(conn, "RELEASE $savepoint")
+                    } else {
+                        exec(conn, "ROLLBACK TO $savepoint")
+                        exec(conn, "RELEASE $savepoint")
+                    }
                 }
             }
         } finally {
-            compiled.close()
+            if (lock.isHeldByCurrentThread) lock.unlock()
         }
     }
 
-    override fun lastInsertedRowId(): Long = lastRowId.get()
+    private fun savepoint(depth: Int): String = "sp_$depth"
 
-    override fun beginTransaction() {
-        db.beginTransaction()
-    }
-
-    override fun setTransactionSuccessful() {
-        db.setTransactionSuccessful()
-    }
-
-    override fun endTransaction() {
-        db.endTransaction()
-    }
+    // ------------------------------------------------------------------ lifecycle
 
     override fun close() {
-        db.close()
-    }
-}
-
-/**
- * True for statements that yield a result set, which `SQLiteStatement.execute()` rejects.
- *
- * `INSERT ... SELECT` also contains SELECT but does not return rows, so the leading keyword
- * decides. PRAGMAs are the awkward case: most (`foreign_keys`) return nothing while
- * `journal_mode` and `wal_checkpoint` return a row, and SQLite gives no way to tell them apart
- * without running them, so every PRAGMA goes through the query path — reading a row-free
- * statement that way is harmless.
- */
-internal fun returnsRows(upperSql: String): Boolean {
-    val firstWord = upperSql.takeWhile { !it.isWhitespace() }
-    return when (firstWord) {
-        "SELECT", "EXPLAIN", "PRAGMA" -> true
-        // A CTE is only a query when it does not wrap a write.
-        "WITH" -> listOf("INSERT", "UPDATE", "DELETE").none { upperSql.contains(it) }
-        else -> false
-    }
-}
-
-/**
- * Substitutes `?` placeholders with typed SQL literals so numeric parameters remain
- * numeric. Values are escaped; this driver is only used with locally-built SQL whose
- * parameters are engine-controlled, never raw user input.
- */
-private fun inlineArgs(sql: String, args: Array<Any?>): String {
-    if (args.isEmpty()) return sql
-    val sb = StringBuilder(sql.length + args.size * 8)
-    var argIndex = 0
-    var i = 0
-    var inString = false
-    while (i < sql.length) {
-        val c = sql[i]
-        if (inString) {
-            sb.append(c)
-            if (c == '\'') {
-                if (i + 1 < sql.length && sql[i + 1] == '\'') {
-                    sb.append('\'')
-                    i++
-                } else {
-                    inString = false
-                }
-            }
-        } else {
-            when (c) {
-                '\'' -> {
-                    inString = true
-                    sb.append(c)
-                }
-                '?' -> {
-                    sb.append(sqlLiteral(args.getOrNull(argIndex)))
-                    argIndex++
-                }
-                else -> sb.append(c)
-            }
+        lock.withLock {
+            connection?.close()
+            connection = null
         }
-        i++
     }
-    return sb.toString()
+
+    private fun connection(): SQLiteConnection = lock.withLock {
+        connection ?: open()
+    }
+
+    private fun open(): SQLiteConnection {
+        file.parentFile?.mkdirs()
+        val opened = library.open(file.absolutePath)
+        // Assigned before the schema runs: its statements come back through this driver.
+        connection = opened
+        try {
+            migrate(opened)
+        } catch (t: Throwable) {
+            connection = null
+            opened.close()
+            throw t
+        }
+        return opened
+    }
+
+    private fun migrate(conn: SQLiteConnection) {
+        val version = pragma(conn, "user_version")
+        when {
+            version == 0L -> {
+                schema.create(this)
+                setUserVersion(conn, schema.version)
+            }
+            version < schema.version -> {
+                schema.migrate(this, version, schema.version)
+                setUserVersion(conn, schema.version)
+            }
+            version > schema.version -> throw IllegalStateException(
+                "workspace database is version $version, newer than this build's ${schema.version}",
+            )
+        }
+    }
+
+    private fun pragma(conn: SQLiteConnection, name: String): Long =
+        conn.prepare("PRAGMA $name").use { if (it.step()) it.getLong(0) else 0L }
+
+    private fun setUserVersion(conn: SQLiteConnection, version: Long) {
+        exec(conn, "PRAGMA user_version = $version")
+    }
+
+    private fun exec(conn: SQLiteConnection, sql: String) {
+        conn.prepare(sql).use { while (it.step()) Unit }
+    }
 }
 
-private fun sqlLiteral(value: Any?): String = when (value) {
-    null -> "NULL"
-    is Long -> value.toString()
-    is Int -> value.toString()
-    is Double -> value.toString()
-    is Float -> value.toString()
-    is Boolean -> if (value) "1" else "0"
-    is ByteArray -> "X'" + value.joinToString("") { "%02x".format(it) } + "'"
-    else -> "'" + value.toString().replace("'", "''") + "'"
+private fun leadingKeyword(sql: String): String =
+    sql.trimStart().takeWhile { it.isLetter() }.uppercase()
+
+/** [SqlPreparedStatement] indexes parameters from 0; SQLite binds them from 1. */
+private class StatementBinder(private val statement: SQLiteStatement) : SqlPreparedStatement {
+    override fun bindBytes(index: Int, bytes: ByteArray?) =
+        if (bytes == null) statement.bindNull(index + 1) else statement.bindBlob(index + 1, bytes)
+
+    override fun bindLong(index: Int, long: Long?) =
+        if (long == null) statement.bindNull(index + 1) else statement.bindLong(index + 1, long)
+
+    override fun bindDouble(index: Int, double: Double?) =
+        if (double == null) statement.bindNull(index + 1) else statement.bindDouble(index + 1, double)
+
+    override fun bindString(index: Int, string: String?) =
+        if (string == null) statement.bindNull(index + 1) else statement.bindText(index + 1, string)
+
+    override fun bindBoolean(index: Int, boolean: Boolean?) =
+        if (boolean == null) statement.bindNull(index + 1)
+        else statement.bindLong(index + 1, if (boolean) 1L else 0L)
+
+    override fun bindNull(index: Int) = statement.bindNull(index + 1)
 }
 
-private class RecordingStatement(size: Int) : SqlPreparedStatement {
-    val args: Array<Any?> = arrayOfNulls(size)
+/**
+ * Rows are read out of the statement eagerly: a cursor that outlived [DirectSqliteDriver.executeQuery]
+ * would keep the single connection busy, and every consumer drains its rows inside `use { }`.
+ */
+private class RowCursor(
+    private val names: List<String>,
+    private val rows: List<List<Any?>>,
+) : SqlCursor {
 
-    override fun bindBytes(index: Int, bytes: ByteArray?) {
-        if (index in args.indices) args[index] = bytes
+    private var rowIndex = -1
+
+    override fun next(): QueryResult<Boolean> = QueryResult.Value(++rowIndex < rows.size)
+
+    override val columnCount: Int get() = names.size
+
+    override fun getColumnName(index: Int): String = names.getOrElse(index) { "" }
+
+    private fun value(index: Int): Any? = rows.getOrNull(rowIndex)?.getOrNull(index)
+
+    override fun getString(index: Int): String? = when (val value = value(index)) {
+        null -> null
+        is String -> value
+        is ByteArray -> String(value, Charsets.UTF_8)
+        else -> value.toString()
     }
 
-    override fun bindLong(index: Int, long: Long?) {
-        if (index in args.indices) args[index] = long
+    override fun getLong(index: Int): Long? = when (val value = value(index)) {
+        null -> null
+        is Long -> value
+        else -> throw IllegalStateException("Column $index is not INTEGER")
     }
 
-    override fun bindDouble(index: Int, double: Double?) {
-        if (index in args.indices) args[index] = double
+    override fun getDouble(index: Int): Double? = when (val value = value(index)) {
+        null -> null
+        is Double -> value
+        else -> throw IllegalStateException("Column $index is not FLOAT")
     }
 
-    override fun bindString(index: Int, string: String?) {
-        if (index in args.indices) args[index] = string
-    }
-
-    override fun bindBoolean(index: Int, boolean: Boolean?) {
-        if (index in args.indices) args[index] = if (boolean == true) 1L else if (boolean == false) 0L else null
-    }
-
-    override fun bindNull(index: Int) {
-        if (index in args.indices) args[index] = null
-    }
-}
-
-private object EmptySqlCursor : SqlCursor {
-    override fun next(): QueryResult<Boolean> = QueryResult.Value(false)
-    override val columnCount: Int = 0
-    override fun getColumnName(index: Int): String = ""
-    override fun getString(index: Int): String? = null
-    override fun getLong(index: Int): Long? = null
-    override fun getDouble(index: Int): Double? = null
     override fun close() = Unit
-}
-
-private class AndroidCursor(private val cursor: Cursor) : SqlCursor {
-    override fun next(): QueryResult<Boolean> = QueryResult.Value(cursor.moveToNext())
-    override val columnCount: Int get() = cursor.columnCount
-    override fun getColumnName(index: Int): String = cursor.getColumnName(index)
-
-    override fun getString(index: Int): String? {
-        if (cursor.isNull(index)) return null
-        return cursor.getString(index)
-    }
-
-    override fun getLong(index: Int): Long? {
-        if (cursor.isNull(index)) return null
-        val type = cursor.getType(index)
-        if (type == Cursor.FIELD_TYPE_INTEGER) return cursor.getLong(index)
-        throw IllegalStateException("Column $index is not INTEGER")
-    }
-
-    override fun getDouble(index: Int): Double? {
-        if (cursor.isNull(index)) return null
-        val type = cursor.getType(index)
-        if (type == Cursor.FIELD_TYPE_FLOAT) return cursor.getDouble(index)
-        throw IllegalStateException("Column $index is not FLOAT")
-    }
-
-    override fun close() {
-        cursor.close()
-    }
 }

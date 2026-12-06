@@ -178,9 +178,9 @@ object QueryEngine {
     }
 
     /**
-     * Android's bundled SQLite has no JSON1 extension on some API levels (notably API 28),
-     * so `json_extract` fails at runtime. Records are small enough to filter/sort in memory,
-     * and doing so keeps the same result shape as the SQL path.
+     * Keeps the v1 shape answerable on a library without JSON1: the workspace driver ships its
+     * own SQLite, so this path is a guard rather than a device-dependent branch. Records are
+     * small enough to filter/sort in memory, and the result shape matches the SQL path.
      */
     private fun executeInMemory(driver: SqlDriver, query: ApexQuery, collectionId: Long?): List<JsonObject> {
         if (query.system || collectionId == null) return emptyList()
