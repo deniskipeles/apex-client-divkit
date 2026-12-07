@@ -95,11 +95,10 @@ export const inventoryStockValue = {
 }
 
 /**
- * Paid totals per payment method — the checkout footer's chips.
+ * Paid totals per payment method — the aggregation the per-method footer reads.
  *
  * `total` is coalesced because `SUM` over no rows is `NULL`, which would render as an empty
- * chip instead of `KES 0.00`. A method with no paid orders has no row at all; the card's list
- * falls back to its zero seed in that case.
+ * chip instead of `KES 0`. A method with no paid orders has no row at all.
  */
 export const paymentTotalsQuery = () =>
   query(Orders)
@@ -115,3 +114,35 @@ export const paymentTotalsQuery = () =>
       total: fn('coalesce', g.total, 0),
     }))
     .toJSON()
+
+/**
+ * One payment method's paid total, always exactly one row.
+ *
+ * v2 cannot aggregate without a `groupBy` and a grouped aggregate yields no row for a method
+ * that took no money, so the method names come from a one-row `@values` table and each total is
+ * a correlated `@query` into `paymentTotalsQuery` (`coalesce` → 0). The card binds `total` and
+ * `order_count` as scalars, which is what a fixed footer tile needs.
+ */
+export const paymentMethodTotal = (method: PaymentMethod) => ({
+  queries: {
+    methods: { '@values': { columns: ['method'], rows: [[method]] } },
+    paid_methods: paymentTotalsQuery(),
+  },
+  collection: { '@ref': 'methods' },
+  select: {
+    method: 'method',
+    order_count: {
+      $coalesce: [
+        { '@query': { collection: { '@ref': 'paid_methods' }, field: 'order_count', filter: { method: { $eq: method } } } },
+        0,
+      ],
+    },
+    total: {
+      $coalesce: [
+        { '@query': { collection: { '@ref': 'paid_methods' }, field: 'total', filter: { method: { $eq: method } } } },
+        0,
+      ],
+    },
+  },
+  single: true,
+})

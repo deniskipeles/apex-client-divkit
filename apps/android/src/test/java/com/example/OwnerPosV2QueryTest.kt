@@ -15,6 +15,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -135,7 +136,8 @@ class OwnerPosV2QueryTest {
             WorkspaceProvisioner.ensureTenantSchemaAndSeed(db, spec, registry)
 
             val search = queryPayloads().first {
-                it["collection"]?.jsonPrimitive?.contentOrNull == "inventory" &&
+                // A `@ref` source is a JSON object, so read the name defensively.
+                (it["collection"] as? JsonPrimitive)?.contentOrNull == "inventory" &&
                     it.toString().contains("\$contains")
             }
             // The card resolves its `@{...}` term before dispatch; a bare term stands in here.
@@ -148,6 +150,54 @@ class OwnerPosV2QueryTest {
             assertEquals(listOf("WAT-01"), skus("0123456789043"))
             assertEquals(5, skus("").size)
         }
+    }
+
+    @Test
+    fun `settled totals split by payment method`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = WorkspaceManager(WorkspaceDriverFactory(context))
+        val registry = EngineRegistry()
+        val spec = ownerSpec()
+
+        manager.useDatabase(spec.tenantId) { db ->
+            WorkspaceProvisioner.ensureTenantSchemaAndSeed(db, spec, registry)
+
+            // Seed ledger: paid M-Pesa 12.40, paid Card 7.20, submitted M-Pesa 21.50,
+            // void Cash 3.60. Only the paid rows may reach a footer tile.
+            val totals = queryPayloads().filter { payload ->
+                (payload["output"] as? JsonObject)?.get("total") != null
+            }
+            assertEquals("the Sales footer needs one total per method", 3, totals.size)
+
+            fun tile(variable: String): Pair<Double, Long> {
+                val payload = totals.first {
+                    (it["output"] as? JsonObject)!!["total"]!!.jsonPrimitive.content == variable
+                }
+                val row = (run(registry, db, payload) as OpResult.Row).row
+                fun number(key: String): Double = when (val value = row?.get(key)) {
+                    is Number -> value.toDouble()
+                    else -> value.toString().toDouble()
+                }
+                return number("total") to number("order_count").toLong()
+            }
+
+            assertEquals(12.4, tile("owner.total_mpesa").first, 0.001)
+            assertEquals(1L, tile("owner.total_mpesa").second)
+            assertEquals(7.2, tile("owner.total_card").first, 0.001)
+            assertEquals(1L, tile("owner.total_card").second)
+            // A method with no paid order still answers one row, zeroed, instead of no row.
+            assertEquals(0.0, tile("owner.total_cash").first, 0.001)
+            assertEquals(0L, tile("owner.total_cash").second)
+        }
+
+        // The totals belong to the Sales footer; the POS card must not render them.
+        val cards = bundle().cards.associateBy { it.name }
+        val sales = cards.getValue("owner_sales").body.toString()
+        val pos = cards.getValue("owner_pos").body.toString()
+        listOf("mpesa", "cash", "card").forEach { key ->
+            assertTrue("Sales footer is missing the $key total: $sales", sales.contains("KES @{owner.total_$key}"))
+        }
+        assertFalse("the POS card still renders payment totals", pos.contains("paytotals"))
     }
 
     @Test

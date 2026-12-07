@@ -61,6 +61,17 @@
               "type": "container",
               "actions": [
                 {
+                  "log_id": "pos_scan_reset_state",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "owner.scan_state",
+                    "value": {
+                      "type": "string",
+                      "value": "idle"
+                    }
+                  }
+                },
+                {
                   "log_id": "pos_scan_reset_found",
                   "typed": {
                     "type": "set_variable",
@@ -68,6 +79,50 @@
                     "value": {
                       "type": "boolean",
                       "value": false
+                    }
+                  }
+                },
+                {
+                  "log_id": "pos_scan_reset_code",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "owner.scanned_code",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                },
+                {
+                  "log_id": "pos_scan_reset_name",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "owner.scan_name",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                },
+                {
+                  "log_id": "pos_scan_reset_sku",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "owner.scan_sku",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    }
+                  }
+                },
+                {
+                  "log_id": "pos_scan_reset_price",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "owner.scan_price",
+                    "value": {
+                      "type": "number",
+                      "value": 0
                     }
                   }
                 },
@@ -106,7 +161,18 @@
                     "variable_name": "owner.sale_status",
                     "value": {
                       "type": "string",
-                      "value": "@{owner.scan_found ? 'Matched ' + owner.scan_name : 'Scanned ' + owner.scanned_code}"
+                      "value": "@{owner.scan_found ? 'Matched ' + owner.scan_name : (owner.scanned_code != '' ? 'No match for ' + owner.scanned_code : 'Scan cancelled (' + owner.scan_status + ')')}"
+                    }
+                  }
+                },
+                {
+                  "log_id": "pos_scan_banner",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "owner.scan_state",
+                    "value": {
+                      "type": "string",
+                      "value": "@{owner.scan_found ? 'found' : (owner.scanned_code != '' ? 'missing' : 'idle')}"
                     }
                   }
                 }
@@ -609,13 +675,13 @@
                         "background": [
                           {
                             "type": "solid",
-                            "color": "#DCFCE7"
+                            "color": "@{owner.scan_state == 'found' ? '#DCFCE7' : '#FEF3C7'}"
                           }
                         ],
                         "border": {
                           "corner_radius": 12,
                           "stroke": {
-                            "color": "#86EFAC",
+                            "color": "@{owner.scan_state == 'found' ? '#86EFAC' : '#FCD34D'}",
                             "width": 1
                           },
                           "border": {
@@ -631,14 +697,22 @@
                                 "type": "text",
                                 "font_size": 13,
                                 "font_weight": "bold",
-                                "text": "Scanned: @{owner.scan_name}",
-                                "text_color": "#14532D"
+                                "text": "@{owner.scan_state == 'found' ? 'Scanned: ' + owner.scan_name : 'Not in catalog'}",
+                                "text_color": "@{owner.scan_state == 'found' ? '#14532D' : '#78350F'}"
                               },
                               {
                                 "type": "text",
                                 "font_size": 11,
                                 "text": "@{owner.scan_sku} • KES @{owner.scan_price}",
-                                "text_color": "#166534"
+                                "text_color": "#166534",
+                                "visibility": "@{owner.scan_state == 'found' ? 'visible' : 'gone'}"
+                              },
+                              {
+                                "type": "text",
+                                "font_size": 11,
+                                "text": "@{owner.scanned_code} — add it in Inventory",
+                                "text_color": "#92400E",
+                                "visibility": "@{owner.scan_state == 'missing' ? 'visible' : 'gone'}"
                               }
                             ],
                             "orientation": "vertical",
@@ -709,6 +783,17 @@
                                     "value": false
                                   }
                                 }
+                              },
+                              {
+                                "log_id": "quick_scan_clear_state",
+                                "typed": {
+                                  "type": "set_variable",
+                                  "variable_name": "owner.scan_state",
+                                  "value": {
+                                    "type": "string",
+                                    "value": "idle"
+                                  }
+                                }
                               }
                             ],
                             "background": [
@@ -742,6 +827,7 @@
                               "left": 12,
                               "right": 12
                             },
+                            "visibility": "@{owner.scan_state == 'found' ? 'visible' : 'gone'}",
                             "width": {
                               "type": "wrap_content"
                             }
@@ -757,7 +843,7 @@
                           "top": 10,
                           "bottom": 10
                         },
-                        "visibility": "@{owner.scan_found ? 'visible' : 'gone'}",
+                        "visibility": "@{owner.scan_state != 'idle' ? 'visible' : 'gone'}",
                         "width": {
                           "type": "match_parent"
                         }
@@ -1126,13 +1212,13 @@
                         "background": [
                           {
                             "type": "solid",
-                            "color": "#DCFCE7"
+                            "color": "@{owner.scan_state == 'found' ? '#DCFCE7' : '#FEF3C7'}"
                           }
                         ],
                         "border": {
                           "corner_radius": 12,
                           "stroke": {
-                            "color": "#86EFAC",
+                            "color": "@{owner.scan_state == 'found' ? '#86EFAC' : '#FCD34D'}",
                             "width": 1
                           },
                           "border": {
@@ -1148,14 +1234,22 @@
                                 "type": "text",
                                 "font_size": 13,
                                 "font_weight": "bold",
-                                "text": "Scanned: @{owner.scan_name}",
-                                "text_color": "#14532D"
+                                "text": "@{owner.scan_state == 'found' ? 'Scanned: ' + owner.scan_name : 'Not in catalog'}",
+                                "text_color": "@{owner.scan_state == 'found' ? '#14532D' : '#78350F'}"
                               },
                               {
                                 "type": "text",
                                 "font_size": 11,
                                 "text": "@{owner.scan_sku} • KES @{owner.scan_price}",
-                                "text_color": "#166534"
+                                "text_color": "#166534",
+                                "visibility": "@{owner.scan_state == 'found' ? 'visible' : 'gone'}"
+                              },
+                              {
+                                "type": "text",
+                                "font_size": 11,
+                                "text": "@{owner.scanned_code} — add it in Inventory",
+                                "text_color": "#92400E",
+                                "visibility": "@{owner.scan_state == 'missing' ? 'visible' : 'gone'}"
                               }
                             ],
                             "orientation": "vertical",
@@ -1226,6 +1320,17 @@
                                     "value": false
                                   }
                                 }
+                              },
+                              {
+                                "log_id": "cart_scan_clear_state",
+                                "typed": {
+                                  "type": "set_variable",
+                                  "variable_name": "owner.scan_state",
+                                  "value": {
+                                    "type": "string",
+                                    "value": "idle"
+                                  }
+                                }
                               }
                             ],
                             "background": [
@@ -1259,6 +1364,7 @@
                               "left": 12,
                               "right": 12
                             },
+                            "visibility": "@{owner.scan_state == 'found' ? 'visible' : 'gone'}",
                             "width": {
                               "type": "wrap_content"
                             }
@@ -1274,7 +1380,7 @@
                           "top": 10,
                           "bottom": 10
                         },
-                        "visibility": "@{owner.scan_found ? 'visible' : 'gone'}",
+                        "visibility": "@{owner.scan_state != 'idle' ? 'visible' : 'gone'}",
                         "width": {
                           "type": "match_parent"
                         }
@@ -1726,49 +1832,6 @@
                           "value": "M-Pesa"
                         }
                       }
-                    },
-                    {
-                      "log_id": "pay_M-Pesa_totals",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "orders",
-                        "filter": {
-                          "status": {
-                            "$eq": "paid"
-                          }
-                        },
-                        "select": {
-                          "method": "method",
-                          "order_count": "order_count",
-                          "total": {
-                            "$fn": {
-                              "name": "coalesce",
-                              "args": [
-                                "total",
-                                0
-                              ]
-                            }
-                          }
-                        },
-                        "groupBy": [
-                          {
-                            "expr": "payment_method",
-                            "as": "method"
-                          }
-                        ],
-                        "aggregate": {
-                          "order_count": {
-                            "$count": "id"
-                          },
-                          "total": {
-                            "$sum": "total"
-                          }
-                        },
-                        "output": {
-                          "_json": "owner.paytotals_json",
-                          "_count": "owner.paytotals_count"
-                        }
-                      }
                     }
                   ],
                   "background": [
@@ -1829,49 +1892,6 @@
                         "value": {
                           "type": "string",
                           "value": "Cash"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "pay_Cash_totals",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "orders",
-                        "filter": {
-                          "status": {
-                            "$eq": "paid"
-                          }
-                        },
-                        "select": {
-                          "method": "method",
-                          "order_count": "order_count",
-                          "total": {
-                            "$fn": {
-                              "name": "coalesce",
-                              "args": [
-                                "total",
-                                0
-                              ]
-                            }
-                          }
-                        },
-                        "groupBy": [
-                          {
-                            "expr": "payment_method",
-                            "as": "method"
-                          }
-                        ],
-                        "aggregate": {
-                          "order_count": {
-                            "$count": "id"
-                          },
-                          "total": {
-                            "$sum": "total"
-                          }
-                        },
-                        "output": {
-                          "_json": "owner.paytotals_json",
-                          "_count": "owner.paytotals_count"
                         }
                       }
                     }
@@ -1936,49 +1956,6 @@
                           "value": "Card"
                         }
                       }
-                    },
-                    {
-                      "log_id": "pay_Card_totals",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "orders",
-                        "filter": {
-                          "status": {
-                            "$eq": "paid"
-                          }
-                        },
-                        "select": {
-                          "method": "method",
-                          "order_count": "order_count",
-                          "total": {
-                            "$fn": {
-                              "name": "coalesce",
-                              "args": [
-                                "total",
-                                0
-                              ]
-                            }
-                          }
-                        },
-                        "groupBy": [
-                          {
-                            "expr": "payment_method",
-                            "as": "method"
-                          }
-                        ],
-                        "aggregate": {
-                          "order_count": {
-                            "$count": "id"
-                          },
-                          "total": {
-                            "$sum": "total"
-                          }
-                        },
-                        "output": {
-                          "_json": "owner.paytotals_json",
-                          "_count": "owner.paytotals_count"
-                        }
-                      }
                     }
                   ],
                   "background": [
@@ -2028,46 +2005,6 @@
               "orientation": "horizontal",
               "width": {
                 "type": "match_parent"
-              }
-            },
-            {
-              "type": "custom",
-              "custom_type": "json_list",
-              "custom_props": {
-                "data_var": "owner.paytotals_json",
-                "empty_text": "",
-                "row_card": {
-                  "type": "container",
-                  "content_alignment_vertical": "center",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "@{item.method}",
-                      "text_color": "#475569",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "text": "@{toInteger(item.order_count)} paid • KES @{item.total}",
-                      "text_color": "#0F172A"
-                    }
-                  ],
-                  "orientation": "horizontal",
-                  "paddings": {
-                    "top": 3,
-                    "bottom": 3
-                  },
-                  "width": {
-                    "type": "match_parent"
-                  }
-                },
-                "item_spacing": 2
               }
             },
             {
@@ -2288,49 +2225,6 @@
                         "output": {
                           "uri": "owner.last_qr_uri",
                           "status": "owner.qr_status"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "charge_pay_totals",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "orders",
-                        "filter": {
-                          "status": {
-                            "$eq": "paid"
-                          }
-                        },
-                        "select": {
-                          "method": "method",
-                          "order_count": "order_count",
-                          "total": {
-                            "$fn": {
-                              "name": "coalesce",
-                              "args": [
-                                "total",
-                                0
-                              ]
-                            }
-                          }
-                        },
-                        "groupBy": [
-                          {
-                            "expr": "payment_method",
-                            "as": "method"
-                          }
-                        ],
-                        "aggregate": {
-                          "order_count": {
-                            "$count": "id"
-                          },
-                          "total": {
-                            "$sum": "total"
-                          }
-                        },
-                        "output": {
-                          "_json": "owner.paytotals_json",
-                          "_count": "owner.paytotals_count"
                         }
                       }
                     },

@@ -204,6 +204,21 @@ stale one shows up as a plain `diff`. `pnpm schemas:check` verifies without writ
 workflows run the generator and then fail when `git status` is dirty, so a stale schema can
 never be built into a demo APK — commit the regenerated output.
 
+### Kiosk (`owner_pos`) card idioms
+
+- **A scan always reports.** The scanned-item banner follows `owner.scan_state`
+  (`idle | found | missing`), not `owner.scan_found`: the scan clears the previous code before
+  reading, a miss renders an amber card naming the code (no `+ Add`), and a cancelled scan
+  explains itself through `owner.sale_status`. Gating the banner on the lookup hit alone made an
+  unknown barcode look like the Scan button had done nothing.
+- **A fixed tile over an aggregate needs a row even when the aggregate is empty.**
+  `aggregate` requires a `groupBy`, and a grouped aggregate emits no row for a group with no
+  data. `paymentMethodTotal(method)` solves it with a one-row `@values` method table as the
+  outer source and a correlated `@query` into the grouped totals, wrapped in `coalesce(…, 0)`.
+  The three settled totals live on the Sales footer (`owner.total_mpesa|cash|card`,
+  `owner.count_*`), refreshed when the tab opens; `OwnerPosV2QueryTest` pins the device numbers
+  and `localDb.test.ts` / `renderModel.test.ts` pin the same ones in the preview.
+
 ### UI iteration loop — do not rebuild the APK for workspace work
 
 Card, layout, copy and interaction work is data. Never run `build-apks.sh` / `gradlew

@@ -2,7 +2,7 @@ import { nav } from '../../core/divkit/nav.ts'
 import type { WorkspaceDefinition, WorkspaceMeta } from '../../core/types.ts'
 import { inventoryCard } from './cards/inventory-card.ts'
 import { posCard } from './cards/pos-card.ts'
-import { salesHistoryCard } from './cards/sales-history-card.ts'
+import { salesHistoryCard, salesTotalsActions } from './cards/sales-history-card.ts'
 import { inventory, orderLines, orders } from './collections.ts'
 import { inventoryList, inventoryLowCount, inventoryStockValue, salesList } from './queries.ts'
 
@@ -56,6 +56,7 @@ const seedOps = [
     payload: { ...salesList(), output: { _json: 'owner.sales_json', _count: 'owner.sales_count' } },
   },
   stockValueOp,
+  ...salesTotalsActions,
 ]
 
 const meta: WorkspaceMeta = {
@@ -112,7 +113,9 @@ const hub = {
               id: 'owner_sales',
               label: 'Sales',
               icon: 'receipt',
-              actions: [seedOps[3]],
+              // Opening Sales re-reads the ledger and the three settled totals, so a charge made
+              // on the POS tab is visible in the footer without leaving the screen.
+              actions: [seedOps[3], ...salesTotalsActions],
             },
           ],
           cards: pages as Array<{ id: string; div: any }>,

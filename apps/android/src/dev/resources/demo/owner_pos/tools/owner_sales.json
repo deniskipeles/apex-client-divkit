@@ -954,254 +954,317 @@
           },
           "items": [
             {
-              "type": "container",
-              "actions": [
-                {
-                  "log_id": "footer_filter_mpesa",
-                  "typed": {
-                    "type": "set_variable",
-                    "variable_name": "owner.pay_filter",
-                    "value": {
-                      "type": "string",
-                      "value": "M-Pesa"
-                    }
-                  }
-                },
-                {
-                  "log_id": "footer_query_mpesa",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "collection": "orders",
-                    "filter": {
-                      "$and": [
-                        {
-                          "status": {
-                            "$ne": "draft"
-                          }
-                        },
-                        {
-                          "payment_method": {
-                            "$eq": "M-Pesa"
-                          }
-                        }
-                      ]
-                    },
-                    "select": {
-                      "id": "id",
-                      "receipt_no": "receipt_no",
-                      "created_at": "created_at",
-                      "payment_method": "payment_method",
-                      "total_display": "total_display",
-                      "item_count": "item_count",
-                      "status": "status"
-                    },
-                    "orderBy": [
-                      {
-                        "id": "desc"
-                      }
-                    ],
-                    "limit": 50,
-                    "output": {
-                      "_json": "owner.sales_json",
-                      "_count": "owner.sales_count"
-                    }
-                  }
-                }
-              ],
-              "items": [
-                {
-                  "type": "text",
-                  "font_size": 10,
-                  "font_weight": "bold",
-                  "text": "M-PESA",
-                  "text_color": "#16A34A"
-                },
-                {
-                  "type": "text",
-                  "font_size": 13,
-                  "font_weight": "bold",
-                  "margins": {
-                    "top": 2
-                  },
-                  "text": "@{owner.pay_filter == 'M-Pesa' ? toInteger(owner.sales_count) + ' txns' : 'Filter'}",
-                  "text_color": "#0F172A"
-                }
-              ],
-              "orientation": "vertical",
-              "width": {
-                "type": "match_parent",
-                "weight": 1
-              }
+              "type": "text",
+              "font_size": 9,
+              "font_weight": "bold",
+              "margins": {
+                "bottom": 8
+              },
+              "text": "SETTLED TOTALS",
+              "text_color": "#94A3B8"
             },
             {
               "type": "container",
-              "actions": [
-                {
-                  "log_id": "footer_filter_card",
-                  "typed": {
-                    "type": "set_variable",
-                    "variable_name": "owner.pay_filter",
-                    "value": {
-                      "type": "string",
-                      "value": "Card"
-                    }
-                  }
-                },
-                {
-                  "log_id": "footer_query_card",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "collection": "orders",
-                    "filter": {
-                      "$and": [
-                        {
-                          "status": {
-                            "$ne": "draft"
-                          }
-                        },
-                        {
-                          "payment_method": {
-                            "$eq": "Card"
-                          }
-                        }
-                      ]
-                    },
-                    "select": {
-                      "id": "id",
-                      "receipt_no": "receipt_no",
-                      "created_at": "created_at",
-                      "payment_method": "payment_method",
-                      "total_display": "total_display",
-                      "item_count": "item_count",
-                      "status": "status"
-                    },
-                    "orderBy": [
-                      {
-                        "id": "desc"
-                      }
-                    ],
-                    "limit": 50,
-                    "output": {
-                      "_json": "owner.sales_json",
-                      "_count": "owner.sales_count"
-                    }
-                  }
-                }
-              ],
               "items": [
                 {
-                  "type": "text",
-                  "font_size": 10,
-                  "font_weight": "bold",
-                  "text": "CARD",
-                  "text_alignment_horizontal": "center",
-                  "text_color": "#2563EB"
-                },
-                {
-                  "type": "text",
-                  "font_size": 13,
-                  "font_weight": "bold",
-                  "margins": {
-                    "top": 2
-                  },
-                  "text": "@{owner.pay_filter == 'Card' ? toInteger(owner.sales_count) + ' txns' : 'Filter'}",
-                  "text_alignment_horizontal": "center",
-                  "text_color": "#0F172A"
-                }
-              ],
-              "orientation": "vertical",
-              "width": {
-                "type": "match_parent",
-                "weight": 1
-              }
-            },
-            {
-              "type": "container",
-              "actions": [
-                {
-                  "log_id": "footer_filter_cash",
-                  "typed": {
-                    "type": "set_variable",
-                    "variable_name": "owner.pay_filter",
-                    "value": {
-                      "type": "string",
-                      "value": "Cash"
-                    }
-                  }
-                },
-                {
-                  "log_id": "footer_query_cash",
-                  "url": "local-db://op/db.query",
-                  "payload": {
-                    "collection": "orders",
-                    "filter": {
-                      "$and": [
-                        {
-                          "status": {
-                            "$ne": "draft"
-                          }
-                        },
-                        {
-                          "payment_method": {
-                            "$eq": "Cash"
-                          }
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "footer_filter_mpesa",
+                      "typed": {
+                        "type": "set_variable",
+                        "variable_name": "owner.pay_filter",
+                        "value": {
+                          "type": "string",
+                          "value": "M-Pesa"
                         }
-                      ]
-                    },
-                    "select": {
-                      "id": "id",
-                      "receipt_no": "receipt_no",
-                      "created_at": "created_at",
-                      "payment_method": "payment_method",
-                      "total_display": "total_display",
-                      "item_count": "item_count",
-                      "status": "status"
-                    },
-                    "orderBy": [
-                      {
-                        "id": "desc"
                       }
-                    ],
-                    "limit": 50,
-                    "output": {
-                      "_json": "owner.sales_json",
-                      "_count": "owner.sales_count"
+                    },
+                    {
+                      "log_id": "footer_query_mpesa",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "orders",
+                        "filter": {
+                          "$and": [
+                            {
+                              "status": {
+                                "$ne": "draft"
+                              }
+                            },
+                            {
+                              "payment_method": {
+                                "$eq": "M-Pesa"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "id": "id",
+                          "receipt_no": "receipt_no",
+                          "created_at": "created_at",
+                          "payment_method": "payment_method",
+                          "total_display": "total_display",
+                          "item_count": "item_count",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "id": "desc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "owner.sales_json",
+                          "_count": "owner.sales_count"
+                        }
+                      }
                     }
+                  ],
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "text": "M-PESA",
+                      "text_alignment_horizontal": "start",
+                      "text_color": "#16A34A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 15,
+                      "font_weight": "bold",
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "KES @{owner.total_mpesa}",
+                      "text_alignment_horizontal": "start",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 9,
+                      "margins": {
+                        "top": 1
+                      },
+                      "text": "@{toInteger(owner.count_mpesa)} paid • @{owner.pay_filter == 'M-Pesa' ? 'showing' : 'tap to filter'}",
+                      "text_alignment_horizontal": "start",
+                      "text_color": "#94A3B8"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "paddings": {
+                    "top": 2,
+                    "bottom": 2
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "footer_filter_cash",
+                      "typed": {
+                        "type": "set_variable",
+                        "variable_name": "owner.pay_filter",
+                        "value": {
+                          "type": "string",
+                          "value": "Cash"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "footer_query_cash",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "orders",
+                        "filter": {
+                          "$and": [
+                            {
+                              "status": {
+                                "$ne": "draft"
+                              }
+                            },
+                            {
+                              "payment_method": {
+                                "$eq": "Cash"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "id": "id",
+                          "receipt_no": "receipt_no",
+                          "created_at": "created_at",
+                          "payment_method": "payment_method",
+                          "total_display": "total_display",
+                          "item_count": "item_count",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "id": "desc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "owner.sales_json",
+                          "_count": "owner.sales_count"
+                        }
+                      }
+                    }
+                  ],
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "text": "CASH",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#64748B"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 15,
+                      "font_weight": "bold",
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "KES @{owner.total_cash}",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 9,
+                      "margins": {
+                        "top": 1
+                      },
+                      "text": "@{toInteger(owner.count_cash)} paid • @{owner.pay_filter == 'Cash' ? 'showing' : 'tap to filter'}",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#94A3B8"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "paddings": {
+                    "top": 2,
+                    "bottom": 2
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "footer_filter_card",
+                      "typed": {
+                        "type": "set_variable",
+                        "variable_name": "owner.pay_filter",
+                        "value": {
+                          "type": "string",
+                          "value": "Card"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "footer_query_card",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "orders",
+                        "filter": {
+                          "$and": [
+                            {
+                              "status": {
+                                "$ne": "draft"
+                              }
+                            },
+                            {
+                              "payment_method": {
+                                "$eq": "Card"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "id": "id",
+                          "receipt_no": "receipt_no",
+                          "created_at": "created_at",
+                          "payment_method": "payment_method",
+                          "total_display": "total_display",
+                          "item_count": "item_count",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "id": "desc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "owner.sales_json",
+                          "_count": "owner.sales_count"
+                        }
+                      }
+                    }
+                  ],
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "text": "CARD",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "#2563EB"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 15,
+                      "font_weight": "bold",
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "KES @{owner.total_card}",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 9,
+                      "margins": {
+                        "top": 1
+                      },
+                      "text": "@{toInteger(owner.count_card)} paid • @{owner.pay_filter == 'Card' ? 'showing' : 'tap to filter'}",
+                      "text_alignment_horizontal": "end",
+                      "text_color": "#94A3B8"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "paddings": {
+                    "top": 2,
+                    "bottom": 2
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
                   }
                 }
               ],
-              "items": [
-                {
-                  "type": "text",
-                  "font_size": 10,
-                  "font_weight": "bold",
-                  "text": "CASH",
-                  "text_alignment_horizontal": "end",
-                  "text_color": "#64748B"
-                },
-                {
-                  "type": "text",
-                  "font_size": 13,
-                  "font_weight": "bold",
-                  "margins": {
-                    "top": 2
-                  },
-                  "text": "@{owner.pay_filter == 'Cash' ? toInteger(owner.sales_count) + ' txns' : 'Filter'}",
-                  "text_alignment_horizontal": "end",
-                  "text_color": "#0F172A"
-                }
-              ],
-              "orientation": "vertical",
+              "orientation": "horizontal",
               "width": {
-                "type": "match_parent",
-                "weight": 1
+                "type": "match_parent"
               }
             }
           ],
-          "orientation": "horizontal",
+          "orientation": "vertical",
           "paddings": {
-            "top": 12,
-            "bottom": 14,
+            "top": 10,
+            "bottom": 12,
             "left": 14,
             "right": 14
           },

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 import {
   buildCardModel,
@@ -21,6 +23,8 @@ const collect = (node: RenderNode | null, out: RenderNode[] = []): RenderNode[] 
   }
   if (node.kind === 'json_list') for (const row of node.rows) collect(row, out)
   if (node.kind === 'block' && 'body' in node.block) for (const child of node.block.body) collect(child, out)
+  if (node.kind === 'nav') for (const page of node.pages) collect(page.node, out)
+  if (node.kind === 'state') collect(node.child, out)
   return out
 }
 
@@ -375,3 +379,74 @@ describe('render model: normalized DivKit custom blocks', () => {
   })
 })
 
+
+describe('render model: owner-pos cards', () => {
+  // The shipped card, not a fixture: the preview is how a workspace is authored, so the card the
+  // handset renders and the card the browser renders have to come from the same document.
+  const posCard = JSON.parse(
+    readFileSync(
+      new URL('../../public/workspaces/owner-pos/tools/owner_pos.json', import.meta.url),
+      'utf8',
+    ),
+  ) as Record<string, unknown>
+
+  const texts = (vars: DivVars): string[] =>
+    collect(buildCardModel(posCard, seedVariables(posCard, vars)))
+      .filter((node) => node.kind === 'text')
+      .map((node) => (node as { text: string }).text)
+
+  it('hides the banner while no code has been read', () => {
+    const shown = texts({ 'owner.scan_state': 'idle' })
+    expect(shown.some((text) => text.startsWith('Scanned:'))).toBe(false)
+    expect(shown).not.toContain('Not in catalog')
+  })
+
+  it('shows the matched item with + Add', () => {
+    const shown = texts({
+      'owner.scan_state': 'found',
+      'owner.scan_found': true,
+      'owner.scan_name': 'Latte',
+      'owner.scan_sku': 'LAT-01',
+      'owner.scan_price': 4,
+    })
+    expect(shown).toContain('Scanned: Latte')
+    expect(shown).toContain('+ Add')
+  })
+
+  it('names an unknown code instead of rendering nothing', () => {
+    const shown = texts({
+      'owner.scan_state': 'missing',
+      'owner.scan_found': false,
+      'owner.scanned_code': '6001234567890',
+    })
+    expect(shown).toContain('Not in catalog')
+    expect(shown).toContain('6001234567890 — add it in Inventory')
+    expect(shown).not.toContain('+ Add')
+  })
+
+  it('renders the settled totals in the Sales footer', () => {
+    const salesCard = JSON.parse(
+      readFileSync(
+        new URL('../../public/workspaces/owner-pos/tools/owner_sales.json', import.meta.url),
+        'utf8',
+      ),
+    ) as Record<string, unknown>
+    const shown = collect(
+      buildCardModel(
+        salesCard,
+        seedVariables(salesCard, {
+          'owner.total_mpesa': 12.4,
+          'owner.count_mpesa': 1,
+          'owner.total_card': 7.2,
+          'owner.total_cash': 0,
+        }) as DivVars,
+      ),
+    )
+      .filter((node) => node.kind === 'text')
+      .map((node) => (node as { text: string }).text)
+    expect(shown).toContain('SETTLED TOTALS')
+    expect(shown).toContain('KES 12.4')
+    expect(shown).toContain('KES 7.2')
+    expect(shown).toContain('KES 0')
+  })
+})

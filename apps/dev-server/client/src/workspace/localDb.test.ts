@@ -8,6 +8,7 @@ import {
   inventoryLowCount,
   inventorySearch,
   inventoryStockValue,
+  paymentMethodTotal,
   paymentTotalsQuery,
   salesList,
 } from '../../../workspaces/apex-kiosk/src/queries.ts'
@@ -357,6 +358,26 @@ describe('local-db:// owner-pos v2 queries', () => {
     expect(Object.keys(byMethod).sort()).toEqual(['Card', 'M-Pesa'])
     expect(byMethod['M-Pesa']).toMatchObject({ order_count: 1, total: 12.4 })
     expect(byMethod['Card']).toMatchObject({ order_count: 1, total: 7.2 })
+  })
+
+  it('answers one settled total per method, zero-filled', async () => {
+    // The Sales footer runs one of these per tile; a method that took no money must still answer
+    // a row, or its tile would keep the seed and never show the real figure.
+    const db = ownerDb()
+    const keys = { 'M-Pesa': 'mpesa', Cash: 'cash', Card: 'card' } as const
+    const tile = async (method: keyof typeof keys) => {
+      const key = keys[method]
+      const result = await run(db, 'local-db://op/db.query', {
+        ...paymentMethodTotal(method),
+        output: { total: `owner.total_${key}`, order_count: `owner.count_${key}` },
+      })
+      expect(result.status).toBe('ok')
+      return { total: result.updates[`owner.total_${key}`], count: result.updates[`owner.count_${key}`] }
+    }
+
+    expect(await tile('M-Pesa')).toEqual({ total: 12.4, count: 1 })
+    expect(await tile('Card')).toEqual({ total: 7.2, count: 1 })
+    expect(await tile('Cash')).toEqual({ total: 0, count: 0 })
   })
 
   it('keeps the group-less roll-up on the v1 projection', () => {

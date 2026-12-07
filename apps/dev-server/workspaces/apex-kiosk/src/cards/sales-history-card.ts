@@ -11,7 +11,7 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import { salesList, type PaymentMethod } from '../queries.ts'
+import { paymentMethodTotal, salesList, type PaymentMethod } from '../queries.ts'
 import { container, filterPill, headerBar, kpiCard, listBlock, setVar } from './shared.ts'
 
 const variables = [
@@ -38,6 +38,12 @@ const variables = [
   new StringVariable({ name: 'owner.clipboard_status', value: 'IDLE' }),
   new BooleanVariable({ name: 'owner.bio_ok', value: false }),
   new StringVariable({ name: 'owner.bio_status', value: 'IDLE' }),
+  new NumberVariable({ name: 'owner.total_mpesa', value: 0 }),
+  new NumberVariable({ name: 'owner.total_cash', value: 0 }),
+  new NumberVariable({ name: 'owner.total_card', value: 0 }),
+  new NumberVariable({ name: 'owner.count_mpesa', value: 0 }),
+  new NumberVariable({ name: 'owner.count_cash', value: 0 }),
+  new NumberVariable({ name: 'owner.count_card', value: 0 }),
 ]
 
 function queryOrdersAction(logId: string, method?: PaymentMethod) {
@@ -50,6 +56,57 @@ function queryOrdersAction(logId: string, method?: PaymentMethod) {
     },
   }
 }
+
+/** One footer tile's settled total; `key` is the variable suffix (`owner.total_<key>`). */
+const methodTotalAction = (logId: string, method: PaymentMethod, key: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...paymentMethodTotal(method),
+    output: { total: `owner.total_${key}`, order_count: `owner.count_${key}` },
+  },
+})
+
+/** The three per-method totals; the Sales tab refreshes them on open. */
+export const salesTotalsActions = [
+  methodTotalAction('sales_total_mpesa', 'M-Pesa', 'mpesa'),
+  methodTotalAction('sales_total_cash', 'Cash', 'cash'),
+  methodTotalAction('sales_total_card', 'Card', 'card'),
+]
+
+/** A settled total per payment method: label, money, and how many receipts made it. */
+const methodTotalTile = (
+  method: PaymentMethod,
+  key: string,
+  labelColor: string,
+  alignment: 'start' | 'center' | 'end',
+) =>
+  container({
+    orientation: 'vertical',
+    width: weighted(1),
+    paddings: { top: 2, bottom: 2 },
+    actions: [setVar(`footer_filter_${key}`, 'owner.pay_filter', method), queryOrdersAction(`footer_query_${key}`, method)],
+    items: [
+      new DivText({ text: method.toUpperCase(), font_size: 10, font_weight: 'bold', text_color: labelColor, text_alignment_horizontal: alignment }),
+      new DivText({
+        text: expression(`KES @{owner.total_${key}}`),
+        font_size: 15,
+        font_weight: 'bold',
+        text_color: '#0F172A',
+        text_alignment_horizontal: alignment,
+        margins: { top: 2 },
+      }),
+      new DivText({
+        text: expression(
+          `@{toInteger(owner.count_${key})} paid • @{owner.pay_filter == '${method}' ? 'showing' : 'tap to filter'}`,
+        ),
+        font_size: 9,
+        text_color: '#94A3B8',
+        text_alignment_horizontal: alignment,
+        margins: { top: 1 },
+      }),
+    ],
+  })
 
 const saleRowCard = container({
   orientation: 'horizontal',
@@ -234,37 +291,20 @@ const mainSalesLayer = container({
       ],
     }),
     container({
-      orientation: 'horizontal',
+      orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
       border: { stroke: { color: '#E2E8F0', width: 1 } },
-      paddings: { top: 12, bottom: 14, left: 14, right: 14 },
+      paddings: { top: 10, bottom: 12, left: 14, right: 14 },
       items: [
+        new DivText({ text: 'SETTLED TOTALS', font_size: 9, font_weight: 'bold', text_color: '#94A3B8', margins: { bottom: 8 } }),
         container({
-          orientation: 'vertical',
-          width: weighted(1),
-          actions: [setVar('footer_filter_mpesa', 'owner.pay_filter', 'M-Pesa'), queryOrdersAction('footer_query_mpesa', 'M-Pesa')],
+          orientation: 'horizontal',
+          width: matchParent(),
           items: [
-            new DivText({ text: 'M-PESA', font_size: 10, font_weight: 'bold', text_color: '#16A34A' }),
-            new DivText({ text: expression("@{owner.pay_filter == 'M-Pesa' ? toInteger(owner.sales_count) + ' txns' : 'Filter'}"), font_size: 13, font_weight: 'bold', text_color: '#0F172A', margins: { top: 2 } }),
-          ],
-        }),
-        container({
-          orientation: 'vertical',
-          width: weighted(1),
-          actions: [setVar('footer_filter_card', 'owner.pay_filter', 'Card'), queryOrdersAction('footer_query_card', 'Card')],
-          items: [
-            new DivText({ text: 'CARD', font_size: 10, font_weight: 'bold', text_color: '#2563EB', text_alignment_horizontal: 'center' }),
-            new DivText({ text: expression("@{owner.pay_filter == 'Card' ? toInteger(owner.sales_count) + ' txns' : 'Filter'}"), font_size: 13, font_weight: 'bold', text_color: '#0F172A', text_alignment_horizontal: 'center', margins: { top: 2 } }),
-          ],
-        }),
-        container({
-          orientation: 'vertical',
-          width: weighted(1),
-          actions: [setVar('footer_filter_cash', 'owner.pay_filter', 'Cash'), queryOrdersAction('footer_query_cash', 'Cash')],
-          items: [
-            new DivText({ text: 'CASH', font_size: 10, font_weight: 'bold', text_color: '#64748B', text_alignment_horizontal: 'end' }),
-            new DivText({ text: expression("@{owner.pay_filter == 'Cash' ? toInteger(owner.sales_count) + ' txns' : 'Filter'}"), font_size: 13, font_weight: 'bold', text_color: '#0F172A', text_alignment_horizontal: 'end', margins: { top: 2 } }),
+            methodTotalTile('M-Pesa', 'mpesa', '#16A34A', 'start'),
+            methodTotalTile('Cash', 'cash', '#64748B', 'center'),
+            methodTotalTile('Card', 'card', '#2563EB', 'end'),
           ],
         }),
       ],

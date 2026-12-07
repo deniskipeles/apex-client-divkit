@@ -12,7 +12,7 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import { inventoryList, inventorySearch, paymentTotalsQuery, salesList } from '../queries.ts'
+import { inventoryList, inventorySearch, salesList } from '../queries.ts'
 import { container, headerBar, listBlock, setVar } from './shared.ts'
 
 const variables = [
@@ -31,6 +31,9 @@ const variables = [
   new StringVariable({ name: 'owner.scanned_code', value: '' }),
   new StringVariable({ name: 'owner.scan_status', value: 'IDLE' }),
   new BooleanVariable({ name: 'owner.scan_found', value: false }),
+  // `idle | found | missing` — the banner's whole state, so a scan that matched nothing still
+  // reports the code it read instead of leaving the operator with no card at all.
+  new StringVariable({ name: 'owner.scan_state', value: 'idle' }),
   new StringVariable({ name: 'owner.scan_sku', value: '' }),
   new StringVariable({ name: 'owner.scan_name', value: '' }),
   new NumberVariable({ name: 'owner.scan_price', value: 0 }),
@@ -46,8 +49,6 @@ const variables = [
   new StringVariable({ name: 'owner.qr_status', value: 'IDLE' }),
   new StringVariable({ name: 'owner.print_status', value: 'IDLE' }),
   new StringVariable({ name: 'owner.clipboard_status', value: 'IDLE' }),
-  new StringVariable({ name: 'owner.paytotals_json', value: '[]' }),
-  new NumberVariable({ name: 'owner.paytotals_count', value: 0 }),
   new StringVariable({ name: 'user.engine_error', value: '' }),
 ]
 
@@ -57,15 +58,6 @@ const queryCatalogAction = (logId: string, withSearch = false) => ({
   payload: {
     ...(withSearch ? inventorySearch('@{owner.pos_search}', 50) : inventoryList(50)),
     output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
-  },
-})
-
-const paymentTotalsAction = (logId: string) => ({
-  log_id: logId,
-  url: 'local-db://op/db.query',
-  payload: {
-    ...paymentTotalsQuery(),
-    output: { _json: 'owner.paytotals_json', _count: 'owner.paytotals_count' },
   },
 })
 
@@ -159,7 +151,7 @@ const paymentPill = (label: string, activeColor: string) =>
     background: [{ type: 'solid', color: expression(`@{owner.pay_method == '${label}' ? '${activeColor}' : '#F8FAFC'}`) }],
     content_alignment_horizontal: 'center',
     content_alignment_vertical: 'center',
-    actions: [setVar(`pay_${label}`, 'owner.pay_method', label), paymentTotalsAction(`pay_${label}_totals`)],
+    actions: [setVar(`pay_${label}`, 'owner.pay_method', label)],
     items: [
       new DivText({
         text: label,
@@ -173,8 +165,12 @@ const paymentPill = (label: string, activeColor: string) =>
   })
 
 /**
- * The green "Scanned" banner. Both the Quick Items list and the cart mount it, so a scan is
+ * The scanned-item banner. Both the Quick Items list and the cart mount it, so a scan is
  * actionable from whichever view is open; `prefix` keeps the two instances' log ids apart.
+ *
+ * It is driven by `owner.scan_state`, not by the lookup hit alone: a code the catalogue does not
+ * know still gets a card (amber, no `+ Add`) naming the code, so a scan can never look like
+ * nothing happened. `idle` (no code captured) hides it and leaves the reason in `sale_status`.
  */
 const scannedItemCard = (prefix: string) =>
   container({
@@ -182,17 +178,38 @@ const scannedItemCard = (prefix: string) =>
     width: matchParent(),
     margins: { bottom: 10 },
     paddings: { left: 12, right: 12, top: 10, bottom: 10 },
-    background: [new DivSolidBackground({ color: '#DCFCE7' })],
-    border: { corner_radius: 12, stroke: { color: '#86EFAC', width: 1 } },
+    background: [
+      new DivSolidBackground({ color: expression("@{owner.scan_state == 'found' ? '#DCFCE7' : '#FEF3C7'}") }),
+    ],
+    border: {
+      corner_radius: 12,
+      stroke: { color: expression("@{owner.scan_state == 'found' ? '#86EFAC' : '#FCD34D'}"), width: 1 },
+    },
     content_alignment_vertical: 'center',
-    visibility: expression("@{owner.scan_found ? 'visible' : 'gone'}"),
+    visibility: expression("@{owner.scan_state != 'idle' ? 'visible' : 'gone'}"),
     items: [
       container({
         orientation: 'vertical',
         width: weighted(1),
         items: [
-          new DivText({ text: expression('Scanned: @{owner.scan_name}'), font_size: 13, font_weight: 'bold', text_color: '#14532D' }),
-          new DivText({ text: expression('@{owner.scan_sku} • KES @{owner.scan_price}'), font_size: 11, text_color: '#166534' }),
+          new DivText({
+            text: expression("@{owner.scan_state == 'found' ? 'Scanned: ' + owner.scan_name : 'Not in catalog'}"),
+            font_size: 13,
+            font_weight: 'bold',
+            text_color: expression("@{owner.scan_state == 'found' ? '#14532D' : '#78350F'}"),
+          }),
+          new DivText({
+            text: expression('@{owner.scan_sku} • KES @{owner.scan_price}'),
+            font_size: 11,
+            text_color: '#166534',
+            visibility: expression("@{owner.scan_state == 'found' ? 'visible' : 'gone'}"),
+          }),
+          new DivText({
+            text: expression('@{owner.scanned_code} — add it in Inventory'),
+            font_size: 11,
+            text_color: '#92400E',
+            visibility: expression("@{owner.scan_state == 'missing' ? 'visible' : 'gone'}"),
+          }),
         ],
       }),
       container({
@@ -203,11 +220,13 @@ const scannedItemCard = (prefix: string) =>
         border: { corner_radius: 8 },
         content_alignment_horizontal: 'center',
         content_alignment_vertical: 'center',
+        visibility: expression("@{owner.scan_state == 'found' ? 'visible' : 'gone'}"),
         actions: [
           upsertDraftOrderAction(`${prefix}_scan_add_upsert`),
           appendLineAction(`${prefix}_scan_add_line`, '@{owner.scan_sku}', '@{owner.scan_name}', '@{owner.scan_price}'),
           setVar(`${prefix}_scan_add_status`, 'owner.sale_status', expression("@{'Added ' + owner.scan_name}")),
           setVar(`${prefix}_scan_clear_found`, 'owner.scan_found', false, 'boolean'),
+          setVar(`${prefix}_scan_clear_state`, 'owner.scan_state', 'idle'),
         ],
         items: [new DivText({ text: '+ Add', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
       }),
@@ -217,17 +236,6 @@ const scannedItemCard = (prefix: string) =>
 // `owner.cart_lines_json` is the cart's canonical child list, so a catalogue row can ask it
 // whether this SKU is already on the ticket — that is what switches `+ Add` for `Remove`.
 const inCartCond = `contains(owner.cart_lines_json, '"sku":"' + item.sku + '"')`
-
-const paymentTotalRowCard = container({
-  orientation: 'horizontal',
-  width: matchParent(),
-  paddings: { top: 3, bottom: 3 },
-  content_alignment_vertical: 'center',
-  items: [
-    new DivText({ text: expression('@{item.method}'), font_size: 11, font_weight: 'bold', text_color: '#475569', width: weighted(1) }),
-    new DivText({ text: expression('@{toInteger(item.order_count)} paid • KES @{item.total}'), font_size: 11, text_color: '#0F172A' }),
-  ],
-})
 
 const quickItemsRowCard = container({
   orientation: 'horizontal',
@@ -681,7 +689,14 @@ const mainPosLayer = container({
         paddings: { left: 10, right: 10, top: 8, bottom: 8 },
         content_alignment_vertical: 'center',
         actions: [
+          // A new scan owns the banner: clear the previous code first, so a cancelled scan can
+          // never present the last item as if it had just been read.
+          setVar('pos_scan_reset_state', 'owner.scan_state', 'idle'),
           setVar('pos_scan_reset_found', 'owner.scan_found', false, 'boolean'),
+          setVar('pos_scan_reset_code', 'owner.scanned_code', ''),
+          setVar('pos_scan_reset_name', 'owner.scan_name', ''),
+          setVar('pos_scan_reset_sku', 'owner.scan_sku', ''),
+          setVar('pos_scan_reset_price', 'owner.scan_price', 0, 'number'),
           {
             log_id: 'pos_scan_barcode',
             url: 'tools://scan/scan?out=owner.scanned_code',
@@ -702,7 +717,14 @@ const mainPosLayer = container({
           setVar(
             'pos_scan_feedback',
             'owner.sale_status',
-            expression("@{owner.scan_found ? 'Matched ' + owner.scan_name : 'Scanned ' + owner.scanned_code}"),
+            expression(
+              "@{owner.scan_found ? 'Matched ' + owner.scan_name : (owner.scanned_code != '' ? 'No match for ' + owner.scanned_code : 'Scan cancelled (' + owner.scan_status + ')')}",
+            ),
+          ),
+          setVar(
+            'pos_scan_banner',
+            'owner.scan_state',
+            expression("@{owner.scan_found ? 'found' : (owner.scanned_code != '' ? 'missing' : 'idle')}"),
           ),
         ],
         items: [
@@ -777,7 +799,6 @@ const mainPosLayer = container({
             paymentPill('Card', '#2563EB'),
           ],
         }),
-        listBlock('owner.paytotals_json', paymentTotalRowCard, 2, ''),
         container({
           orientation: 'horizontal',
           width: matchParent(),
@@ -867,7 +888,6 @@ const mainPosLayer = container({
                     output: { uri: 'owner.last_qr_uri', status: 'owner.qr_status' },
                   },
                 },
-                paymentTotalsAction('charge_pay_totals'),
                 {
                   log_id: 'charge_refresh_sales',
                   url: 'local-db://op/db.query',
