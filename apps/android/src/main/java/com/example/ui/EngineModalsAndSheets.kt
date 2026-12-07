@@ -61,6 +61,10 @@ fun AppSettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // The sheet's last button sat under the gesture bar: the nav bar inset is inside
+                // the sheet's own window, so the content has to consume it.
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),
@@ -384,6 +388,10 @@ fun ConnectNewWorkspaceBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // The sheet's last button sat under the gesture bar: the nav bar inset is inside
+                // the sheet's own window, so the content has to consume it.
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),
@@ -546,6 +554,8 @@ fun WorkspaceSettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),

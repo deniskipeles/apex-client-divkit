@@ -10,7 +10,8 @@ type — it is a native Compose surface driven by an immutable state snapshot.
 
 | Where | What |
 | :--- | :--- |
-| Top app bar, bell icon (`top_bar_notifications_button`) | Opens the tray overlay. A `Badge` (`notification_unread_badge`) shows the total unread count. |
+| Launcher bottom nav (`nav_notifications`) | Full-page `NotificationsTab`, badged with the global unread count (`nav_notifications_badge`). This replaced the launcher top-bar bell, which duplicated the tab and squeezed the title. |
+| In-tenant app bar bell (`appbar_notifications_button`) | The same `NotificationsTab` inside the host bottom sheet (`showHeader = false`). |
 | Tenant cards (launcher) | The per-workspace unread badge now reads from the live tray count (`SduiEngineUiState.unreadFor`), falling back to the seeded spec value when the tray is empty. |
 | Group overflow menu | Open workspace, Mark all read, Mute/Unmute workspace, Clear notifications. |
 

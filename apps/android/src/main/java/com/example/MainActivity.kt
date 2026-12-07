@@ -33,7 +33,6 @@ import com.example.enginehost.SduiEngineViewModel
 import com.example.ui.AppSettingsBottomSheet
 import com.example.ui.DevWorkspaceToolsDialog
 import com.example.ui.FileManagerTab
-import com.example.ui.NotificationTrayOverlay
 import com.example.ui.NotificationsTab
 import com.example.camera.CameraHost
 import com.example.auth.CredentialGate
@@ -194,7 +193,6 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
     var launcherSection by remember { mutableStateOf(LauncherSection.TENANT_GRID) }
     var showAppSettingsSheet by remember { mutableStateOf(false) }
     var showConnectWorkspaceSheet by remember { mutableStateOf(false) }
-    var showNotifications by remember { mutableStateOf(false) }
     var showDevTools by remember { mutableStateOf(false) }
     val colorScheme = MaterialTheme.colorScheme
 
@@ -225,129 +223,109 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
             // When a tenant workspace is opened (`uiState.isWorkspaceOpen == true`), the tenant gets 100%
             // of the screen space with only the non-shadowing Standout Pill at the top-center.
             if (!uiState.isWorkspaceOpen) {
-                TopAppBar(
-                    title = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                color = colorScheme.primary,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.size(38.dp)
+                Column {
+                    TopAppBar(
+                        title = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Terminal,
-                                        contentDescription = "Engine Logo",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
+                                Surface(
+                                    color = colorScheme.primary,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Terminal,
+                                            contentDescription = "Engine Logo",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                }
+                                Column {
+                                    // Three 48dp actions (four in dev builds) leave the title
+                                    // column enough room for the wordmark plus a status line.
+                                    Text(
+                                        text = "ApexClient",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 17.sp,
+                                        color = colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = uiState.statusBannerMessage
+                                            ?: "Workspaces & POS terminals",
+                                        fontSize = 11.sp,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
-                            Column {
-                                // Four 48dp actions leave ~120dp for the title column, so the
-                                // wordmark is short and the status line wraps instead of
-                                // truncating mid-word.
-                                Text(
-                                    text = "ApexClient",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 17.sp,
-                                    color = colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = uiState.statusBannerMessage
-                                        ?: "Workspaces & POS terminals",
-                                    fontSize = 11.sp,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                        },
+                        actions = {
+                            // 1. Grid / List View Toggle (Defaults to 2-column Grid View)
+                            IconButton(
+                                onClick = { viewModel.toggleLauncherLayoutMode() },
+                                modifier = Modifier.testTag("top_bar_toggle_grid_list_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.isGridView) Icons.Default.ViewList
+                                    else Icons.Default.GridView,
+                                    contentDescription = if (uiState.isGridView) "Switch to List View"
+                                    else "Switch to 2-Column Grid View",
+                                    tint = colorScheme.onSurface
                                 )
                             }
-                        }
-                    },
-                    actions = {
-                        // 0. Workspace Notifications Tray (grouped, expandable, with per-notification actions)
-                        BadgedBox(
-                            badge = {
-                                if (uiState.totalUnreadNotifications > 0) {
-                                    Badge(
-                                        modifier = Modifier.testTag("notification_unread_badge")
-                                    ) {
-                                        Text(uiState.totalUnreadNotifications.toString())
-                                    }
+
+                            // 2. QR Code Pairing / Connect Workspace Button
+                            IconButton(
+                                onClick = { showConnectWorkspaceSheet = true },
+                                modifier = Modifier.testTag("top_bar_qr_pair_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCodeScanner,
+                                    contentDescription = "Scan Desktop Pairing QR Code",
+                                    tint = colorScheme.onSurface
+                                )
+                            }
+
+                            if (engine.workspace.WorkspaceRepository.isDev()) {
+                                IconButton(
+                                    onClick = { showDevTools = true },
+                                    modifier = Modifier.testTag("top_bar_dev_tools_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Build,
+                                        contentDescription = "Workspace packages (dev)",
+                                        tint = colorScheme.onSurface
+                                    )
                                 }
                             }
-                        ) {
+
+                            // 3. App / Engine Settings Gear Button (Opens App Settings with Theme Switching defaulting to System)
                             IconButton(
-                                onClick = { showNotifications = true },
-                                modifier = Modifier.testTag("top_bar_notifications_button")
+                                onClick = { showAppSettingsSheet = true },
+                                modifier = Modifier.testTag("top_bar_app_settings_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Notifications,
-                                    contentDescription = "Workspace notifications",
+                                    imageVector = Icons.Default.Settings,
+                                    contentDescription = "Engine & App Settings",
                                     tint = colorScheme.onSurface
                                 )
                             }
-                        }
-
-                        // 1. Grid / List View Toggle (Defaults to 2-column Grid View)
-                        IconButton(
-                            onClick = { viewModel.toggleLauncherLayoutMode() },
-                            modifier = Modifier.testTag("top_bar_toggle_grid_list_button")
-                        ) {
-                            Icon(
-                                imageVector = if (uiState.isGridView) Icons.Default.ViewList
-                                else Icons.Default.GridView,
-                                contentDescription = if (uiState.isGridView) "Switch to List View"
-                                else "Switch to 2-Column Grid View",
-                                tint = colorScheme.onSurface
-                            )
-                        }
-
-                        // 2. QR Code Pairing / Connect Workspace Button
-                        IconButton(
-                            onClick = { showConnectWorkspaceSheet = true },
-                            modifier = Modifier.testTag("top_bar_qr_pair_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
-                                contentDescription = "Scan Desktop Pairing QR Code",
-                                tint = colorScheme.onSurface
-                            )
-                        }
-
-                        if (engine.workspace.WorkspaceRepository.isDev()) {
-                            IconButton(
-                                onClick = { showDevTools = true },
-                                modifier = Modifier.testTag("top_bar_dev_tools_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Build,
-                                    contentDescription = "Workspace packages (dev)",
-                                    tint = colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        // 3. App / Engine Settings Gear Button (Opens App Settings with Theme Switching defaulting to System)
-                        IconButton(
-                            onClick = { showAppSettingsSheet = true },
-                            modifier = Modifier.testTag("top_bar_app_settings_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Engine & App Settings",
-                                tint = colorScheme.onSurface
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colorScheme.surface
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = colorScheme.surface
+                        )
                     )
-                )
+                    // The bar and the scrolling launcher were the same white, so the header read as
+                    // part of the list.
+                    HorizontalDivider(color = colorScheme.outlineVariant)
+                }
             }
         },
         bottomBar = {
@@ -446,15 +424,6 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
             loadErrors = uiState.packageLoadErrors,
             onClose = { showDevTools = false },
             onReload = { viewModel.reloadWorkspacePackages() }
-        )
-    }
-
-    // Workspace Notifications Tray overlay (grouped, expandable, right-aligned workspace glyphs).
-    if (showNotifications) {
-        NotificationTrayOverlay(
-            uiState = uiState,
-            viewModel = viewModel,
-            onDismiss = { showNotifications = false }
         )
     }
 

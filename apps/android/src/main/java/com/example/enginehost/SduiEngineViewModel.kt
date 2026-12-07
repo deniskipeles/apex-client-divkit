@@ -138,7 +138,9 @@ data class SduiEngineUiState(
     val notificationShowRead: Boolean = true,
     val notificationGroupByWorkspace: Boolean = true,
     val expandedNotificationGroups: Set<String> = emptySet(),
-    val statusBannerMessage: String? = null
+    val statusBannerMessage: String? = null,
+    /** Last file-manager outcome; the Files tab shows it as a snackbar, not the launcher banner. */
+    val fileManagerMessage: String? = null
 ) {
     /** Live unread count per workspace, sourced from the notification tray. */
     val notificationUnreadByWorkspace: Map<String, Int>
@@ -1880,7 +1882,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 it.copy(
                     workspaceFolders = folders,
                     storageReport = report,
-                    statusBannerMessage = message
+                    fileManagerMessage = message
                 )
             }
         }
@@ -1960,13 +1962,18 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 }
             FileOpenWith.Outcome.NoHandler ->
                 _uiState.update {
-                    it.copy(statusBannerMessage = "No installed app can open ${entry.name}")
+                    it.copy(fileManagerMessage = "No installed app can open ${entry.name}")
                 }
             is FileOpenWith.Outcome.Failed ->
                 _uiState.update {
-                    it.copy(statusBannerMessage = "Open with failed: ${outcome.reason}")
+                    it.copy(fileManagerMessage = "Open with failed: ${outcome.reason}")
                 }
         }
+    }
+
+    /** Dismisses the Files tab snackbar once it has been shown. */
+    fun clearFileManagerMessage() {
+        _uiState.update { it.copy(fileManagerMessage = null) }
     }
 
     /** Leaves the browser and returns to the workspace folder list. */
@@ -2022,7 +2029,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
     fun deleteFileEntry(entry: FsEntry) {
         if (entry.isReadOnly) {
-            _uiState.update { it.copy(statusBannerMessage = "${entry.name} is read-only and cannot be deleted") }
+            _uiState.update { it.copy(fileManagerMessage = "${entry.name} is read-only and cannot be deleted") }
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -2055,7 +2062,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         } else {
             emptyList()
         }
-        _uiState.update { it.copy(fileEntries = entries, statusBannerMessage = message) }
+        _uiState.update { it.copy(fileEntries = entries, fileManagerMessage = message) }
     }
 
     // ---- Interactive Security & Guard Verification Suite ----

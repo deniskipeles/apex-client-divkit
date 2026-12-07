@@ -16,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -72,15 +71,19 @@ fun TenantLauncherScreen(
             .background(colorScheme.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Search Bar ("Search terminals, registers, URLs...")
+            // Search bar — the placeholder stays one line at the card width; the long version
+            // wrapped and grew the field to two rows.
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = { viewModel.updateSearchQuery(it) },
                 placeholder = {
                     Text(
-                        text = "Search terminals, registers, URLs...",
+                        text = "Search workspaces or URLs…",
                         fontSize = 15.sp,
-                        color = colorScheme.onSurfaceVariant
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 leadingIcon = {
@@ -98,7 +101,7 @@ fun TenantLauncherScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = colorScheme.surface,
                     unfocusedContainerColor = colorScheme.surface,
@@ -272,7 +275,7 @@ private fun EmptyLauncherState(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ConnectedTenantGridCard(
+internal fun ConnectedTenantGridCard(
     spec: TenantWorkspaceSpec,
     permissions: WorkspaceToolPermissions,
     cachedBadge: String,
@@ -288,124 +291,83 @@ private fun ConnectedTenantGridCard(
 
     Surface(
         color = colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.5f)),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            // Slightly taller than square: the copy zone must fit the title, subtitle,
-            // schema badge and the tools pill without the pill being clipped.
-            .aspectRatio(0.82f)
-            .clip(RoundedCornerShape(24.dp))
+            // Intrinsic height instead of a fixed aspect ratio: at a large font scale the copy
+            // zone keeps its rows and the card grows, rather than crushing the tools pill.
+            .heightIn(min = 168.dp)
+            .clip(RoundedCornerShape(20.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = { showCardMenu = true }
             )
             .testTag("tenant_grid_card_${spec.tenantId}")
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Soft accent wash behind the icon zone, fading into the card surface.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.5f)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                accent.copy(alpha = 0.22f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-
-            Column(modifier = Modifier.fillMaxSize()) {
-                // Icon zone — the icon occupies exactly the top third of the square,
-                // horizontally centered and flush with the top edge.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    Icon(
-                        imageVector = if (spec.isBuiltInDemo) Icons.Default.Terminal
-                        else Icons.Default.PointOfSale,
-                        contentDescription = spec.displayName,
-                        tint = accent,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .aspectRatio(1f)
-                    )
-                }
-
-                // Copy zone — bottom two thirds, content pinned to the bottom.
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(2f)
-                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    Text(
-                        text = spec.displayName,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface,
-                        maxLines = 2,
-                        minLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(Modifier.height(2.dp))
-
-                    Text(
-                        text = if (spec.isBuiltInDemo) spec.subtitle.ifBlank { "⚡ DivKit SDUI Showcase" }
-                        else "🌍 ${spec.tunnelUrl.removePrefix("https://").removePrefix("http://")}",
-                        fontSize = 12.sp,
-                        fontWeight = if (spec.isBuiltInDemo) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (spec.isBuiltInDemo) accent else colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(Modifier.height(2.dp))
-
-                    Text(
-                        text = cachedBadge,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.tertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(Modifier.height(6.dp))
-
-                    ToolsStatusPill(activeTools = activeTools)
-                }
-            }
-
-            // Unread badge (top-end). Long-press opens the tenant menu instead of a 3-dot button.
-            if (unreadCount > 0) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Surface(
-                    color = Color(0xFFEF4444),
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
+                    color = accent.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    Text(
-                        text = unreadCount.toString(),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = workspaceIcon(spec),
+                            contentDescription = spec.displayName,
+                            tint = accent,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
+                if (unreadCount > 0) UnreadBadge(unreadCount) else VersionPill(cachedBadge)
             }
 
-            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+            Spacer(Modifier.height(12.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = spec.displayName,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.onSurface,
+                    // No minLines: a one-line title should not reserve a second empty row.
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (spec.isBuiltInDemo) {
+                        spec.subtitle.ifBlank { "⚡ DivKit SDUI Showcase" }
+                    } else {
+                        "🌍 ${spec.tunnelUrl.removePrefix("https://").removePrefix("http://")}"
+                    },
+                    fontSize = 12.sp,
+                    fontWeight = if (spec.isBuiltInDemo) FontWeight.SemiBold else FontWeight.Normal,
+                    color = colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ToolsStatusPill(activeTools = activeTools)
+                // Long-press opens this menu; the anchor only needs to sit at the card's end.
                 TenantCardOverflowMenu(
                     expanded = showCardMenu,
                     onDismiss = { showCardMenu = false },
@@ -427,9 +389,54 @@ private fun ConnectedTenantGridCard(
     }
 }
 
+/** Card glyph by workspace family, so a full grid does not read as seven identical terminals. */
+private fun workspaceIcon(spec: TenantWorkspaceSpec) = when {
+    spec.tenantId.startsWith("owner_pos") -> Icons.Default.PointOfSale
+    spec.tenantId.startsWith("apex_tools_test") -> Icons.Default.Build
+    spec.tenantId.startsWith("acme_pos") -> Icons.Default.Storefront
+    spec.tenantId.startsWith("motorbike") -> Icons.Default.TwoWheeler
+    spec.tenantId.startsWith("customer_pos") -> Icons.Default.Groups
+    spec.isBuiltInDemo -> Icons.Default.Terminal
+    else -> Icons.Default.PointOfSale
+}
+
+@Composable
+private fun UnreadBadge(count: Int) {
+    Surface(color = MaterialTheme.colorScheme.error, shape = RoundedCornerShape(50)) {
+        Text(
+            text = count.toString(),
+            color = MaterialTheme.colorScheme.onError,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+@Composable
+private fun VersionPill(badge: String) {
+    if (badge.isBlank()) return
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Text(
+            text = badge,
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ConnectedTenantListCard(
+internal fun ConnectedTenantListCard(
     spec: TenantWorkspaceSpec,
     permissions: WorkspaceToolPermissions,
     cachedBadge: String,
@@ -470,8 +477,7 @@ private fun ConnectedTenantListCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = if (spec.isBuiltInDemo) Icons.Default.Terminal
-                        else Icons.Default.PointOfSale,
+                        imageVector = workspaceIcon(spec),
                         contentDescription = spec.displayName,
                         tint = accent,
                         modifier = Modifier.size(25.dp)
@@ -502,20 +508,7 @@ private fun ConnectedTenantListCard(
                 ToolsStatusPill(activeTools = activeTools)
             }
 
-            if (unreadCount > 0) {
-                Surface(
-                    color = Color(0xFFEF4444),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text(
-                        text = unreadCount.toString(),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-            }
+            if (unreadCount > 0) UnreadBadge(unreadCount)
 
             Box {
                 TenantCardOverflowMenu(
@@ -552,34 +545,20 @@ private fun parseAccentColor(hex: String, fallback: Color = Color(0xFF38BDF8)): 
 }
 
 @Composable
-private fun ToolsStatusPill(activeTools: Int) {
+internal fun ToolsStatusPill(activeTools: Int) {
     val colorScheme = MaterialTheme.colorScheme
-    if (activeTools > 0) {
-        Surface(
-            color = colorScheme.primary.copy(alpha = 0.12f),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text(
-                text = "$activeTools tools",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-            )
-        }
-    } else {
-        Surface(
-            color = colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text(
-                text = "Tools off",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-            )
-        }
+    val container = if (activeTools > 0) colorScheme.primaryContainer else colorScheme.surfaceVariant
+    val content = if (activeTools > 0) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant
+    Surface(color = container, shape = RoundedCornerShape(8.dp)) {
+        Text(
+            text = if (activeTools > 0) "$activeTools tools" else "Tools off",
+            fontSize = 11.sp,
+            fontWeight = if (activeTools > 0) FontWeight.Bold else FontWeight.Medium,
+            color = content,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+        )
     }
 }
 

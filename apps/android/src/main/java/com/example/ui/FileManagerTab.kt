@@ -13,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -31,15 +30,6 @@ import engine.fs.WorkspaceFolder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-private val SurfaceDark = Color(0xFF152033)
-private val SurfaceDarker = Color(0xFF0F172A)
-private val CardBorder = Color(0xFF334155)
-private val AccentBlue = Color(0xFF38BDF8)
-private val AccentGreen = Color(0xFF34D399)
-private val AccentAmber = Color(0xFFFBBF24)
-private val TextPrimary = Color(0xFFF8FAFC)
-private val TextMuted = Color(0xFF94A3B8)
 
 /**
  * Workspace file manager. Lists every tenant sandbox folder under `files/workspaces/`,
@@ -73,58 +63,63 @@ fun FileManagerTab(
     var deleteTarget by remember { mutableStateOf<FsEntry?>(null) }
 
     val folder = uiState.fileBrowserFolder
+    // File actions used to write into `statusBannerMessage`, a launcher-wide line, so the tab
+    // showed "Select a workspace to open it" in a dark box that had nothing to do with files.
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.fileManagerMessage) {
+        val message = uiState.fileManagerMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.clearFileManagerMessage()
+    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        FileManagerHeader(
-            folder = folder,
-            folders = uiState.workspaceFolders,
-            report = uiState.storageReport,
-            onRefresh = {
-                if (folder == null) viewModel.refreshWorkspaceFolders()
-                else viewModel.openWorkspaceFolder(folder)
-            },
-            onReclaim = viewModel::reclaimStorage
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            FileManagerHeader(
+                folder = folder,
+                folders = uiState.workspaceFolders,
+                report = uiState.storageReport,
+                onRefresh = {
+                    if (folder == null) viewModel.refreshWorkspaceFolders()
+                    else viewModel.openWorkspaceFolder(folder)
+                },
+                onReclaim = viewModel::reclaimStorage
+            )
 
-        // The full partition is what makes the Android Settings figures add up: every bucket
-        // here is disjoint, so `Total` equals App + Data instead of a partial sum.
-        uiState.storageReport?.let { report -> StorageBreakdownCard(report) }
+            // The full partition is what makes the Android Settings figures add up: every bucket
+            // here is disjoint, so `Total` equals App + Data instead of a partial sum.
+            uiState.storageReport?.let { report -> StorageBreakdownCard(report) }
 
-        uiState.statusBannerMessage?.let { message ->
-            Surface(color = SurfaceDarker, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = message,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = AccentAmber,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+            if (folder == null) {
+                WorkspaceFolderList(
+                    folders = uiState.workspaceFolders,
+                    onOpen = { viewModel.openWorkspaceFolder(it) }
+                )
+            } else {
+                FileBrowser(
+                    folder = folder,
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onNewFolder = { showNewFolderDialog = true },
+                    onNewFile = { showNewFileDialog = true },
+                    onRename = { renameTarget = it },
+                    onDelete = { deleteTarget = it },
+                    onOpenWith = { viewModel.openFileWith(it) }
                 )
             }
         }
 
-        if (folder == null) {
-            WorkspaceFolderList(
-                folders = uiState.workspaceFolders,
-                onOpen = { viewModel.openWorkspaceFolder(it) }
-            )
-        } else {
-            FileBrowser(
-                folder = folder,
-                uiState = uiState,
-                viewModel = viewModel,
-                onNewFolder = { showNewFolderDialog = true },
-                onNewFile = { showNewFileDialog = true },
-                onRename = { renameTarget = it },
-                onDelete = { deleteTarget = it },
-                onOpenWith = { viewModel.openFileWith(it) }
-            )
-        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
     }
 
     if (showNewFolderDialog) {
@@ -200,9 +195,9 @@ private fun FileManagerHeader(
 ) {
     val totalBytes = folders.sumOf { it.sizeBytes }
     Surface(
-        color = Color(0xFF1E293B),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, AccentBlue),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -215,7 +210,7 @@ private fun FileManagerHeader(
                     text = "WORKSPACE FILE MANAGER",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = AccentBlue
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = if (folder == null) {
@@ -226,14 +221,18 @@ private fun FileManagerHeader(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface,
+                    // "5.5 MB" wrapping onto its own line made the header two rows taller.
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (folder != null) {
                     Text(
                         text = folder.dirPath,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -244,16 +243,25 @@ private fun FileManagerHeader(
                             "App ${WorkspaceFileSystem.humanSize(report.packageBytes)}",
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = AccentAmber,
+                        color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("file_manager_storage_summary")
                     )
                 }
             }
+            // A trash can here read as "delete every workspace"; the action only frees cache
+            // and checkpoints the WAL.
             IconButton(onClick = onReclaim, modifier = Modifier.testTag("file_manager_reclaim_storage")) {
-                Icon(Icons.Default.Delete, contentDescription = "Reclaim storage", tint = AccentAmber)
+                Icon(
+                    Icons.Default.CleaningServices,
+                    contentDescription = "Clean cache & checkpoint databases",
+                    tint = MaterialTheme.colorScheme.secondary
+                )
             }
             IconButton(onClick = onRefresh, modifier = Modifier.testTag("file_manager_refresh")) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = AccentBlue)
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = MaterialTheme.colorScheme.primary)
             }
         }
     }
@@ -266,9 +274,9 @@ private fun FileManagerHeader(
 @Composable
 private fun StorageBreakdownCard(report: AppStorageReport) {
     Surface(
-        color = SurfaceDark,
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("storage_breakdown")
@@ -278,7 +286,7 @@ private fun StorageBreakdownCard(report: AppStorageReport) {
                 text = "STORAGE BREAKDOWN",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = AccentGreen
+                color = MaterialTheme.colorScheme.tertiary
             )
             StorageRow("Package (App)", report.packageBytes, "storage_row_package")
             StorageRow("Workspace files", report.workspaceBytes, "storage_row_workspace")
@@ -288,7 +296,7 @@ private fun StorageBreakdownCard(report: AppStorageReport) {
             StorageRow("Other files/", report.otherFileBytes, "storage_row_files")
             StorageRow("Cache", report.cacheBytes, "storage_row_cache")
             StorageRow("Other data", report.otherDataBytes, "storage_row_other")
-            HorizontalDivider(color = CardBorder)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             StorageRow("Total", report.totalBytes, "storage_total", emphasised = true)
         }
     }
@@ -306,14 +314,14 @@ private fun StorageRow(label: String, bytes: Long, tag: String, emphasised: Bool
             text = label,
             fontSize = if (emphasised) 12.sp else 11.sp,
             fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Normal,
-            color = if (emphasised) TextPrimary else TextMuted
+            color = if (emphasised) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = WorkspaceFileSystem.humanSize(bytes),
             fontSize = if (emphasised) 12.sp else 11.sp,
             fontWeight = if (emphasised) FontWeight.Bold else FontWeight.Normal,
             fontFamily = FontFamily.Monospace,
-            color = if (emphasised) AccentAmber else TextPrimary
+            color = if (emphasised) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -328,9 +336,9 @@ private fun WorkspaceFolderList(
         return
     }
     Surface(
-        color = SurfaceDark,
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -338,11 +346,11 @@ private fun WorkspaceFolderList(
                 text = "WORKSPACE FOLDERS (files/workspaces)",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = AccentGreen
+                color = MaterialTheme.colorScheme.tertiary
             )
             folders.forEach { folder ->
                 Surface(
-                    color = SurfaceDarker,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -353,21 +361,24 @@ private fun WorkspaceFolderList(
                         modifier = Modifier.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Folder, contentDescription = null, tint = AccentBlue)
+                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = folder.displayName,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${folder.workspaceId} • ${folder.fileCount} files • " +
                                     WorkspaceFileSystem.humanSize(folder.sizeBytes),
                                 fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
-                                color = TextMuted
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (folder.databaseBytes > 0L) {
                                 // Splits the folder total so an 11 MB sandbox is immediately
@@ -377,12 +388,15 @@ private fun WorkspaceFolderList(
                                         "db ${WorkspaceFileSystem.humanSize(folder.databaseBytes)}",
                                     fontSize = 10.sp,
                                     fontFamily = FontFamily.Monospace,
-                                    color = AccentBlue,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.testTag("workspace_folder_split_${folder.workspaceId}")
                                 )
                             }
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextMuted)
+                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -404,9 +418,9 @@ private fun FileBrowser(
     val atRoot = uiState.fileBrowserPath == folder.dirPath
 
     Surface(
-        color = SurfaceDark,
+        color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, CardBorder),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -419,14 +433,14 @@ private fun FileBrowser(
                     Icon(
                         imageVector = if (atRoot) Icons.Default.Close else Icons.Default.ArrowUpward,
                         contentDescription = if (atRoot) "Close folder" else "Up one level",
-                        tint = AccentBlue
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 Text(
                     text = breadcrumb(folder.dirPath, uiState.fileBrowserPath),
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -480,7 +494,7 @@ private fun FileEntryRow(
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
-        color = SurfaceDarker,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(8.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -494,7 +508,7 @@ private fun FileEntryRow(
             Icon(
                 imageVector = iconFor(entry),
                 contentDescription = null,
-                tint = if (entry.isDirectory) AccentBlue else TextMuted
+                tint = if (entry.isDirectory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -502,7 +516,7 @@ private fun FileEntryRow(
                     text = entry.name,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -515,7 +529,7 @@ private fun FileEntryRow(
                     },
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = TextMuted
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Box {
@@ -523,7 +537,7 @@ private fun FileEntryRow(
                     onClick = { menuExpanded = true },
                     modifier = Modifier.testTag("file_entry_menu_${entry.name}")
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Actions", tint = TextMuted)
+                    Icon(Icons.Default.MoreVert, contentDescription = "Actions", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                     if (!entry.isDirectory) {
@@ -563,7 +577,7 @@ private fun FileEntryRow(
 
 @Composable
 private fun EmptyState(message: String) {
-    Text(text = message, fontSize = 12.sp, color = TextMuted, modifier = Modifier.padding(vertical = 4.dp))
+    Text(text = message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
 }
 
 @Composable
@@ -621,7 +635,7 @@ private fun ConfirmDialog(
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFF87171)),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.testTag("confirm_delete_button")
             ) {
                 Text(confirmLabel)
@@ -640,20 +654,20 @@ private fun FilePreviewDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            color = SurfaceDark,
+            color = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, CardBorder)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Description, contentDescription = null, tint = AccentBlue)
+                    Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = preview.name,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -661,14 +675,14 @@ private fun FilePreviewDialog(
                             text = preview.sizeLabel + if (preview.truncated) " • preview truncated" else "",
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace,
-                            color = TextMuted
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close preview", tint = TextMuted)
+                        Icon(Icons.Default.Close, contentDescription = "Close preview", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                HorizontalDivider(color = CardBorder)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
                     modifier = Modifier
                         .heightIn(max = 360.dp)
@@ -678,7 +692,7 @@ private fun FilePreviewDialog(
                         text = preview.content.ifEmpty { "(empty file)" },
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = TextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

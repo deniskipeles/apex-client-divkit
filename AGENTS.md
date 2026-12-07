@@ -557,7 +557,8 @@ with per-notification actions. Wired through four files:
    chips and the same feed. It is reachable from the launcher bottom nav (`nav_notifications`,
    badged with the global unread count) and from the in-tenant app bar bell / overflow menu,
    where it renders inside the host bottom sheet with `showHeader = false` to avoid a duplicate
-   title.
+   title. The launcher has **no** top-bar bell: `NotificationTrayOverlay` (the dropdown) is only
+   used where a bell exists, and the launcher's `scaffold` no longer composes it.
 4. `com/example/enginehost/SduiEngineViewModel.kt` — state (`notifications`,
    `expandedNotificationGroups`, `notificationShowRead`, ...) + actions. All mutations funnel
    through `mutateNotifications { ... }`, so unread counts, group ordering and the top-bar
@@ -608,6 +609,31 @@ so the Files tab reports those same two figures plus a disjoint breakdown betwee
   remain in the storage report only so an older build's leftovers are still counted.
 - The Files tab renders `storage_row_*` / `storage_total` / `storage_breakdown` test tags and a
   `file_manager_reclaim_storage` action; `workspace_folder_split_<id>` shows the media/db split.
+- File-manager outcomes travel in `SduiEngineUiState.fileManagerMessage` and surface as the tab's
+  own `SnackbarHost` (`clearFileManagerMessage` after it shows). File operations used to write
+  `statusBannerMessage`, the launcher-wide line, so the tab displayed "Select a workspace to open
+  it" in a dark box unrelated to files.
+- This screen has no local colour constants. Everything reads `MaterialTheme.colorScheme`, and
+  `Theme.kt` fills the full M3 tonal hierarchy — an unset role falls back to the baseline
+  lavender `#E8DEF8` (that was the navigation indicator) and to a `surfaceVariant` within a hair
+  of white. `ThemeTokensTest` pins both.
+
+### Launcher shell
+
+`com/example/MainActivity.kt` owns the launcher chrome; `ui/TenantLauncherScreen.kt` owns the grid.
+
+- The launcher top bar is `Grid/List + QR + (dev) packages + Settings` under a `HorizontalDivider`.
+  Notifications are the bottom-nav tab (`nav_notifications`), so the bar carries no bell of its
+  own — the duplicate squeezed the title to "Select a workspace…".
+- Grid cards are `heightIn(min = 168.dp)` with `Arrangement.SpaceBetween`, not an aspect ratio:
+  at a large font scale the card grows instead of crushing `ToolsStatusPill`. The top row is a
+  44 dp accent badge (`workspaceIcon(spec)` — one glyph per workspace family) plus either the
+  unread badge or the cached-schema version pill; the title has `maxLines = 2` and no `minLines`.
+  `TenantLauncherCardUiTest` pins the pill, badge and tap target.
+- The search placeholder is a single-line `Text` with `softWrap = false`; a wrapping placeholder
+  grew the field to two rows.
+- Every `ModalBottomSheet` body carries `navigationBarsPadding().imePadding()` before it scrolls,
+  or the last button lands under the gesture bar.
 
 The collapsed workspace pill is `WorkspaceStandoutPill` in `PosTerminalTab.kt`: the visible bar
 is 56x20 dp rendered at 65% opacity (fill, border and handle), and `clickable` sits *outside*
