@@ -323,9 +323,18 @@ class EngineRegistry(
                 "db.remove_child" -> {
                     val collection = payload["collection"]?.jsonPrimitive?.contentOrNull
                         ?: error("Missing 'collection' parameter")
-                    val id = payload["id"]?.jsonPrimitive?.contentOrNull
-                        ?: error("Missing 'id' parameter")
-                    val result = SchemaOps.removeChild(apexEngine, collection, id)
+                    val id = (payload["id"] ?: payload["child_id"])?.jsonPrimitive?.contentOrNull
+                    // Without an id the row is the one `db.append_child` would merge into:
+                    // `parent_id` plus the collection's own `merge_key`.
+                    val result = if (id != null) {
+                        SchemaOps.removeChild(apexEngine, collection, id)
+                    } else {
+                        val parentId = payload["parent_id"]?.jsonPrimitive?.contentOrNull
+                            ?: error("Missing 'id' or 'parent_id' parameter")
+                        val data = (payload["data"] ?: payload["values"])?.jsonObject
+                            ?: error("Missing 'data' parameter")
+                        SchemaOps.removeChildByKey(apexEngine, collection, parentId, data)
+                    }
                     OpResult.Row(
                         flattenRecord(result.child) + result.parent + mapOf(
                             "parent_id" to result.parentId,

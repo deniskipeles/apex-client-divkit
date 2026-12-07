@@ -384,6 +384,34 @@ object SchemaOps {
         return ChildWrite(parentId, childId, child.data, recompute(engine, rule.parent, parentId), undo.toString())
     }
 
+    /**
+     * Removes the child a `(parent, merge_key)` pair identifies.
+     *
+     * A card that lists *catalogue* rows knows `item.sku`, not the `order_lines` row id, so
+     * `db.remove_child` accepts the same key `db.append_child` merges on. The key is read from
+     * the collection's own `append` rule, never from a field name the caller invents.
+     */
+    fun removeChildByKey(
+        engine: ApexKitDatabaseEngine,
+        collection: String,
+        parentId: String,
+        data: JsonObject
+    ): ChildWrite {
+        val col = engine.getCollection(collection) ?: error("Collection '$collection' not found")
+        val rule = col.schema?.append ?: error("Collection '$collection' is not a child list")
+        val key = data[rule.merge_key]?.jsonPrimitive?.contentOrNull?.trim()
+            ?: error("Missing '${rule.merge_key}' for '$collection'")
+        val existing = engine.queryRecords(
+            collection,
+            listOf(
+                QueryFilter(rule.parent_field, "=", parentId),
+                QueryFilter(rule.merge_key, "=", key)
+            ),
+            limit = 1
+        ).firstOrNull() ?: error("No '$collection' row for ${rule.merge_key}='$key'")
+        return removeChild(engine, collection, existing.id)
+    }
+
     /** `records.data` as plain Kotlin scalars, matching the shape `EngineRegistry` returns. */
     private fun JsonObject.scalars(): Map<String, Any?> = mapValues { (_, value) ->
         when (value) {

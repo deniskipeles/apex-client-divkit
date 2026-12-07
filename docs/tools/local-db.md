@@ -42,6 +42,9 @@ Operations are resolved by the registry's `when (opName)` whitelist. Several ope
 | `db.query_one` | `records.get` | `Row` | `collection` \| `table` |
 | `db.count` | `records.count` | `Count` | `collection` \| `table` |
 | `db.delete` | `records.delete` | `Count` | `collection` \| `table`, `id` \| `record_id` |
+| `db.append_child` | `records.append_child` | `ChildList` | `collection`, `parent_id`, `data` |
+| `db.set_child_qty` | `records.set_child_qty` | `ChildList` | `collection`, `parent_id`, `id`, `quantity` |
+| `db.remove_child` | `records.remove_child` | `ChildList` | `collection`, `parent_id`, `id` \| `data` |
 | `kiosk.create` | `kiosk.new` | `Row` | `direction`, `terminal_id` |
 | `kiosk.add_line` | `kiosk.add` | `Row` | `order_id`, `sku`, `item_name`, `unit_price`, `quantity` |
 | `kiosk.set_qty` | — | `Row` | `order_id`, `line_id`, `quantity` |
@@ -65,6 +68,11 @@ Operations are resolved by the registry's `when (opName)` whitelist. Several ope
   (default `100`), and `offset`.
 - **`db.query_one`** — returns the first matching record (with its `id`) or an empty row.
 - **`db.count`** — returns the number of records matching the `where` filter.
+- **`db.remove_child`** — removes one child row and returns the parent's recomputed roll-ups
+  (`item_count`, `total`, `total_display`, `lines_json`). It takes the child's row `id`; when the
+  caller only knows the merge key (a catalogue row carries a `sku`, not the line id) pass `data`
+  with the schema's `append.merge_key` field(s) and the matching child is removed. Either way a
+  miss returns `failed` instead of deleting a different row.
 - **`kiosk.list`** — lists orders newest-first for an optional `direction`
   (`CUSTOMER_REQUEST` / `OWNER_RECEIPT`) and `status` (`DRAFT` / `SUBMITTED`), up to `limit`
   (default 10, max 50). Returns `orders_json` (one object per order: `id`, `order_label`,

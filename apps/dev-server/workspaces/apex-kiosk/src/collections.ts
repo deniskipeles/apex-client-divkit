@@ -107,12 +107,12 @@ export const Orders = defineCollection(
         child: 'order_lines',
         child_foreign_field: 'order_id',
         child_fields: ['sku', 'item_name', 'unit_price', 'quantity'],
+        // Only fields `order_lines` actually carries: `total_display: 'total'` evaluated to 0 on
+        // a line, and the receipt modal's rows then blanked the sales list's totals.
         child_computed: {
           line_total_display: 'round2(unit_price * quantity)',
           unit_price_display: 'unit_price',
           name_and_qty: 'item_name',
-          total_display: 'total',
-          subtotal_display: 'total',
         },
         child_json_key: 'lines_json',
         child_count_key: 'item_count',

@@ -260,6 +260,10 @@ private class ExpressionParser(
                 is String -> value.length
                 else -> divExpressionDisplay(value).length
             }
+            // DivKit 33 resolves `contains` natively; the card-side evaluator (action payloads,
+            // `visibility` written by hand) needs the same function or a guard silently blanks.
+            "contains" -> divExpressionDisplay(args.getOrNull(0))
+                .contains(divExpressionDisplay(args.getOrNull(1)))
             "getarraystring", "get_array_string" -> arrayElement(args, false)
             "getarrayoptstring", "get_array_opt_string" -> arrayElement(args, true)
             "getarrayinteger", "get_array_integer" -> arrayElement(args, false)?.let { number(it).toLong() }

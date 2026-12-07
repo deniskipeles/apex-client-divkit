@@ -220,6 +220,16 @@
         },
         {
           "type": "string",
+          "name": "owner.paytotals_json",
+          "value": "[]"
+        },
+        {
+          "type": "number",
+          "name": "owner.paytotals_count",
+          "value": 0
+        },
+        {
+          "type": "string",
           "name": "user.engine_error",
           "value": ""
         },
@@ -616,7 +626,7 @@
                                   },
                                   {
                                     "log_id": "pos_scan_barcode",
-                                    "url": "tools://scan/scan",
+                                    "url": "tools://scan/scan?out=owner.scanned_code",
                                     "payload": {
                                       "options": {
                                         "target_format": "both",
@@ -1180,7 +1190,7 @@
                                                 {
                                                   "type": "text",
                                                   "font_size": 11,
-                                                  "text": "@{owner.scan_sku} • $@{owner.scan_price}",
+                                                  "text": "@{owner.scan_sku} • KES @{owner.scan_price}",
                                                   "text_color": "#166534"
                                                 }
                                               ],
@@ -1194,7 +1204,7 @@
                                               "type": "container",
                                               "actions": [
                                                 {
-                                                  "log_id": "scan_add_upsert",
+                                                  "log_id": "quick_scan_add_upsert",
                                                   "url": "local-db://op/db.upsert",
                                                   "payload": {
                                                     "collection": "orders",
@@ -1212,7 +1222,7 @@
                                                   }
                                                 },
                                                 {
-                                                  "log_id": "scan_add_line",
+                                                  "log_id": "quick_scan_add_line",
                                                   "url": "local-db://op/db.append_child",
                                                   "payload": {
                                                     "collection": "order_lines",
@@ -1232,7 +1242,7 @@
                                                   }
                                                 },
                                                 {
-                                                  "log_id": "scan_add_status",
+                                                  "log_id": "quick_scan_add_status",
                                                   "typed": {
                                                     "type": "set_variable",
                                                     "variable_name": "owner.sale_status",
@@ -1243,7 +1253,7 @@
                                                   }
                                                 },
                                                 {
-                                                  "log_id": "scan_clear_found",
+                                                  "log_id": "quick_scan_clear_found",
                                                   "typed": {
                                                     "type": "set_variable",
                                                     "variable_name": "owner.scan_found",
@@ -1452,7 +1462,7 @@
                                                       "type": "text",
                                                       "font_size": 14,
                                                       "font_weight": "bold",
-                                                      "text": "$@{item.price}",
+                                                      "text": "KES @{item.price}",
                                                       "text_color": "#059669"
                                                     }
                                                   ],
@@ -1552,6 +1562,78 @@
                                                     "left": 14,
                                                     "right": 14
                                                   },
+                                                  "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'gone' : 'visible'}",
+                                                  "width": {
+                                                    "type": "wrap_content"
+                                                  }
+                                                },
+                                                {
+                                                  "type": "container",
+                                                  "actions": [
+                                                    {
+                                                      "log_id": "pos_quick_remove_line",
+                                                      "url": "local-db://op/db.remove_child",
+                                                      "payload": {
+                                                        "collection": "order_lines",
+                                                        "parent_id": "@{owner.cart_id}",
+                                                        "data": {
+                                                          "sku": "@{item.sku}"
+                                                        },
+                                                        "output": {
+                                                          "item_count": "owner.cart_items",
+                                                          "total": "owner.cart_total_value",
+                                                          "total_display": "owner.cart_total",
+                                                          "lines_json": "owner.cart_lines_json"
+                                                        }
+                                                      }
+                                                    },
+                                                    {
+                                                      "log_id": "pos_quick_remove_status",
+                                                      "typed": {
+                                                        "type": "set_variable",
+                                                        "variable_name": "owner.sale_status",
+                                                        "value": {
+                                                          "type": "string",
+                                                          "value": "@{'Removed ' + item.name}"
+                                                        }
+                                                      }
+                                                    }
+                                                  ],
+                                                  "background": [
+                                                    {
+                                                      "type": "solid",
+                                                      "color": "#FEE2E2"
+                                                    }
+                                                  ],
+                                                  "border": {
+                                                    "corner_radius": 10,
+                                                    "border": {
+                                                      "corner_radius": 10
+                                                    }
+                                                  },
+                                                  "content_alignment_horizontal": "center",
+                                                  "content_alignment_vertical": "center",
+                                                  "height": {
+                                                    "type": "fixed",
+                                                    "value": 36
+                                                  },
+                                                  "items": [
+                                                    {
+                                                      "type": "text",
+                                                      "font_size": 13,
+                                                      "font_weight": "bold",
+                                                      "text": "Remove",
+                                                      "text_color": "#DC2626",
+                                                      "width": {
+                                                        "type": "wrap_content"
+                                                      }
+                                                    }
+                                                  ],
+                                                  "paddings": {
+                                                    "left": 14,
+                                                    "right": 14
+                                                  },
+                                                  "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'visible' : 'gone'}",
                                                   "width": {
                                                     "type": "wrap_content"
                                                   }
@@ -1592,6 +1674,164 @@
                                         "type": "match_parent"
                                       },
                                       "items": [
+                                        {
+                                          "type": "container",
+                                          "background": [
+                                            {
+                                              "type": "solid",
+                                              "color": "#DCFCE7"
+                                            }
+                                          ],
+                                          "border": {
+                                            "corner_radius": 12,
+                                            "stroke": {
+                                              "color": "#86EFAC",
+                                              "width": 1
+                                            },
+                                            "border": {
+                                              "corner_radius": 12
+                                            }
+                                          },
+                                          "content_alignment_vertical": "center",
+                                          "items": [
+                                            {
+                                              "type": "container",
+                                              "items": [
+                                                {
+                                                  "type": "text",
+                                                  "font_size": 13,
+                                                  "font_weight": "bold",
+                                                  "text": "Scanned: @{owner.scan_name}",
+                                                  "text_color": "#14532D"
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "font_size": 11,
+                                                  "text": "@{owner.scan_sku} • KES @{owner.scan_price}",
+                                                  "text_color": "#166534"
+                                                }
+                                              ],
+                                              "orientation": "vertical",
+                                              "width": {
+                                                "type": "match_parent",
+                                                "weight": 1
+                                              }
+                                            },
+                                            {
+                                              "type": "container",
+                                              "actions": [
+                                                {
+                                                  "log_id": "cart_scan_add_upsert",
+                                                  "url": "local-db://op/db.upsert",
+                                                  "payload": {
+                                                    "collection": "orders",
+                                                    "id": "@{owner.cart_id}",
+                                                    "data": {
+                                                      "status": "draft",
+                                                      "shop_name": "APEX Market",
+                                                      "shop_terminal": "POS-001",
+                                                      "payment_method": "@{owner.pay_method}"
+                                                    },
+                                                    "output": {
+                                                      "id": "owner.cart_id",
+                                                      "status": "owner.cart_status"
+                                                    }
+                                                  }
+                                                },
+                                                {
+                                                  "log_id": "cart_scan_add_line",
+                                                  "url": "local-db://op/db.append_child",
+                                                  "payload": {
+                                                    "collection": "order_lines",
+                                                    "parent_id": "@{owner.cart_id}",
+                                                    "data": {
+                                                      "sku": "@{owner.scan_sku}",
+                                                      "item_name": "@{owner.scan_name}",
+                                                      "unit_price": "@{owner.scan_price}",
+                                                      "quantity": 1
+                                                    },
+                                                    "output": {
+                                                      "item_count": "owner.cart_items",
+                                                      "total": "owner.cart_total_value",
+                                                      "total_display": "owner.cart_total",
+                                                      "lines_json": "owner.cart_lines_json"
+                                                    }
+                                                  }
+                                                },
+                                                {
+                                                  "log_id": "cart_scan_add_status",
+                                                  "typed": {
+                                                    "type": "set_variable",
+                                                    "variable_name": "owner.sale_status",
+                                                    "value": {
+                                                      "type": "string",
+                                                      "value": "@{'Added ' + owner.scan_name}"
+                                                    }
+                                                  }
+                                                },
+                                                {
+                                                  "log_id": "cart_scan_clear_found",
+                                                  "typed": {
+                                                    "type": "set_variable",
+                                                    "variable_name": "owner.scan_found",
+                                                    "value": {
+                                                      "type": "boolean",
+                                                      "value": false
+                                                    }
+                                                  }
+                                                }
+                                              ],
+                                              "background": [
+                                                {
+                                                  "type": "solid",
+                                                  "color": "#16A34A"
+                                                }
+                                              ],
+                                              "border": {
+                                                "corner_radius": 8,
+                                                "border": {
+                                                  "corner_radius": 8
+                                                }
+                                              },
+                                              "content_alignment_horizontal": "center",
+                                              "content_alignment_vertical": "center",
+                                              "height": {
+                                                "type": "fixed",
+                                                "value": 32
+                                              },
+                                              "items": [
+                                                {
+                                                  "type": "text",
+                                                  "font_size": 12,
+                                                  "font_weight": "bold",
+                                                  "text": "+ Add",
+                                                  "text_color": "#FFFFFF"
+                                                }
+                                              ],
+                                              "paddings": {
+                                                "left": 12,
+                                                "right": 12
+                                              },
+                                              "width": {
+                                                "type": "wrap_content"
+                                              }
+                                            }
+                                          ],
+                                          "margins": {
+                                            "bottom": 10
+                                          },
+                                          "orientation": "horizontal",
+                                          "paddings": {
+                                            "left": 12,
+                                            "right": 12,
+                                            "top": 10,
+                                            "bottom": 10
+                                          },
+                                          "visibility": "@{owner.scan_found ? 'visible' : 'gone'}",
+                                          "width": {
+                                            "type": "match_parent"
+                                          }
+                                        },
                                         {
                                           "type": "text",
                                           "font_size": 11,
@@ -1648,7 +1888,7 @@
                                                         "top": 3
                                                       },
                                                       "max_lines": 1,
-                                                      "text": "$@{item.unit_price_display} each • Line $@{item.line_total_display}",
+                                                      "text": "KES @{item.unit_price_display} each • Line KES @{item.line_total_display}",
                                                       "text_color": "#059669"
                                                     }
                                                   ],
@@ -2039,6 +2279,49 @@
                                             "value": "M-Pesa"
                                           }
                                         }
+                                      },
+                                      {
+                                        "log_id": "pay_M-Pesa_totals",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "orders",
+                                          "filter": {
+                                            "status": {
+                                              "$eq": "paid"
+                                            }
+                                          },
+                                          "select": {
+                                            "method": "method",
+                                            "order_count": "order_count",
+                                            "total": {
+                                              "$fn": {
+                                                "name": "coalesce",
+                                                "args": [
+                                                  "total",
+                                                  0
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "groupBy": [
+                                            {
+                                              "expr": "payment_method",
+                                              "as": "method"
+                                            }
+                                          ],
+                                          "aggregate": {
+                                            "order_count": {
+                                              "$count": "id"
+                                            },
+                                            "total": {
+                                              "$sum": "total"
+                                            }
+                                          },
+                                          "output": {
+                                            "_json": "owner.paytotals_json",
+                                            "_count": "owner.paytotals_count"
+                                          }
+                                        }
                                       }
                                     ],
                                     "background": [
@@ -2099,6 +2382,49 @@
                                           "value": {
                                             "type": "string",
                                             "value": "Cash"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "pay_Cash_totals",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "orders",
+                                          "filter": {
+                                            "status": {
+                                              "$eq": "paid"
+                                            }
+                                          },
+                                          "select": {
+                                            "method": "method",
+                                            "order_count": "order_count",
+                                            "total": {
+                                              "$fn": {
+                                                "name": "coalesce",
+                                                "args": [
+                                                  "total",
+                                                  0
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "groupBy": [
+                                            {
+                                              "expr": "payment_method",
+                                              "as": "method"
+                                            }
+                                          ],
+                                          "aggregate": {
+                                            "order_count": {
+                                              "$count": "id"
+                                            },
+                                            "total": {
+                                              "$sum": "total"
+                                            }
+                                          },
+                                          "output": {
+                                            "_json": "owner.paytotals_json",
+                                            "_count": "owner.paytotals_count"
                                           }
                                         }
                                       }
@@ -2163,6 +2489,49 @@
                                             "value": "Card"
                                           }
                                         }
+                                      },
+                                      {
+                                        "log_id": "pay_Card_totals",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "orders",
+                                          "filter": {
+                                            "status": {
+                                              "$eq": "paid"
+                                            }
+                                          },
+                                          "select": {
+                                            "method": "method",
+                                            "order_count": "order_count",
+                                            "total": {
+                                              "$fn": {
+                                                "name": "coalesce",
+                                                "args": [
+                                                  "total",
+                                                  0
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "groupBy": [
+                                            {
+                                              "expr": "payment_method",
+                                              "as": "method"
+                                            }
+                                          ],
+                                          "aggregate": {
+                                            "order_count": {
+                                              "$count": "id"
+                                            },
+                                            "total": {
+                                              "$sum": "total"
+                                            }
+                                          },
+                                          "output": {
+                                            "_json": "owner.paytotals_json",
+                                            "_count": "owner.paytotals_count"
+                                          }
+                                        }
                                       }
                                     ],
                                     "background": [
@@ -2215,6 +2584,46 @@
                                 }
                               },
                               {
+                                "type": "custom",
+                                "custom_type": "json_list",
+                                "custom_props": {
+                                  "data_var": "owner.paytotals_json",
+                                  "empty_text": "",
+                                  "row_card": {
+                                    "type": "container",
+                                    "content_alignment_vertical": "center",
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 11,
+                                        "font_weight": "bold",
+                                        "text": "@{item.method}",
+                                        "text_color": "#475569",
+                                        "width": {
+                                          "type": "match_parent",
+                                          "weight": 1
+                                        }
+                                      },
+                                      {
+                                        "type": "text",
+                                        "font_size": 11,
+                                        "text": "@{toInteger(item.order_count)} paid • KES @{item.total}",
+                                        "text_color": "#0F172A"
+                                      }
+                                    ],
+                                    "orientation": "horizontal",
+                                    "paddings": {
+                                      "top": 3,
+                                      "bottom": 3
+                                    },
+                                    "width": {
+                                      "type": "match_parent"
+                                    }
+                                  },
+                                  "item_spacing": 2
+                                }
+                              },
+                              {
                                 "type": "container",
                                 "content_alignment_vertical": "center",
                                 "items": [
@@ -2233,11 +2642,12 @@
                                     "type": "text",
                                     "font_size": 20,
                                     "font_weight": "bold",
-                                    "text": "$@{owner.cart_total}",
+                                    "text": "KES @{owner.cart_total}",
                                     "text_color": "#0F172A"
                                   }
                                 ],
                                 "margins": {
+                                  "top": 6,
                                   "bottom": 12
                                 },
                                 "orientation": "horizontal",
@@ -2435,6 +2845,49 @@
                                         }
                                       },
                                       {
+                                        "log_id": "charge_pay_totals",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "orders",
+                                          "filter": {
+                                            "status": {
+                                              "$eq": "paid"
+                                            }
+                                          },
+                                          "select": {
+                                            "method": "method",
+                                            "order_count": "order_count",
+                                            "total": {
+                                              "$fn": {
+                                                "name": "coalesce",
+                                                "args": [
+                                                  "total",
+                                                  0
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "groupBy": [
+                                            {
+                                              "expr": "payment_method",
+                                              "as": "method"
+                                            }
+                                          ],
+                                          "aggregate": {
+                                            "order_count": {
+                                              "$count": "id"
+                                            },
+                                            "total": {
+                                              "$sum": "total"
+                                            }
+                                          },
+                                          "output": {
+                                            "_json": "owner.paytotals_json",
+                                            "_count": "owner.paytotals_count"
+                                          }
+                                        }
+                                      },
+                                      {
                                         "log_id": "charge_refresh_sales",
                                         "url": "local-db://op/db.query",
                                         "payload": {
@@ -2494,7 +2947,7 @@
                                           "variable_name": "owner.sale_status",
                                           "value": {
                                             "type": "string",
-                                            "value": "@{'Paid $' + owner.cart_total + ' via ' + owner.pay_method}"
+                                            "value": "@{'Paid KES ' + owner.cart_total + ' via ' + owner.pay_method}"
                                           }
                                         }
                                       },
@@ -2533,7 +2986,7 @@
                                         "type": "text",
                                         "font_size": 15,
                                         "font_weight": "bold",
-                                        "text": "Charge $@{owner.cart_total}",
+                                        "text": "Charge KES @{owner.cart_total}",
                                         "text_alignment_horizontal": "center",
                                         "text_color": "#FFFFFF",
                                         "width": {
@@ -2620,7 +3073,7 @@
                                         "margins": {
                                           "top": 2
                                         },
-                                        "text": "$@{owner.last_paid_total} via @{owner.last_paid_method}",
+                                        "text": "KES @{owner.last_paid_total} via @{owner.last_paid_method}",
                                         "text_color": "#059669"
                                       }
                                     ],
@@ -2818,7 +3271,7 @@
                                         "url": "tools://print/print",
                                         "payload": {
                                           "options": {
-                                            "receipt": "APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: $@{owner.last_paid_total}\nPaid: @{owner.last_paid_method}",
+                                            "receipt": "APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: KES @{owner.last_paid_total}\nPaid: @{owner.last_paid_method}",
                                             "align": "left",
                                             "cut": "true"
                                           },
@@ -4048,7 +4501,7 @@
                                                   "bottom": 6
                                                 },
                                                 "max_lines": 1,
-                                                "text": "@{item.sku} • $@{item.price}",
+                                                "text": "@{item.sku} • KES @{item.price}",
                                                 "text_color": "#64748B"
                                               },
                                               {
@@ -4787,7 +5240,7 @@
                                 "type": "text",
                                 "font_size": 19,
                                 "font_weight": "bold",
-                                "text": "$@{round(owner.inv_total_value * 100) / 100}",
+                                "text": "KES @{round(owner.inv_total_value * 100) / 100}",
                                 "text_color": "#059669",
                                 "width": {
                                   "type": "wrap_content"
@@ -5280,7 +5733,7 @@
                                         "margins": {
                                           "bottom": 6
                                         },
-                                        "text": "PRICE ($)",
+                                        "text": "PRICE (KES)",
                                         "text_color": "#64748B"
                                       },
                                       {
@@ -6590,7 +7043,7 @@
                                             "alignment_horizontal": "end",
                                             "font_size": 14,
                                             "font_weight": "bold",
-                                            "text": "$@{item.total_display}",
+                                            "text": "KES @{item.total_display}",
                                             "text_alignment_horizontal": "end",
                                             "text_color": "@{item.status == 'void' ? '#94A3B8' : '#059669'}",
                                             "width": {
@@ -7158,7 +7611,7 @@
                                             "type": "text",
                                             "font_size": 12,
                                             "font_weight": "bold",
-                                            "text": "$@{item.line_total_display}",
+                                            "text": "KES @{item.line_total_display}",
                                             "text_color": "#059669"
                                           }
                                         ],
@@ -7212,7 +7665,7 @@
                                         "type": "text",
                                         "font_size": 18,
                                         "font_weight": "bold",
-                                        "text": "$@{owner.sel_amount}",
+                                        "text": "KES @{owner.sel_amount}",
                                         "text_color": "#059669"
                                       }
                                     ],
@@ -7256,7 +7709,7 @@
                                         "url": "tools://print/print",
                                         "payload": {
                                           "options": {
-                                            "receipt": "APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: $@{owner.sel_amount}\nPaid: @{owner.sel_method}",
+                                            "receipt": "APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: KES @{owner.sel_amount}\nPaid: @{owner.sel_method}",
                                             "align": "left",
                                             "cut": "true"
                                           },
@@ -7314,7 +7767,7 @@
                                         "payload": {
                                           "options": {
                                             "op": "copy",
-                                            "text": "Receipt @{owner.sel_receipt_id} • $@{owner.sel_amount} (@{owner.sel_method})"
+                                            "text": "Receipt @{owner.sel_receipt_id} • KES @{owner.sel_amount} (@{owner.sel_method})"
                                           },
                                           "output": {
                                             "status": "owner.clipboard_status"
@@ -8279,9 +8732,7 @@
           "child_computed": {
             "line_total_display": "round2(unit_price * quantity)",
             "unit_price_display": "unit_price",
-            "name_and_qty": "item_name",
-            "total_display": "total",
-            "subtotal_display": "total"
+            "name_and_qty": "item_name"
           },
           "child_json_key": "lines_json",
           "child_count_key": "item_count",
@@ -8485,7 +8936,7 @@
                     },
                     {
                       "log_id": "pos_scan_barcode",
-                      "url": "tools://scan/scan",
+                      "url": "tools://scan/scan?out=owner.scanned_code",
                       "payload": {
                         "options": {
                           "target_format": "both",
@@ -9049,7 +9500,7 @@
                                   {
                                     "type": "text",
                                     "font_size": 11,
-                                    "text": "@{owner.scan_sku} • $@{owner.scan_price}",
+                                    "text": "@{owner.scan_sku} • KES @{owner.scan_price}",
                                     "text_color": "#166534"
                                   }
                                 ],
@@ -9063,7 +9514,7 @@
                                 "type": "container",
                                 "actions": [
                                   {
-                                    "log_id": "scan_add_upsert",
+                                    "log_id": "quick_scan_add_upsert",
                                     "url": "local-db://op/db.upsert",
                                     "payload": {
                                       "collection": "orders",
@@ -9081,7 +9532,7 @@
                                     }
                                   },
                                   {
-                                    "log_id": "scan_add_line",
+                                    "log_id": "quick_scan_add_line",
                                     "url": "local-db://op/db.append_child",
                                     "payload": {
                                       "collection": "order_lines",
@@ -9101,7 +9552,7 @@
                                     }
                                   },
                                   {
-                                    "log_id": "scan_add_status",
+                                    "log_id": "quick_scan_add_status",
                                     "typed": {
                                       "type": "set_variable",
                                       "variable_name": "owner.sale_status",
@@ -9112,7 +9563,7 @@
                                     }
                                   },
                                   {
-                                    "log_id": "scan_clear_found",
+                                    "log_id": "quick_scan_clear_found",
                                     "typed": {
                                       "type": "set_variable",
                                       "variable_name": "owner.scan_found",
@@ -9321,7 +9772,7 @@
                                         "type": "text",
                                         "font_size": 14,
                                         "font_weight": "bold",
-                                        "text": "$@{item.price}",
+                                        "text": "KES @{item.price}",
                                         "text_color": "#059669"
                                       }
                                     ],
@@ -9421,6 +9872,78 @@
                                       "left": 14,
                                       "right": 14
                                     },
+                                    "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'gone' : 'visible'}",
+                                    "width": {
+                                      "type": "wrap_content"
+                                    }
+                                  },
+                                  {
+                                    "type": "container",
+                                    "actions": [
+                                      {
+                                        "log_id": "pos_quick_remove_line",
+                                        "url": "local-db://op/db.remove_child",
+                                        "payload": {
+                                          "collection": "order_lines",
+                                          "parent_id": "@{owner.cart_id}",
+                                          "data": {
+                                            "sku": "@{item.sku}"
+                                          },
+                                          "output": {
+                                            "item_count": "owner.cart_items",
+                                            "total": "owner.cart_total_value",
+                                            "total_display": "owner.cart_total",
+                                            "lines_json": "owner.cart_lines_json"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "pos_quick_remove_status",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.sale_status",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "@{'Removed ' + item.name}"
+                                          }
+                                        }
+                                      }
+                                    ],
+                                    "background": [
+                                      {
+                                        "type": "solid",
+                                        "color": "#FEE2E2"
+                                      }
+                                    ],
+                                    "border": {
+                                      "corner_radius": 10,
+                                      "border": {
+                                        "corner_radius": 10
+                                      }
+                                    },
+                                    "content_alignment_horizontal": "center",
+                                    "content_alignment_vertical": "center",
+                                    "height": {
+                                      "type": "fixed",
+                                      "value": 36
+                                    },
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 13,
+                                        "font_weight": "bold",
+                                        "text": "Remove",
+                                        "text_color": "#DC2626",
+                                        "width": {
+                                          "type": "wrap_content"
+                                        }
+                                      }
+                                    ],
+                                    "paddings": {
+                                      "left": 14,
+                                      "right": 14
+                                    },
+                                    "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'visible' : 'gone'}",
                                     "width": {
                                       "type": "wrap_content"
                                     }
@@ -9461,6 +9984,164 @@
                           "type": "match_parent"
                         },
                         "items": [
+                          {
+                            "type": "container",
+                            "background": [
+                              {
+                                "type": "solid",
+                                "color": "#DCFCE7"
+                              }
+                            ],
+                            "border": {
+                              "corner_radius": 12,
+                              "stroke": {
+                                "color": "#86EFAC",
+                                "width": 1
+                              },
+                              "border": {
+                                "corner_radius": 12
+                              }
+                            },
+                            "content_alignment_vertical": "center",
+                            "items": [
+                              {
+                                "type": "container",
+                                "items": [
+                                  {
+                                    "type": "text",
+                                    "font_size": 13,
+                                    "font_weight": "bold",
+                                    "text": "Scanned: @{owner.scan_name}",
+                                    "text_color": "#14532D"
+                                  },
+                                  {
+                                    "type": "text",
+                                    "font_size": 11,
+                                    "text": "@{owner.scan_sku} • KES @{owner.scan_price}",
+                                    "text_color": "#166534"
+                                  }
+                                ],
+                                "orientation": "vertical",
+                                "width": {
+                                  "type": "match_parent",
+                                  "weight": 1
+                                }
+                              },
+                              {
+                                "type": "container",
+                                "actions": [
+                                  {
+                                    "log_id": "cart_scan_add_upsert",
+                                    "url": "local-db://op/db.upsert",
+                                    "payload": {
+                                      "collection": "orders",
+                                      "id": "@{owner.cart_id}",
+                                      "data": {
+                                        "status": "draft",
+                                        "shop_name": "APEX Market",
+                                        "shop_terminal": "POS-001",
+                                        "payment_method": "@{owner.pay_method}"
+                                      },
+                                      "output": {
+                                        "id": "owner.cart_id",
+                                        "status": "owner.cart_status"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "log_id": "cart_scan_add_line",
+                                    "url": "local-db://op/db.append_child",
+                                    "payload": {
+                                      "collection": "order_lines",
+                                      "parent_id": "@{owner.cart_id}",
+                                      "data": {
+                                        "sku": "@{owner.scan_sku}",
+                                        "item_name": "@{owner.scan_name}",
+                                        "unit_price": "@{owner.scan_price}",
+                                        "quantity": 1
+                                      },
+                                      "output": {
+                                        "item_count": "owner.cart_items",
+                                        "total": "owner.cart_total_value",
+                                        "total_display": "owner.cart_total",
+                                        "lines_json": "owner.cart_lines_json"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "log_id": "cart_scan_add_status",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "variable_name": "owner.sale_status",
+                                      "value": {
+                                        "type": "string",
+                                        "value": "@{'Added ' + owner.scan_name}"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "log_id": "cart_scan_clear_found",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "variable_name": "owner.scan_found",
+                                      "value": {
+                                        "type": "boolean",
+                                        "value": false
+                                      }
+                                    }
+                                  }
+                                ],
+                                "background": [
+                                  {
+                                    "type": "solid",
+                                    "color": "#16A34A"
+                                  }
+                                ],
+                                "border": {
+                                  "corner_radius": 8,
+                                  "border": {
+                                    "corner_radius": 8
+                                  }
+                                },
+                                "content_alignment_horizontal": "center",
+                                "content_alignment_vertical": "center",
+                                "height": {
+                                  "type": "fixed",
+                                  "value": 32
+                                },
+                                "items": [
+                                  {
+                                    "type": "text",
+                                    "font_size": 12,
+                                    "font_weight": "bold",
+                                    "text": "+ Add",
+                                    "text_color": "#FFFFFF"
+                                  }
+                                ],
+                                "paddings": {
+                                  "left": 12,
+                                  "right": 12
+                                },
+                                "width": {
+                                  "type": "wrap_content"
+                                }
+                              }
+                            ],
+                            "margins": {
+                              "bottom": 10
+                            },
+                            "orientation": "horizontal",
+                            "paddings": {
+                              "left": 12,
+                              "right": 12,
+                              "top": 10,
+                              "bottom": 10
+                            },
+                            "visibility": "@{owner.scan_found ? 'visible' : 'gone'}",
+                            "width": {
+                              "type": "match_parent"
+                            }
+                          },
                           {
                             "type": "text",
                             "font_size": 11,
@@ -9517,7 +10198,7 @@
                                           "top": 3
                                         },
                                         "max_lines": 1,
-                                        "text": "$@{item.unit_price_display} each • Line $@{item.line_total_display}",
+                                        "text": "KES @{item.unit_price_display} each • Line KES @{item.line_total_display}",
                                         "text_color": "#059669"
                                       }
                                     ],
@@ -9908,6 +10589,49 @@
                               "value": "M-Pesa"
                             }
                           }
+                        },
+                        {
+                          "log_id": "pay_M-Pesa_totals",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "orders",
+                            "filter": {
+                              "status": {
+                                "$eq": "paid"
+                              }
+                            },
+                            "select": {
+                              "method": "method",
+                              "order_count": "order_count",
+                              "total": {
+                                "$fn": {
+                                  "name": "coalesce",
+                                  "args": [
+                                    "total",
+                                    0
+                                  ]
+                                }
+                              }
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "payment_method",
+                                "as": "method"
+                              }
+                            ],
+                            "aggregate": {
+                              "order_count": {
+                                "$count": "id"
+                              },
+                              "total": {
+                                "$sum": "total"
+                              }
+                            },
+                            "output": {
+                              "_json": "owner.paytotals_json",
+                              "_count": "owner.paytotals_count"
+                            }
+                          }
                         }
                       ],
                       "background": [
@@ -9968,6 +10692,49 @@
                             "value": {
                               "type": "string",
                               "value": "Cash"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pay_Cash_totals",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "orders",
+                            "filter": {
+                              "status": {
+                                "$eq": "paid"
+                              }
+                            },
+                            "select": {
+                              "method": "method",
+                              "order_count": "order_count",
+                              "total": {
+                                "$fn": {
+                                  "name": "coalesce",
+                                  "args": [
+                                    "total",
+                                    0
+                                  ]
+                                }
+                              }
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "payment_method",
+                                "as": "method"
+                              }
+                            ],
+                            "aggregate": {
+                              "order_count": {
+                                "$count": "id"
+                              },
+                              "total": {
+                                "$sum": "total"
+                              }
+                            },
+                            "output": {
+                              "_json": "owner.paytotals_json",
+                              "_count": "owner.paytotals_count"
                             }
                           }
                         }
@@ -10032,6 +10799,49 @@
                               "value": "Card"
                             }
                           }
+                        },
+                        {
+                          "log_id": "pay_Card_totals",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "orders",
+                            "filter": {
+                              "status": {
+                                "$eq": "paid"
+                              }
+                            },
+                            "select": {
+                              "method": "method",
+                              "order_count": "order_count",
+                              "total": {
+                                "$fn": {
+                                  "name": "coalesce",
+                                  "args": [
+                                    "total",
+                                    0
+                                  ]
+                                }
+                              }
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "payment_method",
+                                "as": "method"
+                              }
+                            ],
+                            "aggregate": {
+                              "order_count": {
+                                "$count": "id"
+                              },
+                              "total": {
+                                "$sum": "total"
+                              }
+                            },
+                            "output": {
+                              "_json": "owner.paytotals_json",
+                              "_count": "owner.paytotals_count"
+                            }
+                          }
                         }
                       ],
                       "background": [
@@ -10084,6 +10894,46 @@
                   }
                 },
                 {
+                  "type": "custom",
+                  "custom_type": "json_list",
+                  "custom_props": {
+                    "data_var": "owner.paytotals_json",
+                    "empty_text": "",
+                    "row_card": {
+                      "type": "container",
+                      "content_alignment_vertical": "center",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "text": "@{item.method}",
+                          "text_color": "#475569",
+                          "width": {
+                            "type": "match_parent",
+                            "weight": 1
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "text": "@{toInteger(item.order_count)} paid • KES @{item.total}",
+                          "text_color": "#0F172A"
+                        }
+                      ],
+                      "orientation": "horizontal",
+                      "paddings": {
+                        "top": 3,
+                        "bottom": 3
+                      },
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    },
+                    "item_spacing": 2
+                  }
+                },
+                {
                   "type": "container",
                   "content_alignment_vertical": "center",
                   "items": [
@@ -10102,11 +10952,12 @@
                       "type": "text",
                       "font_size": 20,
                       "font_weight": "bold",
-                      "text": "$@{owner.cart_total}",
+                      "text": "KES @{owner.cart_total}",
                       "text_color": "#0F172A"
                     }
                   ],
                   "margins": {
+                    "top": 6,
                     "bottom": 12
                   },
                   "orientation": "horizontal",
@@ -10304,6 +11155,49 @@
                           }
                         },
                         {
+                          "log_id": "charge_pay_totals",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "orders",
+                            "filter": {
+                              "status": {
+                                "$eq": "paid"
+                              }
+                            },
+                            "select": {
+                              "method": "method",
+                              "order_count": "order_count",
+                              "total": {
+                                "$fn": {
+                                  "name": "coalesce",
+                                  "args": [
+                                    "total",
+                                    0
+                                  ]
+                                }
+                              }
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "payment_method",
+                                "as": "method"
+                              }
+                            ],
+                            "aggregate": {
+                              "order_count": {
+                                "$count": "id"
+                              },
+                              "total": {
+                                "$sum": "total"
+                              }
+                            },
+                            "output": {
+                              "_json": "owner.paytotals_json",
+                              "_count": "owner.paytotals_count"
+                            }
+                          }
+                        },
+                        {
                           "log_id": "charge_refresh_sales",
                           "url": "local-db://op/db.query",
                           "payload": {
@@ -10363,7 +11257,7 @@
                             "variable_name": "owner.sale_status",
                             "value": {
                               "type": "string",
-                              "value": "@{'Paid $' + owner.cart_total + ' via ' + owner.pay_method}"
+                              "value": "@{'Paid KES ' + owner.cart_total + ' via ' + owner.pay_method}"
                             }
                           }
                         },
@@ -10402,7 +11296,7 @@
                           "type": "text",
                           "font_size": 15,
                           "font_weight": "bold",
-                          "text": "Charge $@{owner.cart_total}",
+                          "text": "Charge KES @{owner.cart_total}",
                           "text_alignment_horizontal": "center",
                           "text_color": "#FFFFFF",
                           "width": {
@@ -10489,7 +11383,7 @@
                           "margins": {
                             "top": 2
                           },
-                          "text": "$@{owner.last_paid_total} via @{owner.last_paid_method}",
+                          "text": "KES @{owner.last_paid_total} via @{owner.last_paid_method}",
                           "text_color": "#059669"
                         }
                       ],
@@ -10687,7 +11581,7 @@
                           "url": "tools://print/print",
                           "payload": {
                             "options": {
-                              "receipt": "APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: $@{owner.last_paid_total}\nPaid: @{owner.last_paid_method}",
+                              "receipt": "APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: KES @{owner.last_paid_total}\nPaid: @{owner.last_paid_method}",
                               "align": "left",
                               "cut": "true"
                             },
@@ -11914,7 +12808,7 @@
                                     "bottom": 6
                                   },
                                   "max_lines": 1,
-                                  "text": "@{item.sku} • $@{item.price}",
+                                  "text": "@{item.sku} • KES @{item.price}",
                                   "text_color": "#64748B"
                                 },
                                 {
@@ -12653,7 +13547,7 @@
                   "type": "text",
                   "font_size": 19,
                   "font_weight": "bold",
-                  "text": "$@{round(owner.inv_total_value * 100) / 100}",
+                  "text": "KES @{round(owner.inv_total_value * 100) / 100}",
                   "text_color": "#059669",
                   "width": {
                     "type": "wrap_content"
@@ -13146,7 +14040,7 @@
                           "margins": {
                             "bottom": 6
                           },
-                          "text": "PRICE ($)",
+                          "text": "PRICE (KES)",
                           "text_color": "#64748B"
                         },
                         {
@@ -14453,7 +15347,7 @@
                               "alignment_horizontal": "end",
                               "font_size": 14,
                               "font_weight": "bold",
-                              "text": "$@{item.total_display}",
+                              "text": "KES @{item.total_display}",
                               "text_alignment_horizontal": "end",
                               "text_color": "@{item.status == 'void' ? '#94A3B8' : '#059669'}",
                               "width": {
@@ -15021,7 +15915,7 @@
                               "type": "text",
                               "font_size": 12,
                               "font_weight": "bold",
-                              "text": "$@{item.line_total_display}",
+                              "text": "KES @{item.line_total_display}",
                               "text_color": "#059669"
                             }
                           ],
@@ -15075,7 +15969,7 @@
                           "type": "text",
                           "font_size": 18,
                           "font_weight": "bold",
-                          "text": "$@{owner.sel_amount}",
+                          "text": "KES @{owner.sel_amount}",
                           "text_color": "#059669"
                         }
                       ],
@@ -15119,7 +16013,7 @@
                           "url": "tools://print/print",
                           "payload": {
                             "options": {
-                              "receipt": "APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: $@{owner.sel_amount}\nPaid: @{owner.sel_method}",
+                              "receipt": "APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: KES @{owner.sel_amount}\nPaid: @{owner.sel_method}",
                               "align": "left",
                               "cut": "true"
                             },
@@ -15177,7 +16071,7 @@
                           "payload": {
                             "options": {
                               "op": "copy",
-                              "text": "Receipt @{owner.sel_receipt_id} • $@{owner.sel_amount} (@{owner.sel_method})"
+                              "text": "Receipt @{owner.sel_receipt_id} • KES @{owner.sel_amount} (@{owner.sel_method})"
                             },
                             "output": {
                               "status": "owner.clipboard_status"

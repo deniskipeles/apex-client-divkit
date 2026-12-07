@@ -30,6 +30,11 @@ import com.example.enginehost.SduiEngineUiState
 import com.example.enginehost.SduiEngineViewModel
 import com.example.enginehost.TenantWorkspaceSpec
 import com.example.enginehost.WorkspaceToolPermissions
+import com.example.camera.CameraHost
+import com.example.camera.CameraMode
+import com.example.camera.CameraOutcome
+import engine.workspace.DesktopPairing
+import kotlinx.coroutines.launch
 
 /**
  * 1. App Settings / Engine Settings Bottom Sheet (Screenshot 3 + Engine Theme Switching defaulting to System
@@ -397,28 +402,34 @@ fun ConnectNewWorkspaceBottomSheet(
                 color = colorScheme.onSurfaceVariant
             )
 
-            // Scan Desktop Pairing QR Code Button
+            val scope = rememberCoroutineScope()
+            var scanning by remember { mutableStateOf(false) }
+
+            // The pairing QR is the desktop app's own code; scanning it is the only way these
+            // fields can be filled truthfully.
             Button(
                 onClick = {
-                    terminalName = "Kokwet Electrical Works POS"
-                    localLanUrl = "http://192.168.1.77:8080"
-                    publicTunnelUrl = "https://kokwet-pos.trycloudflare.com"
-                    scannedDesktopQrPayload = """
-                        {
-                          "desktop_host": "Kokwet-Desktop-Server-01",
-                          "tenant_id": "kokwet_electrical_pos",
-                          "lan_url": "http://192.168.1.77:8080",
-                          "tunnel_url": "https://kokwet-pos.trycloudflare.com",
-                          "gateway_schema_vault": "https://kipeles-apexkit.hf.space/tenant/apexapp-push/schemas/kokwet_electrical_pos/v1.1.json",
-                          "ed25519_verified": true
+                    scope.launch {
+                        scanning = true
+                        val outcome = CameraHost.run(CameraMode.Scan, "back", 1280)
+                        scanning = false
+                        val pairing = (outcome as? CameraOutcome.Scanned)
+                            ?.let { DesktopPairing.parse(it.value) }
+                        if (pairing == null) {
+                            Toast.makeText(
+                                context,
+                                "That code is not a desktop pairing QR",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            terminalName = pairing.tenantId
+                            localLanUrl = pairing.lanUrl
+                            publicTunnelUrl = pairing.tunnelUrl
+                            scannedDesktopQrPayload = pairing.describe()
                         }
-                    """.trimIndent()
-                    Toast.makeText(
-                        context,
-                        "Scanned Desktop Client-Server QR & verified Gateway SDUI Schema",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    }
                 },
+                enabled = !scanning,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
                 modifier = Modifier
@@ -429,53 +440,13 @@ fun ConnectNewWorkspaceBottomSheet(
                 Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = Color.White)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Scan Desktop Pairing QR Code",
+                    text = if (scanning) "Opening camera…" else "Scan desktop pairing QR",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
 
-            // Fill Demo Terminal Preset Button
-            OutlinedButton(
-                onClick = {
-                    terminalName = "Tokyo Ramen KDS & Register"
-                    localLanUrl = "http://192.168.1.42:8080"
-                    publicTunnelUrl = "https://tokyo-ramen-pos.hf.space"
-                    scannedDesktopQrPayload = """
-                        {
-                          "desktop_host": "TokyoRamen-POS-Server",
-                          "tenant_id": "tokyo_ramen_kds_register",
-                          "lan_url": "http://192.168.1.42:8080",
-                          "tunnel_url": "https://tokyo-ramen-pos.hf.space",
-                          "gateway_schema_vault": "https://kipeles-apexkit.hf.space/tenant/apexapp-push/schemas/tokyo_ramen/v1.1.json",
-                          "ed25519_verified": true
-                        }
-                    """.trimIndent()
-                },
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, colorScheme.outline),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("fill_demo_terminal_preset_button")
-            ) {
-                Icon(
-                    Icons.Default.Storefront,
-                    contentDescription = null,
-                    tint = colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Fill Demo Terminal Preset",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.primary
-                )
-            }
-
-            // Show Scanned Desktop Client-Server Pairing & Gateway Schema Verification Summary if present
             scannedDesktopQrPayload?.let { payload ->
                 Surface(
                     color = colorScheme.surfaceVariant.copy(alpha = 0.6f),
@@ -488,7 +459,7 @@ fun ConnectNewWorkspaceBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "✓ DESKTOP CLIENT-SERVER QR + GATEWAY SCHEMA VERIFIED",
+                            text = "SCANNED FROM THE DESKTOP APP",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.tertiary

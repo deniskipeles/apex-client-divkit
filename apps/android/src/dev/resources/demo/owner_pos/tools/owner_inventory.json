@@ -966,7 +966,7 @@
                                 "bottom": 6
                               },
                               "max_lines": 1,
-                              "text": "@{item.sku} • $@{item.price}",
+                              "text": "@{item.sku} • KES @{item.price}",
                               "text_color": "#64748B"
                             },
                             {
@@ -1705,7 +1705,7 @@
               "type": "text",
               "font_size": 19,
               "font_weight": "bold",
-              "text": "$@{round(owner.inv_total_value * 100) / 100}",
+              "text": "KES @{round(owner.inv_total_value * 100) / 100}",
               "text_color": "#059669",
               "width": {
                 "type": "wrap_content"
@@ -2198,7 +2198,7 @@
                       "margins": {
                         "bottom": 6
                       },
-                      "text": "PRICE ($)",
+                      "text": "PRICE (KES)",
                       "text_color": "#64748B"
                     },
                     {

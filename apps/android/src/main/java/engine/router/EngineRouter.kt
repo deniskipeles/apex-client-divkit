@@ -10,6 +10,7 @@ import engine.state.CardVariableSink
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
+import engine.tools.NativeToolsSuite.ToolExecutionOutcome
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.*
 
@@ -103,6 +104,7 @@ class EngineRouter(
         val ws = activeWorkspace()
         return try {
             val outcome = engine.tools.NativeToolsSuite.execute(url, payload, tenantId = ws)
+            publishToolOutputs(outcome, payload)
             // A tool may complete without throwing yet report a domain failure
             // (FAILED/UNSUPPORTED/DENIED). Reporting Handled here made those look like
             // successes in the banner and left the operator without the reason.
@@ -118,6 +120,44 @@ class EngineRouter(
             emitError(msg, payload)
             ActionOutcome.Error(msg)
         }
+    }
+
+    /**
+     * Publishes a tool's result into the variables the card asked for.
+     *
+     * `payload.output` is also honoured inside `NativeToolsSuite`, but only for fields the
+     * result carries: a scan that found nothing kept the previous code in `owner.scanned_code`,
+     * so the lookup that follows opened the *previous* item. Writing every mapped field from
+     * the result (an absent field clears its variable) keeps the card in step with the last
+     * call, and routing through [CardVariableSink] reaches card-local names too.
+     */
+    private fun publishToolOutputs(outcome: ToolExecutionOutcome, payload: JsonObject) {
+        val output = payload["output"]?.jsonObject
+        // An explicit `output` map owns its targets: `?out=` also writes the tool's primary
+        // result, and on a failed call that primary is the status ("NO_INPUT").
+        val mapped = output?.values.orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        outcome.outputVariables.forEach { (name, value) ->
+            if (name !in mapped) CardVariableSink.write(name, value)
+        }
+        if (output == null) return
+        val result = outcome.resultData as? JsonObject
+        for ((column, varEl) in output) {
+            val name = (varEl as? JsonPrimitive)?.contentOrNull ?: continue
+            CardVariableSink.write(name, toDivValue(jsonPrimitiveValue(result?.get(column))))
+        }
+    }
+
+    /** A JSON primitive as the Kotlin value [toDivValue] expects; a structured value stays text. */
+    private fun jsonPrimitiveValue(element: JsonElement?): Any? = when (element) {
+        null, is JsonNull -> null
+        is JsonPrimitive -> when {
+            element.isString -> element.content
+            element.booleanOrNull != null -> element.boolean
+            element.longOrNull != null -> element.long
+            element.doubleOrNull != null -> element.double
+            else -> element.content
+        }
+        else -> element.toString()
     }
 
     private suspend fun handleLocalDb(url: String, payload: JsonObject): ActionOutcome {

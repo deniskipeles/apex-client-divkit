@@ -248,7 +248,7 @@ semantics belong in that workspace's cards and JSON, expressed through the gener
 | count | `db.count` |
 | create / update | `db.insert` / `db.update`; blank-id `db.upsert` inserts |
 | delete | `db.delete` |
-| parent/child rows (cart lines, order items, tags) | `db.append_child` / `db.set_child_qty` / `db.remove_child` |
+| parent/child rows (cart lines, order items, tags) | `db.append_child` / `db.set_child_qty` / `db.remove_child` (`id`, or `data` matching the schema's `append.merge_key`) |
 | roll-ups and commit rules | `db.commit` (declared by the collection schema) |
 | documents | `doc.pack` / `doc.chunk` / `doc.unpack` / `doc.assemble` |
 | reference lookup | `lookup.resolve` |
@@ -380,9 +380,18 @@ app state instead of authoring defaults:
   - `content_description` is not a DivKit field — accessibility is
     `"accessibility": {"description": "..."}`;
   - supported functions are a fixed table (`len`, `round`, `min`, `max`, `getArrayString`,
-    `toString`, `toInteger`, substrings, date math); `chars`, `replace`, `startsWith` are not.
+    `toString`, `toInteger`, `contains`, substrings, date math); `chars`, `replace`,
+    `startsWith` are not. `contains(haystack, needle)` is a plain substring test, so a card can
+    ask whether a JSON list variable already holds a row (`contains(owner.cart_lines_json,
+    '"sku":"' + item.sku + '"')`).
 - Custom blocks (`custom_type`) render through Compose, so their text is not in the Android view
   tree: card-level assertions must read the payload, not the `TextView`s.
+- **`json_list` row variables are namespaced by the list's variable.** A row's fields are
+  declared as `<list>_<row>_<field>` (`owner_catalog_json_0_name`), never `item_<row>_<field>`:
+  every row container shares one `DivVariableController`, so two lists in one card (the sales
+  ledger and the receipt modal over it) used to declare the same `item_0_total_display` and the
+  later `setData` overwrote the earlier list's cells. The prefix is derived from `data_var`, not
+  from a counter, so it is stable across recomposition.
 - **Card-local variables are DivKit's, not the bridge's.** `pos_view`, `qty_1`, `show_add_modal`
   are hoisted onto the `DivVariableController`, and a block that renders card JSON (a nav page, a
   sheet) builds its renderer with `sharedController`, so the page resolves the same names.
@@ -878,7 +887,11 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
   Both sinks are null in unit tests; tests that need a frame install a stand-in.
 - Never synthesise a hardware result. `CameraTool.executeCapture` previously returned a
   solid-colour bitmap, which looked like a successful capture and shipped a blank photo. It now
-  returns `UNSUPPORTED` with no host and `FAILED` when the user cancels. `handleHardwareCapability`
+  returns `UNSUPPORTED` with no host and `FAILED` when the user cancels.
+- The connect-workspace sheet's **Scan desktop pairing QR** button runs a real `CameraHost`
+  scan and parses the code with `engine/workspace/DesktopPairing.parse`; it used to fill the
+  fields from a hard-coded preset and toast that the schema was "verified". Nothing in that
+  sheet verifies anything — the gateway fetch afterwards is what validates a workspace. `handleHardwareCapability`
   likewise no longer invents scanner hits, NFC tokens, or cash-drawer pulses.
 - `InternalToolResult.success` is derived from `FAILURE_STATUSES` (a denylist), not an allowlist,
   because tool statuses are domain-specific (`ENCRYPTED`, `ALREADY_PAIRED`, `CANCELLED` for a

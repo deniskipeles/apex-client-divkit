@@ -858,7 +858,7 @@
                           "alignment_horizontal": "end",
                           "font_size": 14,
                           "font_weight": "bold",
-                          "text": "$@{item.total_display}",
+                          "text": "KES @{item.total_display}",
                           "text_alignment_horizontal": "end",
                           "text_color": "@{item.status == 'void' ? '#94A3B8' : '#059669'}",
                           "width": {
@@ -1426,7 +1426,7 @@
                           "type": "text",
                           "font_size": 12,
                           "font_weight": "bold",
-                          "text": "$@{item.line_total_display}",
+                          "text": "KES @{item.line_total_display}",
                           "text_color": "#059669"
                         }
                       ],
@@ -1480,7 +1480,7 @@
                       "type": "text",
                       "font_size": 18,
                       "font_weight": "bold",
-                      "text": "$@{owner.sel_amount}",
+                      "text": "KES @{owner.sel_amount}",
                       "text_color": "#059669"
                     }
                   ],
@@ -1524,7 +1524,7 @@
                       "url": "tools://print/print",
                       "payload": {
                         "options": {
-                          "receipt": "APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: $@{owner.sel_amount}\nPaid: @{owner.sel_method}",
+                          "receipt": "APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: KES @{owner.sel_amount}\nPaid: @{owner.sel_method}",
                           "align": "left",
                           "cut": "true"
                         },
@@ -1582,7 +1582,7 @@
                       "payload": {
                         "options": {
                           "op": "copy",
-                          "text": "Receipt @{owner.sel_receipt_id} • $@{owner.sel_amount} (@{owner.sel_method})"
+                          "text": "Receipt @{owner.sel_receipt_id} • KES @{owner.sel_amount} (@{owner.sel_method})"
                         },
                         "output": {
                           "status": "owner.clipboard_status"

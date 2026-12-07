@@ -47,6 +47,9 @@ describe('expression parser (DivKitExpression.kt port)', () => {
     expect(evaluateExpression("coalesce('', user.qr_index, 'x')", v, {})).toBe(1)
     expect(evaluateExpression('sum(1, 2, 3)', v, {})).toBe(6)
     expect(evaluateExpression('max(2, 9) + min(1, 5)', v, {})).toBe(10)
+    const ledger = vars({ 'user.ledger': '[{"sku":"LAT-01"}]' })
+    expect(evaluateExpression('contains(user.ledger, item.needle)', ledger, { needle: 'LAT-01' })).toBe(true)
+    expect(evaluateExpression('contains(user.ledger, item.needle)', ledger, { needle: 'LAT-99' })).toBe(false)
   })
 
   it('returns an empty string for an unknown function, never an error', () => {

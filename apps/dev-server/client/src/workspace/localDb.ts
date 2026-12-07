@@ -196,9 +196,14 @@ async function runOperation(operation: string, payload: Record<string, unknown>,
     }
     case 'db.remove_child': {
       requireName(collection, 'collection')
-      const id = asString(payload.id)
-      if (!id) throw new Error("Missing 'id' parameter")
-      const result = db.removeChild(collection, id)
+      const id = asString(payload.id) ?? asString(payload.child_id)
+      // Without an id the row is the one `append_child` would merge into: the parent plus the
+      // collection's own `merge_key` (a catalogue row carries `sku`, not the line's id).
+      const parentId = id ? '' : asString(payload.parent_id)
+      const data = (payload.data ?? payload.values) as Record<string, unknown> | undefined
+      if (!id && !parentId) throw new Error("Missing 'id' or 'parent_id' parameter")
+      if (!id && !data) throw new Error("Missing 'data' parameter")
+      const result = id ? db.removeChild(collection, id) : db.removeChildByKey(collection, parentId ?? '', data!)
       return {
         kind: 'row',
         row: { ...(result.child as Record<string, unknown>), ...result.parent, parent_id: result.parentId, undo_json: result.removedJson },

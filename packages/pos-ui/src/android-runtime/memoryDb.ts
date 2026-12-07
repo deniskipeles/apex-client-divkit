@@ -752,6 +752,24 @@ export class WorkspaceMemoryDb {
     }
   }
 
+  /** Removes the row `append_child` would have merged into: parent plus the `merge_key`. */
+  removeChildByKey(
+    collection: string,
+    parentId: string,
+    data: Record<string, unknown>,
+  ): { parentId: string; childId: string; child: Record<string, unknown>; parent: Record<string, unknown>; removedJson: string } {
+    const rule = this.schema(collection)?.append
+    if (!rule) throw new Error(`Collection '${collection}' is not a child list`)
+    const key = (asText(data[rule.merge_key]) ?? '').trim()
+    if (!key) throw new Error(`Missing '${rule.merge_key}' for '${collection}'`)
+    const existing = this.query(collection, {
+      where: { [rule.parent_field]: parentId, [rule.merge_key]: key },
+      limit: 1,
+    })[0]
+    if (!existing) throw new Error(`No '${collection}' row for ${rule.merge_key}='${key}'`)
+    return this.removeChild(collection, asText(existing.id) ?? '')
+  }
+
   deleteRefusal(collection: string, id: string): string | null {
     const record = this.query(collection, { where: { id }, limit: 1 })[0]
     if (!record) return null

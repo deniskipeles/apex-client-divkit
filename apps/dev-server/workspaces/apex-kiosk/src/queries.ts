@@ -1,4 +1,4 @@
-import { query, type Accessor, type Row } from '@apex/query'
+import { agg, fn, query, type Accessor, type Row } from '@apex/query'
 import { Inventory, Orders } from './collections.ts'
 
 /**
@@ -93,3 +93,25 @@ export const inventoryStockValue = {
   ],
   single: true,
 }
+
+/**
+ * Paid totals per payment method — the checkout footer's chips.
+ *
+ * `total` is coalesced because `SUM` over no rows is `NULL`, which would render as an empty
+ * chip instead of `KES 0.00`. A method with no paid orders has no row at all; the card's list
+ * falls back to its zero seed in that case.
+ */
+export const paymentTotalsQuery = () =>
+  query(Orders)
+    .select((o) => ({ id: o.id, payment_method: o.payment_method, total: o.total }))
+    .filter((o) => o.status.eq('paid'))
+    .group({
+      by: { method: (o) => o.payment_method },
+      aggregate: { order_count: agg.count((o) => o.id), total: agg.sum((o) => o.total) },
+    })
+    .select((g) => ({
+      method: g.method,
+      order_count: g.order_count,
+      total: fn('coalesce', g.total, 0),
+    }))
+    .toJSON()

@@ -128,7 +128,7 @@ const inventoryRowCard = container({
           ],
           items: [
             new DivText({ text: expression('@{item.name}'), font_size: 14, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
-            new DivText({ text: expression('@{item.sku} • $@{item.price}'), font_size: 11, text_color: '#64748B', margins: { top: 2, bottom: 6 }, max_lines: 1 }),
+            new DivText({ text: expression('@{item.sku} • KES @{item.price}'), font_size: 11, text_color: '#64748B', margins: { top: 2, bottom: 6 }, max_lines: 1 }),
             container({
               width: { type: 'wrap_content' },
               border: { corner_radius: 6 },
@@ -325,7 +325,7 @@ const mainInventoryLayer = container({
       items: [
         new DivText({ text: 'Total Stock Value', font_size: 13, font_weight: 'bold', text_color: '#64748B', width: weighted(1) }),
         new DivText({
-          text: expression('$@{round(owner.inv_total_value * 100) / 100}'),
+          text: expression('KES @{round(owner.inv_total_value * 100) / 100}'),
           font_size: 19,
           font_weight: 'bold',
           text_color: '#059669',
@@ -470,7 +470,7 @@ const addItemModalLayer = container({
               orientation: 'vertical',
               width: weighted(1),
               items: [
-                new DivText({ text: 'PRICE ($)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 6 } }),
+                new DivText({ text: 'PRICE (KES)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 6 } }),
                 formInput('input_item_price', 'owner.new_item_price', 'e.g. 4.50', 'number'),
               ],
             }),

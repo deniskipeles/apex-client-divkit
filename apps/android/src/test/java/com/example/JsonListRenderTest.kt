@@ -90,7 +90,50 @@ class JsonListRenderTest {
         val rendered = texts(render(card.body.toString()).view)
 
         assertTrue("order rows did not render: $rendered", rendered.any { it.contains("#RCP-1001") })
-        assertTrue("row total did not render as money: $rendered", rendered.any { it == "$12.40" })
+        assertTrue("row total did not render as money: $rendered", rendered.any { it == "KES 12.40" })
         assertTrue("the list's own empty row leaked through: $rendered", rendered.none { it.contains("No orders match this filter") })
+    }
+
+    /**
+     * Two `json_list` blocks in one card must not share row variables.
+     *
+     * The receipt modal renders its lines through the same block type; both used to declare
+     * `item_0_total_display`, so opening a receipt overwrote the sales rows' totals behind it.
+     */
+    @Test
+    fun receiptModalLinesDoNotOverwriteTheSalesListRows() {
+        val card = WorkspaceRepository.loadAll(filesDir = null).bundles
+            .first { it.id == "owner_pos" }
+            .cards.first { it.name == "owner_sales" }
+
+        val sales =
+            """[{"id":"1","receipt_no":"#RCP-1001","item_count":3,"payment_method":"M-Pesa",""" +
+                """"created_at":"Today, 1:32 PM","total_display":"12.40","status":"paid"},""" +
+                """{"id":"2","receipt_no":"#RCP-1002","item_count":1,"payment_method":"Cash",""" +
+                """"created_at":"Today, 1:40 PM","total_display":"7.20","status":"paid"}]"""
+        // The lines carry the field names the sales list also uses, which is the collision.
+        val lines =
+            """[{"id":"l1","item_name":"Latte","quantity":1,"unit_price_display":"1.10",""" +
+                """"line_total_display":"1.10","total_display":"1.10"},""" +
+                """{"id":"l2","item_name":"Bagel","quantity":1,"unit_price_display":"2.20",""" +
+                """"line_total_display":"2.20","total_display":"2.20"},""" +
+                """{"id":"l3","item_name":"Juice","quantity":1,"unit_price_display":"3.30",""" +
+                """"line_total_display":"3.30","total_display":"3.30"}]"""
+
+        EngineStateBridge.pushBatch(
+            mapOf(
+                "owner.sales_json" to DivVariableValue.Str(sales),
+                "owner.sales_count" to DivVariableValue.IntVal(2),
+                "owner.show_receipt_modal" to DivVariableValue.Str("open"),
+                "owner.sel_receipt_id" to DivVariableValue.Str("#RCP-1002"),
+                "owner.sel_lines_json" to DivVariableValue.Str(lines),
+            ),
+        )
+
+        val rendered = texts(render(card.body.toString()).view)
+
+        assertTrue("sales row 1 lost its total to the receipt lines: $rendered", rendered.any { it == "KES 12.40" })
+        assertTrue("sales row 2 lost its total to the receipt lines: $rendered", rendered.any { it == "KES 7.20" })
+        assertTrue("the receipt lines did not render: $rendered", rendered.any { it == "KES 2.20" })
     }
 }

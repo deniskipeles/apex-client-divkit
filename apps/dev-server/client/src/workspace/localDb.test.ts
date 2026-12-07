@@ -8,6 +8,7 @@ import {
   inventoryLowCount,
   inventorySearch,
   inventoryStockValue,
+  paymentTotalsQuery,
   salesList,
 } from '../../../workspaces/apex-kiosk/src/queries.ts'
 
@@ -309,6 +310,53 @@ describe('local-db:// owner-pos v2 queries', () => {
       output: { _json: 'owner.sales_json' },
     })
     expect(JSON.parse(String(cash.updates['owner.sales_json']))).toMatchObject([{ receipt_no: '#RCP-1004' }])
+  })
+
+  it('removes a line by the key append_child merges on', async () => {
+    const db = ownerDb()
+    const created = await run(db, 'local-db://op/db.upsert', {
+      collection: 'orders',
+      data: { status: 'draft' },
+      output: { id: 'user.order_id' },
+    })
+    const orderId = String(created.updates['user.order_id'])
+    await run(db, 'local-db://op/db.append_child', {
+      collection: 'order_lines',
+      parent_id: orderId,
+      data: { sku: 'LAT-01', item_name: 'Latte', unit_price: 4.5, quantity: 2 },
+    })
+
+    // A catalogue row knows the sku, not the child's row id.
+    const removed = await run(db, 'local-db://op/db.remove_child', {
+      collection: 'order_lines',
+      parent_id: orderId,
+      data: { sku: 'LAT-01' },
+      output: { item_count: 'owner.cart_items', lines_json: 'owner.cart_lines_json' },
+    })
+    expect(removed.status).toBe('ok')
+    expect(removed.updates['owner.cart_items']).toBe(0)
+    expect(JSON.parse(String(removed.updates['owner.cart_lines_json']))).toEqual([])
+
+    const again = await run(db, 'local-db://op/db.remove_child', {
+      collection: 'order_lines',
+      parent_id: orderId,
+      data: { sku: 'LAT-01' },
+    })
+    expect(again.status).toBe('failed')
+  })
+
+  it('totals paid orders per payment method', async () => {
+    const result = await run(ownerDb(), 'local-db://op/db.query', {
+      ...paymentTotalsQuery(),
+      output: { _json: 'owner.paytotals_json', _count: 'owner.paytotals_count' },
+    })
+    expect(result.status).toBe('ok')
+    const rows = JSON.parse(String(result.updates['owner.paytotals_json'])) as Array<Record<string, unknown>>
+    const byMethod = Object.fromEntries(rows.map((row) => [row.method, row]))
+    // Only paid orders count: #RCP-1003 is `submitted` and #RCP-1004 is `void`.
+    expect(Object.keys(byMethod).sort()).toEqual(['Card', 'M-Pesa'])
+    expect(byMethod['M-Pesa']).toMatchObject({ order_count: 1, total: 12.4 })
+    expect(byMethod['Card']).toMatchObject({ order_count: 1, total: 7.2 })
   })
 
   it('keeps the group-less roll-up on the v1 projection', () => {

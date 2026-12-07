@@ -349,8 +349,8 @@ private fun JsonListBlock(
     // used to rebuild the rows, which tore down the Android views mid-tap.
     val listValue = resolveVariable(variables, dataVar)
     val rows = remember(listValue) { parseJsonListVariable(listValue) }
-    val document = remember(rows, rowCard, itemSpacing) {
-        rowCard?.let { jsonListDocument(rows, it, itemSpacing) }
+    val document = remember(dataVar, rows, rowCard, itemSpacing) {
+        rowCard?.let { jsonListDocument(dataVar, rows, it, itemSpacing) }
     }
 
     Column(modifier = modifier) {
@@ -608,17 +608,23 @@ private fun chunkList(variables: Map<String, DivVariableValue>, name: String): L
  * Builds the list's document: one container per row, each carrying that row's fields.
  *
  * DivKit resolves a flat variable but not a `dict.field` access, so a row's fields are declared as
- * `item_<row>_<field>` strings and the row card's `item.<field>` references are pointed at them.
- * The names carry the row index because every row container shares one variable controller.
+ * `<list>_<row>_<field>` strings and the row card's `item.<field>` references are pointed at them.
+ * The list's own variable scopes the names: every row container shares one controller, so a
+ * receipt modal rendering three lines used to overwrite `item_0_*`…`item_2_*` of the sales list
+ * behind it.
  */
 private fun jsonListDocument(
+    dataVar: String,
     rows: List<Map<String, Any?>>,
     rowCard: JsonObject,
     itemSpacing: Int = 8,
 ): JSONObject {
     val items = JSONArray()
+    // Derived from the variable name, never a counter: the controller outlives a recomposition
+    // and a changing scope would leave the previous rows' variables behind.
+    val varScope = dataVar.replace(Regex("[^A-Za-z0-9_]"), "_")
     for ((rowIndex, row) in rows.withIndex()) {
-        val prefix = "item_${rowIndex}_"
+        val prefix = "${varScope}_${rowIndex}_"
         val variables = JSONArray()
         for ((field, value) in row) variables.put(rowVariable(prefix + field, value))
         val rowContainer = JSONObject()

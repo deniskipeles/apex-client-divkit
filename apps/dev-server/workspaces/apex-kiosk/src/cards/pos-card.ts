@@ -12,7 +12,7 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import { inventoryList, inventorySearch, salesList } from '../queries.ts'
+import { inventoryList, inventorySearch, paymentTotalsQuery, salesList } from '../queries.ts'
 import { container, headerBar, listBlock, setVar } from './shared.ts'
 
 const variables = [
@@ -46,6 +46,8 @@ const variables = [
   new StringVariable({ name: 'owner.qr_status', value: 'IDLE' }),
   new StringVariable({ name: 'owner.print_status', value: 'IDLE' }),
   new StringVariable({ name: 'owner.clipboard_status', value: 'IDLE' }),
+  new StringVariable({ name: 'owner.paytotals_json', value: '[]' }),
+  new NumberVariable({ name: 'owner.paytotals_count', value: 0 }),
   new StringVariable({ name: 'user.engine_error', value: '' }),
 ]
 
@@ -55,6 +57,15 @@ const queryCatalogAction = (logId: string, withSearch = false) => ({
   payload: {
     ...(withSearch ? inventorySearch('@{owner.pos_search}', 50) : inventoryList(50)),
     output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
+  },
+})
+
+const paymentTotalsAction = (logId: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...paymentTotalsQuery(),
+    output: { _json: 'owner.paytotals_json', _count: 'owner.paytotals_count' },
   },
 })
 
@@ -148,7 +159,7 @@ const paymentPill = (label: string, activeColor: string) =>
     background: [{ type: 'solid', color: expression(`@{owner.pay_method == '${label}' ? '${activeColor}' : '#F8FAFC'}`) }],
     content_alignment_horizontal: 'center',
     content_alignment_vertical: 'center',
-    actions: [setVar(`pay_${label}`, 'owner.pay_method', label)],
+    actions: [setVar(`pay_${label}`, 'owner.pay_method', label), paymentTotalsAction(`pay_${label}_totals`)],
     items: [
       new DivText({
         text: label,
@@ -160,6 +171,63 @@ const paymentPill = (label: string, activeColor: string) =>
       }),
     ],
   })
+
+/**
+ * The green "Scanned" banner. Both the Quick Items list and the cart mount it, so a scan is
+ * actionable from whichever view is open; `prefix` keeps the two instances' log ids apart.
+ */
+const scannedItemCard = (prefix: string) =>
+  container({
+    orientation: 'horizontal',
+    width: matchParent(),
+    margins: { bottom: 10 },
+    paddings: { left: 12, right: 12, top: 10, bottom: 10 },
+    background: [new DivSolidBackground({ color: '#DCFCE7' })],
+    border: { corner_radius: 12, stroke: { color: '#86EFAC', width: 1 } },
+    content_alignment_vertical: 'center',
+    visibility: expression("@{owner.scan_found ? 'visible' : 'gone'}"),
+    items: [
+      container({
+        orientation: 'vertical',
+        width: weighted(1),
+        items: [
+          new DivText({ text: expression('Scanned: @{owner.scan_name}'), font_size: 13, font_weight: 'bold', text_color: '#14532D' }),
+          new DivText({ text: expression('@{owner.scan_sku} • KES @{owner.scan_price}'), font_size: 11, text_color: '#166534' }),
+        ],
+      }),
+      container({
+        width: { type: 'wrap_content' },
+        height: { type: 'fixed', value: 32 },
+        paddings: { left: 12, right: 12 },
+        background: [new DivSolidBackground({ color: '#16A34A' })],
+        border: { corner_radius: 8 },
+        content_alignment_horizontal: 'center',
+        content_alignment_vertical: 'center',
+        actions: [
+          upsertDraftOrderAction(`${prefix}_scan_add_upsert`),
+          appendLineAction(`${prefix}_scan_add_line`, '@{owner.scan_sku}', '@{owner.scan_name}', '@{owner.scan_price}'),
+          setVar(`${prefix}_scan_add_status`, 'owner.sale_status', expression("@{'Added ' + owner.scan_name}")),
+          setVar(`${prefix}_scan_clear_found`, 'owner.scan_found', false, 'boolean'),
+        ],
+        items: [new DivText({ text: '+ Add', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
+      }),
+    ],
+  })
+
+// `owner.cart_lines_json` is the cart's canonical child list, so a catalogue row can ask it
+// whether this SKU is already on the ticket — that is what switches `+ Add` for `Remove`.
+const inCartCond = `contains(owner.cart_lines_json, '"sku":"' + item.sku + '"')`
+
+const paymentTotalRowCard = container({
+  orientation: 'horizontal',
+  width: matchParent(),
+  paddings: { top: 3, bottom: 3 },
+  content_alignment_vertical: 'center',
+  items: [
+    new DivText({ text: expression('@{item.method}'), font_size: 11, font_weight: 'bold', text_color: '#475569', width: weighted(1) }),
+    new DivText({ text: expression('@{toInteger(item.order_count)} paid • KES @{item.total}'), font_size: 11, text_color: '#0F172A' }),
+  ],
+})
 
 const quickItemsRowCard = container({
   orientation: 'horizontal',
@@ -191,7 +259,7 @@ const quickItemsRowCard = container({
           margins: { top: 2, bottom: 4 },
           max_lines: 1,
         }),
-        new DivText({ text: expression('$@{item.price}'), font_size: 14, font_weight: 'bold', text_color: '#059669' }),
+        new DivText({ text: expression('KES @{item.price}'), font_size: 14, font_weight: 'bold', text_color: '#059669' }),
       ],
     }),
     container({
@@ -202,6 +270,7 @@ const quickItemsRowCard = container({
       paddings: { left: 14, right: 14 },
       content_alignment_horizontal: 'center',
       content_alignment_vertical: 'center',
+      visibility: expression(`@{${inCartCond} ? 'gone' : 'visible'}`),
       actions: [
         upsertDraftOrderAction('pos_add_upsert_order'),
         appendLineAction('pos_add_append_line', '@{item.sku}', '@{item.name}', '@{item.price}'),
@@ -216,6 +285,35 @@ const quickItemsRowCard = container({
           width: { type: 'wrap_content' },
         }),
       ],
+    }),
+    container({
+      width: { type: 'wrap_content' },
+      height: { type: 'fixed', value: 36 },
+      background: [new DivSolidBackground({ color: '#FEE2E2' })],
+      border: { corner_radius: 10 },
+      paddings: { left: 14, right: 14 },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      visibility: expression(`@{${inCartCond} ? 'visible' : 'gone'}`),
+      actions: [
+        {
+          log_id: 'pos_quick_remove_line',
+          url: 'local-db://op/db.remove_child',
+          payload: {
+            collection: 'order_lines',
+            parent_id: '@{owner.cart_id}',
+            data: { sku: '@{item.sku}' },
+            output: {
+              item_count: 'owner.cart_items',
+              total: 'owner.cart_total_value',
+              total_display: 'owner.cart_total',
+              lines_json: 'owner.cart_lines_json',
+            },
+          },
+        },
+        setVar('pos_quick_remove_status', 'owner.sale_status', expression("@{'Removed ' + item.name}")),
+      ],
+      items: [new DivText({ text: 'Remove', font_size: 13, font_weight: 'bold', text_color: '#DC2626', width: { type: 'wrap_content' } })],
     }),
   ],
 })
@@ -235,7 +333,7 @@ const cartLineRowCard = container({
       items: [
         new DivText({ text: expression('@{item.item_name}'), font_size: 14, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
         new DivText({
-          text: expression('$@{item.unit_price_display} each • Line $@{item.line_total_display}'),
+          text: expression('KES @{item.unit_price_display} each • Line KES @{item.line_total_display}'),
           font_size: 11,
           text_color: '#059669',
           font_weight: 'bold',
@@ -357,42 +455,7 @@ const quickItemsView = new DivGallery({
         }),
       ],
     }),
-    container({
-      orientation: 'horizontal',
-      width: matchParent(),
-      margins: { bottom: 10 },
-      paddings: { left: 12, right: 12, top: 10, bottom: 10 },
-      background: [new DivSolidBackground({ color: '#DCFCE7' })],
-      border: { corner_radius: 12, stroke: { color: '#86EFAC', width: 1 } },
-      content_alignment_vertical: 'center',
-      visibility: expression("@{owner.scan_found ? 'visible' : 'gone'}"),
-      items: [
-        container({
-          orientation: 'vertical',
-          width: weighted(1),
-          items: [
-            new DivText({ text: expression('Scanned: @{owner.scan_name}'), font_size: 13, font_weight: 'bold', text_color: '#14532D' }),
-            new DivText({ text: expression('@{owner.scan_sku} • $@{owner.scan_price}'), font_size: 11, text_color: '#166534' }),
-          ],
-        }),
-        container({
-          width: { type: 'wrap_content' },
-          height: { type: 'fixed', value: 32 },
-          paddings: { left: 12, right: 12 },
-          background: [new DivSolidBackground({ color: '#16A34A' })],
-          border: { corner_radius: 8 },
-          content_alignment_horizontal: 'center',
-          content_alignment_vertical: 'center',
-          actions: [
-            upsertDraftOrderAction('scan_add_upsert'),
-            appendLineAction('scan_add_line', '@{owner.scan_sku}', '@{owner.scan_name}', '@{owner.scan_price}'),
-            setVar('scan_add_status', 'owner.sale_status', expression("@{'Added ' + owner.scan_name}")),
-            setVar('scan_clear_found', 'owner.scan_found', false, 'boolean'),
-          ],
-          items: [new DivText({ text: '+ Add', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
-        }),
-      ],
-    }),
+    scannedItemCard('quick'),
     container({
       orientation: 'horizontal',
       width: matchParent(),
@@ -424,6 +487,7 @@ const cartView = new DivGallery({
   height: matchParent(),
   paddings: { top: 10, bottom: 10, left: 12, right: 12 },
   items: [
+    scannedItemCard('cart'),
     new DivText({
       text: expression("CURRENT TICKET @{owner.cart_id != '' ? '#' + owner.cart_id : ''}"),
       font_size: 11,
@@ -501,7 +565,7 @@ const handoffModalLayer = container({
               items: [
                 new DivText({ text: expression('Order #@{owner.last_receipt_id} Paid'), font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
                 new DivText({
-                  text: expression('$@{owner.last_paid_total} via @{owner.last_paid_method}'),
+                  text: expression('KES @{owner.last_paid_total} via @{owner.last_paid_method}'),
                   font_size: 13,
                   font_weight: 'bold',
                   text_color: '#059669',
@@ -556,7 +620,7 @@ const handoffModalLayer = container({
                   url: 'tools://print/print',
                   payload: {
                     options: {
-                      receipt: 'APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: $@{owner.last_paid_total}\nPaid: @{owner.last_paid_method}',
+                      receipt: 'APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: KES @{owner.last_paid_total}\nPaid: @{owner.last_paid_method}',
                       align: 'left',
                       cut: 'true',
                     },
@@ -620,7 +684,7 @@ const mainPosLayer = container({
           setVar('pos_scan_reset_found', 'owner.scan_found', false, 'boolean'),
           {
             log_id: 'pos_scan_barcode',
-            url: 'tools://scan/scan',
+            url: 'tools://scan/scan?out=owner.scanned_code',
             payload: {
               options: { target_format: 'both', camera: 'true' },
               output: { raw_value: 'owner.scanned_code', status: 'owner.scan_status' },
@@ -713,14 +777,15 @@ const mainPosLayer = container({
             paymentPill('Card', '#2563EB'),
           ],
         }),
+        listBlock('owner.paytotals_json', paymentTotalRowCard, 2, ''),
         container({
           orientation: 'horizontal',
           width: matchParent(),
           content_alignment_vertical: 'center',
-          margins: { bottom: 12 },
+          margins: { top: 6, bottom: 12 },
           items: [
             new DivText({ text: expression('@{toInteger(owner.cart_items)} pcs • @{owner.pay_method}'), font_size: 13, font_weight: 'bold', text_color: '#64748B', width: weighted(1) }),
-            new DivText({ text: expression('$@{owner.cart_total}'), font_size: 20, font_weight: 'bold', text_color: '#0F172A' }),
+            new DivText({ text: expression('KES @{owner.cart_total}'), font_size: 20, font_weight: 'bold', text_color: '#0F172A' }),
           ],
         }),
         container({
@@ -802,6 +867,7 @@ const mainPosLayer = container({
                     output: { uri: 'owner.last_qr_uri', status: 'owner.qr_status' },
                   },
                 },
+                paymentTotalsAction('charge_pay_totals'),
                 {
                   log_id: 'charge_refresh_sales',
                   url: 'local-db://op/db.query',
@@ -812,10 +878,10 @@ const mainPosLayer = container({
                 },
                 setVar('charge_paid_method', 'owner.last_paid_method', expression('@{owner.pay_method}')),
                 setVar('charge_paid_total', 'owner.last_paid_total', expression('@{owner.cart_total}')),
-                setVar('charge_sale_status', 'owner.sale_status', expression("@{'Paid $' + owner.cart_total + ' via ' + owner.pay_method}")),
+                setVar('charge_sale_status', 'owner.sale_status', expression("@{'Paid KES ' + owner.cart_total + ' via ' + owner.pay_method}")),
                 setVar('charge_open_handoff', 'owner.show_handoff_modal', 'open'),
               ],
-              items: [new DivText({ text: expression('Charge $@{owner.cart_total}'), font_size: 15, font_weight: 'bold', text_color: '#FFFFFF', width: matchParent(), text_alignment_horizontal: 'center' })],
+              items: [new DivText({ text: expression('Charge KES @{owner.cart_total}'), font_size: 15, font_weight: 'bold', text_color: '#FFFFFF', width: matchParent(), text_alignment_horizontal: 'center' })],
             }),
           ],
         }),

@@ -115,7 +115,7 @@ const saleRowCard = container({
       width: { type: 'wrap_content' },
       items: [
         new DivText({
-          text: expression('$@{item.total_display}'),
+          text: expression('KES @{item.total_display}'),
           font_size: 14,
           font_weight: 'bold',
           width: { type: 'wrap_content' },
@@ -151,7 +151,7 @@ const modalLineRowCard = container({
   paddings: { top: 6, bottom: 6 },
   items: [
     new DivText({ text: expression('@{item.item_name} × @{toInteger(item.quantity)}'), font_size: 12, font_weight: 'bold', text_color: '#0F172A', width: weighted(1) }),
-    new DivText({ text: expression('$@{item.line_total_display}'), font_size: 12, font_weight: 'bold', text_color: '#059669' }),
+    new DivText({ text: expression('KES @{item.line_total_display}'), font_size: 12, font_weight: 'bold', text_color: '#059669' }),
   ],
 })
 
@@ -348,7 +348,7 @@ const receiptModalLayer = container({
               content_alignment_vertical: 'center',
               items: [
                 new DivText({ text: expression('Paid via @{owner.sel_method}'), font_size: 12, text_color: '#64748B', width: weighted(1) }),
-                new DivText({ text: expression('$@{owner.sel_amount}'), font_size: 18, font_weight: 'bold', text_color: '#059669' }),
+                new DivText({ text: expression('KES @{owner.sel_amount}'), font_size: 18, font_weight: 'bold', text_color: '#059669' }),
               ],
             }),
           ],
@@ -373,7 +373,7 @@ const receiptModalLayer = container({
                   url: 'tools://print/print',
                   payload: {
                     options: {
-                      receipt: 'APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: $@{owner.sel_amount}\nPaid: @{owner.sel_method}',
+                      receipt: 'APEX MARKET\nOrder #@{owner.sel_order_id}\nItems: @{toInteger(owner.sel_item_count)}\nTotal: KES @{owner.sel_amount}\nPaid: @{owner.sel_method}',
                       align: 'left',
                       cut: 'true',
                     },
@@ -394,7 +394,7 @@ const receiptModalLayer = container({
                 {
                   log_id: 'rcp_copy',
                   url: 'tools://clipboard/copy',
-                  payload: { options: { op: 'copy', text: 'Receipt @{owner.sel_receipt_id} • $@{owner.sel_amount} (@{owner.sel_method})' }, output: { status: 'owner.clipboard_status' } },
+                  payload: { options: { op: 'copy', text: 'Receipt @{owner.sel_receipt_id} • KES @{owner.sel_amount} (@{owner.sel_method})' }, output: { status: 'owner.clipboard_status' } },
                 },
               ],
               items: [new DivText({ text: 'Copy Summary', font_size: 13, font_weight: 'bold', text_color: '#0F172A', width: matchParent(), text_alignment_horizontal: 'center' })],

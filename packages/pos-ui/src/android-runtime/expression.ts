@@ -269,6 +269,8 @@ function callFunction(name: string, args: unknown[]): unknown {
       if (typeof value === 'string') return value.length
       return display(value).length
     }
+    case 'contains':
+      return display(arg(0)).includes(display(arg(1)))
     case 'getarraystring':
     case 'get_array_string':
       return arrayElement(args, false)
