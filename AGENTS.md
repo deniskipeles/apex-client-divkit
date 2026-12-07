@@ -888,10 +888,11 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
 - Never synthesise a hardware result. `CameraTool.executeCapture` previously returned a
   solid-colour bitmap, which looked like a successful capture and shipped a blank photo. It now
   returns `UNSUPPORTED` with no host and `FAILED` when the user cancels.
-- The connect-workspace sheet's **Scan desktop pairing QR** button runs a real `CameraHost`
-  scan and parses the code with `engine/workspace/DesktopPairing.parse`; it used to fill the
-  fields from a hard-coded preset and toast that the schema was "verified". Nothing in that
-  sheet verifies anything — the gateway fetch afterwards is what validates a workspace. `handleHardwareCapability`
+- The connect-workspace sheet takes **one address** (LAN URL or tunnel URL) or a scan of the
+  desktop app's pairing QR. `DesktopPairing.parse` reads the code and `WorkspaceAddress` derives
+  the host (used as the workspace name) and the LAN/tunnel slot. It used to ask for four values,
+  fill them from a hard-coded preset, and toast that the schema was "verified" — nothing there
+  verifies anything; the gateway fetch afterwards is what validates a workspace. `handleHardwareCapability`
   likewise no longer invents scanner hits, NFC tokens, or cash-drawer pulses.
 - `InternalToolResult.success` is derived from `FAILURE_STATUSES` (a denylist), not an allowlist,
   because tool statuses are domain-specific (`ENCRYPTED`, `ALREADY_PAIRED`, `CANCELLED` for a

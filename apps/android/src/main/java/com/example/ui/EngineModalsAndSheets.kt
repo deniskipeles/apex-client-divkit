@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -371,11 +373,8 @@ fun ConnectNewWorkspaceBottomSheet(
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
 
-    var terminalName by remember { mutableStateOf("") }
-    var localLanUrl by remember { mutableStateOf("") }
-    var publicTunnelUrl by remember { mutableStateOf("") }
-    var customPullEndpoint by remember { mutableStateOf("/webhook/edge_notifications/pull-notifications") }
-    var scannedDesktopQrPayload by remember { mutableStateOf<String?>(null) }
+    var desktopAddress by remember { mutableStateOf("") }
+    var pairing by remember { mutableStateOf<DesktopPairing?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -413,19 +412,17 @@ fun ConnectNewWorkspaceBottomSheet(
                         scanning = true
                         val outcome = CameraHost.run(CameraMode.Scan, "back", 1280)
                         scanning = false
-                        val pairing = (outcome as? CameraOutcome.Scanned)
+                        val scanned = (outcome as? CameraOutcome.Scanned)
                             ?.let { DesktopPairing.parse(it.value) }
-                        if (pairing == null) {
+                        if (scanned == null) {
                             Toast.makeText(
                                 context,
                                 "That code is not a desktop pairing QR",
                                 Toast.LENGTH_SHORT
                             ).show()
                         } else {
-                            terminalName = pairing.tenantId
-                            localLanUrl = pairing.lanUrl
-                            publicTunnelUrl = pairing.tunnelUrl
-                            scannedDesktopQrPayload = pairing.describe()
+                            desktopAddress = scanned.lanUrl
+                            pairing = scanned
                         }
                     }
                 },
@@ -447,7 +444,7 @@ fun ConnectNewWorkspaceBottomSheet(
                 )
             }
 
-            scannedDesktopQrPayload?.let { payload ->
+            pairing?.let { payload ->
                 Surface(
                     color = colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     shape = RoundedCornerShape(10.dp),
@@ -465,7 +462,7 @@ fun ConnectNewWorkspaceBottomSheet(
                             color = colorScheme.tertiary
                         )
                         Text(
-                            text = payload,
+                            text = payload.describe(),
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace,
                             color = colorScheme.onSurface
@@ -480,57 +477,29 @@ fun ConnectNewWorkspaceBottomSheet(
             )
 
             OutlinedTextField(
-                value = terminalName,
-                onValueChange = { terminalName = it },
-                label = { Text("App / POS Terminal Name *") },
+                value = desktopAddress,
+                onValueChange = {
+                    desktopAddress = it
+                    // Typing over a scanned payload drops its tunnel: the address is now the
+                    // operator's, not the code's.
+                    pairing = null
+                },
+                label = { Text("Desktop address (LAN or tunnel URL)") },
+                placeholder = { Text("http://192.168.1.77:8080") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("connect_terminal_name_input")
+                    .testTag("connect_desktop_address_input")
             )
 
-            OutlinedTextField(
-                value = localLanUrl,
-                onValueChange = { localLanUrl = it },
-                label = { Text("Local Wi-Fi LAN URL (Desktop Client-Server)") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("connect_local_lan_input")
-            )
-
-            OutlinedTextField(
-                value = publicTunnelUrl,
-                onValueChange = { publicTunnelUrl = it },
-                label = { Text("Public Tunnel / Cloudflare / FRP URL") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("connect_public_tunnel_input")
-            )
-
-            OutlinedTextField(
-                value = customPullEndpoint,
-                onValueChange = { customPullEndpoint = it },
-                label = { Text("Custom Background Pull Endpoint") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("connect_pull_endpoint_input")
-            )
-
-            val canConnect = terminalName.isNotBlank()
+            val canConnect = desktopAddress.isNotBlank() || pairing != null
             Button(
                 onClick = {
-                    viewModel.connectNewWorkspaceFromSheet(
-                        displayName = terminalName,
-                        localLanUrl = localLanUrl,
-                        tunnelUrl = publicTunnelUrl,
-                        pullEndpoint = customPullEndpoint,
+                    viewModel.connectWorkspaceFromUrl(
+                        url = desktopAddress,
+                        pairing = pairing,
                         openImmediately = true
                     )
                     onDismiss()

@@ -44,6 +44,8 @@ import engine.sync.BackgroundSyncScheduler
 import engine.sync.SyncEngine
 import engine.sync.SyncOutcome
 import engine.sync.createHttpClient
+import engine.workspace.DesktopPairing
+import engine.workspace.WorkspaceAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1625,6 +1627,37 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         EngineStateBridge.pushUpdate(
             "user.last_hardware_event",
             DivVariableValue.Str("Route Active: $path ${if (queries != "(none)") "?$queries" else ""}")
+        )
+    }
+
+    /**
+     * Connects from the one address the operator has: a scanned pairing ([pairing]) or a pasted
+     * LAN/tunnel URL. Name and slots are derived — the sheet no longer asks for four values that
+     * the desktop's own QR already carries.
+     */
+    fun connectWorkspaceFromUrl(
+        url: String,
+        pairing: DesktopPairing? = null,
+        openImmediately: Boolean = true
+    ) {
+        val address = url.trim()
+        val lan = when {
+            !pairing?.lanUrl.isNullOrBlank() -> pairing!!.lanUrl
+            WorkspaceAddress.isLan(address) -> address
+            else -> ""
+        }
+        val tunnel = when {
+            !pairing?.tunnelUrl.isNullOrBlank() -> pairing!!.tunnelUrl
+            address.isNotEmpty() && !WorkspaceAddress.isLan(address) -> address
+            else -> ""
+        }
+        connectNewWorkspaceFromSheet(
+            displayName = pairing?.tenantId?.takeIf { it.isNotBlank() }
+                ?: WorkspaceAddress.hostOf(address).orEmpty(),
+            localLanUrl = lan,
+            tunnelUrl = tunnel,
+            pullEndpoint = "",
+            openImmediately = openImmediately
         )
     }
 
