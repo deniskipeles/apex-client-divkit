@@ -392,7 +392,6 @@ internal fun ConnectedTenantGridCard(
 /** Card glyph by workspace family, so a full grid does not read as seven identical terminals. */
 private fun workspaceIcon(spec: TenantWorkspaceSpec) = when {
     spec.tenantId.startsWith("owner_pos") -> Icons.Default.PointOfSale
-    spec.tenantId.startsWith("apex_tools_test") -> Icons.Default.Build
     spec.tenantId.startsWith("acme_pos") -> Icons.Default.Storefront
     spec.tenantId.startsWith("motorbike") -> Icons.Default.TwoWheeler
     spec.tenantId.startsWith("customer_pos") -> Icons.Default.Groups

@@ -6,8 +6,8 @@ consumers, so a capability cannot be "tested" in one place and shipped from anot
 | Consumer | What it does | Runs in |
 | --- | --- | --- |
 | Kotlin `ToolConformanceTest` | drives the real `NativeToolsSuite` for every case, asserts `success`, `status` and payload matchers | `./gradlew testDevDebugUnitTest` |
-| `apex_tools_test` workspace | renders one card per module with one button per case | emulator / playground |
-| `tools/android_ui_debug` | taps those buttons on a device (`scenarios/toolcases.json`) | device |
+| `client/public/toolcases` | renders one card per module with one button per case | playground |
+| `tools/android_ui_debug` | taps real cards on a device (`scenarios/crypto.json`, `scenarios/embedding.json`) | device |
 
 ```
 apps/dev-server/tests/tools/definitions.ts   contract table: operations, results, statuses, cases
@@ -46,8 +46,8 @@ apps/android/src/test/java/com/example/ToolConformanceTest.kt
 3. Add an expectation per case in `expectations.ts`.
 4. Run `pnpm toolcases:build`, then `pnpm test:dev-server` and
    `./gradlew testDevDebugUnitTest`.
-5. Commit the regenerated `apps/android/src/test/resources/toolcases/` and the
-   `apex_tools_test` demo cards together with the source change.
+5. Commit the regenerated `apps/android/src/test/resources/toolcases/` and
+   `client/public/toolcases/` together with the source change.
 
 ## Statuses are a contract
 

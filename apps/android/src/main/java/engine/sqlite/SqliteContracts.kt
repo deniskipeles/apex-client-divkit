@@ -16,6 +16,13 @@ interface SqlCursor : Closeable {
     fun getString(index: Int): String?
     fun getLong(index: Int): Long?
     fun getDouble(index: Int): Double?
+
+    /**
+     * The column's native SQLite value (`Long`, `Double`, `String`, `ByteArray` or `null`).
+     * Callers that publish rows (the query engine) must not round-trip through [getString]:
+     * a TEXT barcode is not a number, and a 20-digit one does not survive `toLong`/`toDouble`.
+     */
+    fun getValue(index: Int): Any? = getString(index)
 }
 
 interface SqlPreparedStatement {

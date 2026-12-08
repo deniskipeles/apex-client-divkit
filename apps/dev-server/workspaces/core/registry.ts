@@ -1,6 +1,5 @@
 import { acmePos } from '../acme-pos/index.ts'
 import { ownerPos } from '../apex-kiosk/index.ts'
-import { apexToolsTest } from '../apex-tools-test/index.ts'
 import { motorbike } from '../motorbike/index.ts'
 import type { WorkspaceDefinition } from './types.ts'
 
@@ -10,7 +9,6 @@ import type { WorkspaceDefinition } from './types.ts'
  */
 export const WORKSPACES: WorkspaceDefinition[] = [
   motorbike,
-  apexToolsTest,
   ownerPos,
   acmePos,
 ]
@@ -22,7 +20,6 @@ export const WORKSPACES: WorkspaceDefinition[] = [
  */
 export const ANDROID_OWNED: ReadonlySet<string> = new Set([
   'acme_pos',
-  'apex_tools_test',
   'owner_pos',
 ])
 

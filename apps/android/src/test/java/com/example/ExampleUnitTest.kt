@@ -755,37 +755,22 @@ class ExampleUnitTest {
         assertTrue(pushOutcome.success)
         assertEquals("push", pushOutcome.toolId)
 
-        // No websocket transport is installed in this build, so a connect must fail closed
-        // instead of flipping a state flag to CONNECTED with a fabricated latency.
+        // The channel is real now: a refused socket must report failure instead of flipping a
+        // state flag to CONNECTED. Port 1 answers nothing, so the CIO connect fails fast.
         val rtOutcome = engine.tools.NativeToolsSuite.execute(
             "tools://realtime-ws/connect",
             buildJsonObject {
                 putJsonObject("options") {
                     put("channel", "pos_stream")
                     put("url", "ws://127.0.0.1:1/stream")
+                    put("allow_cleartext", "true")
+                    put("timeout_ms", "2000")
                 }
             }
         )
         assertEquals("realtime-ws", rtOutcome.toolId)
-        assertFalse("connect without a transport must not succeed", rtOutcome.success)
-        assertEquals("UNSUPPORTED", (rtOutcome.resultData as JsonObject)["status"]?.jsonPrimitive?.content)
-
-        engine.tools.impl.RealtimeWsTool.transport = { _, url -> url.startsWith("ws") }
-        try {
-            val connected = engine.tools.NativeToolsSuite.execute(
-                "tools://realtime-ws/connect",
-                buildJsonObject {
-                    putJsonObject("options") {
-                        put("channel", "pos_stream")
-                        put("url", "ws://127.0.0.1:1/stream")
-                    }
-                }
-            )
-            assertTrue("an installed transport should connect", connected.success)
-            assertEquals("CONNECTED", (connected.resultData as JsonObject)["status"]?.jsonPrimitive?.content)
-        } finally {
-            engine.tools.impl.RealtimeWsTool.resetForTest()
-        }
+        assertFalse("connect to a dead socket must not succeed", rtOutcome.success)
+        assertEquals("FAILED", (rtOutcome.resultData as JsonObject)["status"]?.jsonPrimitive?.content)
     }
 
     @Test

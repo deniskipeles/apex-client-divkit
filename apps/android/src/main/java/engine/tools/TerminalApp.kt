@@ -25,7 +25,7 @@ object TerminalApp {
             ClipboardTool(),
             PushAlertTool(),
             OfflineCacheTool(),
-            RealtimeWsTool(),
+            NativeToolsSuite.realtimeTool,
             NativeToolsSuite.netTool,
             NativeToolsSuite.printTool,
             CodeGenerateTool(),

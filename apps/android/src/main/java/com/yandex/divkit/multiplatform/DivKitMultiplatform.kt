@@ -258,6 +258,23 @@ internal fun resolveVariable(variables: Map<String, DivVariableValue>, name: Str
     return null
 }
 
+/**
+ * One `json_list` cell, keeping the type the row actually carries. Flattening every primitive to
+ * `String` made a numeric SKU indistinguishable from a string one, and made `stock`/`price`
+ * unusable in arithmetic; `SduiCustomBlocks.rowVariable` declares the DivKit variable from this.
+ */
+private fun jsonListValue(value: JsonElement): Any? = when (value) {
+    is JsonNull -> null
+    is JsonPrimitive -> when {
+        value.isString -> value.content
+        value.booleanOrNull != null -> value.boolean
+        value.longOrNull != null -> value.long
+        value.doubleOrNull != null -> value.double
+        else -> value.content
+    }
+    else -> value.toString()
+}
+
 internal fun parseJsonListVariable(valObj: DivVariableValue?): List<Map<String, Any?>> {
     if (valObj == null) return emptyList()
     return when (valObj) {
@@ -267,13 +284,7 @@ internal fun parseJsonListVariable(valObj: DivVariableValue?): List<Map<String, 
             try {
                 val arr = Json.parseToJsonElement(raw).jsonArray
                 arr.mapNotNull { el ->
-                    (el as? JsonObject)?.mapValues { (_, v) ->
-                        when (v) {
-                            is JsonNull -> null
-                            is JsonPrimitive -> v.content
-                            else -> v.toString()
-                        }
-                    }
+                    (el as? JsonObject)?.mapValues { (_, v) -> jsonListValue(v) }
                 }
             } catch (_: Exception) {
                 emptyList()

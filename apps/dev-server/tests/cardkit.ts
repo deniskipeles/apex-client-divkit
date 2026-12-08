@@ -2,7 +2,7 @@
 // Card factory for the tool conformance modules.
 //
 // The card and the cases come from the same module, so a trigger that ships in
-// the `apex_tools_test` workspace always has a case that exercises it
+// the conformance card always has a case that exercises it
 // (`cardToolActions` vs the case steps) and always reads variables the card
 // actually declares.
 // ---------------------------------------------------------------------------

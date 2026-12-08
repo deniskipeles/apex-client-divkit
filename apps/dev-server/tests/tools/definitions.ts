@@ -4,7 +4,7 @@
 // `operations` and `outputMapping` mirror `NativeToolsSuite.ToolSchema` exactly;
 // `ToolConformanceTest.toolConformance_mirrorsTheKotlinRegistry` fails if they
 // drift. `cases` are executed on device by the same test, and `cardkit` turns
-// each entry into the card the `apex_tools_test` workspace ships, so a card
+// each entry into the tool's conformance card, so a card
 // button always has a case behind it.
 // ---------------------------------------------------------------------------
 
@@ -667,34 +667,97 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     slug: 'realtime-ws',
     doc: 'docs/tools/realtime-ws.md',
     versionedCapability: 'network.realtime@1',
-    usage: 'Open a websocket channel, subscribe, send a frame and disconnect. Without a reachable server the socket reports a failure rather than pretending to be connected.',
-    operations: ['connect', 'disconnect', 'send', 'subscribe'],
-    outputMapping: { connection_state: 'user.realtime_connection_state', channel: 'user.realtime_channel' },
+    usage: 'Stream server-sent events and drive ws:// / wss:// sockets over Ktor CIO. A reader job buffers events for read; cleartext is limited to LAN/loopback hosts in a production build and needs allow_cleartext=true there.',
+    operations: ['connect', 'sse', 'ws', 'wss', 'send', 'read', 'status', 'disconnect'],
+    outputMapping: {
+      connection_state: 'user.realtime_connection_state',
+      channel: 'user.realtime_channel',
+      event_count: 'user.realtime_event_count',
+      message_count: 'user.realtime_message_count',
+    },
     options: [
-      { name: 'channel', type: 'string', default: 'kitchen_stream', description: 'Channel name' },
-      { name: 'url', type: 'string', description: 'Websocket endpoint' },
-      { name: 'message', type: 'string', description: 'Frame to send' },
+      { name: 'channel', type: 'string', default: 'default', description: 'Channel name, scoped to the workspace' },
+      { name: 'url', type: 'string', description: 'http(s):// stream or ws(s):// socket' },
+      { name: 'protocol', type: 'string', default: 'auto', description: 'auto | sse | ws | wss' },
+      { name: 'headers', type: 'string', description: 'JSON object of request headers' },
+      { name: 'event', type: 'string', description: 'Only keep SSE events with this name' },
+      { name: 'last_event_id', type: 'string', description: 'Resume an SSE stream from this id' },
+      { name: 'heartbeat_ms', type: 'int', default: '20000', description: 'Idle SSE stream timeout' },
+      { name: 'connect_timeout_ms', type: 'int', default: '8000', description: 'Handshake bound' },
+      { name: 'reconnect', type: 'bool', default: 'false', description: 'Re-open a dropped SSE stream' },
+      { name: 'buffer_size', type: 'int', default: '50', description: 'Buffered events kept per channel' },
+      { name: 'message_var', type: 'string', description: 'Variable that receives the last message' },
+      { name: 'events_var', type: 'string', description: 'Variable that receives the buffered events' },
+      { name: 'status_var', type: 'string', description: 'Variable that receives the channel state' },
+      { name: 'message', type: 'string', description: 'Text frame to send' },
+      { name: 'encoding', type: 'string', default: 'text', description: 'text | base64' },
+      { name: 'max_messages', type: 'int', default: '50', description: 'Events drained by read' },
+      { name: 'allow_cleartext', type: 'bool', default: 'false', description: 'Permit a plaintext LAN target in a production build' },
     ],
     results: [
-      { name: 'connection_state', type: 'string', description: 'CONNECTED | DISCONNECTED | FAILED' },
+      { name: 'connection_state', type: 'string', description: 'CONNECTING | CONNECTED | CLOSED | ERROR | DISCONNECTED' },
+      { name: 'transport', type: 'string', description: 'ws | wss | sse' },
       { name: 'channel', type: 'string', description: 'Channel the call addressed' },
+      { name: 'event_count', type: 'number', description: 'Events drained by read' },
+      { name: 'message_count', type: 'number', description: 'Events drained by read' },
     ],
     statuses: [
-      { status: 'CONNECTED', meaning: 'Socket connected' },
-      { status: 'FAILED', meaning: 'No endpoint reachable' },
-      { status: 'UNSUPPORTED', meaning: 'No websocket host' },
+      { status: 'CONNECTED', meaning: 'Socket open or stream attached' },
+      { status: 'SENT', meaning: 'Frame written' },
+      { status: 'SUCCESS', meaning: 'read or status answered' },
+      { status: 'FAILED', meaning: 'Target refused, unreachable, or not connected' },
+      { status: 'DISCONNECTED', meaning: 'Channel closed by the client' },
     ],
     cases: [
-      { name: 'connect_without_transport_fails', description: 'Connect (no transport)', host: 'none', steps: [{ url: 'tools://network.realtime/connect', payload: { options: { channel: 'kitchen_stream', url: 'ws://127.0.0.1:1/stream' } } }] },
       {
-        name: 'connect_with_transport_succeeds',
-        description: 'Connect (transport)',
-        host: 'fake',
-        steps: [{ url: 'tools://network.realtime/connect', payload: { options: { channel: 'kitchen_stream', url: 'ws://127.0.0.1:1/stream' } } }],
+        name: 'connect_without_url_fails',
+        description: 'Connect (no url)',
+        steps: [{ url: 'tools://realtime-ws/connect', payload: { options: { channel: 'kitchen_stream' } } }],
       },
-      { name: 'subscribe_without_endpoint_fails', description: 'Subscribe (no endpoint)', host: 'none', steps: [{ url: 'tools://network.realtime/subscribe', payload: { options: { channel: 'kitchen_stream' } } }] },
-      { name: 'send_without_endpoint_fails', description: 'Send (no endpoint)', host: 'none', steps: [{ url: 'tools://network.realtime/send', payload: { options: { channel: 'kitchen_stream', message: 'ping' } } }] },
-      { name: 'disconnect_is_safe', description: 'Disconnect', host: 'none', steps: [{ url: 'tools://network.realtime/disconnect', payload: { options: { channel: 'kitchen_stream' } } }] },
+      {
+        name: 'ws_to_dead_socket_fails',
+        description: 'WS (refused)',
+        steps: [{
+          url: 'tools://realtime-ws/ws',
+          payload: { options: { channel: 'dead', url: 'ws://127.0.0.1:1/stream', allow_cleartext: 'true', connect_timeout_ms: '1500' } },
+        }],
+      },
+      {
+        name: 'wss_to_dead_socket_fails',
+        description: 'WSS (refused)',
+        steps: [{
+          url: 'tools://realtime-ws/wss',
+          payload: { options: { channel: 'dead_tls', url: 'wss://127.0.0.1:1/stream', connect_timeout_ms: '1500' } },
+        }],
+      },
+      {
+        name: 'sse_to_dead_endpoint_fails',
+        description: 'SSE (refused)',
+        steps: [{
+          url: 'tools://realtime-ws/sse',
+          payload: { options: { channel: 'dead_sse', url: 'https://127.0.0.1:1/events', connect_timeout_ms: '1500' } },
+        }],
+      },
+      {
+        name: 'send_without_channel_fails',
+        description: 'Send (not connected)',
+        steps: [{ url: 'tools://realtime-ws/send', payload: { options: { channel: 'kitchen_stream', message: 'ping' } } }],
+      },
+      {
+        name: 'read_without_channel_fails',
+        description: 'Read (not connected)',
+        steps: [{ url: 'tools://realtime-ws/read', payload: { options: { channel: 'kitchen_stream' } } }],
+      },
+      {
+        name: 'disconnect_without_channel_fails',
+        description: 'Disconnect (not connected)',
+        steps: [{ url: 'tools://realtime-ws/disconnect', payload: { options: { channel: 'kitchen_stream' } } }],
+      },
+      {
+        name: 'status_without_channels',
+        description: 'Status (no channels)',
+        steps: [{ url: 'tools://realtime-ws/status', payload: { options: {} } }],
+      },
     ],
   },
   {

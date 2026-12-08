@@ -109,6 +109,12 @@ const setLineQtyAction = (logId: string, quantityExpr: string) => ({
   },
 })
 
+const resetScanActions = (prefix: string) => [
+  setVar(`${prefix}_scan_idle`, 'owner.scan_state', 'idle'),
+  setVar(`${prefix}_scan_miss`, 'owner.scan_found', false, 'boolean'),
+  setVar(`${prefix}_scan_code`, 'owner.scanned_code', ''),
+]
+
 const closeHandoffActions = (prefix: string) => [
   setVar(`${prefix}_close`, 'owner.show_handoff_modal', 'closed'),
   setVar(`${prefix}_clr_id`, 'owner.cart_id', ''),
@@ -117,6 +123,7 @@ const closeHandoffActions = (prefix: string) => [
   setVar(`${prefix}_clr_val`, 'owner.cart_total_value', 0, 'number'),
   setVar(`${prefix}_clr_lines`, 'owner.cart_lines_json', '[]'),
   setVar(`${prefix}_view_quick`, 'owner.pos_view', 'quick_items'),
+  ...resetScanActions(prefix),
 ]
 
 const viewToggleTab = (labelExpr: any, targetView: string) =>
@@ -235,7 +242,7 @@ const scannedItemCard = (prefix: string) =>
 
 // `owner.cart_lines_json` is the cart's canonical child list, so a catalogue row can ask it
 // whether this SKU is already on the ticket — that is what switches `+ Add` for `Remove`.
-const inCartCond = `contains(owner.cart_lines_json, '"sku":"' + item.sku + '"')`
+const inCartCond = `contains(owner.cart_lines_json, '"sku":"' + toString(item.sku) + '"')`
 
 const quickItemsRowCard = container({
   orientation: 'horizontal',
@@ -282,7 +289,11 @@ const quickItemsRowCard = container({
       actions: [
         upsertDraftOrderAction('pos_add_upsert_order'),
         appendLineAction('pos_add_append_line', '@{item.sku}', '@{item.name}', '@{item.price}'),
-        setVar('pos_add_status', 'owner.sale_status', expression("@{'Added ' + item.name}")),
+        setVar(
+          'pos_add_status',
+          'owner.sale_status',
+          expression("@{user.engine_error == '' ? 'Added ' + item.name : user.engine_error}"),
+        ),
       ],
       items: [
         new DivText({
@@ -827,6 +838,7 @@ const mainPosLayer = container({
                 setVar('pos_clr_val', 'owner.cart_total_value', 0, 'number'),
                 setVar('pos_clr_lines', 'owner.cart_lines_json', '[]'),
                 setVar('pos_clr_msg', 'owner.sale_status', 'Ticket cleared'),
+                ...resetScanActions('pos_clr'),
               ],
               items: [new DivText({ text: 'Clear', font_size: 14, font_weight: 'bold', text_color: '#DC2626', width: matchParent(), text_alignment_horizontal: 'center' })],
             }),

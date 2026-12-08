@@ -348,6 +348,26 @@
         "value": "kitchen_stream"
       },
       {
+        "name": "user.realtime_transport",
+        "type": "string",
+        "value": ""
+      },
+      {
+        "name": "user.realtime_status",
+        "type": "string",
+        "value": ""
+      },
+      {
+        "name": "user.realtime_last_message",
+        "type": "string",
+        "value": ""
+      },
+      {
+        "name": "user.realtime_event_count",
+        "type": "string",
+        "value": "0"
+      },
+      {
         "name": "user.net_status",
         "type": "string",
         "value": "idle"

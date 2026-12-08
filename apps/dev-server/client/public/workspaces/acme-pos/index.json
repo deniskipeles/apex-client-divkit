@@ -431,6 +431,26 @@
           "value": "kitchen_stream"
         },
         {
+          "name": "user.realtime_transport",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.realtime_status",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.realtime_last_message",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.realtime_event_count",
+          "type": "string",
+          "value": "0"
+        },
+        {
           "name": "user.net_status",
           "type": "string",
           "value": "idle"
@@ -6428,15 +6448,28 @@
           "type": "text",
           "font_size": 11,
           "font_weight": "bold",
-          "text": "📡 REALTIME WEBSOCKET / SSE CHANNEL (tools://realtime-ws)",
+          "text": "📡 REALTIME CHANNELS (tools://realtime)",
           "text_color": "#5EEAD4"
         },
         {
           "type": "text",
           "font_family": "monospace",
           "font_size": 12,
-          "text": "State: @{user.realtime_connection_state} • Channel: @{user.realtime_channel}",
+          "text": "State: @{user.realtime_connection_state} • Transport: @{user.realtime_transport} • Channel: @{user.realtime_channel}",
           "text_color": "#CCFBF1"
+        },
+        {
+          "type": "text",
+          "font_family": "monospace",
+          "font_size": 12,
+          "text": "Last event: @{user.realtime_last_message}",
+          "text_color": "#99F6E4"
+        },
+        {
+          "type": "text",
+          "font_size": 11,
+          "text": "Buffered: @{user.realtime_event_count} • Status var: @{user.realtime_status}",
+          "text_color": "#5EEAD4"
         },
         {
           "type": "container",
@@ -6446,26 +6479,178 @@
               "items": [
                 {
                   "type": "custom",
-                  "id": "tool_realtime-ws_connect",
+                  "id": "tool_realtime-ws_sse",
                   "action": {
-                    "log_id": "exec_tool_realtime-ws_connect",
-                    "url": "tools://realtime-ws/connect",
+                    "log_id": "exec_tool_realtime-ws_sse",
+                    "url": "tools://realtime-ws/sse",
                     "payload": {
-                      "operation": "connect",
+                      "options": {
+                        "channel": "sse_demo",
+                        "url": "http://192.168.1.10:8080/events",
+                        "allow_cleartext": "true",
+                        "message_var": "user.realtime_last_message",
+                        "status_var": "user.realtime_status"
+                      },
+                      "output": {
+                        "connection_state": "user.realtime_connection_state",
+                        "channel": "user.realtime_channel",
+                        "transport": "user.realtime_transport"
+                      }
+                    }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Connect SSE",
+                    "subtitle": "tools://realtime-ws/sse • http:// LAN",
+                    "icon": "sync",
+                    "background_color": "#0F766E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "custom",
+                  "id": "tool_realtime-ws_ws",
+                  "action": {
+                    "log_id": "exec_tool_realtime-ws_ws",
+                    "url": "tools://realtime-ws/ws",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream",
+                        "url": "ws://192.168.1.10:8080/socket",
+                        "allow_cleartext": "true",
+                        "status_var": "user.realtime_status"
+                      },
+                      "output": {
+                        "connection_state": "user.realtime_connection_state",
+                        "channel": "user.realtime_channel",
+                        "transport": "user.realtime_transport"
+                      }
+                    }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Connect WS",
+                    "subtitle": "tools://realtime-ws/ws • ws:// LAN",
+                    "icon": "sync",
+                    "background_color": "#0F766E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
+                  }
+                }
+              ],
+              "margins": {
+                "left": 8
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "custom",
+                  "id": "tool_realtime-ws_read",
+                  "action": {
+                    "log_id": "exec_tool_realtime-ws_read",
+                    "url": "tools://realtime-ws/read",
+                    "payload": {
+                      "options": {
+                        "channel": "sse_demo",
+                        "max_messages": "20"
+                      },
+                      "output": {
+                        "event_count": "user.realtime_event_count",
+                        "last_message": "user.realtime_last_message"
+                      }
+                    }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Read",
+                    "subtitle": "tools://realtime-ws/read",
+                    "icon": "list",
+                    "background_color": "#0F766E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
+                  }
+                }
+              ]
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "custom",
+                  "id": "tool_realtime-ws_send",
+                  "action": {
+                    "log_id": "exec_tool_realtime-ws_send",
+                    "url": "tools://realtime-ws/send",
+                    "payload": {
+                      "options": {
+                        "channel": "kitchen_stream",
+                        "message": "ping"
+                      },
+                      "output": {
+                        "connection_state": "user.realtime_connection_state"
+                      }
+                    }
+                  },
+                  "custom_type": "button",
+                  "custom_props": {
+                    "text": "Send ping",
+                    "subtitle": "tools://realtime-ws/send",
+                    "icon": "send",
+                    "background_color": "#0F766E",
+                    "text_color": "#FFFFFF",
+                    "corner_radius": 10
+                  }
+                }
+              ],
+              "margins": {
+                "left": 8
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "custom",
+                  "id": "tool_realtime-ws_status",
+                  "action": {
+                    "log_id": "exec_tool_realtime-ws_status",
+                    "url": "tools://realtime-ws/status",
+                    "payload": {
                       "options": {
                         "channel": "kitchen_stream"
                       },
                       "output": {
                         "connection_state": "user.realtime_connection_state",
+                        "transport": "user.realtime_transport",
                         "channel": "user.realtime_channel"
                       }
                     }
                   },
                   "custom_type": "button",
                   "custom_props": {
-                    "text": "Connect Stream",
-                    "subtitle": "tools://realtime-ws/connect • wss:// kitchen_stream",
-                    "icon": "sync",
+                    "text": "Status",
+                    "subtitle": "tools://realtime-ws/status",
+                    "icon": "info",
                     "background_color": "#0F766E",
                     "text_color": "#FFFFFF",
                     "corner_radius": 10
@@ -6483,13 +6668,11 @@
                     "log_id": "exec_tool_realtime-ws_disconnect",
                     "url": "tools://realtime-ws/disconnect",
                     "payload": {
-                      "operation": "disconnect",
                       "options": {
                         "channel": "kitchen_stream"
                       },
                       "output": {
-                        "connection_state": "user.realtime_connection_state",
-                        "channel": "user.realtime_channel"
+                        "connection_state": "user.realtime_connection_state"
                       }
                     }
                   },
@@ -6498,7 +6681,7 @@
                     "text": "Disconnect",
                     "subtitle": "tools://realtime-ws/disconnect",
                     "icon": "delete",
-                    "background_color": "#115E59",
+                    "background_color": "#0F766E",
                     "text_color": "#FFFFFF",
                     "corner_radius": 10
                   }

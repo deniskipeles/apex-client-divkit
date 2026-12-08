@@ -75,9 +75,9 @@ class TenantLauncherCardUiTest {
 
     @Test
     fun `grid card keeps the tools pill readable under a short title`() {
-        renderGrid(spec("apex_tools_test", "Apex Tools"))
+        renderGrid(spec("motorbike", "Apex Tools"))
 
-        composeRule.onNodeWithTag("tenant_grid_card_apex_tools_test").assertIsDisplayed()
+        composeRule.onNodeWithTag("tenant_grid_card_motorbike").assertIsDisplayed()
         composeRule.onNodeWithText("Apex Tools").assertIsDisplayed()
         composeRule.onNodeWithText("3 tools").assertIsDisplayed()
     }

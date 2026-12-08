@@ -3,6 +3,7 @@ package engine.db
 import engine.db.models.CanonicalView
 import engine.db.models.CollectionSchema
 import engine.db.models.FieldType
+import engine.db.models.Record
 import engine.tools.codec.Base45
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -446,6 +447,7 @@ object SchemaOps {
         for (field in candidates) {
             val exact = engine.queryRecords(collection, listOf(QueryFilter(field, "=", needle)), limit = 1).firstOrNull()
                 ?: engine.queryRecords(collection, listOf(QueryFilter(field, "=", needle.uppercase())), limit = 1).firstOrNull()
+                ?: legacyNumericMatch(engine, collection, field, needle)
             if (exact != null) {
                 return JsonObject(
                     exact.data + mapOf(
@@ -456,6 +458,21 @@ object SchemaOps {
             }
         }
         return null
+    }
+
+    /**
+     * A barcode captured as digits is a number to `resolveJsonExpressions`, so rows written before
+     * the schema coerced types hold `json_extract(...)` as INTEGER and `INTEGER = 'text'` is false.
+     * The text comparison finds those rows, so an existing inventory needs no re-seed.
+     */
+    private fun legacyNumericMatch(
+        engine: ApexKitDatabaseEngine,
+        collection: String,
+        field: String,
+        needle: String
+    ): Record? {
+        if (needle.isEmpty() || !needle.all { it.isDigit() }) return null
+        return engine.queryRecords(collection, listOf(QueryFilter(field, "TEXT=", needle)), limit = 1).firstOrNull()
     }
 
     // ---------------------------------------------------------------- delete guard

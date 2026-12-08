@@ -12,17 +12,6 @@
       "android": false
     },
     {
-      "slug": "apex-tools-test",
-      "manifestId": "apex_tools_test",
-      "title": "Apex Tools",
-      "subtitle": "Capability conformance harness",
-      "accent": "#0EA5E9",
-      "terminal": "TERM-TOOLS-01",
-      "cardCount": 22,
-      "collectionCount": 1,
-      "android": true
-    },
-    {
       "slug": "owner-pos",
       "manifestId": "owner_pos",
       "title": "APEX Owner",

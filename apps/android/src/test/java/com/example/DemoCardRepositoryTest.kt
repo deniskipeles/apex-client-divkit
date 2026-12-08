@@ -28,8 +28,8 @@ class DemoCardRepositoryTest {
     }
 
     @Test
-    fun everyApexToolsTestCardEmbedsARenderableBody() {
-        val spec = spec("apex_tools_test")
+    fun everyOwnerPosCardEmbedsARenderableBody() {
+        val spec = spec("owner_pos")
         val names = spec.toolCardOrder ?: DemoCardRepository.toolCardOrder
 
         for (name in names) {
@@ -43,8 +43,8 @@ class DemoCardRepositoryTest {
     }
 
     @Test
-    fun apexToolsTestHapticsCardIsNotBlank() {
-        val items = bodyItems(spec("apex_tools_test"), "haptics")
+    fun ownerPosScanCardIsNotBlank() {
+        val items = bodyItems(spec("owner_pos"), "owner_pos")
         val body = items[1].jsonObject
         assertNotNull(body["type"])
         assertTrue((body["items"] as? JsonArray)?.isNotEmpty() == true)

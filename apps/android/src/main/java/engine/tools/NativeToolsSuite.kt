@@ -281,13 +281,17 @@ object NativeToolsSuite {
         ),
         ToolSchema(
             toolId = "realtime-ws",
-            displayName = "Realtime WebSocket / SSE Engine",
-            description = "Opens and manages realtime WSS/SSE channels for live workspace updates.",
-            supportedOperations = listOf("connect", "disconnect", "send", "subscribe"),
-            defaultOptions = mapOf("channel" to "kitchen_stream"),
+            displayName = "Realtime WebSocket / SSE (Ktor CIO)",
+            description = "Opens server-sent-event streams and ws:// / wss:// sockets over Ktor CIO, " +
+                "buffers events, sends frames and reports channel state. A production build may only " +
+                "use cleartext against LAN/loopback hosts and needs allow_cleartext=true.",
+            supportedOperations = listOf("connect", "sse", "ws", "wss", "send", "read", "status", "disconnect"),
+            defaultOptions = mapOf("channel" to "default"),
             defaultOutputMapping = mapOf(
                 "connection_state" to "user.realtime_connection_state",
-                "channel" to "user.realtime_channel"
+                "channel" to "user.realtime_channel",
+                "event_count" to "user.realtime_event_count",
+                "message_count" to "user.realtime_message_count"
             )
         ),
         ToolSchema(
@@ -607,7 +611,8 @@ object NativeToolsSuite {
         "u-2-net.tflite", "u-2-net", "u2net", "u2net.tflite", "vision.remove_background@1" -> "u-2-Net.tflite"
         "push", "network.push", "network.push@1", "alerts" -> "push"
         "offline-cache", "offline_cache", "storage.offline_cache", "cache" -> "offline-cache"
-        "realtime-ws", "realtime_ws", "network.realtime", "realtime", "ws" -> "realtime-ws"
+        "realtime-ws", "realtime_ws", "network.realtime", "network.realtime@1", "realtime",
+        "ws", "wss", "sse", "socket" -> "realtime-ws"
         "net", "network.transfer", "network.transfer@1", "network", "http", "transfer" -> "net"
         "print", "printer", "device.printer", "device.printer@1", "bluetooth.print", "pos.print" -> "print"
         "codec", "codecs", "encoding", "data.codec", "data.codec@1", "text.codec", "text.codec@1" -> "codec"
@@ -631,6 +636,7 @@ object NativeToolsSuite {
     // must be the one `div-action://...tool=network.transfer@1&op=status` reports on.
     internal val netTool = engine.tools.impl.NetTool()
     internal val printTool = engine.tools.impl.PrintTool()
+    internal val realtimeTool = engine.tools.impl.RealtimeTool()
 
     // -------------------------------------------------------------------------
     // GENERIC OPTICAL SCANNER (ZERO DOMAIN COUPLING)
@@ -1530,7 +1536,7 @@ object NativeToolsSuite {
             put("op", operation)
             payload.forEach { (k, v) -> put(k, jsonContent(v)) }
         }
-        val toolResult = engine.tools.impl.RealtimeWsTool().invoke(
+        val toolResult = realtimeTool.invoke(
             args = ToolArgs(mergedArgs),
             ctx = ToolContext(workspaceId = tenantId)
         )

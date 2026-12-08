@@ -323,7 +323,7 @@ Every tool is deliberately **unopinionated**: it exposes a generic capability co
 | `tools://u-2-Net.tflite` | **U-2-Net Salient Object Segmentation (`vision.remove_background@1`)** | `segment`, `infer`, `mask` | `tensor_input` (320x320x3), `saliency_cutoff` | `user.u2net_mask_uri`, `user.u2net_confidence` |
 | `tools://push` | **Background Alerts & Push Notifications (`network.push@1`)** | `send_alert`, `notify`, `send` | `channel`, `priority` | `user.push_notification_id`, `user.push_status` |
 | `tools://offline-cache` | **Offline Page & Schema Cache (`storage.offline_cache@1`)** | `cache`, `get_stats`, `clear` | `op` | `user.offline_cache_status`, `user.offline_cached_pages` |
-| `tools://realtime-ws` | **Realtime WebSocket / SSE Engine (`network.realtime@1`)** | `connect`, `disconnect`, `send`, `subscribe` | `channel` | `user.realtime_connection_state`, `user.realtime_channel` |
+| `tools://realtime-ws` | **Realtime WebSocket / SSE (`network.realtime@1`)** | `connect`, `sse`, `ws`, `wss`, `send`, `read`, `status`, `disconnect` | `url`, `protocol`, `channel`, `headers`, `event`, `last_event_id`, `heartbeat_ms`, `connect_timeout_ms`, `reconnect`, `buffer_size`, `message_var`, `events_var`, `status_var`, `message`, `encoding`, `max_messages`, `allow_cleartext` | `user.realtime_connection_state`, `user.realtime_channel`, `user.realtime_event_count`, `user.realtime_message_count` |
 | `tools://net` | **Network Transfer (Ktor) & LAN Hub (`network.transfer@1`)** | `request`, `get`, `post`, `download`, `upload`, `serve`, `stop`, `status`, `share`, `list`, `unshare` | `url`, `method`, `header_*`, `content_type`, `content_base64`\|`body`, `file_path`, `timeout_ms`, `port`, `host`, `label`, `name` | `user.net_status`, `user.net_http_status`, `user.net_bytes`, `user.net_hub_port` |
 | `tools://print` | **Bluetooth Printer / POS Bridge (`device.printer@1`)** | `scan`, `pair`, `connect`, `disconnect`, `print`, `status` | `address`, `all`, `discover`, `text`\|`lines`\|`receipt`, `align`, `bold`, `width`, `feed_lines`, `cut` | `user.print_status`, `user.print_device_count`, `user.print_bytes` |
 | `tools://code-generate` | **Barcode & QR Code Generator (`vision.generate_code@1`)** | `generate`, `qr`, `barcode`, `render` | `content`, `format` (`qr`\|`datamatrix`\|`aztec`\|`pdf417`\|`EAN_13`\|`UPC_A`\|`CODE_128`\|…), `width`, `height`, `margin`, `ec_level`, `fg_color`, `bg_color`, `encoding` (`uri`\|`base64`\|`both`) | `user.code_status`, `user.code_image_uri`, `user.code_content`, `user.code_format`, `user.code_kind`, `user.code_id`, `user.code_matrix` |
@@ -346,12 +346,12 @@ Every tool is deliberately **unopinionated**: it exposes a generic capability co
 >
 > **Fail-closed by contract.** A capability never reports a hardware or network effect it
 > did not produce: `print` with no receipt is `FAILED` and with no open socket is
-> `UNSUPPORTED`; `realtime-ws/connect` needs an installed transport and a `url`; `codec
+> `UNSUPPORTED`; `realtime-ws/connect` needs a reachable `url` and reports `could not open` otherwise; `codec
 > json/validate` answers `INVALID` for a document that does not parse; `offline-cache` stores
 > real pages under the app files dir instead of reporting a fixed figure. Every capability in
 > this table has a declarative case list — see
 > [`docs/tool-cases/README.md`](docs/tool-cases/README.md) — which runs on-device as
-> `ToolConformanceTest` and renders as buttons in the shipped `apex_tools_test` workspace.
+> `ToolConformanceTest` and renders as buttons in the playground's tool cards.
 >
 > **Unopinionated feedback APIs.** `tools://haptics` and `tools://beeper` carry no vendor or SDK coupling: the caller supplies generic parameters (patterns, frequencies, waveforms, volumes, timing arrays, sequences) and the platform chooses the physical implementation. There is no dedicated "POS tone" API — `PosTonePlayer`/`playPosTone` were removed and the haptic entry point is the platform-neutral `triggerHaptic`.
 >

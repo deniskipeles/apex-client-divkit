@@ -2,7 +2,7 @@
 // Contract types for the per-tool conformance suite.
 //
 // One module per `tools://` capability is the single source for three artifacts:
-// the demo card it ships in the `apex_tools_test` workspace, the documented
+// the conformance card it renders as, the documented
 // contract in `docs/tools/<doc>.md`, and the JSON fixture `ToolConformanceTest`
 // executes on the device. A module that drifts from `NativeToolsSuite` fails
 // `toolConformance_mirrorsTheKotlinRegistry`.
@@ -110,7 +110,7 @@ export interface ToolTestModule {
   results: FieldMeta[]
   statuses: StatusMeta[]
   cases: ToolCase[]
-  /** Raw card body shipped under `apex_tools_test/tools/<slug>.json`. */
+  /** Raw card body the playground renders for this module. */
   card: DivNode
   /** `user.*` declarations the body reads; the hub declares the union. */
   variables: DivVariable[]

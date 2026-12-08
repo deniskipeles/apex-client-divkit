@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // The contract table is the source of truth for two consumers: the shipped
-// `apex_tools_test` card and the on-device Kotlin conformance suite. These
+// conformance card and the on-device Kotlin conformance suite. These
 // tests guard the table itself, so a malformed module fails in `pnpm test`
 // instead of producing a card button that dispatches nothing.
 // ---------------------------------------------------------------------------

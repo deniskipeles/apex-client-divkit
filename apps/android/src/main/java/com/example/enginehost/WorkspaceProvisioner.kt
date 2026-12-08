@@ -235,6 +235,11 @@ object WorkspaceProvisioner {
                     }
                 }
             )
+        } else if (demoCollections != null) {
+            // Import is skipped on an existing database, so a stale schema-generated index (from
+            // an older collection layout) would never be reconciled and would reject a legal
+            // insert. `ensureIndexes` is idempotent: it creates, drops and prunes in one pass.
+            apexEngine.ensureIndexes(apexEngine.listCollections())
         }
 
         // Workspaces that declare collection seeds need no Kotlin-side demo data.

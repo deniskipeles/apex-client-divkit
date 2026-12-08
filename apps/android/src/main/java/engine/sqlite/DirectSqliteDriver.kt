@@ -257,6 +257,8 @@ private class RowCursor(
 
     private fun value(index: Int): Any? = rows.getOrNull(rowIndex)?.getOrNull(index)
 
+    override fun getValue(index: Int): Any? = value(index)
+
     override fun getString(index: Int): String? = when (val value = value(index)) {
         null -> null
         is String -> value

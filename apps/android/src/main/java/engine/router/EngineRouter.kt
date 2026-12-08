@@ -224,7 +224,10 @@ class EngineRouter(
     }
 
     private suspend fun handleClearAll(): ActionOutcome {
-        workspaceManager.deleteWorkspace(activeWorkspace())
+        val workspace = activeWorkspace()
+        // Realtime channels outlive a card, so clearing the workspace has to close them too.
+        engine.tools.NativeToolsSuite.realtimeTool.disconnectWorkspace(workspace)
+        workspaceManager.deleteWorkspace(workspace)
         EngineStateBridge.clear()
         return ActionOutcome.Handled
     }

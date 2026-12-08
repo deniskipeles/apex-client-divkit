@@ -147,6 +147,14 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
                 }
             }
 
+            // `_applied_indexes` only knows the indexes this engine created. An index left on
+            // `records` by an older layout (or written before the ledger existed) survives every
+            // reconcile and then rejects a perfectly legal insert with a unique violation on a
+            // collection that declares no unique field. Prune by the naming scheme as well.
+            for (stale in orphanIndexNames(desiredByName.keys)) {
+                driver.executeUpdate(null, "DROP INDEX IF EXISTS ${quoteIdent(stale)}", 0)
+            }
+
             for (index in desired) {
                 val existing = applied.firstOrNull { it.name == index.name }
                 if (existing != null && sameSpec(existing, index)) continue
@@ -263,6 +271,25 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
 
     private fun sanitize(name: String): String = name.replace(Regex("[^A-Za-z0-9_]"), "_")
 
+    /**
+     * Schema-generated index names (`idx_u_*`, `idx_c_*`, `idx_n_*`) that exist on `records`
+     * but are not part of the desired set.
+     */
+    private fun orphanIndexNames(desired: Set<String>): List<String> {
+        val names = mutableListOf<String>()
+        driver.executeQuery(
+            null,
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'records' " +
+                "AND (name LIKE 'idx_u_%' OR name LIKE 'idx_c_%' OR name LIKE 'idx_n_%')",
+            0
+        ).use { cursor ->
+            while (cursor.next().value) {
+                cursor.getString(0)?.takeIf { it !in desired }?.let { names += it }
+            }
+        }
+        return names
+    }
+
     private fun quoteIdent(name: String): String = "\"" + name.replace("\"", "\"\"") + "\""
 
     // =========================================================================
@@ -271,7 +298,7 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
 
     fun insertRecord(
         collectionName: String,
-        data: JsonObject,
+        input: JsonObject,
         user: Claims? = null
     ): String {
         val col = getCollection(collectionName) ?: error("Collection '$collectionName' not found in schema.")
@@ -283,11 +310,12 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
 
         // 2. Validate required fields
         for ((fieldName, fieldDef) in schema.fields) {
-            if (fieldDef.required && !fieldDef.auto && !data.containsKey(fieldName)) {
+            if (fieldDef.required && !fieldDef.auto && !input.containsKey(fieldName)) {
                 error("Validation Error: Field '$fieldName' is required in collection '$collectionName'.")
             }
         }
 
+        val data = coerceDataToSchema(schema, input)
         val now = System.currentTimeMillis().toString()
         val dataStr = json.encodeToString(JsonObject.serializer(), data)
 
@@ -348,7 +376,7 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
         val mergedFields = LinkedHashMap<String, JsonElement>()
         existing.data.forEach { (k, v) -> mergedFields[k] = v }
         patch.forEach { (k, v) -> if (k != "id") mergedFields[k] = v }
-        val merged = JsonObject(mergedFields)
+        val merged = coerceDataToSchema(schema, JsonObject(mergedFields))
 
         for ((fieldName, fieldDef) in schema.fields) {
             if (fieldDef.required && !fieldDef.auto && !merged.containsKey(fieldName)) {
@@ -422,7 +450,72 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
             return text
         }
         driver.executeUpdate(null, "INSERT INTO _record_id_sequence (id) VALUES (NULL)", 0)
-        return driver.lastInsertedRowId().toString()
+        var nextId = driver.lastInsertedRowId()
+
+        // The sequence can lag the rows (an explicit numeric id, or a restored database), and a
+        // collision here surfaces as a bare `records.id` PRIMARY KEY failure on a collection that
+        // declares no unique field at all. Walk the sequence forward until the id is free.
+        while (idExists(nextId)) {
+            driver.executeUpdate(null, "INSERT INTO _record_id_sequence (id) VALUES (NULL)", 0)
+            val advanced = driver.lastInsertedRowId()
+            if (advanced <= nextId) {
+                nextId = maxNumericRecordId() + 1
+                break
+            }
+            nextId = advanced
+        }
+        return nextId.toString()
+    }
+
+    private fun idExists(id: Long): Boolean =
+        driver.executeQuery(null, "SELECT 1 FROM records WHERE id = ? LIMIT 1", 1) {
+            bindString(0, id.toString())
+        }.use { it.next().value }
+
+    private fun maxNumericRecordId(): Long =
+        driver.executeQuery(
+            null,
+            "SELECT COALESCE(MAX(CAST(id AS INTEGER)), 0) FROM records " +
+                "WHERE id GLOB '[0-9]*' AND id NOT GLOB '*[^0-9]*'",
+            0
+        ).use { cursor -> if (cursor.next().value) cursor.getLong(0) ?: 0L else 0L }
+
+    /**
+     * Rewrites values that arrived with the wrong JSON type into the type the collection schema
+     * declares. Card payloads are untyped: `resolveJsonExpressions` turns a digit-only string
+     * into a JSON number, and `json_extract(...)` then hands `lookup` an INTEGER where the field
+     * is TEXT, so `INTEGER = TEXT` is false and a scanned barcode "is not in the catalog".
+     * Coercing on write keeps the stored type — and therefore every read path — stable.
+     */
+    private fun coerceDataToSchema(schema: CollectionSchema, data: JsonObject): JsonObject {
+        if (schema.fields.isEmpty()) return data
+        val out = LinkedHashMap<String, JsonElement>(data.size)
+        for ((key, value) in data) {
+            val fieldType = schema.fields[key]?.type
+            out[key] = when {
+                value is JsonNull -> value
+                fieldType in STRING_LIKE_TYPES && value is JsonPrimitive && !value.isString ->
+                    JsonPrimitive(value.content)
+                fieldType == FieldType.NUMBER && value is JsonPrimitive && value.isString -> {
+                    val text = value.content.trim()
+                    val whole = text.toLongOrNull()
+                    val decimal = if (whole == null) text.toDoubleOrNull() else null
+                    when {
+                        whole != null -> JsonPrimitive(whole)
+                        decimal != null -> JsonPrimitive(decimal)
+                        else -> value
+                    }
+                }
+                fieldType == FieldType.BOOLEAN && value is JsonPrimitive && value.isString ->
+                    when (value.content.trim().lowercase()) {
+                        "true" -> JsonPrimitive(true)
+                        "false" -> JsonPrimitive(false)
+                        else -> value
+                    }
+                else -> value
+            }
+        }
+        return JsonObject(out)
     }
 
     private fun insertRelationRows(schema: CollectionSchema, recordId: String, data: JsonObject) {
@@ -470,9 +563,23 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
         val detail = when {
             uniqueFields.isNotEmpty() -> "Field(s) ${uniqueFields.joinToString(", ") { "'$it'" }} already exist"
             schema.composite_unique.isNotEmpty() -> "Composite unique constraint violated"
-            else -> "Unique constraint violated"
+            else -> "Unique constraint violated ($message)"
         }
         return IllegalStateException("Unique constraint violation on collection '$collectionName': $detail.")
+    }
+
+    private companion object {
+        /** Field types whose values must be stored as JSON strings. */
+        val STRING_LIKE_TYPES = setOf(
+            FieldType.STRING,
+            FieldType.TEXT,
+            FieldType.EMAIL,
+            FieldType.URL,
+            FieldType.DATE,
+            FieldType.SELECT,
+            FieldType.OWNER,
+            FieldType.RELATION
+        )
     }
 
     // =========================================================================
@@ -506,6 +613,12 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
             when (f.op.uppercase()) {
                 "=", "!=", ">", ">=", "<", "<=" -> {
                     whereClauses.add("$expr ${f.op} ?")
+                    args.add(f.value)
+                }
+                // Compares the stored value as text, so a row written before the schema coerced
+                // its types (an INTEGER barcode) still matches the TEXT needle a scan supplies.
+                "TEXT=", "TEXT_EQ" -> {
+                    whereClauses.add("CAST($expr AS TEXT) = ?")
                     args.add(f.value)
                 }
                 "LIKE" -> {

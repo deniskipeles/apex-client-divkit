@@ -101,7 +101,7 @@ class ToolConformanceTest {
         BiometricsTool.sink = null
         NativeToolsSuite.imageSourceSink = null
         NativeToolsSuite.liveScanSink = null
-        engine.tools.impl.RealtimeWsTool.resetForTest()
+        NativeToolsSuite.realtimeTool.resetForTest()
     }
 
     // ---------------------------------------------------------------------
@@ -307,11 +307,10 @@ class ToolConformanceTest {
         BiometricsTool.sink = null
         NativeToolsSuite.imageSourceSink = null
         NativeToolsSuite.liveScanSink = null
-        engine.tools.impl.RealtimeWsTool.resetForTest()
+        NativeToolsSuite.realtimeTool.resetForTest()
         when (host) {
             "fake" -> {
                 BiometricsTool.sink = { BiometricsTool.Verified(authenticated = true, method = "credential") }
-                engine.tools.impl.RealtimeWsTool.transport = { _, url -> url.startsWith("ws") }
             }
             "denied" -> BiometricsTool.sink = { BiometricsTool.Verified(authenticated = false, method = "denied") }
             else -> Unit

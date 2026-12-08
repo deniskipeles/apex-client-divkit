@@ -166,8 +166,8 @@ A scanned bundle names its own workspace, so the dialog's target selection is no
 
 ### Dev-server authoring (TypeScript-only)
 
-`apps/dev-server/workspaces/**` is the single source for `acme_pos`, `apex_tools_test`,
-`motorbike` and `owner_pos`. It contains no `.json` sources or imports; the
+`apps/dev-server/workspaces/**` is the single source for `acme-pos`, `apex-kiosk` (manifest
+`owner_pos`) and `motorbike`. It contains no `.json` sources or imports; the
 `build-workspaces.mjs` guard fails the build if either appears. Shared infrastructure lives in
 `workspaces/core/` (`types.ts`, `registry.ts`, `build.ts`, `kit/`, `divkit/`). Each workspace is
 `workspaces/<slug>/index.ts` plus a `src/` tree for its cards, collections and variables.
@@ -737,7 +737,7 @@ Every `tools://` capability has a declarative case list that three consumers sha
 - `apps/dev-server/tests/cardkit.ts` — turns each case into one button on the module's card.
 
 `apps/dev-server/scripts/build-tool-cases.mjs` writes `apps/android/src/test/resources/toolcases/*.json`
-(consumed by `ToolConformanceTest`) and the `apex_tools_test` demo cards (`pnpm toolcases:build`,
+(consumed by `ToolConformanceTest`) and the playground's tool cards (`pnpm toolcases:build`,
 `pnpm toolcases:check` for drift). `apps/dev-server/tests/toolcases.test.ts` guards the table
 itself. `ToolConformanceTest` has four tests: `everyCaseHolds` (drives `NativeToolsSuite`),
 `coversEveryOperation`, `mirrorsTheKotlinRegistry` (output mapping + operation drift),
@@ -919,6 +919,28 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
   that displays an id and then acts on it sends a different value.
   `DemoCardRenderTest.longNumericIdentifierReachesTheActionAsText` pins this.
 
+## Realtime channels (`tools://realtime`)
+
+`engine/tools/impl/RealtimeTool.kt` is a **stateful singleton** (`NativeToolsSuite.realtimeTool`):
+`connect` opens a channel and starts a reader job, `read` drains what it buffered, `send`
+writes a frame, `status` reports, `disconnect` closes. A card therefore acts on a channel
+across many taps, which is why `EngineRouter.handleClearAll()` calls
+`disconnectWorkspace(tenantId)` before deleting the tenant.
+
+- **CIO, not OkHttp.** The prod manifest has no `usesCleartextTraffic`, and OkHttp consults
+  `NetworkSecurityPolicy`, so `ws://192.168.1.20` would fail in a prod build. Ktor CIO opens
+  its own sockets; `RealtimeUrlPolicy` then enforces the rule: TLS always, cleartext in dev,
+  cleartext in prod only with `allow_cleartext=true` **and** every DNS answer in
+  loopback/RFC1918/link-local/ULA.
+- **Variables.** `message_var` / `events_var` / `status_var` push the newest event and the
+  state; a `user.` prefix goes through `EngineStateBridge`, a card-local name through
+  `CardVariableSink` on `Dispatchers.Main` (a bridge write to an unscoped name is rejected).
+- **Conformance.** Eight declarative cases cover all eight operations; the loopback tests in
+  `RealtimeToolTest` host a real `ktor-server` WS/SSE endpoint, so a regression in the client
+  transport fails without a device. `sse` + `send` is refused (`send is websocket-only`).
+- Desktop answers `UNSUPPORTED` with the same result keys; iOS uses
+  `URLSessionWebSocketTask` and is only compiled on macOS.
+
 ## Camera and hardware capabilities
 
 - Tools cannot own hardware. `CameraTool` and `NativeToolsSuite.executeScan` run without an
@@ -1022,7 +1044,7 @@ Behaviour that bites:
   reaches `json_list` and the chart aliases, so Android renders those two as nothing.
 - `chart` reads `accent_hex` (not `accent_color`), and `data_var`/`text_variable`/`chunks_var`
   are variable *names*; the old kit builders silently dropped `data`/`rowCard`/`subtitle`, so
-  the generated `apex_tools_test` chart had no `data_var` and its `json_list` had no rows.
+  the generated conformance chart had no `data_var` and its `json_list` had no rows.
 - `theme.ts` parses hex like Android `Color(long)`: six digits become opaque RGB and eight
   digits are AARRGGBB (`#111319` must stay `#111319`, not become
   `rgba(255,17,19,0.098)`). `color()` renders a declared colour as authored — the preview has no

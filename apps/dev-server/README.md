@@ -82,7 +82,7 @@ sources and no `.json` imports; `build-workspaces.mjs` fails if either appears.
 - Multi-page navigation uses `nav({ initial, cards })` (`sdui_nav`) with
   `nav://push|pop` targets; single-active switching uses `state(...)` (native `DivState`).
 - `targets: { android: true }` emits `apps/android/src/dev/resources/demo/<manifestId>/`.
-  `acme_pos` and `apex_tools_test` are generated this way.
+  `acme_pos` is generated this way.
 - Run `pnpm workspaces:build`; `pnpm workspaces:check` fails on drift.
 
 ### Serve a workspace to a dev APK (`/api/workspaces`)
@@ -211,7 +211,7 @@ app.
 | `packages/contract/icons/native-icons.json` | `apps/android/.../NativeIconCatalog.kt` | `pnpm icons:build` |
 | `apps/android/src/dev/resources/demo/**` + `client/public/workspaces/**` | `workspaces/**` | `pnpm workspaces:build` |
 
-`acme_pos` and `apex_tools_test` under `demo/**` are generated output; edit
+`acme_pos` under `demo/**` is generated output; edit
 their `workspaces/<slug>/` definitions instead.
 
 Each has a `--check` variant (`icons:check`, `workspaces:check`). Component types are DivKit's

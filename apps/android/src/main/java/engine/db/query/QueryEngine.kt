@@ -153,28 +153,38 @@ object QueryEngine {
                 val map = mutableMapOf<String, JsonElement>()
                 for (i in 0 until cursor.columnCount) {
                     val colName = cursor.getColumnName(i).ifBlank { "col_$i" }
-                    val rawStr = cursor.getString(i)
-                    val value = when {
-                        rawStr == null -> JsonNull
-                        (rawStr.startsWith("{") && rawStr.endsWith("}")) || (rawStr.startsWith("[") && rawStr.endsWith("]")) -> {
-                            try {
-                                Json.parseToJsonElement(rawStr)
-                            } catch (_: Exception) {
-                                JsonPrimitive(rawStr)
-                            }
-                        }
-                        rawStr.toLongOrNull() != null -> JsonPrimitive(rawStr.toLong())
-                        rawStr.toDoubleOrNull() != null -> JsonPrimitive(rawStr.toDouble())
-                        rawStr.equals("true", ignoreCase = true) || rawStr.equals("false", ignoreCase = true) ->
-                            JsonPrimitive(rawStr.toBoolean())
-                        else -> JsonPrimitive(rawStr)
-                    }
+                    val value = jsonValue(cursor.getValue(i))
                     map[colName] = value
                 }
                 rows.add(JsonObject(map))
             }
         }
         return rows
+    }
+
+    /**
+     * A SQLite value keeps its own type. Guessing from the text form turned a 20-digit TEXT
+     * barcode into `8.92540213742479E19`, and made every numeric-looking string a number.
+     */
+    private fun jsonValue(raw: Any?): JsonElement = when (raw) {
+        null -> JsonNull
+        is JsonElement -> raw
+        is Long, is Int, is Short, is Byte -> JsonPrimitive((raw as Number).toLong())
+        is Double, is Float -> JsonPrimitive((raw as Number).toDouble())
+        is Boolean -> JsonPrimitive(raw)
+        is ByteArray -> JsonPrimitive(String(raw, Charsets.UTF_8))
+        else -> {
+            val text = raw.toString()
+            if ((text.startsWith("{") && text.endsWith("}")) || (text.startsWith("[") && text.endsWith("]"))) {
+                try {
+                    Json.parseToJsonElement(text)
+                } catch (_: Exception) {
+                    JsonPrimitive(text)
+                }
+            } else {
+                JsonPrimitive(text)
+            }
+        }
     }
 
     /**

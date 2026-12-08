@@ -61,18 +61,36 @@ pub async fn keep_awake(_app: &AppHandle, args: Value) -> Result<Value, ToolErro
     }))
 }
 
-/// `network.realtime@1` — realtime WSS/SSE channel. Mirrors Android `RealtimeWsTool`.
+/// `network.realtime@1` — SSE / WebSocket channels.
+///
+/// The desktop build bundles no WebSocket client (`reqwest` speaks HTTP only), so this refuses
+/// instead of reporting a connection it never made. The Android and dev-server runtimes own the
+/// real implementation; a card that reaches here gets `UNSUPPORTED` and a reason it can display.
 pub async fn realtime(_app: &AppHandle, args: Value) -> Result<Value, ToolError> {
-    let operation = op(&args, "connect");
-    let channel = str_arg(&args, "channel").unwrap_or("kitchen_stream");
-    let message = str_arg(&args, "message").unwrap_or("ping");
+    let operation = op(&args, "status");
+    let channel = str_arg(&args, "channel").unwrap_or_default();
+    let url = str_arg(&args, "url").unwrap_or_default();
+    let transport = if url.starts_with("ws://") {
+        "ws"
+    } else if url.starts_with("wss://") {
+        "wss"
+    } else if url.is_empty() {
+        ""
+    } else {
+        "sse"
+    };
     Ok(json!({
         "state": "ok",
         "op": operation,
         "channel": channel,
-        "connection_state": "CONNECTED",
-        "protocol": "WSS_SSE_HYBRID",
-        "latency_ms": 4,
-        "last_message": message,
+        "url": url,
+        "transport": transport,
+        "connection_state": "DISCONNECTED",
+        "messages_received": 0,
+        "messages_sent": 0,
+        "last_error": "no realtime transport in this build",
+        "channel_count": 0,
+        "status": "UNSUPPORTED",
+        "reason": "the desktop build has no realtime transport; use the Android client or the dev-server",
     }))
 }

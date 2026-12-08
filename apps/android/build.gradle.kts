@@ -189,9 +189,11 @@ dependencies {
   // Ktor powers tools://net (HTTP client + embedded LAN transfer hub server).
   implementation(libs.ktor.client.core)
   implementation(libs.ktor.client.cio)
+  implementation(libs.ktor.client.websockets)
   implementation(libs.ktor.server.core)
   implementation(libs.ktor.server.cio)
   testImplementation(libs.ktor.client.mock)
+  testImplementation(libs.ktor.server.websockets)
 
   // ZXing renders the tools://code-generate bar/QR code matrices and images.
   implementation(libs.zxing.core)

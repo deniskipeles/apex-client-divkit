@@ -116,12 +116,14 @@ export const EXPECTATIONS: Record<string, Expect> = {
   'offline-cache/clear_empties_cache': { success: true, status: 'CACHED_OFFLINE_READY', data: { cached_pages: { equals: '0' } } },
 
   // --- realtime --------------------------------------------------------
-  'realtime-ws/connect_without_transport_fails': { success: false, status: 'UNSUPPORTED', errorContains: 'no websocket transport' },
-  'realtime-ws/connect_with_transport_succeeds': { success: true, status: 'CONNECTED' },
-  'realtime-ws/subscribe_without_endpoint_fails': { success: false, status: 'FAILED', errorContains: 'not connected' },
-  'realtime-ws/send_without_endpoint_fails': { success: false, status: 'FAILED', errorContains: 'not connected' },
-  'realtime-ws/disconnect_is_safe': { success: true, status: 'DISCONNECTED' },
-
+  'realtime-ws/connect_without_url_fails': { success: false, status: 'FAILED', errorContains: 'missing url' },
+  'realtime-ws/ws_to_dead_socket_fails': { success: false, status: 'FAILED', errorContains: 'could not open' },
+  'realtime-ws/wss_to_dead_socket_fails': { success: false, status: 'FAILED', errorContains: 'could not open' },
+  'realtime-ws/sse_to_dead_endpoint_fails': { success: false, status: 'FAILED', errorContains: 'could not open' },
+  'realtime-ws/send_without_channel_fails': { success: false, status: 'FAILED', errorContains: 'not connected' },
+  'realtime-ws/read_without_channel_fails': { success: false, status: 'FAILED', errorContains: 'not connected' },
+  'realtime-ws/disconnect_without_channel_fails': { success: false, status: 'FAILED', errorContains: 'not connected' },
+  'realtime-ws/status_without_channels': { success: true, status: 'SUCCESS' },
   // --- net -------------------------------------------------------------
   'net/hub_lifecycle': { success: true, status: 'STOPPED', data: { port: { equals: '0' } } },
   'net/status_without_hub': { success: true, status: 'IDLE' },

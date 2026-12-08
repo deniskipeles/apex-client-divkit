@@ -545,7 +545,7 @@ private fun NavPageHost(
         return
     }
     // A page without an explicit match_parent height still has to scroll:
-    // `apex_tools_test`'s hub is a plain column of tiles.
+    // A workspace hub can be a plain column of tiles.
     val pageScroll = rememberScrollState()
     LaunchedEffect(isVisible) { if (isVisible) pageScroll.scrollTo(0) }
     Box(
@@ -640,27 +640,28 @@ private fun jsonListDocument(
 }
 
 /**
- * A row field stays a number when it reads as one, so a row card can do arithmetic on it.
+ * A row field's DivKit type is the type it already has: `parseJsonListVariable` keeps JSON
+ * numbers as numbers and JSON strings as strings, so a numeric SKU stays a string (and
+ * `'...' + item.sku` stays a string concatenation) while `stock`/`price` stay arithmetic.
+ * Re-guessing from the text form turned every digit-only field into an integer, and DivKit 33
+ * then failed the row card's string concatenation at runtime.
  *
  * Preformatted fields (`*_display`, money) stay strings: coercing `"2.80"` to `2.8` strips the
- * trailing zero and turns `'$' + item.line_total_display` into a numeric add. Whole numbers
- * become integers so `quantity` renders `1` rather than `1.0`.
+ * trailing zero and turns `'$' + item.line_total_display` into a numeric add.
  */
 private fun rowVariable(name: String, value: Any?): JSONObject {
-    val text = value?.toString().orEmpty()
     if (name.endsWith("_display")) {
-        return JSONObject().put("name", name).put("type", "string").put("value", text)
+        return JSONObject().put("name", name).put("type", "string").put("value", value?.toString().orEmpty())
     }
-    val number = if (text.length <= 15 && NUMERIC.matches(text)) text.toDoubleOrNull() else null
-    val whole = if (number != null) text.toLongOrNull() else null
-    return when {
-        number == null -> JSONObject().put("name", name).put("type", "string").put("value", text)
-        whole != null -> JSONObject().put("name", name).put("type", "integer").put("value", whole)
-        else -> JSONObject().put("name", name).put("type", "number").put("value", number)
+    return when (value) {
+        is Int -> JSONObject().put("name", name).put("type", "integer").put("value", value.toLong())
+        is Long -> JSONObject().put("name", name).put("type", "integer").put("value", value)
+        is Float -> JSONObject().put("name", name).put("type", "number").put("value", value.toDouble())
+        is Double -> JSONObject().put("name", name).put("type", "number").put("value", value)
+        is Boolean -> JSONObject().put("name", name).put("type", "boolean").put("value", value)
+        else -> JSONObject().put("name", name).put("type", "string").put("value", value?.toString().orEmpty())
     }
 }
-
-private val NUMERIC = Regex("-?(0|[1-9][0-9]*)(\\.[0-9]+)?")
 
 private fun flattenRowRefs(rowCard: JsonObject, prefix: String): JSONObject = runCatching {
     val rewritten = Regex("item\\.([A-Za-z_][A-Za-z0-9_]*)")

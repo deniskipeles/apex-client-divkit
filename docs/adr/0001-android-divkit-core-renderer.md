@@ -178,7 +178,7 @@ starts.
 | --- | --- | --- |
 | 0 | Fix the builder typing (`expression()` → `DivExpression`), wire `tsc --noEmit` into the build | 14 errors → 0; cards still render in preview and on device |
 | 1 | Spike: one screen (owner POS) on `Div2View` behind a debug flag, 3 custom blocks, action handler | APK delta, cold-start delta and scroll parity measured and recorded here |
-| 2 | Port custom blocks to `DivCustomBlockFactory`; migrate the remaining Android screens | Every `apex_tools_test` and `owner_pos` card renders identically on device |
+| 2 | Port custom blocks to `DivCustomBlockFactory`; migrate the remaining Android screens | Every `owner_pos` card renders identically on device |
 | 3 | Delete `DivKitMultiplatform.kt` / `DivKitExpression.kt`; dev-server renders workspaces with `@divkitframework/divkit`; delete `android-runtime` | No references to the port; preview/device screenshots agree |
 | 4 | Retire `validate.ts`'s vocabulary checks in favour of DivKit's schema; keep only the custom-block and action-scheme checks | Schema drift caught by upstream tooling |
 

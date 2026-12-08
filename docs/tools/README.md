@@ -27,7 +27,7 @@ dispatch contract and the provenance gate.
 | [clipboard.md](clipboard.md) | `tools://clipboard` | `device.clipboard@1` | System clipboard copy/paste/clear. |
 | [push.md](push.md) | `tools://push` | `network.push@1` | Background alerts & push notifications. |
 | [offline-cache.md](offline-cache.md) | `tools://offline-cache` | `storage.offline_cache@1` | Offline page & schema cache. |
-| [realtime-ws.md](realtime-ws.md) | `tools://realtime-ws` | `network.realtime@1` | Realtime WSS/SSE channel engine. |
+| [realtime-ws.md](realtime-ws.md) | `tools://realtime-ws` | `network.realtime@1` | SSE streams and ws:// / wss:// sockets over Ktor CIO: reader jobs, buffered `read`, DivKit pushes, and a prod cleartext gate limited to LAN/loopback hosts. |
 | [net.md](net.md) | `tools://net` | `network.transfer@1` | Ktor HTTP client + embedded LAN transfer hub. |
 | [print.md](print.md) | `tools://print` | `device.printer@1` | Bluetooth printer discovery & ESC/POS printing. |
 | [code-generate.md](code-generate.md) | `tools://code-generate` | `vision.generate_code@1` | Barcode & QR / matrix code generation (ZXing). |
@@ -45,8 +45,8 @@ dispatch contract and the provenance gate.
 > but they share the same router and `user.*` output-mapping contract.
 >
 > Every capability in this index also ships a declarative case list that the on-device
-> `ToolConformanceTest` executes and that renders as buttons in the `apex_tools_test`
-> workspace. See [`../tool-cases/README.md`](../tool-cases/README.md).
+> `ToolConformanceTest` executes and that the playground renders as buttons. See
+> [`../tool-cases/README.md`](../tool-cases/README.md).
 
 ## Native surfaces
 

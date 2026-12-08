@@ -1940,7 +1940,7 @@
                                                         "variable_name": "owner.sale_status",
                                                         "value": {
                                                           "type": "string",
-                                                          "value": "@{'Added ' + item.name}"
+                                                          "value": "@{user.engine_error == '' ? 'Added ' + item.name : user.engine_error}"
                                                         }
                                                       }
                                                     }
@@ -1979,7 +1979,7 @@
                                                     "left": 14,
                                                     "right": 14
                                                   },
-                                                  "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'gone' : 'visible'}",
+                                                  "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + toString(item.sku) + '\"') ? 'gone' : 'visible'}",
                                                   "width": {
                                                     "type": "wrap_content"
                                                   }
@@ -2050,7 +2050,7 @@
                                                     "left": 14,
                                                     "right": 14
                                                   },
-                                                  "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'visible' : 'gone'}",
+                                                  "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + toString(item.sku) + '\"') ? 'visible' : 'gone'}",
                                                   "width": {
                                                     "type": "wrap_content"
                                                   }
@@ -2994,6 +2994,39 @@
                                             "value": "Ticket cleared"
                                           }
                                         }
+                                      },
+                                      {
+                                        "log_id": "pos_clr_scan_idle",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scan_state",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "idle"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "pos_clr_scan_miss",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scan_found",
+                                          "value": {
+                                            "type": "boolean",
+                                            "value": false
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "pos_clr_scan_code",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scanned_code",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          }
+                                        }
                                       }
                                     ],
                                     "background": [
@@ -3387,6 +3420,39 @@
                                             "value": "quick_items"
                                           }
                                         }
+                                      },
+                                      {
+                                        "log_id": "close_handoff_x_scan_idle",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scan_state",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "idle"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "close_handoff_x_scan_miss",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scan_found",
+                                          "value": {
+                                            "type": "boolean",
+                                            "value": false
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "close_handoff_x_scan_code",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scanned_code",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          }
+                                        }
                                       }
                                     ],
                                     "background": [
@@ -3678,6 +3744,39 @@
                                           "value": {
                                             "type": "string",
                                             "value": "quick_items"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "handoff_done_scan_idle",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scan_state",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "idle"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "handoff_done_scan_miss",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scan_found",
+                                          "value": {
+                                            "type": "boolean",
+                                            "value": false
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "handoff_done_scan_code",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "variable_name": "owner.scanned_code",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
                                           }
                                         }
                                       }
@@ -10513,7 +10612,7 @@
                                           "variable_name": "owner.sale_status",
                                           "value": {
                                             "type": "string",
-                                            "value": "@{'Added ' + item.name}"
+                                            "value": "@{user.engine_error == '' ? 'Added ' + item.name : user.engine_error}"
                                           }
                                         }
                                       }
@@ -10552,7 +10651,7 @@
                                       "left": 14,
                                       "right": 14
                                     },
-                                    "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'gone' : 'visible'}",
+                                    "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + toString(item.sku) + '\"') ? 'gone' : 'visible'}",
                                     "width": {
                                       "type": "wrap_content"
                                     }
@@ -10623,7 +10722,7 @@
                                       "left": 14,
                                       "right": 14
                                     },
-                                    "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + item.sku + '\"') ? 'visible' : 'gone'}",
+                                    "visibility": "@{contains(owner.cart_lines_json, '\"sku\":\"' + toString(item.sku) + '\"') ? 'visible' : 'gone'}",
                                     "width": {
                                       "type": "wrap_content"
                                     }
@@ -11567,6 +11666,39 @@
                               "value": "Ticket cleared"
                             }
                           }
+                        },
+                        {
+                          "log_id": "pos_clr_scan_idle",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scan_state",
+                            "value": {
+                              "type": "string",
+                              "value": "idle"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pos_clr_scan_miss",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scan_found",
+                            "value": {
+                              "type": "boolean",
+                              "value": false
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pos_clr_scan_code",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scanned_code",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            }
+                          }
                         }
                       ],
                       "background": [
@@ -11960,6 +12092,39 @@
                               "value": "quick_items"
                             }
                           }
+                        },
+                        {
+                          "log_id": "close_handoff_x_scan_idle",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scan_state",
+                            "value": {
+                              "type": "string",
+                              "value": "idle"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "close_handoff_x_scan_miss",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scan_found",
+                            "value": {
+                              "type": "boolean",
+                              "value": false
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "close_handoff_x_scan_code",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scanned_code",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            }
+                          }
                         }
                       ],
                       "background": [
@@ -12251,6 +12416,39 @@
                             "value": {
                               "type": "string",
                               "value": "quick_items"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "handoff_done_scan_idle",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scan_state",
+                            "value": {
+                              "type": "string",
+                              "value": "idle"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "handoff_done_scan_miss",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scan_found",
+                            "value": {
+                              "type": "boolean",
+                              "value": false
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "handoff_done_scan_code",
+                          "typed": {
+                            "type": "set_variable",
+                            "variable_name": "owner.scanned_code",
+                            "value": {
+                              "type": "string",
+                              "value": ""
                             }
                           }
                         }

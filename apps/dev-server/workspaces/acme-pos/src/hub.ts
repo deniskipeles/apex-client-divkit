@@ -5,7 +5,7 @@ import type { DivNode } from '../../core/kit/div.ts'
  * Equal-width cells, chunked into rows of `columns`.
  *
  * DivKit has no grid node (DivKit 33 drops `DivGrid`), so each row is a horizontal container
- * with `weight: 1` cells — the same shape `apex-tools-test` uses for its tile rows.
+ * with `weight: 1` cells.
  */
 const tileGrid = (cells: any[], columns: number): any[] => {
   const rows: any[] = []
@@ -370,6 +370,26 @@ const hubCard: any = {
         "name": "user.realtime_channel",
         "type": "string",
         "value": "kitchen_stream",
+      },
+      {
+        "name": "user.realtime_transport",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.realtime_status",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.realtime_last_message",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.realtime_event_count",
+        "type": "string",
+        "value": "0",
       },
       {
         "name": "user.net_status",

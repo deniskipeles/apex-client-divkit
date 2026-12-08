@@ -38,7 +38,6 @@ export default defineNitroConfig({
       // reason as /api/schemas — a file would collide with the route directory.
       // The SPA falls back to ./workspaces/index.json in static builds.
       '/api/workspaces/motorbike',
-      '/api/workspaces/apex-tools-test',
       '/api/workspaces/owner-pos',
     ],
   },

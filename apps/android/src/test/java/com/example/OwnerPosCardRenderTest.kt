@@ -136,6 +136,29 @@ class OwnerPosCardRenderTest {
     }
 
     @Test
+    fun quickItemWithANumericSkuOffersAddAndNeverRemove() {
+        // A row whose `sku` is a JSON number (every 13-digit barcode, and every row written before
+        // the schema coerced types). Flattening it to a string made `'...' + item.sku` a DivKit
+        // type error, so the whole row card failed and the item could not be added at all.
+        EngineStateBridge.pushBatch(
+            mapOf(
+                "owner.catalog_json" to DivVariableValue.Str(
+                    """[{"id":"inv-1","sku":6161113781843,"name":"Green Tea","price":120,"stock":7}]"""
+                ),
+                "owner.cart_lines_json" to DivVariableValue.Str("[]"),
+                "owner.cart_items" to DivVariableValue.IntVal(0),
+                "owner.pos_view" to DivVariableValue.Str("quick_items"),
+            )
+        )
+        val renderer = render("owner_pos")
+        val texts = shownTexts(renderer.view)
+        assertTrue("the quick item lost its add button: $texts", texts.contains("+ Add"))
+        assertTrue("the quick item lost its price: $texts", texts.any { it.startsWith("KES 120") })
+        assertFalse("an empty cart offered Remove: $texts", texts.contains("Remove"))
+        renderer.release()
+    }
+
+    @Test
     fun salesFooterBindsThePerMethodTotals() {
         EngineStateBridge.pushBatch(
             mapOf(

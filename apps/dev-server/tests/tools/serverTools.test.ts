@@ -1,3 +1,4 @@
+import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -416,14 +417,62 @@ describe('print / screen / hardware tools', () => {
     expect(report.data?.status).toBe('UNSUPPORTED')
   })
 
-  it('refuses a websocket connect and keeps disconnect safe', async () => {
-    const connect = await invoke('realtime-ws', 'connect', { channel: 'kitchen', url: 'ws://127.0.0.1:1' })
-    expect(connect.data?.status).toBe('UNSUPPORTED')
-    expect(connect.message).toContain('no websocket transport')
+  it('refuses a dead websocket, a public cleartext host and an unopened channel', async () => {
+    const dead = await invoke('realtime-ws', 'connect', {
+      channel: 'kitchen',
+      url: 'ws://127.0.0.1:1',
+      allow_cleartext: 'true',
+      timeout_ms: 1500,
+    })
+    expect(dead.data?.status).toBe('FAILED')
+    expect(dead.message).toContain('could not open')
+
+    const publicHost = await invoke('realtime-ws', 'connect', {
+      channel: 'kitchen',
+      url: 'ws://example.com/live',
+      allow_cleartext: 'true',
+    })
+    expect(publicHost.data?.status).toBe('FAILED')
+    expect(publicHost.message).toContain('only loopback')
+
+    const optIn = await invoke('realtime-ws', 'sse', { url: 'http://192.168.1.20:8080/events' })
+    expect(optIn.data?.status).toBe('FAILED')
+    expect(optIn.message).toContain('allow_cleartext')
+
     const send = await invoke('realtime-ws', 'send', { channel: 'kitchen', message: 'ping' })
-    expect(send.message).toBe('not connected')
-    const disconnect = await invoke('realtime-ws', 'disconnect', {})
-    expect(disconnect.data?.status).toBe('DISCONNECTED')
+    expect(send.data?.status).toBe('FAILED')
+    expect(send.message).toContain('not connected')
+  })
+
+  it('streams server-sent events from a loopback server', async () => {
+    const server = createServer((request, response) => {
+      if (request.url === '/events') {
+        response.writeHead(200, { 'content-type': 'text/event-stream' })
+        response.write('data: first\n\n')
+        response.write('event: tick\ndata: second\n\n')
+        response.end()
+        return
+      }
+      response.writeHead(404).end()
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const address = server.address()
+    const port = typeof address === 'object' && address ? address.port : 0
+    try {
+      const result = await invoke('realtime-ws', 'sse', {
+        url: `http://127.0.0.1:${port}/events`,
+        allow_cleartext: 'true',
+        max_events: 2,
+        timeout_ms: 3000,
+      })
+      expect(result.data?.status).toBe('SUCCESS')
+      expect(result.data?.event_count).toBe(2)
+      const events = JSON.parse(String(result.data?.events))
+      expect(events[0]).toEqual({ event: 'message', data: 'first' })
+      expect(events[1]).toEqual({ event: 'tick', data: 'second' })
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
   })
 
   it('refuses code generation without an encoder', async () => {
