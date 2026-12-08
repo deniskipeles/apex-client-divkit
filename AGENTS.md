@@ -518,10 +518,10 @@ migrated.
   `ApexQueryV2Test`, `FilterNodeOperatorsTest`, `apps/dev-server/tests/query/*.test.ts`,
   `packages/query/tests/types.test.ts`.
 
-## Storage engine (SQLite, schema v4)
+## Storage engine (SQLite, schema v6)
 
 `engine/db/WorkspaceDatabase.kt` (Android) and `Sources/Engine/DB/WorkspaceDatabase.swift`
-(iOS) own the per-workspace SQLite schema. Both are mirrored; keep them in step. The v4
+(iOS) own the per-workspace SQLite schema. Both are mirrored; keep them in step. The v6
 contract is in `packages/contract/docs/schema.md`. Key invariants:
 
 - **`records.id` is `TEXT`** so callers may supply identifiers (`"customer_abc"`, `"42"`).
@@ -530,9 +530,14 @@ contract is in `packages/contract/docs/schema.md`. Key invariants:
 - **Uniqueness is enforced by schema-generated expression indexes**, not a shadow table. For
   each collection the engine derives `idx_u_<colId>_<field>` (UNIQUE) per `unique` field,
   `idx_c_<colId>_<n>` (UNIQUE) per `composite_unique` list and `idx_n_<colId>_<field>` per
-  `sql_indexed` field, each `(collection_id, json_extract(data, '$.<field>'))`. `_applied_indexes`
-  records the live set and `ensureIndexes` reconciles it (create/drop/recreate) on schema
-  import, refusing a UNIQUE index when duplicates already exist.
+  `sql_indexed` field, each `(collection_id, json_extract(data, '$.<field>'))` **and partial to
+  its collection** (`... WHERE collection_id = <colId>`). Without the predicate the index spans
+  every row in `records`, so a `unique` sku on `inventory` rejected the same sku on two
+  `order_lines` — one table, many collections. `_applied_indexes` records the live set and
+  `ensureIndexes` reconciles it (create/drop/recreate) on schema import, refusing a UNIQUE index
+  when duplicates already exist. The ledger stores the field set but not the predicate, so the
+  reconcile also reads each index's live `sqlite_master.sql` and rebuilds an index whose
+  predicate is missing (the v5 layout).
 - **`_relations`** holds only the edges that need storage: `cascade_on_target_delete`,
   `relation_type = many`, or `has_properties`. Endpoints are text ids with `ON DELETE CASCADE`
   FKs, so deleting either endpoint removes the edge. A plain single reference lives in
@@ -960,6 +965,16 @@ across many taps, which is why `EngineRouter.handleClearAll()` calls
 - `InternalToolResult.success` is derived from `FAILURE_STATUSES` (a denylist), not an allowlist,
   because tool statuses are domain-specific (`ENCRYPTED`, `ALREADY_PAIRED`, `CANCELLED` for a
   successful `haptics/stop`). Add new failure statuses there rather than enumerating successes.
+- **OCR reads the analysis stream, not a still.** `tools://scan/ocr` with no `uri` and the
+  camera allowed runs `OcrAnalyzer` (`com.example.camera`) on the `ImageProxy` media image:
+  no JPEG in `cache/`, no `Bitmap`, no shutter. Reads are throttled and one-shot, and
+  `engine/tools/ocr/OcrFrameConsensus` (pure Kotlin) only reports when `frames` consecutive
+  reads agree within `similarity` (normalized Levenshtein, default 2 of a 3-frame window at
+  0.90) — a single frame turns `TOTAL 12.50` into `TOTAL 12.5O`. `camera=false` keeps the
+  picker, `continuous=false` restores the still-image path, and the inline
+  `camera_viewfinder` block with `mode: "ocr"` uses the same sampler (reporting each *new*
+  text once, since an unchanged read is not a second scan). Without a host the tool still
+  refuses with `NO_INPUT` rather than inventing text.
 - Generated 1D symbologies need a quiet zone: `CodeGeneratorEngine.effectiveMargin` raises the
   ZXing margin to at least 10 modules for linear formats. At the old default of 4, generated
   EAN-13 images did not decode back. `codeGenerateTool_barcodeIsScannableBackByTheDecoder`

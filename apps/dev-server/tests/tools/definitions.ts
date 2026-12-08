@@ -38,11 +38,17 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       { name: 'image', type: 'string', description: 'Image URI to decode' },
       { name: 'simulated_code', type: 'string', description: 'Injected payload for headless runs' },
       { name: 'camera', type: 'string', default: 'true', description: '"false" keeps the call off-camera' },
+      { name: 'continuous', type: 'string', default: 'true', description: 'ocr: read the live analysis stream instead of asking for a still' },
+      { name: 'frames', type: 'string', default: '2', description: 'ocr: consecutive reads that must agree (2..3)' },
+      { name: 'similarity', type: 'string', default: '0.90', description: 'ocr: normalized similarity those reads must reach (0.5..1.0)' },
     ],
     results: [
       { name: 'raw_value', type: 'string', description: 'Decoded payload' },
       { name: 'format', type: 'string', description: 'Detected symbology' },
       { name: 'status', type: 'string', description: 'SUCCESS | NO_CODE_FOUND | FORMAT_MISMATCH' },
+      { name: 'similarity', type: 'number', description: 'OCR continuous mode: weakest similarity among the agreeing frames' },
+      { name: 'frames_matched', type: 'number', description: 'OCR continuous mode: frames that formed the consensus' },
+      { name: 'source', type: 'string', description: 'OCR: "camera" for a continuous read' },
     ],
     statuses: [
       { status: 'SUCCESS', meaning: 'A symbology was decoded' },

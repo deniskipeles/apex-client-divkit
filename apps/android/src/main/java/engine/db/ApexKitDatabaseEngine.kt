@@ -157,10 +157,14 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
 
             for (index in desired) {
                 val existing = applied.firstOrNull { it.name == index.name }
-                if (existing != null && sameSpec(existing, index)) continue
+                if (existing != null && sameSpec(existing, index) && isPartialToCollection(index.name, index.collectionId)) {
+                    continue
+                }
 
+                // Drop unconditionally: the ledger can be missing an index that is still on the
+                // table (a migration clears it), and `CREATE INDEX` would then collide by name.
+                driver.executeUpdate(null, "DROP INDEX IF EXISTS ${quoteIdent(index.name)}", 0)
                 if (existing != null) {
-                    driver.executeUpdate(null, "DROP INDEX IF EXISTS ${quoteIdent(existing.name)}", 0)
                     driver.executeUpdate(null, "DELETE FROM _applied_indexes WHERE index_name = ?", 1) {
                         bindString(0, existing.name)
                     }
@@ -241,12 +245,40 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
     private fun sameSpec(a: AppliedIndex, b: DesiredIndex): Boolean =
         a.collectionId == b.collectionId && a.kind == b.kind && a.fields == b.fields
 
+    /**
+     * True when the live index is already the partial index this collection needs.
+     *
+     * `_applied_indexes` records the field set but not the predicate, so a ledger entry alone
+     * cannot tell a scoped index from the unscoped one an older build created. Without this
+     * check an upgraded device keeps the unscoped index, which indexes every collection's rows
+     * and rejects a legal duplicate in a collection that declares no unique field.
+     */
+    private fun isPartialToCollection(name: String, collectionId: Long): Boolean {
+        val sql = indexSql(name) ?: return false
+        return sql.contains("WHERE collection_id = $collectionId", ignoreCase = true)
+    }
+
+    private fun indexSql(name: String): String? {
+        var sql: String? = null
+        driver.executeQuery(
+            null,
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+            1
+        ) { bindString(0, name) }.use { c ->
+            if (c.next().value) sql = c.getString(0)
+        }
+        return sql
+    }
+
     private fun createIndexSql(index: DesiredIndex): String {
         val unique = if (index.kind == "unique" || index.kind == "composite") "UNIQUE " else ""
         val expressions = index.fields.joinToString(", ") { field ->
             "json_extract(data, '$.${field.replace("'", "''")}')"
         }
-        return "CREATE ${unique}INDEX ${quoteIdent(index.name)} ON records (collection_id, $expressions)"
+        // Partial to the owning collection. Without the predicate the index covers every row in
+        // `records`, so `idx_u_<inventory>_sku` would also reject two order lines that share a sku.
+        return "CREATE ${unique}INDEX ${quoteIdent(index.name)} ON records (collection_id, $expressions) " +
+            "WHERE collection_id = ${index.collectionId}"
     }
 
     /** Returns a duplicated value for the index's field set, or null when all values are distinct. */

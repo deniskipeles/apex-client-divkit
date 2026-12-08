@@ -45,7 +45,7 @@ class WorkspaceDatabase(val driver: SqlDriver) {
     val workspaceQueries: GenericDatabaseQueries get() = queries
 
     object Schema : SqlSchema {
-        override val version: Long = 5L
+        override val version: Long = 6L
 
         override fun create(driver: SqlDriver) {
             // 1. Collections Store
@@ -330,6 +330,26 @@ class WorkspaceDatabase(val driver: SqlDriver) {
                 "signal_verifications"
             ).forEach { table ->
                 driver.executeUpdate(null, "DROP TABLE IF EXISTS $table", 0)
+            }
+
+            // 6. Schema-generated indexes became partial (`WHERE collection_id = <id>`). The
+            //    unscoped form indexed every collection's rows, so `idx_u_<inventory>_sku`
+            //    rejected a second order that carried an item the first order already had.
+            //    Drop them and clear the ledger; the next `ensureIndexes` recreates the scoped set.
+            if (oldVersion < 6L) {
+                val generated = mutableListOf<String>()
+                driver.executeQuery(
+                    null,
+                    "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'records' " +
+                        "AND (name LIKE 'idx_u_%' OR name LIKE 'idx_c_%' OR name LIKE 'idx_n_%')",
+                    0
+                ).use { c ->
+                    while (c.next().value) c.getString(0)?.let { generated += it }
+                }
+                generated.forEach { name ->
+                    driver.executeUpdate(null, "DROP INDEX IF EXISTS \"${name.replace("\"", "\"\"")}\"", 0)
+                }
+                driver.executeUpdate(null, "DELETE FROM _applied_indexes", 0)
             }
         }
 

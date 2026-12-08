@@ -120,6 +120,24 @@ class MainActivity : ComponentActivity() {
                 else -> null
             }
         }
+        // Platform bridge for tools://scan/ocr: reads the live analysis stream and returns once
+        // consecutive frames agree, so the user never presses a shutter and no JPEG is written.
+        NativeToolsSuite.liveOcrSink = { frames, threshold ->
+            when (val outcome = CameraHost.run(
+                mode = CameraMode.Ocr,
+                facing = "back",
+                maxDimension = 1280,
+                ocrFrames = frames,
+                ocrSimilarity = threshold
+            )) {
+                is CameraOutcome.OcrText -> NativeToolsSuite.LiveOcrResult(
+                    text = outcome.text,
+                    similarity = outcome.similarity,
+                    framesMatched = outcome.framesMatched
+                )
+                else -> null
+            }
+        }
         // Platform bridge for every vision tool that needs real pixels (OCR, MobileNetV4,
         // background removal). The user chooses the camera or an existing file; the bytes are
         // written to the app cache so the tools can decode them by path.

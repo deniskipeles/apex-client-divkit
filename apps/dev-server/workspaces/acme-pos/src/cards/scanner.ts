@@ -97,7 +97,7 @@ export const scannerCard: DivNode = new DivContainer({
           "font_family": "monospace",
         } as any),
         new DivText({
-          "text": "CONF  @{user.ocr_confidence}  •  BLOCKS  @{user.ocr_block_count}",
+          "text": "CONF  @{user.ocr_confidence}  •  BLOCKS  @{user.ocr_block_count}  •  MATCH  @{user.ocr_similarity}  •  FRAMES  @{user.ocr_frames}",
           "font_size": 11,
           "text_color": "#6EE7B7",
           "font_family": "monospace",
@@ -250,11 +250,16 @@ export const scannerCard: DivNode = new DivContainer({
                   "operation": "ocr",
                   "options": {
                     "camera": "true",
+                    "continuous": "true",
+                    "frames": "2",
+                    "similarity": "0.9",
                   },
                   "output": {
                     "text": "user.ocr_text",
                     "confidence": "user.ocr_confidence",
                     "block_count": "user.ocr_block_count",
+                    "similarity": "user.ocr_similarity",
+                    "frames_matched": "user.ocr_frames",
                     "source_image": "user.scan_image_uri",
                   },
                 },

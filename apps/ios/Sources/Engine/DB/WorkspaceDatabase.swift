@@ -51,9 +51,9 @@ public final class WorkspaceDatabase {
     /// Alias used by the sync engine and UI telemetry.
     public var workspaceQueries: GenericDatabaseQueries { queries }
 
-    /// Workspace DDL, mirroring `WorkspaceDatabase.Schema` (version 5).
+    /// Workspace DDL, mirroring `WorkspaceDatabase.Schema` (version 6).
     public struct Schema: SqlSchema {
-        public static let versionValue: Int64 = 5
+        public static let versionValue: Int64 = 6
 
         public init() {}
 
@@ -232,6 +232,29 @@ public final class WorkspaceDatabase {
                 "signal_verifications",
             ] {
                 driver.executeUpdate(identifier: nil, sql: "DROP TABLE IF EXISTS \(table)", parameters: 0, binders: nil)
+            }
+
+            // 6. Schema-generated indexes became partial (`WHERE collection_id = <id>`). The
+            //    unscoped form indexed every collection's rows, so `idx_u_<inventory>_sku`
+            //    rejected a second order that carried an item the first order already had.
+            //    Drop them and clear the ledger; the next `ensureIndexes` recreates the scoped set.
+            if oldVersion < 6 {
+                var generated: [String] = []
+                let cursor = driver.executeQuery(
+                    identifier: nil,
+                    sql: "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'records' " +
+                        "AND (name LIKE 'idx_u_%' OR name LIKE 'idx_c_%' OR name LIKE 'idx_n_%')",
+                    parameters: 0,
+                    binders: nil
+                )
+                while cursor.next() {
+                    if let name = cursor.getString(index: 0) { generated.append(name) }
+                }
+                for name in generated {
+                    let quoted = "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+                    driver.executeUpdate(identifier: nil, sql: "DROP INDEX IF EXISTS \(quoted)", parameters: 0, binders: nil)
+                }
+                driver.executeUpdate(identifier: nil, sql: "DELETE FROM _applied_indexes", parameters: 0, binders: nil)
             }
         }
 

@@ -66,13 +66,17 @@ enum class CameraMode {
     Capture,
 
     /** Keeps analysing frames until a symbology decodes, then returns its payload. */
-    Scan
+    Scan,
+
+    /** Reads text from live frames until consecutive reads agree, then returns the text. */
+    Ocr
 }
 
 /** A completed camera interaction. */
 sealed class CameraOutcome {
     data class Photo(val bytes: ByteArray) : CameraOutcome()
     data class Scanned(val value: String, val format: String) : CameraOutcome()
+    data class OcrText(val text: String, val similarity: Double, val framesMatched: Int) : CameraOutcome()
     data object Cancelled : CameraOutcome()
     data class Failed(val message: String) : CameraOutcome()
 }
@@ -100,6 +104,10 @@ object CameraHost {
         val mode: CameraMode,
         val facing: String,
         val maxDimension: Int,
+        /** Frames that must agree before [CameraMode.Ocr] reports a read (2..3). */
+        val ocrFrames: Int = 2,
+        /** Normalized Levenshtein similarity those frames must reach (0.5..1.0). */
+        val ocrSimilarity: Double = 0.90,
         private val onResult: (CameraOutcome) -> Unit
     ) {
         private var settled = false
@@ -121,11 +129,13 @@ object CameraHost {
     suspend fun run(
         mode: CameraMode,
         facing: String,
-        maxDimension: Int
+        maxDimension: Int,
+        ocrFrames: Int = 2,
+        ocrSimilarity: Double = 0.90
     ): CameraOutcome =
         suspendCancellableCoroutine { cont ->
             val main = Handler(Looper.getMainLooper())
-            val request = Request(mode, facing, maxDimension) { outcome ->
+            val request = Request(mode, facing, maxDimension, ocrFrames, ocrSimilarity) { outcome ->
                 if (cont.isActive) cont.resume(outcome)
             }
             main.post { activeRequest = request }
@@ -200,6 +210,8 @@ private fun CameraPreview(request: CameraHost.Request) {
     }
 
     var analysis by remember { mutableStateOf<ImageAnalysis?>(null) }
+    var ocrAnalyzer by remember { mutableStateOf<OcrAnalyzer?>(null) }
+    var ocrStatus by remember { mutableStateOf<String?>(null) }
     var bound by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var camera by remember { mutableStateOf<Camera?>(null) }
@@ -224,7 +236,39 @@ private fun CameraPreview(request: CameraHost.Request) {
                 val preview = Preview.Builder().build().also {
                     it.surfaceProvider = previewView.surfaceProvider
                 }
-                val useCases = mutableListOf<UseCase>(preview, imageCapture)
+                // An OCR read never needs a still capture, and three simultaneous use cases are
+                // not supported on LIMITED hardware, so the shutter case is only bound for Capture.
+                val useCases = mutableListOf<UseCase>(preview)
+                if (request.mode == CameraMode.Capture) useCases += imageCapture
+
+                if (request.mode == CameraMode.Ocr) {
+                    val analyzer = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .build()
+                        .also {
+                            it.setAnalyzer(
+                                executor,
+                                OcrAnalyzer(
+                                    requiredMatches = request.ocrFrames.coerceIn(2, 3),
+                                    windowSize = 3,
+                                    similarityThreshold = request.ocrSimilarity.coerceIn(0.5, 1.0),
+                                    oneShot = true,
+                                    onProgress = { buffered, required, _ ->
+                                        ocrStatus = if (buffered > 0) "Hold steady · $buffered/$required" else null
+                                    },
+                                    onConsensus = { match ->
+                                        ocrStatus = "Read ${(match.similarity * 100).toInt()}% match"
+                                        currentRequest.deliver(
+                                            CameraOutcome.OcrText(match.text, match.similarity, match.framesMatched)
+                                        )
+                                    },
+                                ).also { analyzer -> ocrAnalyzer = analyzer }
+                            )
+                        }
+                    analysis = analyzer
+                    useCases += analyzer
+                }
 
                 if (request.mode == CameraMode.Scan) {
                     val analyzer = ImageAnalysis.Builder()
@@ -255,6 +299,7 @@ private fun CameraPreview(request: CameraHost.Request) {
 
         onDispose {
             analysis?.clearAnalyzer()
+            ocrAnalyzer?.close()
             runCatching { camera?.cameraControl?.enableTorch(false) }
             runCatching { providerFuture.get().unbindAll() }
             executor.shutdown()
@@ -275,7 +320,9 @@ private fun CameraPreview(request: CameraHost.Request) {
             Text(
                 text = when {
                     errorText != null -> errorText!!
+                    ocrStatus != null -> ocrStatus!!
                     request.mode == CameraMode.Scan -> "Point the camera at a barcode or QR code"
+                    request.mode == CameraMode.Ocr -> "Point the camera at text"
                     !bound -> "Starting camera…"
                     else -> "Frame the shot, then tap Capture"
                 },

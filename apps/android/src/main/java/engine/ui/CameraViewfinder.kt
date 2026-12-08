@@ -10,8 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageCapture
-import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.core.UseCase
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -51,6 +49,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.camera.BarcodeAnalyzer
+import com.example.camera.OcrAnalyzer
 import com.google.mlkit.vision.barcode.common.Barcode
 import engine.tools.NativeToolsSuite
 import engine.tools.vector.OcrExtractor
@@ -151,13 +150,9 @@ private fun LiveViewfinder(
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
-    val imageCapture = remember {
-        ImageCapture.Builder()
-            .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-            .build()
-    }
-
     var analysis by remember { mutableStateOf<ImageAnalysis?>(null) }
+    var ocrAnalyzer by remember { mutableStateOf<OcrAnalyzer?>(null) }
+    var ocrStatus by remember { mutableStateOf<String?>(null) }
     var bound by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var camera by remember { mutableStateOf<Camera?>(null) }
@@ -165,6 +160,7 @@ private fun LiveViewfinder(
     var busy by remember { mutableStateOf(false) }
     val lastCode = remember { AtomicReference<String?>(null) }
     val lastAt = remember { AtomicLong(0L) }
+    val lastOcr = remember { AtomicReference<String?>(null) }
     val latestOnScanned by rememberUpdatedState(onScanned)
 
     /**
@@ -179,6 +175,16 @@ private fun LiveViewfinder(
         val since = now - lastAt.getAndSet(now)
         if (previous == raw && since < REPEAT_WINDOW_MS) return
         latestOnScanned(raw)
+    }
+
+    /**
+     * A consensus reader keeps producing the same text for as long as the same view is framed,
+     * so an unchanged read is not a new scan. New text means the user moved to something else.
+     */
+    fun deliverOcr(text: String) {
+        if (text.isBlank()) return
+        if (lastOcr.getAndSet(text) == text) return
+        latestOnScanned(text)
     }
 
     val hasFlash = camera?.cameraInfo?.hasFlashUnit() == true
@@ -196,7 +202,27 @@ private fun LiveViewfinder(
                 }
                 val useCases = mutableListOf<UseCase>(preview)
                 if (mode == ViewfinderMode.Ocr) {
-                    useCases += imageCapture
+                    val analyzer = ImageAnalysis.Builder()
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                        .build()
+                        .also {
+                            it.setAnalyzer(
+                                executor,
+                                OcrAnalyzer(
+                                    oneShot = false,
+                                    onProgress = { buffered, required, _ ->
+                                        ocrStatus = if (buffered > 0) "Hold steady · $buffered/$required" else null
+                                    },
+                                    onConsensus = { match ->
+                                        ocrStatus = "Read ${(match.similarity * 100).toInt()}% match"
+                                        deliverOcr(match.text)
+                                    },
+                                ).also { analyzer -> ocrAnalyzer = analyzer }
+                            )
+                        }
+                    analysis = analyzer
+                    useCases += analyzer
                 } else {
                     val analyzer = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
@@ -229,6 +255,7 @@ private fun LiveViewfinder(
 
         onDispose {
             analysis?.clearAnalyzer()
+            ocrAnalyzer?.close()
             runCatching { camera?.cameraControl?.enableTorch(false) }
             runCatching { future.get().unbindAll() }
             executor.shutdown()
@@ -251,26 +278,6 @@ private fun LiveViewfinder(
                 deliver(text)
             }
         }
-    }
-
-    fun captureAndRead() {
-        if (busy) return
-        busy = true
-        val scratch = File(context.cacheDir, "viewfinder_${System.currentTimeMillis()}.jpg")
-        val options = ImageCapture.OutputFileOptions.Builder(scratch).build()
-        imageCapture.takePicture(
-            options,
-            ContextCompat.getMainExecutor(context),
-            object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(output: ImageCapture.OutputFileResults) = readBitmap(scratch)
-
-                override fun onError(exception: ImageCaptureException) {
-                    runCatching { scratch.delete() }
-                    busy = false
-                    errorText = exception.message ?: "Capture failed"
-                }
-            }
-        )
     }
 
     fun pickImage() {
@@ -332,8 +339,8 @@ private fun LiveViewfinder(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = hint.ifBlank {
-                    if (mode == ViewfinderMode.Ocr) "Point the camera at text, then capture"
+                text = ocrStatus ?: hint.ifBlank {
+                    if (mode == ViewfinderMode.Ocr) "Point the camera at text"
                     else "Point the camera at a code"
                 },
                 color = Color(0xFFE2E8F0),
@@ -345,9 +352,6 @@ private fun LiveViewfinder(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (mode == ViewfinderMode.Ocr) {
-                    Button(onClick = { captureAndRead() }, enabled = bound && !busy) {
-                        Text(if (busy) "Reading…" else "Capture & Read Text")
-                    }
                     OutlinedButton(onClick = { pickImage() }, enabled = !busy) {
                         Text("Pick Image")
                     }

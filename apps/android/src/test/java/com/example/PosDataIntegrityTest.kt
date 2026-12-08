@@ -189,6 +189,116 @@ class PosDataIntegrityTest {
         assertTrue("both lines must be written: $lines", lines.containsAll(listOf("6161105421405", "6161113781843")))
     }
 
+    @Test
+    fun `the same sku may appear on two different orders`() = withKiosk { registry, db, _ ->
+        // `inventory.sku` is unique, so the engine builds `idx_u_<inventory>_sku`. Without a
+        // partial-index predicate that index also covers every `order_lines` row, so the second
+        // order could not hold the same product the first one already held.
+        val first = newOrder(registry, db)
+        val second = newOrder(registry, db)
+
+        val lineOne = appendLine(registry, db, first, "WAT-01", 1)
+        assertTrue("first order line returned ${lineOne::class.simpleName}", lineOne is OpResult.Row)
+
+        val lineTwo = appendLine(registry, db, second, "WAT-01", 1)
+        assertTrue(
+            "the second order must accept the same sku, got ${lineTwo::class.simpleName}",
+            lineTwo is OpResult.Row
+        )
+        val lines = registry.rows(db, "owner_pos", "order_lines").mapNotNull { it.text("sku") }
+        assertEquals(2, lines.count { it == "WAT-01" })
+    }
+
+    @Test
+    fun `schema-generated indexes are partial to their collection`() = withKiosk { _, db, engine ->
+        engine.ensureIndexes(engine.listCollections())
+
+        val sqlByIndex = mutableMapOf<String, String>()
+        db.driver.executeQuery(
+            null,
+            "SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'records' " +
+                "AND (name LIKE 'idx_u_%' OR name LIKE 'idx_c_%' OR name LIKE 'idx_n_%')",
+            0
+        ).use { c ->
+            while (c.next().value) {
+                sqlByIndex[c.getString(0) ?: ""] = c.getString(1) ?: ""
+            }
+        }
+
+        assertTrue("expected schema-generated indexes, got $sqlByIndex", sqlByIndex.isNotEmpty())
+        sqlByIndex.forEach { (name, sql) ->
+            val collectionId = name.split("_")[2]
+            assertTrue(
+                "index '$name' must be partial to its collection: $sql",
+                sql.contains("WHERE collection_id = $collectionId", ignoreCase = true)
+            )
+        }
+    }
+
+    @Test
+    fun `ensureIndexes rebuilds an index an older build left unscoped`() = withKiosk { _, db, engine ->
+        engine.ensureIndexes(engine.listCollections())
+        val skuIndex = mutableListOf<String>()
+        db.driver.executeQuery(
+            null,
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_u_%_sku'",
+            0
+        ).use { c -> while (c.next().value) c.getString(0)?.let { skuIndex += it } }
+        assertTrue("expected a unique sku index", skuIndex.isNotEmpty())
+        val name = skuIndex.first()
+        val collectionId = name.split("_")[2]
+
+        // The v5 layout: same ledger entry, same columns, no predicate.
+        db.driver.executeUpdate(null, "DROP INDEX IF EXISTS \"$name\"", 0)
+        db.driver.executeUpdate(
+            null,
+            "CREATE UNIQUE INDEX \"$name\" ON records (collection_id, json_extract(data, '$.sku'))",
+            0
+        )
+
+        engine.ensureIndexes(engine.listCollections())
+
+        val sql = db.driver.executeQuery(
+            null,
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+            1
+        ) { bindString(0, name) }.use { c -> if (c.next().value) c.getString(0) else null }
+        assertTrue(
+            "the unscoped index must be rebuilt with its predicate, got $sql",
+            sql != null && sql.contains("WHERE collection_id = $collectionId", ignoreCase = true)
+        )
+    }
+
+    @Test
+    fun `the v6 migration drops the unscoped index set`() = withKiosk { _, db, engine ->
+        engine.ensureIndexes(engine.listCollections())
+        db.driver.executeUpdate(null, "DROP INDEX IF EXISTS \"idx_u_1_sku\"", 0)
+        db.driver.executeUpdate(
+            null,
+            "CREATE UNIQUE INDEX \"idx_u_1_sku\" ON records (collection_id, json_extract(data, '$.sku'))",
+            0
+        )
+
+        WorkspaceDatabase.Schema.migrate(db.driver, 5L, 6L)
+
+        val remaining = mutableListOf<String>()
+        db.driver.executeQuery(
+            null,
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'records' " +
+                "AND (name LIKE 'idx_u_%' OR name LIKE 'idx_c_%' OR name LIKE 'idx_n_%')",
+            0
+        ).use { c -> while (c.next().value) c.getString(0)?.let { remaining += it } }
+        assertTrue("the migration must drop the generated indexes, kept $remaining", remaining.isEmpty())
+
+        engine.ensureIndexes(engine.listCollections())
+        val sql = db.driver.executeQuery(
+            null,
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'idx_u_1_sku'",
+            0
+        ).use { c -> if (c.next().value) c.getString(0) else null }
+        assertTrue("ensureIndexes must recreate the scoped index, got $sql", sql?.contains("WHERE collection_id = 1") == true)
+    }
+
     private fun maxNumericId(db: WorkspaceDatabase): Long =
         db.driver.executeQuery(
             null,

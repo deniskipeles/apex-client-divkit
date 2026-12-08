@@ -59,6 +59,10 @@ Invoked via:
 | `camera_facing`| `string` | `"back"` | Selects `"back"` or `"front"` lens. |
 | `simulated_code`| `string`| `null` | Predefined input code for testing and headless CI. |
 | `uri` | `string` | `null` | Bitmap reference for the `ocr` mode: `data:image/...`, `content://`, `file://`, an absolute path, or bare base64 (also accepts `image` or `base64`). |
+| `continuous` | `boolean` | `true` | `ocr` only, and only when no `uri` is given: read the live camera analysis stream instead of asking for a still. `false` keeps the picker / camera-chooser flow. |
+| `frames` | `integer` | `2` | `ocr` continuous mode: how many consecutive reads must agree before the text is returned (clamped to `2..3`). |
+| `similarity` | `double` | `0.90` | `ocr` continuous mode: normalized Levenshtein similarity those reads must reach (clamped to `0.5..1.0`). |
+| `camera` | `boolean` | `true` | `"false"` forbids the camera, so `ocr` always opens the picker. |
 
 ---
 
@@ -84,7 +88,10 @@ Invoked via:
 | `block_count` | `integer`| Number of recognized text blocks. |
 | `blocks` | `array` | Per-block `{ text, bbox }` entries (`bbox` = `left,top,right,bottom`). |
 | `model` | `string` | Recognizer used (`ML Kit Text Recognition v2 (Latin)`). |
-| `status` | `string` | `"SUCCESS"`, `"FAILED"`, or `"UNSUPPORTED"` (no Android context). |
+| `similarity` | `double` | Continuous mode only: weakest similarity among the agreeing frames. |
+| `frames_matched` | `integer`| Continuous mode only: how many frames formed the consensus. |
+| `source` | `string` | `"camera"` for a continuous read; absent for a still image. |
+| `status` | `string` | `"SUCCESS"`, `"FAILED"`, `"CANCELLED"`, `"NO_INPUT"`, or `"UNSUPPORTED"` (no Android context). |
 | `timestamp` | `integer`| Unix epoch millisecond timestamp. |
 
 Default output mapping: `raw_value → user.scanned_code`, `format → user.scanned_format`,
@@ -94,6 +101,21 @@ Default output mapping: `raw_value → user.scanned_code`, `format → user.scan
 > OCR runs fully on-device through ML Kit Text Recognition v2 (Latin model, ≈4.1 MB).
 > For text that must then be embedded into a vector, use
 > [`tools://embedding/image_text`](embedding.md), which chains OCR and embedding.
+
+### Continuous OCR — no shutter, no file
+
+With no `uri` and the camera allowed, `ocr` opens the camera's `ImageAnalysis` stream and runs
+ML Kit on the `ImageProxy` media image directly: no JPEG in `cache/`, no `Bitmap` allocation and
+no "Capture" button. A single frame is a guess — motion blur or a reflection turns `TOTAL 12.50`
+into `TOTAL 12.5O` — so the reads are buffered in `OcrFrameConsensus` and the call returns only
+when `frames` consecutive reads agree within `similarity`. The camera overlay shows
+`Hold steady · 1/2` while it waits.
+
+The same sampler backs an inline `camera_viewfinder` block with `mode: "ocr"`, where it keeps
+reading and reports each *new* text once (an unchanged read is not a second scan).
+
+`frames: 3` demands three-way agreement (strict); `frames: 2` (the default) accepts two reads
+over a three-frame sliding window, so one blurred frame between two clean ones still resolves.
 
 ---
 

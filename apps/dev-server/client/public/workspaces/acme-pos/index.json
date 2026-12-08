@@ -166,6 +166,16 @@
           "value": 0
         },
         {
+          "name": "user.ocr_similarity",
+          "type": "string",
+          "value": "0"
+        },
+        {
+          "name": "user.ocr_frames",
+          "type": "integer",
+          "value": 0
+        },
+        {
           "name": "user.scan_image_uri",
           "type": "string",
           "value": ""
@@ -2486,7 +2496,7 @@
               "type": "text",
               "font_family": "monospace",
               "font_size": 11,
-              "text": "CONF  @{user.ocr_confidence}  •  BLOCKS  @{user.ocr_block_count}",
+              "text": "CONF  @{user.ocr_confidence}  •  BLOCKS  @{user.ocr_block_count}  •  MATCH  @{user.ocr_similarity}  •  FRAMES  @{user.ocr_frames}",
               "text_color": "#6EE7B7",
               "margins": {
                 "top": 4
@@ -2668,12 +2678,17 @@
                     "payload": {
                       "operation": "ocr",
                       "options": {
-                        "camera": "true"
+                        "camera": "true",
+                        "continuous": "true",
+                        "frames": "2",
+                        "similarity": "0.9"
                       },
                       "output": {
                         "text": "user.ocr_text",
                         "confidence": "user.ocr_confidence",
                         "block_count": "user.ocr_block_count",
+                        "similarity": "user.ocr_similarity",
+                        "frames_matched": "user.ocr_frames",
                         "source_image": "user.scan_image_uri"
                       }
                     }

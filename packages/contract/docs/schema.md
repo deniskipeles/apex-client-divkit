@@ -1,4 +1,4 @@
-# Workspace Database Schema (v5)
+# Workspace Database Schema (v6)
 
 Per-workspace SQLite schema. Copied verbatim from `WorkspaceDatabase.Schema.create()` in
 `apps/android/src/main/java/engine/db/WorkspaceDatabase.kt` (mirrored by
@@ -99,13 +99,21 @@ collection the engine derives:
 - `idx_c_<collectionId>_<n>` — `UNIQUE` index for each `composite_unique` field list.
 - `idx_n_<collectionId>_<field>` — non-unique index for each field with `"sql_indexed": true`.
 
-Each index is `(collection_id, json_extract(data, '$.<field>'))`, so a duplicate insert makes
-SQLite raise a constraint error and the planner can satisfy `collection_id = ? AND
-json_extract(data, '$.<field>') = ?` lookups from the index. `_applied_indexes` records the
-indexes currently in force; `ensureIndexes` reconciles it with the schema on import, creating
-missing indexes, dropping removed ones and recreating changed ones. Before creating a unique
-index it scans for existing duplicates and fails with a clear validation error if any are
-found.
+Each index is `(collection_id, json_extract(data, '$.<field>'))` and is **partial to its
+collection**: `... WHERE collection_id = <collectionId>`. The predicate matters — without it the
+index covers every row in `records`, so `idx_u_<inventory>_sku` would also reject two
+`order_lines` rows that share a sku, and a second order could not hold a product the first one
+already held. A duplicate insert inside the owning collection still makes SQLite raise a
+constraint error, and the planner still satisfies `collection_id = ? AND
+json_extract(data, '$.<field>') = ?` from the index because that equality implies the
+predicate.
+
+`_applied_indexes` records the indexes currently in force; `ensureIndexes` reconciles it with
+the schema on import, creating missing indexes, dropping removed ones and recreating changed
+ones. The ledger stores the field set but not the predicate, so the reconcile also reads each
+index's live `sqlite_master.sql` and rebuilds it when the predicate is missing. Before creating
+a unique index it scans for existing duplicates and fails with a clear validation error if any
+are found.
 
 ## Record identity
 
@@ -149,3 +157,16 @@ installation, and dropping them removes stale key material.
 `pbkdf2`, `encrypt`/`decrypt`, `sign`/`verify`, `derive_bits`, `generate_key`, `random`,
 `random_uuid`) that keep no state, so a workspace that wants a session protocol stores it in its
 own collection. See `docs/tools/crypto.md`.
+
+## Migration (v5 → v6)
+
+Schema-generated indexes became partial (`WHERE collection_id = <id>`). The unscoped form
+indexed every collection's rows, so a unique field on one collection rejected a legal duplicate
+in another — the reported case was `idx_u_1_sku` refusing a second order that carried an item
+the first order already held.
+
+`Schema.migrate` drops every `idx_u_*` / `idx_c_*` / `idx_n_*` index on `records` and clears
+`_applied_indexes` when `oldVersion < 6`; the next `ensureIndexes` pass recreates the scoped set
+from the collection schemas. No record data is touched, and a database that skipped the
+migration still upgrades on the first reconcile because `ensureIndexes` compares the live
+predicate, not just the ledger entry.

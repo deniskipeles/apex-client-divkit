@@ -107,6 +107,16 @@ const hubCard: any = {
         "value": 0,
       },
       {
+        "name": "user.ocr_similarity",
+        "type": "string",
+        "value": "0",
+      },
+      {
+        "name": "user.ocr_frames",
+        "type": "integer",
+        "value": 0,
+      },
+      {
         "name": "user.scan_image_uri",
         "type": "string",
         "value": "",

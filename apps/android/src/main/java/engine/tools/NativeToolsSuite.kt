@@ -58,6 +58,22 @@ object NativeToolsSuite {
      */
     var imageSourceSink: (suspend (allowCamera: Boolean) -> String?)? = null
 
+    /** One consensus read from the continuous in-memory OCR sampler. */
+    data class LiveOcrResult(
+        val text: String,
+        val similarity: Double,
+        val framesMatched: Int
+    )
+
+    /**
+     * Installed by the Android host to read text straight from the camera's analysis stream.
+     *
+     * Unlike [imageSourceSink] this never writes a file: frames are recognised in memory and the
+     * call returns once [requiredFrames] consecutive reads agree within [similarityThreshold].
+     * Null in unit tests, where OCR is driven by explicit image references.
+     */
+    var liveOcrSink: (suspend (requiredFrames: Int, similarityThreshold: Double) -> LiveOcrResult?)? = null
+
     @Serializable
     data class ToolSchema(
         val toolId: String,
@@ -820,6 +836,46 @@ object NativeToolsSuite {
         // forbids the camera; the file picker stays available.
         val allowCamera = (payload["camera"]?.jsonPrimitive?.contentOrNull ?: options["camera"])
             ?.equals("false", ignoreCase = true) != true
+
+        // Continuous mode reads the live analysis stream instead of asking for a still: no
+        // shutter, no cache file. `continuous=false` keeps the picker/camera-chooser behaviour.
+        val wantsContinuous = (payload["continuous"]?.jsonPrimitive?.contentOrNull ?: options["continuous"])
+            ?.equals("false", ignoreCase = true) != true
+        val liveSink = liveOcrSink
+        if (declaredUri == null && allowCamera && wantsContinuous && liveSink != null) {
+            val frames = (payload["frames"]?.jsonPrimitive?.contentOrNull ?: options["frames"])
+                ?.toIntOrNull()?.coerceIn(2, 3) ?: 2
+            val threshold = (payload["similarity"]?.jsonPrimitive?.contentOrNull ?: options["similarity"])
+                ?.toDoubleOrNull()?.coerceIn(0.5, 1.0) ?: 0.90
+            val read = liveSink(frames, threshold)
+                ?: return cancelled("OCR", "No text was read from the camera")
+            val data = mapOf(
+                "text" to read.text,
+                "similarity" to read.similarity,
+                "frames_matched" to read.framesMatched,
+                "block_count" to read.text.lines().count { it.isNotBlank() },
+                "status" to "SUCCESS",
+                "model" to "ML Kit Text Recognition v2 (Latin)",
+                "source" to "camera",
+                "timestamp" to currentTimeMillis()
+            )
+            return InternalToolResult(
+                summary = "OCR read ${read.text.length} chars from ${read.framesMatched} frame(s) " +
+                    "at ${(read.similarity * 100).toInt()}% agreement",
+                dataMap = data,
+                resultJson = buildJsonObject {
+                    data.forEach { (k, v) ->
+                        when (v) {
+                            is Float -> put(k, v.toDouble())
+                            is Double -> put(k, v)
+                            is Int -> put(k, v.toLong())
+                            else -> put(k, v.toString())
+                        }
+                    }
+                }
+            )
+        }
+
         val uri = declaredUri ?: run {
             val sink = imageSourceSink
                 ?: return noInput("OCR", "No image source host is installed")
