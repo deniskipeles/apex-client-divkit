@@ -20,6 +20,8 @@ fun EngineScreen(
     modifier: Modifier = Modifier,
     onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> },
     onReady: () -> Unit = {},
+    /** See [DivView]: a background card is `INVISIBLE`, never merely transparent. */
+    visible: Boolean = true,
 ) {
     var json by remember(initialJson) { mutableStateOf(initialJson) }
 
@@ -33,6 +35,7 @@ fun EngineScreen(
                 modifier = modifier,
                 onAction = onAction,
                 onReady = onReady,
+                visible = visible,
             )
         }
     }

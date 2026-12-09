@@ -112,4 +112,31 @@ final class ContractTests: XCTestCase {
         }
         XCTAssertEqual(TerminalRegistry.aliases, expected)
     }
+
+    func testWorkspaceIdentityMatchesTheSharedVectors() throws {
+        let url = contractDir.appendingPathComponent("fixtures/identity/workspace-identity.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let appKey = try XCTUnwrap(json?["appKey"] as? String)
+        let deviceId = try XCTUnwrap(json?["deviceId"] as? String)
+        let uid = try XCTUnwrap(json?["workspaceUid"] as? String)
+
+        let appId = try XCTUnwrap(WorkspaceIdentity.appId(deviceId: deviceId, appKey: appKey))
+        XCTAssertEqual(json?["appId"] as? String, appId)
+        XCTAssertEqual(
+            json?["clientId"] as? String,
+            WorkspaceIdentity.clientId(appId: appId, workspaceUid: uid)
+        )
+        XCTAssertEqual(
+            json?["workspaceKey"] as? String,
+            WorkspaceIdentity.workspaceKey(workspaceUid: uid, appKey: appKey)
+        )
+
+        // A blank key fails closed: no identifier every install would share.
+        XCTAssertNil(WorkspaceIdentity.appId(deviceId: deviceId, appKey: ""))
+        XCTAssertNil(WorkspaceIdentity.workspaceKey(workspaceUid: uid, appKey: "  "))
+        XCTAssertTrue(WorkspaceIdentity.isWorkspaceKey(
+            try XCTUnwrap(json?["workspaceKey"] as? String)
+        ))
+        XCTAssertFalse(WorkspaceIdentity.isWorkspaceKey("pk_live_bdbc75560c43b6605370bf4a"))
+    }
 }

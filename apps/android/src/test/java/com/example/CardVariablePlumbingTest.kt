@@ -110,6 +110,17 @@ class CardVariablePlumbingTest {
     }
 
     @Test
+    fun inertActionsAreRecognisedBeforeTheyReachTheRouter() {
+        // A modal panel claims its own taps with `app://noop`; without the short-circuit the URL
+        // is owned by `app://` and would be dispatched as an unknown operation.
+        assertTrue(EngineActionSchemes.isNoop("app://noop"))
+        assertTrue(EngineActionSchemes.isNoop(" app://noop/ "))
+        assertTrue(EngineActionSchemes.owns("app://noop"))
+        assertFalse(EngineActionSchemes.isNoop("app://noop2"))
+        assertFalse(EngineActionSchemes.isNoop("tools://scan/scan"))
+    }
+
+    @Test
     fun setVariableUrlUpdatesTheCardVariable() {
         val renderer = render(
             """

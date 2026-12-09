@@ -8,7 +8,7 @@ import kotlinx.serialization.json.*
  *
  * Tool showcase cards are not written in Kotlin: each lives in `resources/demo/apex/tools/<tool>.json`
  * and is loaded through [DemoCardRepository]. The builders here only cover the small pieces the
- * host composes at runtime (on-the-fly buttons, hardware triggers, the tool action button) and
+ * host composes at runtime (tool trigger buttons, hardware triggers, the tool action button) and
  * the assembled showcase card.
  */
 object SduiOnFlyBuilder {
@@ -135,33 +135,6 @@ object SduiOnFlyBuilder {
                 put("source", "sdui_on_fly_builder")
             }
         }
-    }
-
-    /**
-     * Dynamically injects a new DivKit component node into the root container of an existing
-     * DivKit JSON card on the fly.
-     */
-    fun injectBlockIntoCard(currentCardJson: String, newBlock: JsonObject, prepend: Boolean = false): String {
-        val rootObj = Json.parseToJsonElement(currentCardJson).jsonObject
-        val cardObj = rootObj["card"]?.jsonObject ?: return currentCardJson
-        val statesArr = cardObj["states"]?.jsonArray ?: return currentCardJson
-        if (statesArr.isEmpty()) return currentCardJson
-        val firstState = statesArr[0].jsonObject
-        val divObj = firstState["div"]?.jsonObject ?: return currentCardJson
-        val existingItems = divObj["items"]?.jsonArray?.toMutableList() ?: mutableListOf()
-
-        if (prepend && existingItems.isNotEmpty()) {
-            existingItems.add(1.coerceAtMost(existingItems.size), newBlock)
-        } else {
-            existingItems.add(newBlock)
-        }
-
-        val updatedDiv = JsonObject(divObj + ("items" to JsonArray(existingItems)))
-        val updatedFirstState = JsonObject(firstState + ("div" to updatedDiv))
-        val updatedStates = JsonArray(listOf(updatedFirstState) + statesArr.drop(1))
-        val updatedCard = JsonObject(cardObj + ("states" to updatedStates))
-        val updatedRoot = JsonObject(rootObj + ("card" to updatedCard))
-        return prettyJson.encodeToString(JsonObject.serializer(), updatedRoot)
     }
 
     /**

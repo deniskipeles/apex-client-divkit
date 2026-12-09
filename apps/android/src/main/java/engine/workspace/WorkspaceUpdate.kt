@@ -38,7 +38,15 @@ object WorkspaceUpdate {
 
     fun directory(filesDir: File): File = File(filesDir, UPDATE_DIR)
 
-    fun appliedVersion(id: String, filesDir: File?): String? = meta(id, filesDir)?.str("version")
+    /** The revision label of the applied update (`v1.7.0`), or null when none was applied. */
+    fun appliedVersion(id: String, filesDir: File?): String? {
+        val stored = meta(id, filesDir) ?: return null
+        return stored.str("versionLabel") ?: stored.str("version")
+    }
+
+    /** Structured revision of the applied update, parsed from its stored label. */
+    fun appliedWorkspaceVersion(id: String, filesDir: File?): WorkspaceVersion? =
+        WorkspaceVersion.parse(meta(id, filesDir)?.get("version")) ?: WorkspaceVersion.parseText(appliedVersion(id, filesDir))
 
     fun appliedAt(id: String, filesDir: File?): Long? =
         meta(id, filesDir)?.str("appliedAt")?.toLongOrNull()
@@ -165,7 +173,7 @@ object WorkspaceUpdate {
         return Outcome(false, "update failed — $lastError")
     }
 
-    private fun store(
+    fun store(
         filesDir: File,
         id: String,
         raw: ByteArray,
@@ -173,19 +181,16 @@ object WorkspaceUpdate {
         fetched: WorkspaceBundle,
         sourceUrl: String
     ): Outcome {
-        val previous = appliedVersion(id, filesDir)
         val dir = File(directory(filesDir), id)
         forget(id)
         if (dir.exists()) dir.deleteRecursively()
         dir.mkdirs()
         if (encrypted) File(dir, ENCRYPTED).writeBytes(raw) else File(dir, PLAINTEXT).writeBytes(raw)
-        val version = fetched.manifest.str("schemaVersion")
-            ?: fetched.manifest.str("version")
-            ?: previous
-            ?: "update"
+        val version = fetched.versionLabel
         File(dir, META).writeText(
             buildJsonObject {
-                put("version", version)
+                fetched.version?.let { put("version", it.toJson()) }
+                put("versionLabel", version)
                 put("appliedAt", System.currentTimeMillis().toString())
                 put("source", sourceUrl)
                 put("encrypted", encrypted)
@@ -211,6 +216,12 @@ object WorkspaceUpdate {
     private fun log(message: String) {
         runCatching { android.util.Log.i("WorkspaceUpdate", message) }
     }
+
+    /**
+     * GETs [url] and returns the body, or throws with the status. Public so the QR importer can
+     * fetch a scanned `.bin` / `.zip` / `.json` address without a second HTTP client.
+     */
+    fun fetchBytes(url: String): ByteArray = fetch(url)
 
     private fun fetch(url: String): ByteArray {
         val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {

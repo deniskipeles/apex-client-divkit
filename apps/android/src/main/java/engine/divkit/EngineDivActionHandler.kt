@@ -42,6 +42,16 @@ internal object EngineActionSchemes {
 
     fun owns(url: String): Boolean =
         OWNED.any(url::startsWith) || url.startsWith("div-action://terminal.tool.invoke")
+
+    /**
+     * `app://noop` — a deliberately inert action.
+     *
+     * A card needs a way to make a container *consume* a tap without doing anything: a modal's
+     * panel sits on a full-screen scrim, and without its own action the tap falls through the
+     * panel to whatever the scrim or the page behind it does. Claiming the tap is the whole
+     * point, so this is answered synchronously instead of being queued and dispatched.
+     */
+    fun isNoop(url: String): Boolean = url.trim().trimEnd('/') == "app://noop"
 }
 
 /**
@@ -80,6 +90,9 @@ internal class EngineDivActionHandler(
         resolver: ExpressionResolver,
     ): Boolean {
         val url = runCatching { action.url?.evaluate(resolver)?.toString() }.getOrNull()
+        // Claimed before anything is queued: an inert action must not wait behind a tool call,
+        // and it must not reach the router as an unknown scheme.
+        if (url != null && EngineActionSchemes.isNoop(url)) return true
         // The URL form of `set_variable` carries no typed half, so DivKit would drop it; evaluate
         // it here, which is what makes a card's tabs, filters and modals react at all.
         if (url != null) {

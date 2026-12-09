@@ -6,7 +6,12 @@
     "subtitle": "Work & payments for motorcycle-taxi riders",
     "accent": "#F59E0B",
     "terminal": "BODA-001",
-    "android": false
+    "android": false,
+    "version": {
+      "major": 1,
+      "minor": 0,
+      "patch": 0
+    }
   },
   "manifest": {
     "format": "apex.workspace/1",
@@ -24,6 +29,11 @@
       "hapticVibration": true,
       "clipboardAccess": true,
       "offlinePageCaching": true
+    },
+    "version": {
+      "major": 1,
+      "minor": 0,
+      "patch": 0
     },
     "unread": 1,
     "hub": "card.json",

@@ -60,6 +60,12 @@ data class WorkspaceBundle(
 
     val cardNames: List<String> get() = cards.map { it.name }
 
+    /** Structured revision from the manifest; null when the workspace declares none. */
+    val version: WorkspaceVersion? get() = manifest.workspaceVersion()
+
+    /** `v1.7.0` — what the chip, the pill and the update banner show. */
+    val versionLabel: String get() = manifest.workspaceVersionLabel()
+
     fun card(name: String): JsonObject? = cards.firstOrNull { it.name == name }?.body
 
     /** `user.*` declarations from the hub, reused by every pushed card. */
@@ -130,7 +136,10 @@ object WorkspaceBundleCodec {
             .getOrElse { throw WorkspaceFormatException("not a JSON object") }
         val format = root.str("format")
         if (format != null && format != FORMAT) throw WorkspaceFormatException("unsupported bundle format '$format'")
-        val manifest = root["manifest"]?.jsonObject ?: throw WorkspaceFormatException("missing manifest")
+        val manifest = withRootVersion(
+            root["manifest"]?.jsonObject ?: throw WorkspaceFormatException("missing manifest"),
+            root
+        )
         validateManifest(manifest)
         val hub = root["hub"]?.jsonObject ?: throw WorkspaceFormatException("missing hub card")
         val cards = root["cards"]?.jsonArray?.mapNotNull { el ->
@@ -162,8 +171,10 @@ object WorkspaceBundleCodec {
         if (format == FORMAT || root["cards"] is kotlinx.serialization.json.JsonArray) {
             return decode(text)
         }
-        val manifest = root["manifest"]?.jsonObject
-            ?: throw WorkspaceFormatException("missing manifest")
+        val manifest = withRootVersion(
+            root["manifest"]?.jsonObject ?: throw WorkspaceFormatException("missing manifest"),
+            root
+        )
         validateManifest(manifest)
         val hub = root["hub"]?.jsonObject?.get("card")?.jsonObject
             ?: throw WorkspaceFormatException("missing hub card")
@@ -187,23 +198,29 @@ object WorkspaceBundleCodec {
         )
     }
 
-    /** Loads a workspace folder: `workspace.json` plus the files it names. */
+    /**
+     * Loads a workspace folder: `workspace.json` plus the files it names.
+     *
+     * A blank [dir] reads the source's root, which is how an imported zip (already stripped of its
+     * top-level directory) and a classpath folder share this parser.
+     */
     fun fromDirectory(source: WorkspaceSource, dir: String): WorkspaceBundle {
-        val manifestText = source.read("$dir/workspace.json")
-            ?: throw WorkspaceFormatException("missing $dir/workspace.json")
+        fun at(path: String): String = if (dir.isBlank()) path else "$dir/$path"
+        val manifestText = source.read(at("workspace.json"))
+            ?: throw WorkspaceFormatException("missing ${at("workspace.json")}")
         val manifest = runCatching { Json.parseToJsonElement(manifestText).jsonObject }
-            .getOrElse { throw WorkspaceFormatException("$dir/workspace.json is not a JSON object") }
+            .getOrElse { throw WorkspaceFormatException("${at("workspace.json")} is not a JSON object") }
         validateManifest(manifest)
 
         fun readDoc(path: String, what: String): JsonObject =
-            source.read("$dir/$path")?.let {
+            source.read(at(path))?.let {
                 runCatching { Json.parseToJsonElement(it).jsonObject }
-                    .getOrElse { throw WorkspaceFormatException("$dir/$path is not a JSON object") }
-            } ?: throw WorkspaceFormatException("missing $what ($dir/$path)")
+                    .getOrElse { throw WorkspaceFormatException("${at(path)} is not a JSON object") }
+            } ?: throw WorkspaceFormatException("missing $what (${at(path)})")
 
         val hub = readDoc(manifest.str("hub") ?: "card.json", "hub card")
         val catalog = (manifest.str("catalog") ?: "tool_catalog.json")
-            .let { path -> source.read("$dir/$path") }
+            .let { path -> source.read(at(path)) }
             ?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
 
         val cardDir = manifest["cards"]?.jsonObject?.str("dir") ?: "tools"
@@ -211,7 +228,7 @@ object WorkspaceBundleCodec {
             ?.mapNotNull { it.jsonPrimitive.contentOrNull }
             ?: emptyList()
         val cards = order.mapNotNull { name ->
-            val body = source.read("$dir/$cardDir/$name.json")?.let {
+            val body = source.read(at("$cardDir/$name.json"))?.let {
                 runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull()
             } ?: return@mapNotNull null
             WorkspaceCard(name, body, body.str("title"))
@@ -222,18 +239,18 @@ object WorkspaceBundleCodec {
             ?.mapNotNull { it.jsonPrimitive.contentOrNull }
             .orEmpty()
         // index.json is what runtime imports append to, so the union keeps both authoring styles.
-        val indexed = source.read("$dir/$collectionDir/index.json")
+        val indexed = source.read(at("$collectionDir/index.json"))
             ?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
             ?.get("collections")?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }
             .orEmpty()
         val collectionIndex = (declared + indexed).distinct()
         val collections = collectionIndex.mapNotNull { file ->
-            source.read("$dir/$collectionDir/$file")?.let {
+            source.read(at("$collectionDir/$file"))?.let {
                 runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull()
             }
         }
 
-        val icons = manifest.str("icons")?.let { path -> source.read("$dir/$path") }
+        val icons = manifest.str("icons")?.let { path -> source.read(at(path)) }
             ?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
             ?.mapValues { it.value.jsonPrimitive.contentOrNull.orEmpty() }
             ?: emptyMap()
@@ -243,6 +260,16 @@ object WorkspaceBundleCodec {
 
     /** Manifest text as written back to disk for an imported workspace. */
     fun prettyManifest(manifest: JsonObject): String = Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), manifest)
+
+    /**
+     * `index.json` may carry the revision at the top level (`meta.version`) as well as inside
+     * the manifest. The manifest wins; the top-level copy keeps a payload readable on its own.
+     */
+    private fun withRootVersion(manifest: JsonObject, root: JsonObject): JsonObject {
+        if (manifest["version"] != null) return manifest
+        val version = root.workspaceVersion() ?: return manifest
+        return JsonObject(manifest + ("version" to version.toJson()))
+    }
 
     fun validateManifest(manifest: JsonObject) {
         val id = manifest.str("id")

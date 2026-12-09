@@ -374,7 +374,17 @@ export function WorkspaceView() {
                       </code>
                       <div className="flex flex-wrap gap-1.5">
                         <Chip tone="emerald">{`${share.cardCount} cards`}</Chip>
-                        {share.schemaVersion && <Chip>{`schema ${share.schemaVersion}`}</Chip>}
+                        <Chip>{`v${share.version.major}.${share.version.minor}.${share.version.patch}`}</Chip>
+                        {share.workspaceKey && (
+                          <button
+                            type="button"
+                            onClick={() => void navigator.clipboard?.writeText(share.workspaceKey ?? '')}
+                            className="rounded-full border border-panel-line px-2 py-0.5 font-mono text-[10px] text-ink-dim hover:text-ink"
+                            title="Public workspace key — scan or paste it on the handset"
+                          >
+                            {share.workspaceKey}
+                          </button>
+                        )}
                         <Chip tone={share.encrypted ? 'sky' : 'amber'}>
                           {share.encrypted ? 'workspace.bin signed' : 'plaintext bundle'}
                         </Chip>

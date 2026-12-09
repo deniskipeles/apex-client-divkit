@@ -21,12 +21,13 @@ object WorkspaceShareLink {
         return normalise(candidate)
     }
 
-    /** A directory becomes `<dir>/index.json`; a document (`index.json`, `workspace.bin`, `share`) is kept. */
+    /** A directory becomes `<dir>/index.json`; a document (`.json`, `.bin`, `.zip`, `share`) is kept. */
     fun normalise(url: String): String {
         val base = url.trimEnd('/')
         if (base.isBlank()) return base
         val last = base.substringAfterLast('/')
-        if (last.endsWith(".json") || last == "workspace.bin" || last == "share") return base
-        return "$base/index.json"
+        val isDocument = last == "share" ||
+            listOf(".json", ".bin", ".zip").any { last.endsWith(it, ignoreCase = true) }
+        return if (isDocument) base else "$base/index.json"
     }
 }

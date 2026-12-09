@@ -32,8 +32,12 @@ class TenantLauncherCardUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun spec(id: String, name: String, tunnel: String = "https://till.example.com") =
-        TenantWorkspaceSpec(
+    private fun spec(
+        id: String,
+        name: String,
+        tunnel: String = "https://till.example.com",
+        version: String = "v1.4"
+    ) = TenantWorkspaceSpec(
             tenantId = id,
             displayName = name,
             terminalCode = id.uppercase(),
@@ -42,7 +46,8 @@ class TenantLauncherCardUiTest {
             mode = EngineConfig.Mode.HYBRID,
             capabilities = emptySet(),
             isBuiltInDemo = false,
-            tunnelUrl = tunnel
+            tunnelUrl = tunnel,
+            versionLabel = version
         )
 
     private val threeTools = WorkspaceToolPermissions(
@@ -54,7 +59,6 @@ class TenantLauncherCardUiTest {
     private fun renderGrid(
         spec: TenantWorkspaceSpec,
         permissions: WorkspaceToolPermissions = threeTools,
-        cachedBadge: String = "v1.4",
         unreadCount: Int = 0,
         onClick: () -> Unit = {}
     ) {
@@ -63,7 +67,7 @@ class TenantLauncherCardUiTest {
                 ConnectedTenantGridCard(
                     spec = spec,
                     permissions = permissions,
-                    cachedBadge = cachedBadge,
+                    versionLabel = spec.versionLabel,
                     unreadCount = unreadCount,
                     onClick = onClick,
                     onOpenWorkspaceSettings = {},
@@ -133,7 +137,7 @@ class TenantLauncherCardUiTest {
                 ConnectedTenantListCard(
                     spec = spec("owner_pos", "APEX Owner"),
                     permissions = threeTools,
-                    cachedBadge = "v1.4",
+                    versionLabel = spec("owner_pos", "APEX Owner").versionLabel,
                     unreadCount = 0,
                     onClick = {},
                     onOpenWorkspaceSettings = {},

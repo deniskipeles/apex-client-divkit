@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.enginehost.EngineThemeMode
@@ -209,10 +210,12 @@ fun AppSettingsBottomSheet(
                 )
             }
 
-            // Hardware Device ID with Copy Icon
+            // App ID: HMAC(APP_KEY, device id). It identifies this install to the gateway, and
+            // every workspace id and workspace key is derived from it, so it is the only value
+            // worth copying out of here.
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Hardware Device ID",
+                    text = "App ID (derived from APEX_APP_KEY + device)",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = colorScheme.primary
@@ -231,20 +234,25 @@ fun AppSettingsBottomSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = uiState.hardwareDeviceId,
-                            fontSize = 15.sp,
+                            text = uiState.appId,
+                            fontSize = 13.sp,
                             fontFamily = FontFamily.Monospace,
-                            color = colorScheme.onSurface
+                            color = colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("settings_app_id_value")
                         )
                         IconButton(
                             onClick = {
-                                copyToSystemClipboard(context, "Hardware Device ID", uiState.hardwareDeviceId)
+                                copyToSystemClipboard(context, "App ID", uiState.appId)
                             },
-                            modifier = Modifier.size(36.dp).testTag("copy_device_id_button")
+                            modifier = Modifier.size(36.dp).testTag("copy_app_id_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
-                                contentDescription = "Copy Device ID",
+                                contentDescription = "Copy App ID",
                                 tint = colorScheme.onSurfaceVariant
                             )
                         }
@@ -377,8 +385,10 @@ fun ConnectNewWorkspaceBottomSheet(
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
 
-    var desktopAddress by remember { mutableStateOf("") }
-    var pairing by remember { mutableStateOf<DesktopPairing?>(null) }
+    // A pairing code scanned from the launcher lands here, so the sheet opens already filled.
+    val scannedPairing = remember { viewModel.consumePendingPairing() }
+    var desktopAddress by remember { mutableStateOf(scannedPairing?.lanUrl.orEmpty()) }
+    var pairing by remember { mutableStateOf(scannedPairing) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -420,17 +430,24 @@ fun ConnectNewWorkspaceBottomSheet(
                         scanning = true
                         val outcome = CameraHost.run(CameraMode.Scan, "back", 1280)
                         scanning = false
-                        val scanned = (outcome as? CameraOutcome.Scanned)
-                            ?.let { DesktopPairing.parse(it.value) }
-                        if (scanned == null) {
-                            Toast.makeText(
+                        val text = (outcome as? CameraOutcome.Scanned)?.value
+                        val scanned = text?.let { DesktopPairing.parse(it) }
+                        when {
+                            scanned != null -> {
+                                desktopAddress = scanned.lanUrl
+                                pairing = scanned
+                            }
+                            // A workspace code is not a pairing payload: hand it to the installer,
+                            // which knows a `.bin`, a `.zip`, an `index.json` link and a `wskey_`.
+                            !text.isNullOrBlank() -> {
+                                onDismiss()
+                                viewModel.handleScannedQr(text)
+                            }
+                            else -> Toast.makeText(
                                 context,
-                                "That code is not a desktop pairing QR",
+                                "Scan cancelled",
                                 Toast.LENGTH_SHORT
                             ).show()
-                        } else {
-                            desktopAddress = scanned.lanUrl
-                            pairing = scanned
                         }
                     }
                 },

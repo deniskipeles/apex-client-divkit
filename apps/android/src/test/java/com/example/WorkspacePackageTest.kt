@@ -7,7 +7,12 @@ import engine.workspace.WorkspaceBundleCodec
 import engine.workspace.WorkspaceCipher
 import engine.workspace.WorkspaceFormatException
 import engine.workspace.WorkspaceRepository
+import engine.workspace.QrTarget
+import engine.workspace.WorkspaceQrResolver
 import engine.workspace.WorkspaceShareLink
+import engine.workspace.WorkspaceVersion
+import engine.workspace.workspaceVersionLabel
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -249,12 +254,103 @@ class WorkspacePackageTest {
         assertEquals("$base/index.json", WorkspaceShareLink.resolve(base))
         assertEquals("$base/index.json", WorkspaceShareLink.resolve("  $base/  "))
         assertEquals("$base/workspace.bin", WorkspaceShareLink.resolve("$base/workspace.bin"))
+        // A zip and an arbitrary `.bin` name the archive itself; appending `/index.json` would
+        // turn a downloadable bundle into a 404.
+        assertEquals("$base/workspace.zip", WorkspaceShareLink.resolve("$base/workspace.zip"))
+        assertEquals("$base/owner-pos.bin", WorkspaceShareLink.resolve("$base/owner-pos.bin"))
         assertEquals("$base/share", WorkspaceShareLink.resolve("$base/share"))
         assertEquals(
             "https://gateway.example/workspaces/owner-pos/index.json",
             WorkspaceShareLink.resolve("scanned: https://gateway.example/workspaces/owner-pos.")
         )
         assertNull(WorkspaceShareLink.resolve("not a link"))
+    }
+
+    @Test
+    fun qrResolverClassifiesEveryCodeShape() {
+        assertEquals(
+            QrTarget.Pairing::class,
+            WorkspaceQrResolver.resolve(
+                """{"desktop_host":"apex-desktop","tenant_id":"owner_pos","lan_url":"http://192.168.1.20:8080"}"""
+            )::class
+        )
+        assertEquals(
+            QrTarget.WorkspaceKey::class,
+            WorkspaceQrResolver.resolve("wskey_2feb49aaa9522ddc9dc25f93724f55fb")::class
+        )
+        val bin = WorkspaceQrResolver.resolve("https://gw.example/api/workspaces/owner-pos/workspace.bin")
+        assertTrue(bin is QrTarget.Url && bin.kind == QrTarget.Kind.BIN)
+        val zip = WorkspaceQrResolver.resolve("https://gw.example/api/workspaces/owner-pos/workspace.zip")
+        assertTrue(zip is QrTarget.Url && zip.kind == QrTarget.Kind.ZIP)
+        val json = WorkspaceQrResolver.resolve("https://gw.example/api/workspaces/owner-pos/index.json")
+        assertTrue(json is QrTarget.Url && json.kind == QrTarget.Kind.JSON)
+        // A bare directory is still a workspace address: the importer appends `index.json`.
+        val gateway = WorkspaceQrResolver.resolve("https://gw.example/api/workspaces/owner-pos")
+        assertTrue(gateway is QrTarget.Url && gateway.url.endsWith("/index.json"))
+        assertEquals(QrTarget.Kind.GATEWAY, (gateway as QrTarget.Url).kind)
+        assertTrue(WorkspaceQrResolver.resolve("hello world") is QrTarget.Unknown)
+        assertTrue(WorkspaceQrResolver.resolve("   ") is QrTarget.Unknown)
+    }
+
+    @Test
+    fun workspaceVersionParsesStructuredAndLegacyForms() {
+        val structured = Json.parseToJsonElement("""{"major":1,"minor":7,"patch":3}""")
+        assertEquals(WorkspaceVersion(1, 7, 3), WorkspaceVersion.parse(structured))
+        assertEquals("v1.7.3", WorkspaceVersion.parse(structured)!!.label())
+        assertEquals(WorkspaceVersion(1, 7, 0), WorkspaceVersion.parseText("1.7"))
+        assertEquals(WorkspaceVersion(1, 6, 3), WorkspaceVersion.parseText("v1.6.3"))
+        assertEquals(WorkspaceVersion(2, 0, 0), WorkspaceVersion.parseText("2"))
+        assertNull(WorkspaceVersion.parseText(""))
+        assertNull(WorkspaceVersion.parseText("draft"))
+        assertNull(WorkspaceVersion.parse(Json.parseToJsonElement("{}")))
+
+        val manifest = Json.parseToJsonElement("""{"schemaVersion":"1.4"}""").jsonObject
+        assertEquals("v1.4.0", manifest.workspaceVersionLabel())
+        assertEquals(
+            "v2.0.1",
+            Json.parseToJsonElement("""{"version":{"major":2,"minor":0,"patch":1},"schemaVersion":"1.4"}""")
+                .jsonObject.workspaceVersionLabel()
+        )
+        assertEquals("v1.0.0", Json.parseToJsonElement("{}").jsonObject.workspaceVersionLabel())
+        assertTrue(WorkspaceVersion(1, 7, 0) > WorkspaceVersion(1, 6, 9))
+        assertTrue(WorkspaceVersion(2, 0, 0) > WorkspaceVersion(1, 99, 99))
+    }
+
+    @Test
+    fun zipImportUnpacksAWrappingFolderAndRefusesAnEncryptedBlob() {
+        val filesDir = tempDir()
+        val zip = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { entries ->
+                fun put(name: String, body: String) {
+                    entries.putNextEntry(ZipEntry(name))
+                    entries.write(body.toByteArray())
+                    entries.closeEntry()
+                }
+                put(
+                    "owner_pos/workspace.json",
+                    """{"format":"apex.workspace/1","id":"owner_pos","title":"APEX Owner",
+                        "version":{"major":3,"minor":1,"patch":0},"hub":"card.json",
+                        "collections":{"dir":"collections","files":[]},
+                        "cards":{"dir":"tools","order":["home"]}}"""
+                )
+                put("owner_pos/card.json", """{"card":{"type":"container","items":[]}}""")
+                put("owner_pos/tools/home.json", """{"type":"container","items":[]}""")
+                put("owner_pos/icons/logo.png", "not json")
+            }
+        }.toByteArray()
+
+        val outcome = DevWorkspaceImport.importZip("", zip, filesDir)
+        assertTrue(outcome.message, outcome.ok)
+        assertEquals("owner_pos", outcome.id)
+        val imported = WorkspaceRepository.importedBundle("owner_pos", filesDir)
+        assertNotNull(imported)
+        assertEquals("v3.1.0", imported!!.versionLabel)
+        assertEquals(listOf("home"), imported.cardNames)
+
+        val encrypted = WorkspaceCipher.encrypt("{}".toByteArray(), key)
+        val refused = DevWorkspaceImport.importFromBytes("", encrypted, filesDir)
+        assertTrue(!refused.ok)
+        assertTrue(refused.message, refused.message.contains("workspace update"))
     }
 
     @Test

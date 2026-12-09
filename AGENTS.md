@@ -112,13 +112,12 @@ so adding a workspace is a folder plus `demo/workspaces.json`, never a Kotlin ch
   workspace under `filesDir/workspaces/<id>`, shadow the packaged copy (`DemoCardRepository`
   checks `importedBundle` first), and `unload` deletes the folder.
 - A downloaded update lands in `filesDir/workspace_updates/<id>/` (`WorkspaceUpdate`), carries
-  the encrypted `workspace.bin` plus `update.json` (`version`, `appliedAt`, `source`,
-  `sha256`), and outranks both the packaged copy and a dev import in
-  `WorkspaceRepository.loadAll`. The workspace `⋮ → Update workspace` action pulls it from the
-  gateway, re-signs the fetched hub card as a new cached schema version and rebuilds the specs,
-  so the card, the `v…` chip and the rollback ledger move together. `needsDemoCardRefresh`
-  skips re-seeding the packaged demo card while an update is applied — deleting
-  `workspace_updates/<id>` is how you go back to the built-in card.
+  the encrypted `workspace.bin` plus `update.json` (`version` as `{major,minor,patch}`,
+  `versionLabel`, `appliedAt`, `source`, `sha256`), and outranks both the packaged copy and a
+  dev import in `WorkspaceRepository.loadAll`. The workspace `⋮ → Update workspace` action pulls
+  it from the gateway, re-signs the fetched hub card and rebuilds the specs, so the card and the
+  `v…` chip move together. Deleting `workspace_updates/<id>` is how you go back to the built-in
+  card.
 - `GATEWAY_URL` (`.env`, gitignored; documented in `.env.example`) is the default authoring/
   update gateway. `WorkspaceUpdate.endpoint` reads `manifest.urls.updates.baseUrl` →
   `BuildConfig.GATEWAY_URL` → `urls.tunnel + /workspaces` (the shipped tunnel hosts are demo
@@ -132,8 +131,41 @@ so adding a workspace is a folder plus `demo/workspaces.json`, never a Kotlin ch
 - `WorkspaceRepository.loadAll()` defaults `filesDir` to `currentAndroidContext.filesDir`, so
   `WorkspaceProvisioner.defaultWorkspaces` (and therefore the startup spec list) already sees an
   applied update or import — a chip that says "Built-in Demo" after an update means that
-  default was lost. `workspace.json`'s `schemaVersion` carries into the chip and the update
+  default was lost. `workspace.json`'s `version` (`{major,minor,patch}`; the legacy
+  `schemaVersion` string still parses) carries into the chip, the launcher pill and the update
   outcome, so bumping it in TypeScript is the version handshake.
+
+### Identity, pairing and the workspace key
+
+Nothing identifies an install by hardware id, and no id is hard-coded in Kotlin.
+
+- `engine/crypto/WorkspaceIdentity.kt` — three HMAC-SHA256 values with domain-separation
+  prefixes, mirrored byte-for-byte by `apps/dev-server/server/utils/workspaceIdentity.ts` and
+  `apps/ios/Sources/Contract/WorkspaceIdentity.swift`:
+
+  ```
+  appId        HMAC(key = APP_KEY, msg = "app-id:v1:"    + deviceId) → app_<32 hex>
+  clientId     HMAC(key = appId,   msg = "client-id:v1:" + uid)      → workspace://<32 hex>
+  workspaceKey HMAC(key = APP_KEY, msg = "ws-key:v1:"    + uid)      → wskey_<32 hex>
+  ```
+
+  `packages/contract/fixtures/identity/workspace-identity.json` is the shared vector
+  (`WorkspaceIdentityContractTest`, `ContractTests.testWorkspaceIdentityMatchesTheSharedVectors`,
+  `workspaceGateway.test.ts` all read it). `APP_KEY` comes from `-PapexAppKey=` /
+  `APEX_APP_KEY` (`BuildConfig.APP_KEY`); a blank key derives **no** identifier, so pairing is
+  unavailable, the workspace key row stays hidden and the settings sheet says so.
+- `com/example/enginehost/DeviceIdentity.kt` — the only input is
+  `Settings.Secure.ANDROID_ID`; it never leaves the app, only its HMACs do.
+- `engine/workspace/WorkspaceQrResolver.kt` + `SduiEngineViewModel.handleScannedQr` — one
+  scanner for every code shape: a desktop pairing payload fills the Connect sheet, a `wskey_` /
+  `workspace://` / `https://…/workspace.bin|.zip|index.json` code installs the workspace.
+  `installScannedTarget` fetches, `installScannedBundle` classifies by container (`APXW` →
+  `WorkspaceUpdate.store` on both channels; zip → `DevWorkspaceImport.importZip`, plaintext →
+  `importBundleText`, both dev-only), then `reloadWorkspacePackages` rebuilds the specs so the
+  workspace appears without a restart. An already-installed id/key opens instead of re-fetching.
+- The workspace key is **public** (it is what a QR carries). Show it, do not derive a secret
+  from it: it names a workspace for this app, and the gateway still authorises by its own
+  token.
 - Collection `"seed"` rows are inserted by `ApexKitDatabaseEngine.importTenantSchema` when the
   collection is empty; that is why the demo workspaces need no Kotlin seed data.
 - Custom icons travel as base64 PNG/JPEG in `icons/icons.json` (dev zip import supported) and
@@ -358,8 +390,11 @@ tenant too:
 - `SduiEngineViewModel` — seed the same variables in the `EngineStateBridge.pushBatch(...)`
   reset so the card renders populated before the first tool call.
 - `SduiEngineViewModel` + `DeveloperDiagnosticsSheet` — the workspace's developer surface is a
-  `⋮ → Developer diagnostics` overlay, not a block under the card. There is no on-the-fly builder
-  and no manual refresh; the signed cached schema is the only source of truth.
+  `⋮ → Developer diagnostics` overlay, not a block under the card. It shows the revision
+  (`v…`), the origin, the derived client id and the workspace key. There is no on-the-fly
+  builder, no manual refresh and no schema-rollback ledger: the card the bundle ships (or the
+  applied update) is the only source of truth, and going back means deleting
+  `workspace_updates/<id>`.
 - `DivKitMultiplatform.resolveIcon(name)` — map any new `icon` names to a Material icon; the
   demo also showcases the `icons://native/<name>` scheme via `buildNativeIconSchemeBlock`.
 
@@ -419,6 +454,12 @@ app state instead of authoring defaults:
   DivKit and every tab, filter and modal stayed inert. The URL form is evaluated in
   `EngineDivActionHandler` (DivKit evaluates only the typed half), which is also where an
   `@{…}` value is resolved against the live controller.
+- **`app://noop` claims a tap and does nothing.** A modal panel needs to consume the tap on its
+  own surface, or it falls through to the scrim behind it; `EngineActionSchemes.isNoop` answers
+  before the URL is queued, so it never reaches the router as an unknown operation.
+- **A background card in the nav stack is `INVISIBLE`, not just `alpha(0f)`.** Transparency only
+  skips drawing: the hidden page stayed hit-testable and its modal swallowed taps meant for the
+  page on top, so `DivView(visible = false)` hides the platform view and keeps the card's state.
 - **`tools://<tool>/<op>?a=b&out=<variable>`**: the query is split off before the tool/operation
   split and folded into the flat options (`payload.options` wins), and `out=` receives the tool's
   primary result as a card variable (`PRIMARY_OUTPUT_KEYS`). Reading the query after the split

@@ -1,6 +1,18 @@
 import type { DivCard } from './kit/card.ts'
 import type { DivNode } from './kit/div.ts'
 
+/** Structured workspace revision: `v<major>.<minor>.<patch>`. */
+export interface WorkspaceVersion {
+  major: number
+  minor: number
+  patch: number
+}
+
+/** `v1.7.0` — the label the handset chip, the launcher pill and the web header show. */
+export function versionLabel(version: WorkspaceVersion): string {
+  return `v${version.major}.${version.minor}.${version.patch}`
+}
+
 /** `apex.workspace/1` manifest, minus the derived `cards.order` / `collections.files`. */
 export interface WorkspaceMeta {
   title: string
@@ -13,12 +25,11 @@ export interface WorkspaceMeta {
   urls?: {
     tunnel?: string
     lan?: string
-    client_id?: string
     /** Gateway that serves this workspace's binaries, and the slug it publishes under. */
     updates?: { baseUrl?: string; slug?: string }
   }
-  /** Schema revision carried into the `v…` chip and the update/rollback ledger. */
-  schemaVersion?: string
+  /** Workspace revision carried into the `v…` chip, the launcher pill and the update banner. */
+  version: WorkspaceVersion
   unread?: number
 }
 
@@ -100,4 +111,5 @@ export interface WorkspaceIndexEntry {
   cardCount: number
   collectionCount: number
   android: boolean
+  version: WorkspaceVersion
 }

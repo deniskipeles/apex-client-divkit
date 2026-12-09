@@ -9,7 +9,12 @@
       "terminal": "BODA-001",
       "cardCount": 5,
       "collectionCount": 0,
-      "android": false
+      "android": false,
+      "version": {
+        "major": 1,
+        "minor": 0,
+        "patch": 0
+      }
     },
     {
       "slug": "owner-pos",
@@ -20,7 +25,12 @@
       "terminal": "POS-001",
       "cardCount": 3,
       "collectionCount": 3,
-      "android": true
+      "android": true,
+      "version": {
+        "major": 1,
+        "minor": 7,
+        "patch": 0
+      }
     },
     {
       "slug": "acme-pos",
@@ -31,7 +41,12 @@
       "terminal": "POS-TERM-01",
       "cardCount": 25,
       "collectionCount": 3,
-      "android": true
+      "android": true,
+      "version": {
+        "major": 1,
+        "minor": 7,
+        "patch": 0
+      }
     }
   ]
 }

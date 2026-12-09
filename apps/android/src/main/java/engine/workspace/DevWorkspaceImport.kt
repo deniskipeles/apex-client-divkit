@@ -191,13 +191,40 @@ object DevWorkspaceImport {
         if (!WorkspaceRepository.isDev()) return Outcome(false, "imports are disabled in production builds")
         val target = WorkspaceShareLink.resolve(url)
             ?: return Outcome(false, "not a workspace link: $url")
-        val text = runCatching { fetchText(target) }
+        val body = runCatching { WorkspaceUpdate.fetchBytes(target) }
             .getOrElse { return Outcome(false, "fetch failed: ${it.message ?: "network error"}") }
-        val redirect = shareDocumentTarget(text) ?: return importBundleText("", text, filesDir)
+        val outcome = importFromBytes("", body, filesDir)
+        if (outcome.ok) return outcome
+        // A gateway `share` answer is a JSON document pointing at the bundle; follow it once.
+        val redirect = shareDocumentTarget(body.toString(Charsets.UTF_8)) ?: return outcome
         val bundleText = runCatching { fetchText(redirect) }
             .getOrElse { return Outcome(false, "fetch failed: ${it.message ?: "network error"}") }
         return importBundleText("", bundleText, filesDir)
     }
+
+    /**
+     * Installs a fetched body by its container rather than by its URL: a zip is unpacked into the
+     * authoring folder, anything else is read as a bundle document.
+     *
+     * An `APXW` blob is refused here: it belongs to the update path (`WorkspaceUpdate`), which
+     * decrypts it and pins it above the packaged copy.
+     */
+    fun importFromBytes(workspaceId: String, body: ByteArray, filesDir: File): Outcome {
+        if (WorkspaceCipher.isEncrypted(body)) {
+            return Outcome(false, "this is an encrypted workspace.bin — apply it as a workspace update")
+        }
+        return if (isZip(body)) {
+            importZip(workspaceId, body, filesDir)
+        } else {
+            importBundleText(workspaceId, body.toString(Charsets.UTF_8), filesDir)
+        }
+    }
+
+    private fun isZip(bytes: ByteArray): Boolean =
+        bytes.size >= 4 &&
+            bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte() &&
+            (bytes[2] == 0x03.toByte() || bytes[2] == 0x05.toByte()) &&
+            (bytes[3] == 0x04.toByte() || bytes[3] == 0x06.toByte())
 
     /** A gateway `share` answer (`{url, qr}`) points at the bundle; a bundle is returned as null. */
     private fun shareDocumentTarget(text: String): String? {
@@ -205,6 +232,44 @@ object DevWorkspaceImport {
         if (root["manifest"] != null || root["format"] != null) return null
         val url = root["url"]?.jsonPrimitive?.contentOrNull ?: return null
         return url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+    }
+
+    /**
+     * Imports a `workspace.zip`: a whole `apex.workspace/1` folder packed as a zip.
+     *
+     * The archive names its own workspace through `workspace.json`, and a single wrapping
+     * directory (`owner_pos/workspace.json`) is tolerated, which is what "compress this folder"
+     * produces on every desktop. Only text documents are read, so an icon pack inside the zip is
+     * ignored rather than decoded into the manifest.
+     */
+    fun importZip(workspaceId: String, zip: ByteArray, filesDir: File): Outcome {
+        if (!WorkspaceRepository.isDev()) return Outcome(false, "imports are disabled in production builds")
+        val entries = mutableMapOf<String, String>()
+        runCatching {
+            ZipInputStream(ByteArrayInputStream(zip)).use { stream ->
+                while (true) {
+                    val entry = stream.nextEntry ?: break
+                    if (entry.isDirectory) continue
+                    if (!entry.name.endsWith(".json")) continue
+                    entries[entry.name] = String(stream.readBytes(), Charsets.UTF_8)
+                }
+            }
+        }.onFailure { return Outcome(false, "workspace zip is not readable: ${it.message}") }
+        if (entries.isEmpty()) return Outcome(false, "workspace zip contains no JSON documents")
+
+        val prefix = entries.keys
+            .firstOrNull { it.endsWith("workspace.json") }
+            ?.removeSuffix("workspace.json")
+            ?: return Outcome(false, "workspace zip has no workspace.json")
+        val files = entries.mapNotNull { (name, text) ->
+            val relative = name.removePrefix(prefix)
+            if (relative.isBlank()) null else relative to text
+        }.toMap()
+
+        val bundle = runCatching { WorkspaceBundleCodec.fromDirectory(MapSource(files), "") }
+            .getOrElse { return Outcome(false, "workspace zip is invalid: ${it.message}") }
+        val id = workspaceId.ifBlank { bundle.id }
+        return importBundleText(id, bundle.toJson().toString(), filesDir)
     }
 
     /** A blank [workspaceId] takes the id the bundle carries, so a share link is self-describing. */

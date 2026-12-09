@@ -72,6 +72,12 @@ android {
   // falls through to the manifest. Prod ships "" so a release APK cannot be repointed at an
   // authoring server.
   val devGatewayUrl = (project.findProperty("apexGatewayUrl") as String?).orEmpty()
+  // Identity secret: `appId` / `clientId` / `workspaceKey` are HMACs of it
+  // (`engine/crypto/WorkspaceIdentity.kt`). Without it the app derives no identifier and the
+  // settings sheet says so, rather than showing one every install would share.
+  val appKey = (project.findProperty("apexAppKey") as String?
+      ?: System.getenv("APEX_APP_KEY")
+      ?: "").trim()
   productFlavors {
     create("dev") {
       dimension = "channel"
@@ -79,12 +85,14 @@ android {
       buildConfigField("String", "WORKSPACE_MODE", "\"dev\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"\"")
       buildConfigField("String", "GATEWAY_URL", "\"$devGatewayUrl\"")
+      buildConfigField("String", "APP_KEY", "\"$appKey\"")
     }
     create("prod") {
       dimension = "channel"
       buildConfigField("String", "WORKSPACE_MODE", "\"prod\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"${workspaceKey()}\"")
       buildConfigField("String", "GATEWAY_URL", "\"\"")
+      buildConfigField("String", "APP_KEY", "\"$appKey\"")
     }
   }
 

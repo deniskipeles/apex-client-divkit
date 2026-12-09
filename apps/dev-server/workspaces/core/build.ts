@@ -212,6 +212,7 @@ export function workspacePayload(bundle: WorkspaceBundle) {
       accent: bundle.meta.accent,
       terminal: bundle.meta.terminal,
       android: bundle.android,
+      version: bundle.meta.version,
     },
     manifest: bundle.files['workspace.json'],
     hub: bundle.files['card.json'],
@@ -237,5 +238,6 @@ export function indexEntry(bundle: WorkspaceBundle): WorkspaceIndexEntry {
     cardCount: Object.keys(bundle.files).filter((path) => path.startsWith('tools/')).length,
     collectionCount: Object.keys(bundle.files).filter((path) => path.startsWith('collections/') && path !== 'collections/index.json').length,
     android: bundle.android,
+    version: bundle.meta.version,
   }
 }

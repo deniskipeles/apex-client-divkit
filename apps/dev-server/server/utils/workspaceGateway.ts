@@ -2,7 +2,9 @@ import { getHeader, setHeader, type H3Event } from 'h3'
 import { renderSVG } from 'uqr'
 import { buildWorkspace, indexEntry, workspacePayload } from '../../workspaces/core/build.ts'
 import { WORKSPACES } from '../../workspaces/core/registry.ts'
+import type { WorkspaceVersion } from '../../workspaces/core/types.ts'
 import { encodeWorkspaceBin, workspaceKeyFrom } from './workspaceBin.ts'
+import { WORKSPACE_KEY_PATTERN, workspaceKeyFor } from './workspaceIdentity.ts'
 
 /**
  * The authoring gateway the dev APK talks to.
@@ -13,6 +15,9 @@ import { encodeWorkspaceBin, workspaceKeyFrom } from './workspaceBin.ts'
  *   <origin>/api/workspaces/index.json            → { workspaces: [{ slug, title, subtitle }] }
  *   <origin>/api/workspaces/<slug>/index.json     → { manifest, hub, catalog, collections, cards, order }
  *   <origin>/api/workspaces/<slug>/workspace.bin  → "APXW" container (prod builds only)
+ *
+ * `<slug>` also resolves by the public `wskey_…` identifier (`WorkspaceIdentity.workspaceKey`),
+ * so a scanned workspace key is a complete address: the handset appends `/workspace.bin`.
  *
  * The payloads are built from the TypeScript sources on every request, so a card edit is live
  * on the handset without rebuilding an APK or regenerating `client/public`.
@@ -29,22 +34,28 @@ export interface WorkspaceSummary {
   cardCount: number
   collectionCount: number
   android: boolean
-  schemaVersion: string | null
+  version: WorkspaceVersion
+  /** Public identifier a scanned QR may carry (`wskey_…`), null without `APEX_APP_KEY`. */
+  workspaceKey: string | null
 }
 
-function definitionFor(id: string | undefined) {
+export function definitionFor(id: string | undefined) {
   if (!id) return undefined
-  return WORKSPACES.find((workspace) => workspace.slug === id || workspace.manifestId === id)
+  const direct = WORKSPACES.find((workspace) => workspace.slug === id || workspace.manifestId === id)
+  if (direct) return direct
+  if (!WORKSPACE_KEY_PATTERN.test(id)) return undefined
+  // A `wskey_…` is a public address for exactly one workspace; compare the derived value so a
+  // forged key cannot resolve (the HMAC makes a guess infeasible, the compare makes it exact).
+  return WORKSPACES.find((workspace) => workspaceKeyFor(workspace.manifestId) === id.toLowerCase())
 }
 
 /** Every workspace the dev-server publishes, in registry order. */
 export function workspaceCatalogue(): { count: number; workspaces: WorkspaceSummary[] } {
   const workspaces = WORKSPACES.map((definition) => {
     const bundle = buildWorkspace(definition)
-    const manifest = bundle.files['workspace.json'] as { schemaVersion?: string }
     return {
       ...indexEntry(bundle),
-      schemaVersion: manifest.schemaVersion ?? null,
+      workspaceKey: workspaceKeyFor(definition.manifestId),
     }
   })
   return { count: workspaces.length, workspaces }
@@ -88,7 +99,8 @@ export interface WorkspaceShare {
   /** `null` in a dev-only deployment: the app then falls back to `url`. */
   encrypted: boolean
   cardCount: number
-  schemaVersion: string | null
+  version: WorkspaceVersion
+  workspaceKey: string | null
   qr: { svg: string; dataUrl: string }
 }
 
@@ -98,7 +110,6 @@ export function workspaceShare(event: H3Event, id: string | undefined): Workspac
   const payload = workspacePayload(buildWorkspace(definition))
   const origin = requestOrigin(event)
   const url = `${origin}${WORKSPACE_API_BASE}/${definition.slug}/index.json`
-  const manifest = payload.manifest as { schemaVersion?: string }
   const svg = renderSVG(url, { ecc: 'M', border: 2, pixelSize: 6, blackColor: '#111827', whiteColor: '#FFFFFF' })
   return {
     slug: definition.slug,
@@ -107,7 +118,8 @@ export function workspaceShare(event: H3Event, id: string | undefined): Workspac
     binUrl: `${origin}${WORKSPACE_API_BASE}/${definition.slug}/workspace.bin`,
     encrypted: workspaceBinConfigured(),
     cardCount: Object.keys(payload.cards).length,
-    schemaVersion: manifest.schemaVersion ?? null,
+    version: payload.meta.version,
+    workspaceKey: workspaceKeyFor(definition.manifestId),
     qr: { svg, dataUrl: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` },
   }
 }

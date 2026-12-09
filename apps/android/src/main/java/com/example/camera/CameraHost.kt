@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -306,7 +307,15 @@ private fun CameraPreview(request: CameraHost.Request) {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            // The overlay is the top layer of the window, so it has to consume every gesture.
+            // Without this the card underneath still receives taps through the viewfinder and a
+            // button on the page behind the camera fires while the user is aiming at a QR code.
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+    ) {
         AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
         Column(

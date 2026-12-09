@@ -152,7 +152,8 @@ export interface WorkspaceShare {
   binUrl: string
   encrypted: boolean
   cardCount: number
-  schemaVersion: string | null
+  version: { major: number; minor: number; patch: number }
+  workspaceKey: string | null
   qr: { svg: string; dataUrl: string }
 }
 

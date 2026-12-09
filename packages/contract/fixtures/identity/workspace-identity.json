@@ -1,0 +1,10 @@
+{
+  "_comment": "HMAC-SHA256 identity vectors. engine/crypto/WorkspaceIdentity.kt, Sources/Contract/WorkspaceIdentity.swift and apps/dev-server/server/utils/workspaceIdentity.ts must all derive exactly these strings.",
+  "appKey": "8f14e45fceea167a5a36dedd4bea2543c0f6b2c5d0a1e8f3b7c9d2e4a6f8b0c1",
+  "deviceId": "a1b2c3d4e5f60718",
+  "workspaceUid": "owner_pos",
+  "appId": "app_40042960ceb9c762bf9b7724cfb133c5",
+  "clientId": "workspace://25da03f48d0eed984ae46741b45811b4",
+  "workspaceKey": "wskey_2feb49aaa9522ddc9dc25f93724f55fb",
+  "emptyKeyAppId": null
+}

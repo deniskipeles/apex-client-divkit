@@ -47,13 +47,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.enginehost.SduiEngineUiState
 import com.example.enginehost.SduiEngineViewModel
-import engine.db.CachedSchemaVersion
+import com.example.camera.CameraHost
+import com.example.camera.CameraMode
+import com.example.camera.CameraOutcome
 import engine.navigation.CardRegistry
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.ui.EngineScreen
 import engine.ui.LocalInsideModalSheet
 import engine.ui.rememberDivKitDependencies
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import kotlin.math.abs
 
@@ -73,7 +76,6 @@ private fun isFullViewportCard(json: String): Boolean {
 private enum class ActiveHostOverlay {
     NONE,
     WORKSPACE_SETTINGS,
-    SCHEMA_ROLLBACK,
     DEVELOPER_DIAGNOSTICS,
     FILES,
     NOTIFICATIONS
@@ -90,8 +92,7 @@ private enum class ActiveHostOverlay {
  * - Once opened, the **AppBar remains open unless the active workspace screen is clicked
  *   or the Exit (`< Hub`) button is clicked**.
  * - Includes the Expanded AppBar (Back/Exit, QR, Bell, 3-Dot Menu with Workspace Settings,
- *   Clear Offline Cache, Schema Cache & Rollback, Developer diagnostics, Return to Hub).
- *   and Hardware Audio & Haptics tester.
+ *   Update workspace, Clear Offline Cache, Developer diagnostics, Return to Hub).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,10 +112,11 @@ fun PosTerminalTab(
     var isAppBarExpanded by remember(uiState.activeWorkspace.tenantId) { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var activeOverlay by remember { mutableStateOf(ActiveHostOverlay.NONE) }
+    val scope = rememberCoroutineScope()
 
     val spec = uiState.activeWorkspace
     val permissions = uiState.tenantToolsMap[spec.tenantId] ?: spec.defaultTools
-    val activeSchemaTag = uiState.activeSchemaVersion?.let { "v${it.schemaVersion}" } ?: "v1.1"
+    val activeSchemaTag = spec.versionLabel
 
     // Device back never leaves the workspace and never finishes the activity on a single press:
     // it dismisses what is open, pops the card stack, and at the root asks for a second press.
@@ -189,7 +191,7 @@ fun PosTerminalTab(
                 ) {
                     if (visibleCardJson.isNotBlank()) {
                         WorkspaceCardHost(
-                            schemaVersion = uiState.activeSchemaVersion?.versionId ?: 0L,
+                            schemaVersion = 0L,
                             cardId = uiState.activeCardId.ifBlank {
                                 "pos_card_${spec.tenantId}_$activeSchemaTag"
                             },
@@ -227,7 +229,7 @@ fun PosTerminalTab(
                 ) {
                     if (visibleCardJson.isNotBlank()) {
                         WorkspaceCardHost(
-                            schemaVersion = uiState.activeSchemaVersion?.versionId ?: 0L,
+                            schemaVersion = 0L,
                             cardId = uiState.activeCardId.ifBlank {
                                 "pos_card_${spec.tenantId}_$activeSchemaTag"
                             },
@@ -371,19 +373,22 @@ fun PosTerminalTab(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            // QR Scanner Button
+                            // QR Scanner Button: installs or opens the workspace a code names.
                             IconButton(
                                 onClick = {
-                                    viewModel.dispatchDivKitAction(
-                                        "hardware://scanner?cmd=scan",
-                                        null
-                                    )
+                                    isAppBarExpanded = false
+                                    scope.launch {
+                                        val outcome = CameraHost.run(CameraMode.Scan, "back", 1280)
+                                        (outcome as? CameraOutcome.Scanned)?.let { scanned ->
+                                            viewModel.handleScannedQr(scanned.value)
+                                        }
+                                    }
                                 },
                                 modifier = Modifier.size(38.dp).testTag("appbar_qr_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Scan Barcode / QR",
+                                    contentDescription = "Scan workspace or barcode",
                                     tint = colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -412,7 +417,7 @@ fun PosTerminalTab(
                                 )
                             }
 
-                            // 3-Dot Overflow Menu (`⋮`) (Matching Screenshot 7 + Schema Rollback & Builder)
+                            // 3-Dot Overflow Menu (`⋮`)
                             Box {
                                 IconButton(
                                     onClick = { showOverflowMenu = true },
@@ -465,19 +470,6 @@ fun PosTerminalTab(
                                         onClick = {
                                             showOverflowMenu = false
                                             viewModel.updateWorkspaceFromGateway()
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                "Schema Cache & Rollback ($activeSchemaTag)",
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        },
-                                        leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            activeOverlay = ActiveHostOverlay.SCHEMA_ROLLBACK
                                         }
                                     )
                                     DropdownMenuItem(
@@ -542,7 +534,7 @@ fun PosTerminalTab(
         )
     }
 
-    // Other Host Engine Overlay Modal Sheets (Schema Rollback, SDUI Builder, SQLite & Sync, Notifications)
+    // Other Host Engine Overlay Modal Sheets (workspace settings, notifications, files)
     if (activeOverlay != ActiveHostOverlay.NONE && activeOverlay != ActiveHostOverlay.WORKSPACE_SETTINGS) {
         ModalBottomSheet(
             onDismissRequest = { activeOverlay = ActiveHostOverlay.NONE },
@@ -559,8 +551,6 @@ fun PosTerminalTab(
                 ) {
                     Text(
                         text = when (activeOverlay) {
-                            ActiveHostOverlay.SCHEMA_ROLLBACK ->
-                                "Cached DivKit Schemas & Version Rollback (${spec.tenantId})"
                             ActiveHostOverlay.DEVELOPER_DIAGNOSTICS ->
                                 "Developer diagnostics (${spec.tenantId})"
                             ActiveHostOverlay.FILES ->
@@ -580,20 +570,12 @@ fun PosTerminalTab(
                 }
                 HorizontalDivider(color = colorScheme.outline)
                 when (activeOverlay) {
-                    ActiveHostOverlay.SCHEMA_ROLLBACK -> SchemaVersionRollbackSheet(
-                        uiState = uiState,
-                        onRollback = viewModel::rollbackToSchemaVersion,
-                        onDismiss = { activeOverlay = ActiveHostOverlay.NONE }
-                    )
                     ActiveHostOverlay.DEVELOPER_DIAGNOSTICS -> DeveloperDiagnosticsSheet(
                         uiState = uiState,
                         spec = spec,
                         permissions = permissions,
                         onOpenWorkspaceSettings = {
                             activeOverlay = ActiveHostOverlay.WORKSPACE_SETTINGS
-                        },
-                        onOpenSchemaRollback = {
-                            activeOverlay = ActiveHostOverlay.SCHEMA_ROLLBACK
                         }
                     )
                     ActiveHostOverlay.FILES -> FileManagerTab(
@@ -611,261 +593,6 @@ fun PosTerminalTab(
             }
         }
     }
-}
-
-@Composable
-fun SchemaVersionRollbackSheet(
-    uiState: SduiEngineUiState,
-    onRollback: (CachedSchemaVersion) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    var pendingRollback by remember { mutableStateOf<CachedSchemaVersion?>(null) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Surface(
-            color = colorScheme.surface,
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, colorScheme.primary),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "SCHEMA VERSION LEDGER",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.primary
-                )
-                Text(
-                    text = "Every verified DivKit schema for this workspace is kept in its database. " +
-                        "Rolling back activates an older version immediately and keeps it active after a relaunch.",
-                    fontSize = 12.sp,
-                    color = colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "${uiState.schemaVersions.size} cached version(s) • active " +
-                        (uiState.activeSchemaVersion?.let { "v${it.schemaVersion}" } ?: "none"),
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = colorScheme.tertiary
-                )
-            }
-        }
-
-        if (uiState.isRollingBack) {
-            Surface(
-                color = colorScheme.primary.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().testTag("schema_rollback_progress")
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = "Activating cached schema…",
-                        fontSize = 12.sp,
-                        color = colorScheme.onSurface
-                    )
-                }
-            }
-        }
-
-        if (uiState.rollbackError.isNotBlank()) {
-            Surface(
-                color = colorScheme.error.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, colorScheme.error),
-                modifier = Modifier.fillMaxWidth().testTag("schema_rollback_error")
-            ) {
-                Text(
-                    text = uiState.rollbackError,
-                    fontSize = 12.sp,
-                    color = colorScheme.error,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
-        }
-
-        if (uiState.schemaVersions.isEmpty()) {
-            Surface(
-                color = colorScheme.surface,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, colorScheme.outline),
-                modifier = Modifier.fillMaxWidth().testTag("schema_rollback_empty_state")
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "No cached versions yet",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colorScheme.onSurface
-                    )
-                    Text(
-                        text = "This workspace is still running its bundled schema. Verified schemas " +
-                            "appear here as soon as the workspace is provisioned or a new one is received.",
-                        fontSize = 12.sp,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        uiState.schemaVersions.forEach { ver ->
-            val borderColor = if (ver.isActive) colorScheme.tertiary else colorScheme.outline
-            Surface(
-                color = colorScheme.surface,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(if (ver.isActive) 1.5.dp else 1.dp, borderColor),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("schema_version_card_${ver.schemaVersion}")
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Surface(
-                                color = if (ver.isActive) colorScheme.tertiary.copy(alpha = 0.16f)
-                                else colorScheme.primary.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "v${ver.schemaVersion}",
-                                    fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (ver.isActive) colorScheme.tertiary else colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = ver.changeSummary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "jti=${ver.envelopeJti}",
-                                    fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        if (ver.isActive) {
-                            Surface(
-                                color = colorScheme.tertiary.copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "ACTIVE",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = colorScheme.tertiary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        } else {
-                            Button(
-                                onClick = { pendingRollback = ver },
-                                enabled = !uiState.isRollingBack,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 44.dp)
-                                    .testTag("rollback_to_v_${ver.schemaVersion}_button")
-                            ) {
-                                Icon(
-                                    Icons.Default.Restore,
-                                    contentDescription = "Roll back to v${ver.schemaVersion}",
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "Roll back",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = "${ver.divkitJson.length} bytes • cached ${relativeCacheAge(ver.receivedAt)}",
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-            Text("Close", fontWeight = FontWeight.Bold)
-        }
-    }
-
-    pendingRollback?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pendingRollback = null },
-            title = { Text("Roll back to v${target.schemaVersion}?") },
-            text = {
-                Text(
-                    "The workspace will switch to the schema cached at v${target.schemaVersion} " +
-                        "(${target.changeSummary}). The current version stays cached, so you can roll forward again."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingRollback = null
-                        onRollback(target)
-                    },
-                    modifier = Modifier.testTag("confirm_schema_rollback_button")
-                ) { Text("Roll back") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRollback = null }) { Text("Cancel") }
-            }
-        )
-    }
-}
-
-/** "12 min ago" style age for the cached row, or "just now" for a fresh seed. */
-private fun relativeCacheAge(receivedAt: Long): String {
-    val delta = System.currentTimeMillis() - receivedAt
-    if (delta < 60_000) return "just now"
-    val minutes = delta / 60_000
-    if (minutes < 60) return "$minutes min ago"
-    val hours = minutes / 60
-    if (hours < 24) return "$hours h ago"
-    return "${hours / 24} d ago"
 }
 
 /**
@@ -965,8 +692,10 @@ private fun WorkspaceCardHost(
                     initialJson = card.json,
                     cardId = card.cardId,
                     // The outgoing card stays on top and keeps the touch stream until the new one
-                    // is ready; `alpha(0f)` alone would let an invisible card swallow taps.
+                    // is ready; a merely transparent card would still swallow taps, so the
+                    // hidden card's platform view is `INVISIBLE` as well.
                     modifier = cardModifier.then(if (isVisible) Modifier else Modifier.alpha(0f)),
+                    visible = isVisible,
                     onAction = onAction,
                     onReady = {
                         if (!isVisible && card == target) {

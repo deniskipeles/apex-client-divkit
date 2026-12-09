@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.enginehost.EngineThemeMode
 import com.example.enginehost.SduiEngineViewModel
+import kotlinx.coroutines.launch
 import com.example.ui.AppSettingsBottomSheet
 import com.example.ui.DevWorkspaceToolsDialog
 import com.example.ui.FileManagerTab
@@ -213,6 +214,7 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
     var showConnectWorkspaceSheet by remember { mutableStateOf(false) }
     var showDevTools by remember { mutableStateOf(false) }
     val colorScheme = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
 
     // Keep the branded splash up while a remembered workspace is restored. Rendering the
     // launcher first makes the hub flash between the system splash and the workspace.
@@ -299,14 +301,23 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
                                 )
                             }
 
-                            // 2. QR Code Pairing / Connect Workspace Button
+                            // 2. QR Code Button: scans a workspace key/link or a desktop pairing
+                            //    payload. One camera, one classifier — the sheet opens already
+                            //    filled when the code was a pairing.
                             IconButton(
-                                onClick = { showConnectWorkspaceSheet = true },
+                                onClick = {
+                                    scope.launch {
+                                        val outcome = CameraHost.run(CameraMode.Scan, "back", 1280)
+                                        (outcome as? CameraOutcome.Scanned)?.let { scanned ->
+                                            viewModel.handleScannedQr(scanned.value)
+                                        }
+                                    }
+                                },
                                 modifier = Modifier.testTag("top_bar_qr_pair_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Scan Desktop Pairing QR Code",
+                                    contentDescription = "Scan a workspace code or desktop pairing QR",
                                     tint = colorScheme.onSurface
                                 )
                             }

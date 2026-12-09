@@ -68,9 +68,10 @@ import engine.ui.LocalInsideModalSheet
  *
  * ### Caveats
  *
- * - Inactive cards use `alpha(0f)`, which affects drawing only: they stay measured, keep running
- *   effects, and can still receive touches wherever the active card does not consume them. They are
- *   ordered first so the active card is drawn and hit-tested on top.
+ * - Inactive cards are drawn transparent (`alpha(0f)`) *and* marked `INVISIBLE` on their platform
+ *   view. Transparency alone only skips drawing: the hidden card stays hit-testable and can
+ *   swallow taps meant for the active card, which is how a background page's modal blocked a
+ *   button on the page above it. They are ordered first so the active card is drawn on top.
  * - An id without a [CardRegistry] entry renders nothing (the loop skips it), and a sheet whose card
  *   is not registered renders no sheet. Both are silent, matching [NavigationRouter]'s "unresolvable
  *   id is a no-op" contract.
@@ -130,6 +131,7 @@ fun DivNavigationHost(
                     jsonData = card.toString(),
                     modifier = Modifier.fillMaxSize().alpha(if (isActive) 1f else 0f),
                     onAction = { url, _ -> router.handle(url) },
+                    visible = isActive,
                 )
             }
         }

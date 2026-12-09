@@ -79,10 +79,9 @@ const meta: WorkspaceMeta = {
   urls: {
     tunnel: 'https://apex-owner.local/',
     lan: 'http://192.168.1.21:8089',
-    client_id: 'pk_live_bdbc75560c43b6605370bf4a',
     updates: { slug: 'owner-pos' },
   },
-  schemaVersion: '1.7',
+  version: { major: 1, minor: 7, patch: 0 },
   unread: 0,
 }
 

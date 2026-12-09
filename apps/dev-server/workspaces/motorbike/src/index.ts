@@ -1118,6 +1118,7 @@ const meta: WorkspaceMeta = {
   mode: 'NATIVE',
   capabilities: ['haptics', 'clipboard'],
   tools: { hapticVibration: true, clipboardAccess: true, offlinePageCaching: true },
+  version: { major: 1, minor: 0, patch: 0 },
   unread: 1,
 }
 

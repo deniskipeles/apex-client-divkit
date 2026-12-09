@@ -2,20 +2,19 @@ package com.example
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import com.example.enginehost.SduiEngineUiState
 import com.example.enginehost.WorkspaceProvisioner
 import com.example.ui.DeveloperDiagnosticsSheet
-import com.example.ui.SchemaVersionRollbackSheet
 import com.example.ui.theme.MyApplicationTheme
-import engine.db.CachedSchemaVersion
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,9 +24,9 @@ import org.robolectric.annotation.Config
 
 /**
  * The developer surface used to be an always-present block under every workspace card. It now
- * lives behind `⋮ → Developer diagnostics`, and it no longer carries the route inspector or the
- * hardware capability tester. These tests pin both halves: the sheet renders what it should and
- * the removed sections stay removed.
+ * lives behind `⋮ → Developer diagnostics`, and it no longer carries the route inspector, the
+ * hardware capability tester or the cached-schema ledger. These tests pin both halves: the sheet
+ * renders the workspace revision and its derived ids, and the removed sections stay removed.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -39,8 +38,7 @@ class DeveloperDiagnosticsUiTest {
     private val spec = WorkspaceProvisioner.defaultWorkspaces.first()
 
     @Test
-    fun diagnosticsShowTheClientIdAndDropTheRemovedSections() {
-        var rollbackOpened = false
+    fun diagnosticsShowTheRevisionAndClientIdAndDropTheRemovedSections() {
         var settingsOpened = false
         composeRule.setContent {
             MyApplicationTheme {
@@ -48,28 +46,36 @@ class DeveloperDiagnosticsUiTest {
                     uiState = SduiEngineUiState(activeWorkspace = spec),
                     spec = spec,
                     permissions = spec.defaultTools,
-                    onOpenWorkspaceSettings = { settingsOpened = true },
-                    onOpenSchemaRollback = { rollbackOpened = true }
+                    onOpenWorkspaceSettings = { settingsOpened = true }
                 )
             }
         }
 
-        composeRule.onNodeWithText(spec.publicClientId).assertIsDisplayed()
+        val clientId = composeRule.onNodeWithTag("public_client_id_value")
+            .performScrollTo()
+            .assertIsDisplayed()
+        // The id is derived from the build's app key, never read from the manifest: a build
+        // without one must say so instead of showing an identifier no other install shares.
+        if (spec.publicClientId.isNotBlank()) {
+            clientId.assertTextEquals(spec.publicClientId)
+        } else {
+            clientId.assertTextContains("no APP_KEY", substring = true)
+        }
         composeRule.onNodeWithTag("copy_public_client_id_button").assertIsDisplayed()
+        composeRule.onNodeWithText("WORKSPACE ${spec.versionLabel}", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
 
         // Removed sections must not come back.
         listOf(
             "Active Route Path",
             "URL Queries",
             "Hardware capability tester",
-            "Receive New Schema Version"
+            "Receive New Schema Version",
+            "CACHED SCHEMA"
         ).forEach { removed ->
             composeRule.onAllNodesWithTextContaining(removed).assertCountEquals(0)
         }
-
-        composeRule.onNodeWithTag("open_schema_rollback_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        assertEquals(true, rollbackOpened)
         assertEquals(false, settingsOpened)
     }
 
@@ -82,8 +88,7 @@ class DeveloperDiagnosticsUiTest {
                     uiState = SduiEngineUiState(activeWorkspace = spec),
                     spec = spec,
                     permissions = spec.defaultTools,
-                    onOpenWorkspaceSettings = { settingsOpened = true },
-                    onOpenSchemaRollback = {}
+                    onOpenWorkspaceSettings = { settingsOpened = true }
                 )
             }
         }
@@ -95,49 +100,36 @@ class DeveloperDiagnosticsUiTest {
     }
 
     @Test
-    fun rollbackLedgerExplainsAnEmptyCache() {
+    fun workspaceKeyIsCopyableWhenTheBuildDerivesOne() {
+        val keyed = spec.copy(workspaceKey = "wskey_0123456789abcdef0123456789abcdef")
         composeRule.setContent {
             MyApplicationTheme {
-                SchemaVersionRollbackSheet(
-                    uiState = SduiEngineUiState(activeWorkspace = spec),
-                    onRollback = {},
-                    onDismiss = {}
+                DeveloperDiagnosticsSheet(
+                    uiState = SduiEngineUiState(activeWorkspace = keyed),
+                    spec = keyed,
+                    permissions = keyed.defaultTools,
+                    onOpenWorkspaceSettings = {}
                 )
             }
         }
-        composeRule.onNodeWithTag("schema_rollback_empty_state").assertIsDisplayed()
-        composeRule.onNodeWithText("No cached versions yet").assertIsDisplayed()
+        composeRule.onNodeWithTag("copy_workspace_key_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(keyed.workspaceKey).assertIsDisplayed()
     }
 
     @Test
-    fun rollbackLedgerRequiresConfirmationBeforeActivating() {
-        val versions = listOf(
-            CachedSchemaVersion(2L, "1.1", "jti-new", "{}", """{"card":{}}""", 2_000L, true, "Updated schema"),
-            CachedSchemaVersion(1L, "1.0", "jti-old", "{}", """{"card":{}}""", 1_000L, false, "Initial schema")
-        )
-        var rolledBackTo: CachedSchemaVersion? = null
+    fun workspaceKeySectionIsAbsentWithoutAnAppKey() {
+        val unkeyed = spec.copy(workspaceKey = "")
         composeRule.setContent {
             MyApplicationTheme {
-                SchemaVersionRollbackSheet(
-                    uiState = SduiEngineUiState(
-                        activeWorkspace = spec,
-                        schemaVersions = versions,
-                        activeSchemaVersion = versions.first()
-                    ),
-                    onRollback = { rolledBackTo = it },
-                    onDismiss = {}
+                DeveloperDiagnosticsSheet(
+                    uiState = SduiEngineUiState(activeWorkspace = unkeyed),
+                    spec = unkeyed,
+                    permissions = unkeyed.defaultTools,
+                    onOpenWorkspaceSettings = {}
                 )
             }
         }
-
-        composeRule.onNodeWithTag("schema_version_card_1.0").performScrollToNode(hasTestTag("rollback_to_v_1.0_button"))
-        composeRule.onNodeWithTag("rollback_to_v_1.0_button").performClick()
-        composeRule.waitForIdle()
-        assertEquals("rollback must not fire before the user confirms", null, rolledBackTo)
-
-        composeRule.onNodeWithTag("confirm_schema_rollback_button").performClick()
-        composeRule.waitForIdle()
-        assertEquals("1.0", rolledBackTo?.schemaVersion)
+        composeRule.onAllNodes(hasTestTag("copy_workspace_key_button")).assertCountEquals(0)
     }
 }
 

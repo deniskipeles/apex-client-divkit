@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,10 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,9 +48,8 @@ import engine.state.EngineStateBridge
  *
  * It used to be a collapsible block at the bottom of every workspace card, which put debug
  * chrome under the operator's thumb. It now lives behind one explicit menu entry and only
- * carries what is actually useful on device: the origin-scoped client id (with a copyable cURL
- * sample), the native bridge permission notice, and the cached-schema ledger with its rollback
- * entry point.
+ * carries what is actually useful on device: the workspace revision and its derived ids (with a
+ * copyable cURL sample), the native bridge permission notice, and the live `user.*` bridge.
  */
 @Composable
 fun DeveloperDiagnosticsSheet(
@@ -61,7 +57,6 @@ fun DeveloperDiagnosticsSheet(
     spec: TenantWorkspaceSpec,
     permissions: WorkspaceToolPermissions,
     onOpenWorkspaceSettings: () -> Unit,
-    onOpenSchemaRollback: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -85,6 +80,12 @@ fun DeveloperDiagnosticsSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
+                    text = "WORKSPACE ${spec.versionLabel} • ${spec.origin.uppercase()}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.primary
+                )
+                Text(
                     text = "PUBLIC CLIENT ID (ORIGIN-SCOPED)",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -97,16 +98,21 @@ fun DeveloperDiagnosticsSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = spec.publicClientId,
+                        text = spec.publicClientId.ifBlank {
+                            "no APP_KEY in this build — set APEX_APP_KEY to derive an identity"
+                        },
                         fontSize = 14.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
-                        color = colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        color = if (spec.publicClientId.isBlank()) colorScheme.onSurfaceVariant else colorScheme.onSurface,
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("public_client_id_value")
                     )
                 }
                 Button(
                     onClick = { copyToSystemClipboard(context, "Public Client ID", spec.publicClientId) },
+                    enabled = spec.publicClientId.isNotBlank(),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
                     modifier = Modifier
@@ -117,6 +123,43 @@ fun DeveloperDiagnosticsSheet(
                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Copy client id", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+                if (spec.workspaceKey.isNotBlank()) {
+                    Text(
+                        text = "WORKSPACE KEY (PUBLIC — WHAT A QR HANDS OVER)",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        color = colorScheme.background,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = spec.workspaceKey,
+                            fontSize = 13.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = colorScheme.onSurface,
+                            modifier = Modifier
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .testTag("workspace_key_value")
+                        )
+                    }
+                    Button(
+                        onClick = { copyToSystemClipboard(context, "Workspace key", spec.workspaceKey) },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colorScheme.secondary),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("copy_workspace_key_button")
+                    ) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Copy workspace key", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
                 }
                 Text(
                     text = "Dispatch a test push to this terminal:",
@@ -174,39 +217,21 @@ fun DeveloperDiagnosticsSheet(
         ) {
             Column(
                 modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "CACHED SCHEMA • ${uiState.schemaVersions.size} VERSIONS",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.primary
-                        )
-                        Text(
-                            text = uiState.activeSchemaVersion?.changeSummary ?: "No cached schema version yet",
-                            fontSize = 11.sp,
-                            color = colorScheme.onSurfaceVariant,
-                            maxLines = 2
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    FilledTonalButton(
-                        onClick = onOpenSchemaRollback,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.testTag("open_schema_rollback_button")
-                    ) {
-                        Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Rollback", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-
+                Text(
+                    text = "WORKSPACE REVISION",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colorScheme.primary
+                )
+                Text(
+                    text = "${spec.versionLabel} • ${spec.origin}" +
+                        if (uiState.lastWorkspaceUpdate.isBlank()) "" else " • ${uiState.lastWorkspaceUpdate}",
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = colorScheme.onSurfaceVariant
+                )
                 HorizontalDivider(color = colorScheme.outline.copy(alpha = 0.5f))
 
                 Text(

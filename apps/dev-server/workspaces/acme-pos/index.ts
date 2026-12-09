@@ -35,9 +35,9 @@ const meta: WorkspaceMeta = {
   },
   "urls": {
     "tunnel": "https://apex-terminal.local/",
-    "lan": "http://192.168.1.10:8080",
-    "client_id": "pk_live_bdbc75560c43b6605370bf4a"
+    "lan": "http://192.168.1.10:8080"
   },
+  "version": { "major": 1, "minor": 7, "patch": 0 },
   "unread": 4
 }
 

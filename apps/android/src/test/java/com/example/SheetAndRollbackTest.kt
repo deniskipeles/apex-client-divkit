@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.example.enginehost.SduiEngineViewModel
-import engine.db.CachedSchemaVersion
+import com.example.enginehost.demo.DemoCardRepository
 import engine.navigation.CardRegistry
 import engine.navigation.NavOp
 import engine.navigation.NavigationUrlParser
@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 /**
  * The `sheet://` scheme was parsed and then swallowed: no host ever rendered the presented card,
  * so a "Sheet showcase" button would have been a dead control. These tests pin the whole path —
- * URL, registry, view-model state — and the schema-rollback ledger that sits next to it.
+ * URL, registry, view-model state — and that a workspace switch re-signs the card its bundle ships.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -128,94 +128,36 @@ class SheetAndRollbackTest {
     }
 
     @Test
-    fun rollbackActivatesTheOlderCachedVersion() {
+    fun switchingWorkspaceSignsTheHubCardTheBundleShips() {
         val viewModel = SduiEngineViewModel(ApplicationProvider.getApplicationContext<Context>())
-        val tenantId = viewModel.uiState.value.activeWorkspace.tenantId
+        val spec = viewModel.uiState.value.workspaces.last()
 
-        kotlinx.coroutines.runBlocking {
-            viewModel.workspaceManager.useDatabase(tenantId) { db ->
-                db.workspaceQueries.cacheAndActivateSchemaVersion(
-                    schemaVersion = "1.0",
-                    jti = "jti-old",
-                    signedEnvelope = "{}",
-                    verifiedPayload = """{"card":{"log_id":"v10"}}""",
-                    receivedAt = 1_000L,
-                    summary = "Initial schema"
-                )
-                db.workspaceQueries.cacheAndActivateSchemaVersion(
-                    schemaVersion = "1.1",
-                    jti = "jti-new",
-                    signedEnvelope = "{}",
-                    verifiedPayload = """{"card":{"log_id":"v11"}}""",
-                    receivedAt = 2_000L,
-                    summary = "Updated schema"
-                )
-            }
-        }
-        val older = kotlinx.coroutines.runBlocking {
-            viewModel.workspaceManager.useDatabase(tenantId) { db ->
-                db.workspaceQueries.selectAllSchemaVersions()
-            }
-        }.first { it.schemaVersion == "1.0" }
-
-        viewModel.rollbackToSchemaVersion(older)
+        viewModel.switchWorkspace(spec, openDedicatedScreen = true)
         val mainLooper = shadowOf(Looper.getMainLooper())
-        repeat(200) {
+        // The switched workspace is the completion signal. The revision label is not: the
+        // shipped workspaces share one, so the initial provisioning already satisfies it.
+        repeat(400) {
             mainLooper.idle()
-            if (viewModel.uiState.value.activeSchemaVersion?.versionId == older.versionId) return@repeat
+            if (viewModel.uiState.value.activeWorkspace.tenantId == spec.tenantId) return@repeat
             Thread.sleep(25)
         }
         mainLooper.idle()
 
         val state = viewModel.uiState.value
-        assertEquals("1.0", state.activeSchemaVersion?.schemaVersion)
+        assertEquals(spec.tenantId, state.activeWorkspace.tenantId)
+        val shipped = DemoCardRepository.hubCard(spec)
+        assertTrue("the workspace must ship a hub card", shipped != null)
+        // Structurally: the verified payload is re-serialised on the way through the envelope,
+        // so the shipped document and the rendered one differ only in whitespace.
+        assertEquals(
+            "the rendered card is the hub card the bundle ships",
+            Json.parseToJsonElement(DemoCardRepository.encode(shipped!!)),
+            Json.parseToJsonElement(state.verifiedDivKitJson)
+        )
+        assertTrue("the envelope must be signed", state.lastSignedEnvelopeJson.isNotBlank())
         assertTrue(
-            "the restored payload must become the live card",
-            state.verifiedDivKitJson.contains("v10")
+            "the status line names the workspace revision: ${state.lastVerificationStatus}",
+            state.lastVerificationStatus.contains(spec.versionLabel)
         )
-        assertEquals("", state.rollbackError)
-        val persisted = kotlinx.coroutines.runBlocking {
-            viewModel.workspaceManager.useDatabase(tenantId) { db ->
-                db.workspaceQueries.selectActiveSchemaVersion()
-            }
-        }
-        assertEquals("the rollback must survive a relaunch", "1.0", persisted?.schemaVersion)
-    }
-
-    @Test
-    fun rollbackToAMissingVersionFailsClosed() {
-        val viewModel = SduiEngineViewModel(ApplicationProvider.getApplicationContext<Context>())
-        val before = viewModel.uiState.value.verifiedDivKitJson
-        val bogus = CachedSchemaVersion(
-            versionId = -1L,
-            schemaVersion = "9.9",
-            jti = "missing",
-            signedEnvelope = "{}",
-            verifiedPayload = """{"card":{"log_id":"bogus"}}""",
-            receivedAt = 0L,
-            isActive = false,
-            summary = "does not exist"
-        )
-
-        viewModel.rollbackToSchemaVersion(bogus)
-        val mainLooper = shadowOf(Looper.getMainLooper())
-        repeat(200) {
-            mainLooper.idle()
-            if (!viewModel.uiState.value.isRollingBack &&
-                viewModel.uiState.value.rollbackError.isNotBlank()
-            ) {
-                return@repeat
-            }
-            Thread.sleep(25)
-        }
-        mainLooper.idle()
-        val state = viewModel.uiState.value
-
-        assertTrue(
-            "rollback must report why it failed: ${state.rollbackError}",
-            state.rollbackError.contains("9.9")
-        )
-        assertEquals("a failed rollback must not swap the live schema", before, state.verifiedDivKitJson)
-        assertNull(state.activeSchemaVersion)
     }
 }

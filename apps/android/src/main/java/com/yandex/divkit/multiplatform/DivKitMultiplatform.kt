@@ -109,6 +109,15 @@ fun DivView(
     modifier: Modifier = Modifier,
     onAction: suspend (url: String, payload: String?) -> Unit = { _, _ -> },
     onReady: () -> Unit = {},
+    /**
+     * False hides the card's platform view with `View.INVISIBLE` instead of `alpha(0f)`.
+     *
+     * A stack of cards keeps every entry composed so its state survives a push/pop, and
+     * `alpha(0f)` only skips drawing: an invisible card still occupies the view hierarchy and
+     * still consumes taps, which is why a background page's modal swallowed touches meant for
+     * the page on top. `INVISIBLE` removes it from hit-testing while keeping its state.
+     */
+    visible: Boolean = true,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -142,7 +151,10 @@ fun DivView(
         },
         modifier = modifier
             .fillMaxWidth()
-            .testTag("divkit_root_$cardId")
+            .testTag("divkit_root_$cardId"),
+        update = { view ->
+            view.visibility = if (visible) android.view.View.VISIBLE else android.view.View.INVISIBLE
+        }
     )
     LaunchedEffect(jsonData) {
         if (rendered.value != jsonData) {

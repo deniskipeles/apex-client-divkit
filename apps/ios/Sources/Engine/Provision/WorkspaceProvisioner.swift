@@ -114,7 +114,7 @@ public struct TenantWorkspaceSpec: Sendable {
         tunnelUrl: String = "https://apexkit-pos.trycloudflare.com",
         localLanUrl: String = "http://192.168.1.42:8080",
         pullEndpoint: String = "/webhook/edge_notifications/pull-notifications",
-        publicClientId: String = "pk_live_bdbc75560c43b6605370bf4a",
+        publicClientId: String = WorkspaceProvisioner.derivedClientId(for: tenantId),
         unreadCount: Int = 0,
         defaultTools: WorkspaceToolPermissions = WorkspaceToolPermissions()
     ) {
@@ -139,6 +139,28 @@ public struct TenantWorkspaceSpec: Sendable {
 
 /// Mirrors `WorkspaceProvisioner`.
 public enum WorkspaceProvisioner {
+
+    /// The app key this build was compiled with (`APEX_APP_KEY`, injected by the Xcode build).
+    /// Empty means identity derivation is unavailable, and no identifier is invented.
+    public static var appKey: String {
+        (Bundle.main.object(forInfoDictionaryKey: "ApexAppKey") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The install id the app target reads from the platform and hands to the engine. It is
+    /// written once at launch, before any workspace is provisioned.
+    nonisolated(unsafe) public static var deviceId: String = ""
+
+    /// `workspace://…` for a workspace, or "" when the build has no app key.
+    public static func derivedClientId(for workspaceUid: String) -> String {
+        guard let appId = WorkspaceIdentity.appId(deviceId: deviceId, appKey: appKey) else { return "" }
+        return WorkspaceIdentity.clientId(appId: appId, workspaceUid: workspaceUid) ?? ""
+    }
+
+    /// `wskey_…` for a workspace, or "" when the build has no app key.
+    public static func derivedWorkspaceKey(for workspaceUid: String) -> String {
+        WorkspaceIdentity.workspaceKey(workspaceUid: workspaceUid, appKey: appKey) ?? ""
+    }
 
     private static let ordersFields = ["item_name", "sku", "price", "qty", "terminal_id", "status"]
     private static let inventoryFields = ["item_name", "sku", "price", "stock", "category"]
@@ -167,7 +189,7 @@ public enum WorkspaceProvisioner {
             isBuiltInDemo: true,
             tunnelUrl: "https://apex-terminal.local/",
             localLanUrl: "http://192.168.1.10:8080",
-            publicClientId: "pk_live_bdbc75560c43b6605370bf4a",
+            publicClientId: WorkspaceProvisioner.derivedClientId(for: "acme_pos"),
             unreadCount: 4,
             defaultTools: WorkspaceToolPermissions(
                 hapticVibration: true,

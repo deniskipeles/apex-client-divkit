@@ -62,7 +62,15 @@ data class TenantWorkspaceSpec(
     val tunnelUrl: String = "https://apexkit-pos.trycloudflare.com",
     val localLanUrl: String = "http://192.168.1.42:8080",
     val pullEndpoint: String = "/webhook/edge_notifications/pull-notifications",
-    val publicClientId: String = "pk_live_bdbc75560c43b6605370bf4a",
+    /**
+     * Public workspace id: `workspace://<hmac>` derived from the app id and [tenantId]
+     * (`engine/crypto/WorkspaceIdentity.kt`). Empty when the build has no `APP_KEY`.
+     */
+    val publicClientId: String = "",
+    /** Public workspace key (`wskey_…`): the identifier a QR or a paste hands over. */
+    val workspaceKey: String = "",
+    /** Structured workspace revision label (`v1.7.0`), from the bundle manifest. */
+    val versionLabel: String = "v1.0.0",
     val unreadCount: Int = 0,
     val defaultTools: WorkspaceToolPermissions = WorkspaceToolPermissions(),
     /** Resource root for this workspace's DivKit demo cards. */
@@ -148,8 +156,10 @@ object WorkspaceProvisioner {
             origin = origin,
             tunnelUrl = (urlsJson["tunnel"] as? JsonPrimitive)?.contentOrNull ?: "",
             localLanUrl = (urlsJson["lan"] as? JsonPrimitive)?.contentOrNull ?: "",
-            publicClientId = (urlsJson["client_id"] as? JsonPrimitive)?.contentOrNull
-                ?: "pk_live_bdbc75560c43b6605370bf4a",
+            publicClientId = DeviceIdentity.clientId(id)
+                ?: (urlsJson["client_id"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+            workspaceKey = DeviceIdentity.workspaceKey(id).orEmpty(),
+            versionLabel = versionLabel,
             unreadCount = unread,
             defaultTools = WorkspaceToolPermissions(
                 hapticVibration = flag("hapticVibration"),

@@ -15,6 +15,11 @@
     "clipboardAccess": true,
     "offlinePageCaching": true
   },
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
   "unread": 1,
   "hub": "card.json",
   "catalog": "tool_catalog.json",

@@ -145,13 +145,12 @@ fun TenantLauncherScreen(
                         key = { it.tenantId }
                     ) { spec ->
                         val perms = uiState.tenantToolsMap[spec.tenantId] ?: spec.defaultTools
-                        val cachedBadge = uiState.tenantCachedBadgeMap[spec.tenantId] ?: "Schema v1.1 (2 cached)"
 
                         if (uiState.isGridView) {
                             ConnectedTenantGridCard(
                                 spec = spec,
                                 permissions = perms,
-                                cachedBadge = cachedBadge,
+                                versionLabel = spec.versionLabel,
                                 unreadCount = uiState.unreadFor(spec.tenantId, spec.unreadCount),
                                 onClick = { viewModel.openTenantWorkspace(spec) },
                                 onOpenWorkspaceSettings = { settingsTargetTenant = spec },
@@ -161,7 +160,7 @@ fun TenantLauncherScreen(
                             ConnectedTenantListCard(
                                 spec = spec,
                                 permissions = perms,
-                                cachedBadge = cachedBadge,
+                                versionLabel = spec.versionLabel,
                                 unreadCount = uiState.unreadFor(spec.tenantId, spec.unreadCount),
                                 onClick = { viewModel.openTenantWorkspace(spec) },
                                 onOpenWorkspaceSettings = { settingsTargetTenant = spec },
@@ -278,7 +277,7 @@ private fun EmptyLauncherState(
 internal fun ConnectedTenantGridCard(
     spec: TenantWorkspaceSpec,
     permissions: WorkspaceToolPermissions,
-    cachedBadge: String,
+    versionLabel: String,
     unreadCount: Int,
     onClick: () -> Unit,
     onOpenWorkspaceSettings: () -> Unit,
@@ -330,7 +329,7 @@ internal fun ConnectedTenantGridCard(
                         )
                     }
                 }
-                if (unreadCount > 0) UnreadBadge(unreadCount) else VersionPill(cachedBadge)
+                if (unreadCount > 0) UnreadBadge(unreadCount) else VersionPill(versionLabel)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -438,7 +437,7 @@ private fun VersionPill(badge: String) {
 internal fun ConnectedTenantListCard(
     spec: TenantWorkspaceSpec,
     permissions: WorkspaceToolPermissions,
-    cachedBadge: String,
+    versionLabel: String,
     unreadCount: Int,
     onClick: () -> Unit,
     onOpenWorkspaceSettings: () -> Unit,
@@ -497,8 +496,8 @@ internal fun ConnectedTenantListCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (spec.isBuiltInDemo) "⚡ DivKit SDUI Showcase • $cachedBadge"
-                    else "🌍 Public Tunnel: ${spec.tunnelUrl} • $cachedBadge",
+                    text = if (spec.isBuiltInDemo) "⚡ DivKit SDUI Showcase • $versionLabel"
+                    else "🌍 Public Tunnel: ${spec.tunnelUrl} • $versionLabel",
                     fontSize = 12.sp,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 1,

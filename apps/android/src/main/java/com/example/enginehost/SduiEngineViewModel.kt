@@ -11,7 +11,6 @@ import engine.crypto.PayloadVerifier
 import engine.crypto.SigningKeyPair
 import engine.crypto.currentTimeMillis
 import engine.db.ApexKitDatabaseEngine
-import engine.db.CachedSchemaVersion
 import engine.db.EngineRegistry
 import engine.db.OpLogEntry
 import engine.db.OpResult
@@ -45,7 +44,14 @@ import engine.sync.SyncEngine
 import engine.sync.SyncOutcome
 import engine.sync.createHttpClient
 import engine.workspace.DesktopPairing
+import engine.workspace.DevWorkspaceImport
+import engine.workspace.QrTarget
 import engine.workspace.WorkspaceAddress
+import engine.workspace.WorkspaceBundleCodec
+import engine.workspace.WorkspaceCipher
+import engine.workspace.WorkspaceQrResolver
+import engine.workspace.WorkspaceRepository
+import engine.workspace.WorkspaceUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,7 +95,6 @@ data class SduiEngineUiState(
     val isGridView: Boolean = true,
     val searchQuery: String = "",
     val pushGatewayBase: String = "https://kipeles-apexkit.hf.space/tenant/apexapp-push",
-    val hardwareDeviceId: String = "89909045832b6844",
     val fcmPushToken: String = "fxF-S18CSsehc3lubcw_Ys:APA91bE4FCZ0XrmpHB7gVK-dMOk2sicVlcPX137g5MZ5zRgAF9MK14bc",
     val wsConnected: Boolean = true,
     val tenantToolsMap: Map<String, WorkspaceToolPermissions> =
@@ -111,15 +116,14 @@ data class SduiEngineUiState(
     val lastSignedEnvelopeJson: String = "",
     val lastVerificationStatus: String = "Initializing Ed25519 Verifier...",
     val isEnvelopeVerified: Boolean = true,
-    val activeSchemaVersion: CachedSchemaVersion? = null,
-    val schemaVersions: List<CachedSchemaVersion> = emptyList(),
-    /** True while a cached schema version is being activated, so the ledger can disable actions. */
-    val isRollingBack: Boolean = false,
     /** True while the gateway workspace update is downloading, so the menu can show progress. */
     val isWorkspaceUpdating: Boolean = false,
-    /** Last rollback failure, shown in the ledger instead of a silent no-op. */
-    val rollbackError: String = "",
-    val tenantCachedBadgeMap: Map<String, String> = emptyMap(),
+    /** `app_<hmac>` for this install, or an explanation when the build has no `APP_KEY`. */
+    val appId: String = "",
+    /** Last workspace update outcome, shown in the workspace sheet after an update. */
+    val lastWorkspaceUpdate: String = "",
+    /** Desktop pairing payload a QR scan produced, waiting for the connect sheet to confirm it. */
+    val pendingPairing: DesktopPairing? = null,
     val opLogs: List<OpLogEntry> = emptyList(),
     val pendingSyncEntries: List<PendingSyncEntry> = emptyList(),
     val schemaTables: List<SchemaTableInfo> = emptyList(),
@@ -169,6 +173,12 @@ data class FilePreview(
 class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
     private val context = appContext.applicationContext
+
+    /**
+     * Runs before [initialWorkspaces]: `toSpec()` derives the workspace ids from the app key and
+     * the device id, so the identity has to exist before the first bundle is mapped.
+     */
+    private val appIdentityLabel = DeviceIdentity.install(context)
     private val driverFactory = WorkspaceDriverFactory(context)
     val workspaceManager = WorkspaceManager(driverFactory)
     val registry = EngineRegistry()
@@ -199,12 +209,16 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     private val shouldResumeWorkspace: Boolean =
         resumeTenantId != null && usageStore.wasWorkspaceOpen()
 
+    /** The workspace the launcher starts on, and the only one the landing switch may replace. */
+    private val landingTenantId: String = WorkspaceProvisioner.firstOrEmpty(initialWorkspaces).tenantId
+
     private val _uiState = MutableStateFlow(
         SduiEngineUiState(
             workspaces = initialWorkspaces,
             activeWorkspace = WorkspaceProvisioner.firstOrEmpty(initialWorkspaces),
             workspaceLoadError = WorkspaceProvisioner.lastLoadFailure,
-            isRestoringSession = shouldResumeWorkspace
+            isRestoringSession = shouldResumeWorkspace,
+            appId = appIdentityLabel
         )
     )
     val uiState: StateFlow<SduiEngineUiState> = _uiState.asStateFlow()
@@ -225,9 +239,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             try {
                 _uiState.update { it.copy(keyPair = keyPair) }
                 WorkspaceProvisioner.defaultWorkspaces.forEach { spec ->
-                    ensureTenantInitiatedWithCachedSchema(spec)
+                    ensureTenantProvisioned(spec)
                 }
-                refreshTenantCachedBadges()
                 val dbFiles = workspaceManager.activeDatabaseFileNames()
                 _uiState.update {
                     it.copy(
@@ -244,10 +257,15 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                         resumeSpec,
                         openDedicatedScreen = true,
                         recordVisit = false,
-                        onFinished = ::finishSessionRestore
+                        onFinished = ::finishSessionRestore,
+                        onlyWhileActive = landingTenantId
                     )
                 } else {
-                    switchWorkspace(WorkspaceProvisioner.defaultWorkspaces.first(), openDedicatedScreen = false)
+                    switchWorkspace(
+                        WorkspaceProvisioner.defaultWorkspaces.first(),
+                        openDedicatedScreen = false,
+                        onlyWhileActive = landingTenantId
+                    )
                     finishSessionRestore()
                 }
             } catch (e: Exception) {
@@ -272,108 +290,204 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         }
 
     /**
-     * Initiates a tenant when its DivKit JSON schema is received, verifying the Ed25519 envelope
-     * and storing it in `sdui_schema_versions` inside `workspace_<tenant>.db`.
-     * Seeds v1.0 (Stock Blueprint) and v1.1 (Full POS Register Blueprint) on first initiation
-     * so version rollback is immediately available to test.
+     * Creates the tenant's SQLite workspace and imports its collection schemas and seed rows.
+     *
+     * The workspace revision is data the bundle ships (`workspace.json` → `version`), so nothing
+     * is cached here beyond the schema itself: there is no schema-version ledger to keep in step
+     * with the card on screen.
      */
-    private suspend fun ensureTenantInitiatedWithCachedSchema(spec: TenantWorkspaceSpec) {
-        val existingVersions = workspaceManager.useDatabase(spec.tenantId) { db ->
+    private suspend fun ensureTenantProvisioned(spec: TenantWorkspaceSpec) {
+        workspaceManager.useDatabase(spec.tenantId) { db ->
             WorkspaceProvisioner.ensureTenantSchemaAndSeed(db, spec, registry)
-            db.workspaceQueries.selectAllSchemaVersions()
         }
-        val verifier = getVerifier(spec.tenantId)
-        if (existingVersions.isEmpty()) {
-            // Receive & verify v1.0 baseline schema
-            val v10Raw = SduiOnFlyBuilder.buildCatalogTerminalBlueprint(spec)
-            val v10Jti = UUID.randomUUID().toString()
-            val v10Env = PayloadVerifier.createSignedEnvelope(
-                tenant = spec.tenantId,
-                schemaVersion = "1.0",
-                payloadJson = v10Raw,
-                keyPair = keyPair,
-                jtiOverride = v10Jti
-            )
-            val v10Verified = verifier.verify(v10Env)
+    }
 
-            // Receive & verify the current demo card revision (POS Register + SDUI Charts)
-            val v11Raw = WorkspaceProvisioner.buildDefaultDivKitCardJson(spec)
-            val v11Jti = UUID.randomUUID().toString()
-            val v11Env = PayloadVerifier.createSignedEnvelope(
-                tenant = spec.tenantId,
-                schemaVersion = DEMO_CARD_REVISION,
-                payloadJson = v11Raw,
-                keyPair = keyPair,
-                jtiOverride = v11Jti
-            )
-            val v11Verified = verifier.verify(v11Env)
-
-            workspaceManager.useDatabase(spec.tenantId) { db ->
-                db.workspaceQueries.cacheAndActivateSchemaVersion(
-                    schemaVersion = "1.0",
-                    jti = v10Jti,
-                    signedEnvelope = v10Env,
-                    verifiedPayload = v10Verified,
-                    receivedAt = currentTimeMillis() - 120_000L,
-                    summary = "v1.0 • Initial Stock & Catalog Donut Chart Schema"
+    /**
+     * Signs the hub card and verifies it through [PayloadVerifier], so the card that renders is
+     * always one that passed the Ed25519 check. Nothing is persisted: the workspace bundle is the
+     * source of truth and the signed envelope only lives as long as this screen.
+     */
+    private suspend fun verifiedHubCard(spec: TenantWorkspaceSpec): Pair<String, String> {
+        val payload = CardRegistry.card(DemoCardRepository.hubCardId(spec))
+            ?.let(DemoCardRepository::encode)
+            ?: WorkspaceProvisioner.buildDefaultDivKitCardJson(spec)
+        val envelope = PayloadVerifier.createSignedEnvelope(
+            tenant = spec.tenantId,
+            schemaVersion = spec.versionLabel,
+            payloadJson = payload,
+            keyPair = keyPair,
+            jtiOverride = UUID.randomUUID().toString()
+        )
+        val verified = runCatching { getVerifier(spec.tenantId).verify(envelope) }
+            .getOrElse {
+                logSecurityEvent(
+                    title = "Hub card signature rejected (${spec.tenantId})",
+                    detail = it.message ?: it::class.java.name,
+                    passed = false
                 )
-                db.workspaceQueries.cacheAndActivateSchemaVersion(
-                    schemaVersion = DEMO_CARD_REVISION,
-                    jti = v11Jti,
-                    signedEnvelope = v11Env,
-                    verifiedPayload = v11Verified,
-                    receivedAt = currentTimeMillis(),
-                    summary = "$DEMO_CARD_REVISION • Full POS Register + Live KMP SDUI Chart Schema"
+                payload
+            }
+        return verified to envelope
+    }
+
+    // ------------------------------------------------------------------
+    // Scanned workspace codes
+    // ------------------------------------------------------------------
+
+    /** Confirms the desktop pairing payload the connect sheet picked up from a scan. */
+    fun consumePendingPairing(): DesktopPairing? {
+        val pairing = _uiState.value.pendingPairing ?: return null
+        _uiState.update { it.copy(pendingPairing = null) }
+        return pairing
+    }
+
+    /**
+     * Classifies whatever the camera decoded and installs the workspace it names.
+     *
+     * One entry point serves the launcher's QR button, the workspace app bar and the connect
+     * sheet, so a `.bin`, a `.zip`, an `index.json` link, a bare `wskey_…` and a desktop pairing
+     * payload all work wherever the operator happens to be. A workspace that is already
+     * installed is opened instead of being fetched again.
+     */
+    fun handleScannedQr(raw: String) {
+        val text = raw.trim()
+        if (text.isEmpty()) return
+        val installed = _uiState.value.workspaces.firstOrNull { spec ->
+            spec.tenantId.equals(text, ignoreCase = true) ||
+                (spec.workspaceKey.isNotBlank() && spec.workspaceKey.equals(text, ignoreCase = true)) ||
+                (spec.publicClientId.isNotBlank() && spec.publicClientId.equals(text, ignoreCase = true))
+        }
+        if (installed != null) {
+            openTenantWorkspace(installed)
+            return
+        }
+
+        when (val target = WorkspaceQrResolver.resolve(text)) {
+            is QrTarget.Pairing -> _uiState.update {
+                it.copy(
+                    pendingPairing = target.pairing,
+                    statusBannerMessage = "Desktop pairing code scanned — confirm the address to connect"
                 )
             }
-        } else {
-            // Cached cards never refresh on their own, so a stale tenant would keep running an
-            // old demo card forever. Compare the stored payload with the freshly built card and
-            // re-cache only when it actually differs, so edits reach existing workspaces without
-            // a version constant that can be forgotten.
-            val fresh = WorkspaceProvisioner.buildDefaultDivKitCardJson(spec)
-            // An applied gateway update is the tenant's source of truth: re-seeding the packaged
-            // demo card here would silently roll it back on the next launch.
-            val updatedFromGateway = engine.workspace.WorkspaceUpdate
-                .appliedVersion(spec.tenantId, context.filesDir) != null
-            if (!updatedFromGateway && needsDemoCardRefresh(existingVersions, fresh)) {
-                val jti = UUID.randomUUID().toString()
-                val env = PayloadVerifier.createSignedEnvelope(
-                    tenant = spec.tenantId,
-                    schemaVersion = DEMO_CARD_REVISION,
-                    payloadJson = fresh,
-                    keyPair = keyPair,
-                    jtiOverride = jti
+
+            is QrTarget.Unknown -> _uiState.update {
+                it.copy(
+                    statusBannerMessage = "That code is not a workspace link or key: ${text.take(48)}",
+                    lastVerificationStatus = "Scanned code is not a workspace address"
                 )
-                val verified = verifier.verify(env)
-                workspaceManager.useDatabase(spec.tenantId) { db ->
-                    db.workspaceQueries.cacheAndActivateSchemaVersion(
-                        schemaVersion = DEMO_CARD_REVISION,
-                        jti = jti,
-                        signedEnvelope = env,
-                        verifiedPayload = verified,
-                        receivedAt = currentTimeMillis(),
-                        summary = "$DEMO_CARD_REVISION • POS Register + tools:// (crypto, MobileNetV4, U-2-Net, Barcode/QR)"
+            }
+
+            is QrTarget.WorkspaceKey, is QrTarget.Url -> {
+                _uiState.update {
+                    it.copy(statusBannerMessage = "Installing the scanned workspace…")
+                }
+                viewModelScope.launch {
+                    val result = withContext(Dispatchers.IO) { installScannedTarget(target) }
+                    result.fold(
+                        onSuccess = { id ->
+                            val spec = _uiState.value.workspaces.firstOrNull { it.tenantId == id }
+                            _uiState.update {
+                                it.copy(
+                                    statusBannerMessage = "Installed $id ${spec?.versionLabel.orEmpty()}".trim(),
+                                    lastVerificationStatus = "Workspace $id installed from a scanned code"
+                                )
+                            }
+                            spec?.let { openTenantWorkspace(it) }
+                        },
+                        onFailure = { error ->
+                            _uiState.update {
+                                it.copy(
+                                    statusBannerMessage = "Scan failed: ${error.message}",
+                                    lastVerificationStatus = "Scanned workspace was rejected"
+                                )
+                            }
+                            logSecurityEvent(
+                                title = "Scanned workspace rejected",
+                                detail = error.message ?: error::class.java.name,
+                                passed = false
+                            )
+                        }
                     )
                 }
             }
         }
     }
 
-    private suspend fun refreshTenantCachedBadges() {
-        val badgeMap = mutableMapOf<String, String>()
-        for (spec in _uiState.value.workspaces) {
-            workspaceManager.useDatabase(spec.tenantId) { db ->
-                val all = db.workspaceQueries.selectAllSchemaVersions()
-                val active = all.firstOrNull { it.isActive } ?: all.firstOrNull()
-                if (active != null) {
-                    badgeMap[spec.tenantId] = "Schema v${active.schemaVersion}"
-                } else {
-                    badgeMap[spec.tenantId] = "Schema v1.0"
-                }
+    /** Fetches every address the scan could mean and installs the first body that answers. */
+    private fun installScannedTarget(target: QrTarget): Result<String> {
+        val addresses = when (target) {
+            is QrTarget.WorkspaceKey -> {
+                val base = com.example.BuildConfig.GATEWAY_URL.trimEnd('/').takeIf { it.isNotBlank() }
+                    ?: return Result.failure(
+                        IllegalStateException(
+                            "no gateway configured: set GATEWAY_URL or scan the workspace's workspace.bin link"
+                        )
+                    )
+                listOf("$base/${target.key}/workspace.bin", "$base/${target.key}/index.json")
             }
+            is QrTarget.Url -> listOf(target.url)
+            else -> return Result.failure(IllegalArgumentException("not a workspace address"))
         }
-        _uiState.update { it.copy(tenantCachedBadgeMap = badgeMap) }
+        var lastError = "no address answered"
+        for (url in addresses) {
+            val bytes = runCatching { WorkspaceUpdate.fetchBytes(url) }.getOrElse {
+                lastError = "$url: ${it.message ?: it::class.java.simpleName}"
+                continue
+            }
+            val result = installScannedBundle(bytes, url)
+            if (result.isSuccess) return result
+            lastError = result.exceptionOrNull()?.message ?: lastError
+        }
+        return Result.failure(IllegalStateException(lastError))
+    }
+
+    /**
+     * Installs a fetched body by its container, not by its URL: an `APXW` blob is decrypted and
+     * pinned as an update (both channels), a zip is unpacked into the authoring folder, and a
+     * plaintext document is imported. A prod build refuses the last two, because a plaintext
+     * workspace is exactly what the encrypted channel exists to prevent.
+     */
+    private fun installScannedBundle(bytes: ByteArray, sourceUrl: String): Result<String> {
+        if (bytes.isEmpty()) return Result.failure(IllegalStateException("the address returned an empty body"))
+        val filesDir = context.filesDir
+        val dev = WorkspaceRepository.isDev()
+
+        if (WorkspaceCipher.isEncrypted(bytes)) {
+            val key = WorkspaceRepository.key()
+                ?: return Result.failure(
+                    IllegalStateException("this build has no workspace key, so it cannot open workspace.bin")
+                )
+            val text = runCatching { WorkspaceCipher.decrypt(bytes, key).toString(Charsets.UTF_8) }
+                .getOrElse { return Result.failure(IllegalStateException("cannot decrypt: ${it.message}")) }
+            val bundle = runCatching { WorkspaceBundleCodec.decodeAny(text) }
+                .getOrElse { return Result.failure(IllegalStateException("not a workspace bundle: ${it.message}")) }
+            val stored = WorkspaceUpdate.store(
+                filesDir = filesDir,
+                id = bundle.id,
+                raw = bytes,
+                encrypted = true,
+                fetched = bundle,
+                sourceUrl = sourceUrl
+            )
+            return if (stored.ok) Result.success(bundle.id)
+            else Result.failure(IllegalStateException(stored.message))
+        }
+
+        if (!dev) {
+            return Result.failure(
+                IllegalStateException(
+                    "this build only installs encrypted workspace.bin files; publish one from the gateway"
+                )
+            )
+        }
+
+        val outcome = DevWorkspaceImport.importFromBytes("", bytes, filesDir)
+        return if (outcome.ok) {
+            reloadWorkspacePackages()
+            Result.success(outcome.id.orEmpty())
+        } else {
+            Result.failure(IllegalStateException(outcome.message))
+        }
     }
 
     fun openTenantWorkspace(spec: TenantWorkspaceSpec) {
@@ -382,9 +496,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
     fun returnToLauncher() {
         usageStore.setLastOpened(null, workspaceOpen = false)
-        viewModelScope.launch(Dispatchers.IO) {
-            refreshTenantCachedBadges()
-        }
         _uiState.update {
             it.copy(
                 isWorkspaceOpen = false,
@@ -528,11 +639,19 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         _uiState.update { it.copy(notificationsLoading = loading) }
     }
 
+    /**
+     * Attaches [spec], provisions its database and renders its hub card.
+     *
+     * [onlyWhileActive] makes the switch conditional on the workspace that is still active when it
+     * is about to be applied — how the landing/resume switch defers to a workspace the operator
+     * opened while provisioning was still running.
+     */
     fun switchWorkspace(
         spec: TenantWorkspaceSpec,
         openDedicatedScreen: Boolean = true,
         recordVisit: Boolean = false,
-        onFinished: (() -> Unit)? = null
+        onFinished: (() -> Unit)? = null,
+        onlyWhileActive: String? = null
     ) {
         if (recordVisit) {
             usageStore.recordVisit(spec.tenantId)
@@ -544,17 +663,12 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 // 1. Verify EngineConfig via PayloadVerifier -> EngineConfig.fromVerifiedPayload
                 val verifiedConfig = WorkspaceProvisioner.createVerifiedConfig(spec, keyPair)
 
-                // 2. Ensure tenant DB & cached DivKit schema versions exist in `workspace_<tenant>.db`
-                var cachedActive: CachedSchemaVersion? = null
-                var allCachedVersions: List<CachedSchemaVersion> = emptyList()
+                // 2. Ensure the tenant DB exists and carries the bundle's collection schemas
                 var catalogJson = "[]"
                 var catalogCount = spec.defaultProducts.size.toLong()
                 withContext(Dispatchers.IO) {
-                    ensureTenantInitiatedWithCachedSchema(spec)
+                    ensureTenantProvisioned(spec)
                     workspaceManager.useDatabase(spec.tenantId) { db ->
-                        allCachedVersions = db.workspaceQueries.selectAllSchemaVersions()
-                        cachedActive = db.workspaceQueries.selectActiveSchemaVersion()
-                            ?: allCachedVersions.firstOrNull()
                         val products = ApexKitDatabaseEngine(db.driver).queryRecords(
                             "inventory",
                             orderBy = "id",
@@ -575,7 +689,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
                 // 3. Register every card for this tenant and start the stack at the entry hub,
                 //    so route index 0 is the landing card that links out to the tool cards.
-                val stack = registerCards(spec)
+                registerCards(spec)
 
                 // 4. Construct EngineRouter for the active workspace
                 val router = EngineRouter(
@@ -670,11 +784,10 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                     )
                 )
 
-                // 6. Load the stored/cached verified DivKit JSON schema for this tenant
-                val activeSchema = cachedActive
-                val verifiedCardPayload = activeSchema?.verifiedPayload
-                    ?: WorkspaceProvisioner.buildDefaultDivKitCardJson(spec)
-                val activeVersionLabel = activeSchema?.schemaVersion ?: "1.0"
+                // 6. Sign the hub card the workspace ships and verify it through PayloadVerifier.
+                //    The bundle is the source of truth; no cached copy can shadow it.
+                val (verifiedCardPayload, signedEnvelope) = verifiedHubCard(spec)
+                val versionLabel = spec.versionLabel
 
                 // 7. Execute initial queries via EngineRouter so DivKit variables (`user.orders_json`, counts) are populated.
                 //    These hit SQLite, so keep them off the main thread.
@@ -682,6 +795,11 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                     runSeedOps(router, spec)
                 }
 
+                // A landing/resume switch is a default, not an instruction: an operator who opened
+                // another workspace while provisioning ran has already decided.
+                if (onlyWhileActive != null && _uiState.value.activeWorkspace.tenantId != onlyWhileActive) {
+                    return@launch
+                }
                 _uiState.update {
                     it.copy(
                         activeWorkspace = spec,
@@ -689,13 +807,11 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                         activeConfig = verifiedConfig,
                         verifiedDivKitJson = verifiedCardPayload,
                         draftDivKitJson = verifiedCardPayload,
-                        lastSignedEnvelopeJson = activeSchema?.signedEnvelope ?: "",
-                        activeSchemaVersion = activeSchema,
-                        schemaVersions = allCachedVersions,
-                        lastVerificationStatus = "Cached Schema v$activeVersionLabel (${allCachedVersions.size} stored) • Ed25519 Verified",
+                        lastSignedEnvelopeJson = signedEnvelope,
+                        lastVerificationStatus = "Workspace $versionLabel • Ed25519 Verified",
                         isEnvelopeVerified = true,
                         statusBannerMessage = if (openDedicatedScreen) {
-                            "Loaded cached Schema v$activeVersionLabel from workspace_${spec.tenantId}.db"
+                            "Loaded ${spec.displayName} $versionLabel"
                         } else {
                             it.statusBannerMessage
                         }
@@ -749,90 +865,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     private fun finishSessionRestore() {
         if (_uiState.value.isRestoringSession) {
             _uiState.update { it.copy(isRestoringSession = false) }
-        }
-    }
-
-    /**
-     * Rolls back (or forward) the active tenant workspace UI to any cached DivKit JSON schema.
-     *
-     * The chosen row is activated in `sdui_schema_versions`, so the choice survives a relaunch,
-     * and the restored payload replaces the live one. A failure leaves the current UI in place
-     * and reports why — it never claims success.
-     */
-    fun rollbackToSchemaVersion(targetVersion: CachedSchemaVersion) {
-        val spec = _uiState.value.activeWorkspace
-        if (_uiState.value.isRollingBack) return
-        _uiState.update { it.copy(isRollingBack = true, rollbackError = "") }
-        viewModelScope.launch {
-            val failure = runCatching {
-                withContext(Dispatchers.IO) {
-                    workspaceManager.useDatabase(spec.tenantId) { db ->
-                        db.workspaceQueries.activateSchemaVersionById(targetVersion.versionId)
-                        val active = db.workspaceQueries.selectActiveSchemaVersion()
-                        check(active?.versionId == targetVersion.versionId) {
-                            "the database did not keep v${targetVersion.schemaVersion} active"
-                        }
-                    }
-                }
-                withContext(Dispatchers.IO) { refreshTenantCachedBadges() }
-            }.exceptionOrNull()
-
-            if (failure != null) {
-                _uiState.update {
-                    it.copy(
-                        isRollingBack = false,
-                        rollbackError = "Rollback to v${targetVersion.schemaVersion} failed: " +
-                            (failure.message ?: failure::class.simpleName ?: "unknown error"),
-                        statusBannerMessage = "Schema rollback failed for ${spec.tenantId}"
-                    )
-                }
-                logSecurityEvent(
-                    title = "Schema Rollback Failed → v${targetVersion.schemaVersion} (${spec.tenantId})",
-                    detail = failure.message ?: failure::class.java.name,
-                    passed = false
-                )
-                return@launch
-            }
-
-            activeRouter?.handle(
-                "local-db://op/db.query",
-                WorkspaceProvisioner.buildQueryOrdersAction()["payload"]?.jsonObject
-            )
-            activeRouter?.handle(
-                "local-db://op/db.count",
-                WorkspaceProvisioner.buildCountOrdersAction()["payload"]?.jsonObject
-            )
-            activeRouter?.handle(
-                "local-db://op/db.query",
-                WorkspaceProvisioner.buildCatalogQueryAction()["payload"]?.jsonObject
-            )
-            activeRouter?.handle(
-                "local-db://op/db.count",
-                WorkspaceProvisioner.buildCatalogCountAction()["payload"]?.jsonObject
-            )
-
-            refreshDatabaseTelemetry(spec.tenantId)
-            _uiState.update {
-                it.copy(
-                    isRollingBack = false,
-                    rollbackError = "",
-                    verifiedDivKitJson = targetVersion.verifiedPayload,
-                    draftDivKitJson = targetVersion.verifiedPayload,
-                    lastSignedEnvelopeJson = targetVersion.signedEnvelope,
-                    activeSchemaVersion = targetVersion.copy(isActive = true),
-                    schemaVersions = it.schemaVersions.map { version ->
-                        version.copy(isActive = version.versionId == targetVersion.versionId)
-                    },
-                    lastVerificationStatus = "Rolled back to cached Schema v${targetVersion.schemaVersion} • Ed25519 Verified",
-                    isEnvelopeVerified = true,
-                    statusBannerMessage = "Rolled back ${spec.tenantId} UI to cached Schema v${targetVersion.schemaVersion}"
-                )
-            }
-            logSecurityEvent(
-                title = "Schema Rollback → v${targetVersion.schemaVersion} (${spec.tenantId})",
-                detail = "Restored cached signed schema (jti=${targetVersion.envelopeJti.take(8)}...) from workspace_${spec.tenantId}.db",
-                passed = true
-            )
         }
     }
 
@@ -1336,9 +1368,9 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
      *
      * The payload is the encrypted bundle in prod (`GATEWAY_URL` / manifest `urls.updates`), so
      * AES-GCM authenticates it before anything is replaced. Dev falls back to the same gateway's
-     * plaintext `index.json`. The hub card of the fetched bundle is re-signed, verified and
-     * cached as a new schema version, so the card, the `v…` chip and the rollback ledger all
-     * move together; the workspace specs are then rebuilt from the applied bundle.
+     * plaintext `index.json`. The revision travels inside the bundle (`workspace.json` →
+     * `version`), so the card, the `v…` chip and the launcher pill move together with no ledger
+     * to reconcile; the specs are then rebuilt from the applied bundle.
      */
     fun updateWorkspaceFromGateway(gatewayBase: String? = null) {
         val spec = _uiState.value.activeWorkspace
@@ -1383,142 +1415,32 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 return@launch
             }
 
-            val schemaVersion = outcome.version ?: DEMO_CARD_REVISION
-            val jti = UUID.randomUUID().toString()
-            val envelope = PayloadVerifier.createSignedEnvelope(
-                tenant = spec.tenantId,
-                schemaVersion = schemaVersion,
-                payloadJson = payload,
-                keyPair = keyPair,
-                jtiOverride = jti
-            )
-            val verified = getVerifier(spec.tenantId).verify(envelope)
-            var versions: List<CachedSchemaVersion> = emptyList()
-            var active: CachedSchemaVersion? = null
-            withContext(Dispatchers.IO) {
-                workspaceManager.useDatabase(spec.tenantId) { db ->
-                    db.workspaceQueries.cacheAndActivateSchemaVersion(
-                        schemaVersion = schemaVersion,
-                        jti = jti,
-                        signedEnvelope = envelope,
-                        verifiedPayload = verified,
-                        receivedAt = currentTimeMillis(),
-                        summary = "v$schemaVersion • Gateway update from ${outcome.source ?: "gateway"}"
-                    )
-                    versions = db.workspaceQueries.selectAllSchemaVersions()
-                    active = db.workspaceQueries.selectActiveSchemaVersion()
-                }
-                refreshTenantCachedBadges()
-                reloadWorkspacePackages()
-            }
+            withContext(Dispatchers.IO) { reloadWorkspacePackages() }
+            val updatedSpec = _uiState.value.workspaces
+                .firstOrNull { it.tenantId == spec.tenantId } ?: spec
+            val versionLabel = updatedSpec.versionLabel
+            registerCards(updatedSpec)
+            val (verified, envelope) = verifiedHubCard(updatedSpec)
             _uiState.update {
                 it.copy(
                     isWorkspaceUpdating = false,
+                    activeWorkspace = updatedSpec,
                     verifiedDivKitJson = verified,
+                    draftDivKitJson = verified,
                     lastSignedEnvelopeJson = envelope,
-                    activeSchemaVersion = active,
-                    schemaVersions = versions,
                     isEnvelopeVerified = true,
-                    lastVerificationStatus = "Workspace updated to v$schemaVersion • Ed25519 verified",
-                    statusBannerMessage = "Updated ${spec.displayName} to v$schemaVersion"
+                    lastVerificationStatus = "Workspace $versionLabel • Ed25519 verified",
+                    statusBannerMessage = "Updated ${spec.displayName} to $versionLabel",
+                    lastWorkspaceUpdate = "$versionLabel · ${outcome.message}"
                 )
             }
             logSecurityEvent(
-                title = "Workspace updated to v$schemaVersion (${spec.tenantId})",
+                title = "Workspace updated to $versionLabel (${spec.tenantId})",
                 detail = outcome.message,
                 passed = true
             )
-            toast("${spec.displayName} updated to v$schemaVersion")
-            registerCards(_uiState.value.activeWorkspace)
+            toast("${spec.displayName} updated to $versionLabel")
         }
-    }
-
-    /**
-     * Receives a new DivKit JSON schema for the active tenant, signs & verifies it via
-     * [PayloadVerifier.verify], stores it as a new version row in `sdui_schema_versions`
-     * (preserving prior versions for rollback), and hot-renders it in [EngineScreen].
-     */
-    fun signVerifyAndDeployDraft(
-        customDraft: String = _uiState.value.draftDivKitJson,
-        changeSummary: String = "Custom Schema Update"
-    ) {
-        val spec = _uiState.value.activeWorkspace
-        viewModelScope.launch {
-            try {
-                // Validate JSON syntax first
-                Json.parseToJsonElement(customDraft).jsonObject
-                val currentVersions = _uiState.value.schemaVersions
-                val nextMinor = currentVersions.size + 1
-                val newVersionStr = "1.$nextMinor"
-                val newJti = UUID.randomUUID().toString()
-
-                val signedEnvelope = PayloadVerifier.createSignedEnvelope(
-                    tenant = spec.tenantId,
-                    schemaVersion = newVersionStr,
-                    payloadJson = customDraft,
-                    keyPair = keyPair,
-                    jtiOverride = newJti
-                )
-                val verifiedPayload = getVerifier(spec.tenantId).verify(signedEnvelope)
-
-                var updatedVersions: List<CachedSchemaVersion> = emptyList()
-                var newlyActive: CachedSchemaVersion? = null
-                withContext(Dispatchers.IO) {
-                    workspaceManager.useDatabase(spec.tenantId) { db ->
-                        db.workspaceQueries.cacheAndActivateSchemaVersion(
-                            schemaVersion = newVersionStr,
-                            jti = newJti,
-                            signedEnvelope = signedEnvelope,
-                            verifiedPayload = verifiedPayload,
-                            receivedAt = currentTimeMillis(),
-                            summary = "v$newVersionStr • $changeSummary"
-                        )
-                        updatedVersions = db.workspaceQueries.selectAllSchemaVersions()
-                        newlyActive = db.workspaceQueries.selectActiveSchemaVersion()
-                    }
-                    refreshTenantCachedBadges()
-                }
-
-                _uiState.update {
-                    it.copy(
-                        draftDivKitJson = customDraft,
-                        verifiedDivKitJson = verifiedPayload,
-                        lastSignedEnvelopeJson = signedEnvelope,
-                        activeSchemaVersion = newlyActive,
-                        schemaVersions = updatedVersions,
-                        lastVerificationStatus = "Cached Schema v$newVersionStr (${updatedVersions.size} stored) • Ed25519 Verified",
-                        isEnvelopeVerified = true,
-                        statusBannerMessage = "Stored & rendered new Schema v$newVersionStr ($changeSummary)"
-                    )
-                }
-                logSecurityEvent(
-                    title = "New Schema v$newVersionStr Cached (${spec.tenantId})",
-                    detail = "Verified & stored in sdui_schema_versions ($changeSummary). Rollback available.",
-                    passed = true
-                )
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        lastVerificationStatus = "Rejected by PayloadVerifier: ${e.message}",
-                        isEnvelopeVerified = false,
-                        statusBannerMessage = "Deploy rejected: ${e.message}"
-                    )
-                }
-            }
-        }
-    }
-
-    fun injectOnFlyComponent(block: JsonObject, description: String, prepend: Boolean = false) {
-        val updatedJson = SduiOnFlyBuilder.injectBlockIntoCard(
-            currentCardJson = _uiState.value.draftDivKitJson,
-            newBlock = block,
-            prepend = prepend
-        )
-        signVerifyAndDeployDraft(updatedJson, changeSummary = "Added $description")
-    }
-
-    fun applySduiBlueprint(blueprintJson: String, label: String) {
-        signVerifyAndDeployDraft(blueprintJson, changeSummary = label)
     }
 
     fun setThemeMode(mode: EngineThemeMode) {
@@ -1689,7 +1611,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             tunnelUrl = effectiveTunnel,
             localLanUrl = localLanUrl.trim().ifBlank { "http://192.168.1.50:8080" },
             pullEndpoint = pullEndpoint.trim().ifBlank { "/webhook/edge_notifications/pull-notifications" },
-            publicClientId = "pk_live_${UUID.randomUUID().toString().replace("-", "").take(20)}",
+            publicClientId = DeviceIdentity.clientId(cleanId).orEmpty(),
+            workspaceKey = DeviceIdentity.workspaceKey(cleanId).orEmpty(),
             unreadCount = 0,
             defaultTools = WorkspaceToolPermissions(), // Tools off by default for security
             defaultProducts = listOf(
@@ -1785,10 +1708,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         val spec = _uiState.value.activeWorkspace
         viewModelScope.launch {
             activeRouter?.handle("workspace://clear_all", null)
-            withContext(Dispatchers.IO) {
-                ensureTenantInitiatedWithCachedSchema(spec)
-                refreshTenantCachedBadges()
-            }
+            withContext(Dispatchers.IO) { ensureTenantProvisioned(spec) }
             switchWorkspace(spec, openDedicatedScreen = _uiState.value.isWorkspaceOpen)
             _uiState.update {
                 it.copy(statusBannerMessage = "Cleared offline cache & re-verified baseline schema for ${spec.displayName}")
@@ -1802,16 +1722,12 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 workspaceManager.useDatabase(workspaceId) { db ->
                     val logs = db.workspaceQueries.selectRecentOpLogs(40)
                     val pending = db.workspaceQueries.selectAllPendingSync()
-                    val versions = db.workspaceQueries.selectAllSchemaVersions()
-                    val activeVer = db.workspaceQueries.selectActiveSchemaVersion()
                     val tables = inspectWorkspaceTables(db)
                     val dbFiles = workspaceManager.activeDatabaseFileNames()
                     _uiState.update {
                         it.copy(
                             opLogs = logs,
                             pendingSyncEntries = pending,
-                            schemaVersions = versions,
-                            activeSchemaVersion = activeVer,
                             schemaTables = tables,
                             activeDbFiles = dbFiles
                         )
@@ -2284,25 +2200,5 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             listOf("user.kiosk_order_id", "user.kiosk_order_label") +
                 KIOSK_ORDER_COLUMNS.values + KIOSK_LOCAL_VARIABLES
 
-        /**
-         * Label for the bundled demo card. Card content, not this constant, decides whether a
-         * cached tenant is refreshed.
-         */
-        const val DEMO_CARD_REVISION = "1.4"
-
-        /**
-         * Whether a cached tenant should be re-seeded with [freshCardJson].
-         *
-         * A rollback activates an older row, so refreshing then would silently undo the user's
-         * rollback on every launch; only the newest row may be replaced.
-         */
-        fun needsDemoCardRefresh(
-            existing: List<CachedSchemaVersion>,
-            freshCardJson: String
-        ): Boolean {
-            val active = existing.firstOrNull { it.isActive } ?: existing.firstOrNull() ?: return true
-            val rolledBack = active.versionId != existing.maxOf { it.versionId }
-            return !rolledBack && active.divkitJson != freshCardJson
-        }
     }
 }

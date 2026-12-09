@@ -7,7 +7,6 @@ import com.example.enginehost.WorkspaceProvisioner
 import com.example.enginehost.demo.DemoCardRepository
 import engine.navigation.CardRegistry
 import com.example.enginehost.sortedByUsage
-import engine.db.CachedSchemaVersion
 import engine.config.EngineConfig
 import engine.crypto.CanonicalJson
 import engine.state.DivVariableValue
@@ -103,7 +102,8 @@ class ExampleUnitTest {
         val bundle = engine.workspace.WorkspaceBundle(
             manifest = kotlinx.serialization.json.Json.parseToJsonElement(
                 """{"format":"apex.workspace/1","id":"owner_pos","title":"APEX Owner",
-                    "schemaVersion":"1.6","hub":"card.json","catalog":"tool_catalog.json",
+                    "version":{"major":1,"minor":6,"patch":0},
+                    "hub":"card.json","catalog":"tool_catalog.json",
                     "collections":{"dir":"collections","files":[]},
                     "cards":{"dir":"tools","order":["home"]}}"""
             ).jsonObject,
@@ -130,14 +130,20 @@ class ExampleUnitTest {
         val dir = java.io.File(engine.workspace.WorkspaceUpdate.directory(root), "owner_pos")
         dir.mkdirs()
         java.io.File(dir, "workspace.bin").writeBytes(encrypted)
-        java.io.File(dir, "update.json").writeText("""{"version":"1.6","appliedAt":"1"}""")
+        java.io.File(dir, "update.json").writeText(
+            """{"version":{"major":1,"minor":6,"patch":0},"versionLabel":"v1.6.0","appliedAt":"1"}"""
+        )
 
         val applied = engine.workspace.WorkspaceUpdate.updatedBundle("owner_pos", root, key)
         assertEquals("owner_pos", applied?.id)
-        assertEquals("1.6", applied?.manifest?.get("schemaVersion")?.jsonPrimitive?.content)
+        assertEquals("v1.6.0", applied?.versionLabel)
         assertEquals(1, applied?.cards?.size)
         assertEquals("update", applied?.origin)
-        assertEquals("1.6", engine.workspace.WorkspaceUpdate.appliedVersion("owner_pos", root))
+        assertEquals("v1.6.0", engine.workspace.WorkspaceUpdate.appliedVersion("owner_pos", root))
+        assertEquals(
+            engine.workspace.WorkspaceVersion(1, 6, 0),
+            engine.workspace.WorkspaceUpdate.appliedWorkspaceVersion("owner_pos", root)
+        )
         // AES-GCM authenticates the payload: another key must not yield a bundle.
         assertNull(
             engine.workspace.WorkspaceUpdate.updatedBundle(
@@ -1869,43 +1875,6 @@ class ExampleUnitTest {
             assertTrue(outcome.outputVariables.containsKey("user.processed_image_uri"))
         }
         assertTrue("expected most triggers to carry a demo source", sourceBacked >= 8)
-    }
-
-    @Test
-    fun demoCardRefresh_isDrivenByCardContentNotAVersionConstant() {
-        fun version(id: Long, json: String, active: Boolean) =
-            CachedSchemaVersion(
-                versionId = id,
-                schemaVersion = "1.4",
-                jti = "jti-$id",
-                signedEnvelope = "{}",
-                verifiedPayload = json,
-                receivedAt = id,
-                isActive = active,
-                summary = "s$id"
-            )
-
-        // Stale content on the newest active row -> refresh.
-        assertTrue(
-            SduiEngineViewModel.needsDemoCardRefresh(
-                listOf(version(1, "old-card", true)), "new-card"
-            )
-        )
-        // Already current -> no churn on every launch.
-        assertFalse(
-            SduiEngineViewModel.needsDemoCardRefresh(
-                listOf(version(1, "new-card", true)), "new-card"
-            )
-        )
-        // User rolled back to an older row -> leave their choice alone.
-        assertFalse(
-            SduiEngineViewModel.needsDemoCardRefresh(
-                listOf(version(1, "old-card", true), version(2, "newer-card", false)),
-                "new-card"
-            )
-        )
-        // No cached versions at all -> seed.
-        assertTrue(SduiEngineViewModel.needsDemoCardRefresh(emptyList(), "new-card"))
     }
 
     @Test

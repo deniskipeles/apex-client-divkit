@@ -19,6 +19,7 @@ import {
   workspaceKeyFrom,
 } from '../server/utils/workspaceBin.ts'
 import { WORKSPACES } from '../workspaces/core/registry.ts'
+import { appId, clientId, workspaceKey } from '../server/utils/workspaceIdentity.ts'
 
 const KEY = 'apex-dev-gateway-fixture'
 
@@ -38,7 +39,55 @@ describe('workspace gateway payloads', () => {
       expect(entry.manifestId).toMatch(/^[a-z0-9_]{2,40}$/)
       expect(entry.title.length).toBeGreaterThan(0)
       expect(entry.cardCount).toBeGreaterThan(0)
+      expect(entry.version.major).toBeGreaterThanOrEqual(1)
+      expect(typeof entry.version.minor).toBe('number')
     }
+  })
+
+  it('carries the structured version into the manifest, the payload and the catalogue', () => {
+    const payload = workspacePayloadFor('owner-pos')!
+    expect(payload.meta.version).toEqual({ major: 1, minor: 7, patch: 0 })
+    expect((payload.manifest as { version: unknown }).version).toEqual({ major: 1, minor: 7, patch: 0 })
+    expect((payload.manifest as { schemaVersion?: string }).schemaVersion).toBeUndefined()
+  })
+
+  it('resolves a public workspace key to its workspace', () => {
+    const key = workspaceKey('owner_pos', 'test-app-key')
+    expect(key).toMatch(/^wskey_[0-9a-f]{32}$/)
+    const previous = process.env.APEX_APP_KEY
+    process.env.APEX_APP_KEY = 'test-app-key'
+    try {
+      expect(workspacePayloadFor(key!)?.manifest).toMatchObject({ id: 'owner_pos' })
+      expect(workspacePayloadFor('wskey_00000000000000000000000000000000')).toBeUndefined()
+    } finally {
+      if (previous === undefined) delete process.env.APEX_APP_KEY
+      else process.env.APEX_APP_KEY = previous
+    }
+  })
+
+  it('matches the shared identity vectors', async () => {
+    const { readFile } = await import('node:fs/promises')
+    const raw = await readFile(
+      new URL('../../../packages/contract/fixtures/identity/workspace-identity.json', import.meta.url),
+      'utf8'
+    )
+    const fixture = JSON.parse(raw) as Record<string, string>
+    const app = appId(fixture.deviceId, fixture.appKey)
+    expect(app).toBe(fixture.appId)
+    expect(clientId(app!, fixture.workspaceUid)).toBe(fixture.clientId)
+    expect(workspaceKey(fixture.workspaceUid, fixture.appKey)).toBe(fixture.workspaceKey)
+  })
+
+  it('derives the same identifiers the handset derives', () => {
+    const app = appId('device-1', 'app-key')
+    expect(app).toMatch(/^app_[0-9a-f]{32}$/)
+    expect(appId('device-1', 'app-key')).toBe(app)
+    expect(appId('device-2', 'app-key')).not.toBe(app)
+    expect(appId('device-1', '')).toBeNull()
+    expect(clientId(app!, 'owner_pos')).toMatch(/^workspace:\/\/[0-9a-f]{32}$/)
+    expect(workspaceKey('owner_pos', 'app-key')).toMatch(/^wskey_[0-9a-f]{32}$/)
+    // The public key is stable across devices: it never mixes in the device id.
+    expect(workspaceKey('owner_pos', 'app-key')).toBe(workspaceKey('owner_pos', 'app-key'))
   })
 
   it('serves a bundle the Android codec can decode, by slug or manifest id', () => {
