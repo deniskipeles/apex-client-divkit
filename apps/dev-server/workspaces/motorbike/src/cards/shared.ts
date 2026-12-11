@@ -1,0 +1,252 @@
+import {
+  DivContainer,
+  DivImage,
+  DivSolidBackground,
+  DivText,
+  expression,
+  fixed,
+  matchParent,
+  weighted,
+  wrapContent,
+} from '@divkitframework/jsonbuilder'
+import { jsonList } from '../../../core/kit/custom.ts'
+import {
+  expenseCategoryTotal,
+  expensesListQuery,
+  topRoutesQuery,
+  tripMethodTotal,
+  tripsListQuery,
+} from '../queries.ts'
+
+/** The rider card's palette: one green accent, amber for cash, red for costs. */
+export const C = {
+  page: '#F4F6F5',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F8FAFC',
+  line: '#E2E8F0',
+  ink: '#0F172A',
+  body: '#334155',
+  muted: '#64748B',
+  faint: '#94A3B8',
+  primary: '#059669',
+  primaryDeep: '#064E3B',
+  primaryVivid: '#10B981',
+  tint: '#ECFDF5',
+  onTint: '#047857',
+  amber: '#D97706',
+  amberSoft: '#FFFBEB',
+  amberLine: '#FDE68A',
+  amberInk: '#B45309',
+  danger: '#DC2626',
+  dangerTint: '#FEE2E2',
+  disabled: '#CBD5E1',
+  track: '#E2E8F0',
+  chipBg: '#F1F5F4',
+  headerSub: '#A7F3D0',
+}
+
+/** Whole KES per day. */
+export const TARGET = 1500
+
+export const solid = (color: any) => new DivSolidBackground({ color })
+export const box = (props: any) => new DivContainer(props as any)
+export const txt = (props: any) => new DivText(props as any)
+
+/** `icons://native/<name>` through the bundled vector catalog, tinted. */
+export const icon = (name: string, color: any, size = 18, margins?: any) =>
+  new DivImage({
+    image_url: `icons://native/${name}`,
+    tint_color: color,
+    width: fixed(size),
+    height: fixed(size),
+    ...(margins ? { margins } : {}),
+  } as any)
+
+/** DivKit 33.13 typed `set_variable`; updates both the controller and `EngineStateBridge`. */
+export const setVar = (
+  logId: string,
+  variable_name: string,
+  value: any,
+  valueType: 'string' | 'number' | 'integer' | 'boolean' = 'string',
+) => ({
+  log_id: logId,
+  typed: {
+    type: 'set_variable' as const,
+    variable_name,
+    value: { type: valueType, value },
+  },
+})
+
+export const earnTodayExpr = '(toInteger(user.cash_today) + toInteger(user.mpesa_today))'
+export const tripCountExpr = '(toInteger(user.cash_count) + toInteger(user.mpesa_count))'
+export const expTotalExpr =
+  '(toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))'
+export const netTodayExpr = `(${earnTodayExpr} - ${expTotalExpr})`
+export const targetHitExpr = `(${earnTodayExpr} >= ${TARGET})`
+export const pctExpr = `(${targetHitExpr} ? 100 : toInteger(${earnTodayExpr} * 100 / ${TARGET}))`
+
+export const kes = (expr: string) => `@{'KES ' + toString(toInteger(${expr}))}`
+
+/** A `json_list` over `dataVar`; the row card reads `@{item.<field>}`. */
+export function listBlock(dataVar: string, rowCard: any, spacing: number, emptyText: string) {
+  const node = jsonList({ dataVar, rowCard, emptyText })
+  ;(node.custom_props as Record<string, unknown>).item_spacing = spacing
+  return node
+}
+
+/** A surface card: rounded, hairline stroke, 16 dp padding. */
+export function card(opts: {
+  items: any[]
+  bg?: any
+  stroke?: any
+  noStroke?: boolean
+  radius?: number
+  paddings?: any
+  margins?: any
+}) {
+  const border: any = { corner_radius: opts.radius ?? 18 }
+  if (!opts.noStroke) border.stroke = { color: opts.stroke ?? C.line, width: 1 }
+  return box({
+    orientation: 'vertical',
+    width: matchParent(),
+    background: [solid(opts.bg ?? C.surface)],
+    border,
+    paddings: opts.paddings ?? { left: 16, right: 16, top: 16, bottom: 16 },
+    ...(opts.margins ? { margins: opts.margins } : {}),
+    items: opts.items,
+  })
+}
+
+/** Deep-green page header with an optional right-hand pill. No back button. */
+export function sectionHeader(title: string, badge?: any) {
+  return box({
+    orientation: 'horizontal',
+    width: matchParent(),
+    content_alignment_vertical: 'center',
+    paddings: { top: 26, bottom: 14, left: 16, right: 16 },
+    background: [solid(C.primaryDeep)],
+    items: [
+      box({
+        orientation: 'vertical',
+        width: weighted(1),
+        items: [
+          txt({ text: title, font_size: 20, font_weight: 'bold', text_color: '#FFFFFF', max_lines: 1 }),
+        ],
+      }),
+      ...(badge ? [badge] : []),
+    ],
+  })
+}
+
+export function headerPill(
+  textExpr: any,
+  iconName?: string,
+  bg = '#1AFFFFFF',
+  color = '#FFFFFF',
+  actions?: any[],
+) {
+  return box({
+    orientation: 'horizontal',
+    width: wrapContent(),
+    paddings: { left: 10, right: 10, top: 6, bottom: 6 },
+    background: [solid(bg)],
+    border: { corner_radius: 10 },
+    content_alignment_vertical: 'center',
+    ...(actions ? { actions } : {}),
+    items: [
+      ...(iconName ? [icon(iconName, color, 14, { right: 6 })] : []),
+      txt({ width: wrapContent(), text: textExpr, font_size: 12, font_weight: 'bold', text_color: color }),
+    ],
+  })
+}
+
+export function formInput(
+  id: string,
+  textVar: string,
+  hint: string,
+  keyboardType = 'single_line_text',
+  widthSpec: any = matchParent(),
+): any {
+  return {
+    type: 'input',
+    id,
+    text_variable: textVar,
+    hint_text: hint,
+    hint_color: C.faint,
+    text_color: C.ink,
+    font_size: 14,
+    keyboard_type: keyboardType,
+    native_interface: { color: '#00000000' },
+    width: widthSpec,
+    paddings: { top: 10, bottom: 10, left: 12, right: 12 },
+    background: [{ type: 'solid', color: C.surfaceAlt }],
+    border: { corner_radius: 10, stroke: { color: '#CBD5E1', width: 1 } },
+  }
+}
+
+export const refreshRoutesAction = (logId: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...topRoutesQuery(5),
+    output: { _json: 'user.top_routes_json', _count: 'user.top_routes_count' },
+  },
+})
+
+export const refreshTripsActions = (prefix: string) => [
+  {
+    log_id: `${prefix}_trips_list`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...tripsListQuery(),
+      output: { _json: 'user.trips_json', _count: 'user.trips_count' },
+    },
+  },
+  {
+    log_id: `${prefix}_cash_tot`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...tripMethodTotal('cash'),
+      output: { total: 'user.cash_today', trip_count: 'user.cash_count' },
+    },
+  },
+  {
+    log_id: `${prefix}_mpesa_tot`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...tripMethodTotal('mpesa'),
+      output: { total: 'user.mpesa_today', trip_count: 'user.mpesa_count' },
+    },
+  },
+]
+
+export const refreshExpensesActions = (prefix: string) => [
+  {
+    log_id: `${prefix}_exp_list`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...expensesListQuery(),
+      output: { _json: 'user.expenses_json', _count: 'user.expenses_count' },
+    },
+  },
+  {
+    log_id: `${prefix}_exp_fuel`,
+    url: 'local-db://op/db.query',
+    payload: { ...expenseCategoryTotal('fuel'), output: { total: 'user.exp_fuel' } },
+  },
+  {
+    log_id: `${prefix}_exp_oil`,
+    url: 'local-db://op/db.query',
+    payload: { ...expenseCategoryTotal('oil'), output: { total: 'user.exp_oil' } },
+  },
+  {
+    log_id: `${prefix}_exp_repair`,
+    url: 'local-db://op/db.query',
+    payload: { ...expenseCategoryTotal('repair'), output: { total: 'user.exp_repair' } },
+  },
+  {
+    log_id: `${prefix}_exp_other`,
+    url: 'local-db://op/db.query',
+    payload: { ...expenseCategoryTotal('other'), output: { total: 'user.exp_other' } },
+  },
+]

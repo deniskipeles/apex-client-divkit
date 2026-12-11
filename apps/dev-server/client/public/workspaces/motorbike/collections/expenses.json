@@ -1,0 +1,44 @@
+{
+  "id": 3,
+  "name": "expenses",
+  "schema": {
+    "fields": {
+      "category": {
+        "type": "select",
+        "options": [
+          "fuel",
+          "oil",
+          "repair",
+          "other"
+        ],
+        "uid": "expenses_category"
+      },
+      "category_label": {
+        "type": "string",
+        "uid": "expenses_category_label"
+      },
+      "amount": {
+        "type": "number",
+        "required": true,
+        "min": 0,
+        "uid": "expenses_amount"
+      },
+      "note": {
+        "type": "string",
+        "uid": "expenses_note"
+      },
+      "created_at": {
+        "type": "string",
+        "uid": "expenses_created_at"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": []
+}

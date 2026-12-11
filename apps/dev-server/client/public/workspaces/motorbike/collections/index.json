@@ -1,4 +1,8 @@
 {
   "version": 1,
-  "collections": []
+  "collections": [
+    "routes.json",
+    "trips.json",
+    "expenses.json"
+  ]
 }

@@ -1,41 +1,34 @@
 {
   "title": "BODA BODA",
-  "subtitle": "Every page of the rider card, one entry each.",
+  "subtitle": "Driver shift, routes, earnings and expenses",
   "entries": [
     {
       "file": "home",
       "label": "Home",
       "icon": "home",
       "accent_color": "#059669",
-      "subtitle": ""
+      "subtitle": "Daily overview"
     },
     {
       "file": "trip",
       "label": "Trip",
-      "icon": "home",
+      "icon": "navigation",
       "accent_color": "#059669",
-      "subtitle": ""
-    },
-    {
-      "file": "saved",
-      "label": "Saved",
-      "icon": "home",
-      "accent_color": "#059669",
-      "subtitle": ""
+      "subtitle": "Log ride and top routes"
     },
     {
       "file": "history",
-      "label": "History",
-      "icon": "home",
+      "label": "Earnings",
+      "icon": "wallet",
       "accent_color": "#059669",
-      "subtitle": ""
+      "subtitle": "Trip ledger and split"
     },
     {
       "file": "expenses",
       "label": "Expenses",
-      "icon": "home",
-      "accent_color": "#059669",
-      "subtitle": ""
+      "icon": "fuel",
+      "accent_color": "#D97706",
+      "subtitle": "Fuel and maintenance"
     }
   ]
 }

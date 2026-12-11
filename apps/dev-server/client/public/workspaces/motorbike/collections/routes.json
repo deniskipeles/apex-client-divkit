@@ -1,0 +1,68 @@
+{
+  "id": 1,
+  "name": "routes",
+  "schema": {
+    "fields": {
+      "label": {
+        "type": "string",
+        "required": true,
+        "unique": true,
+        "max_length": 80,
+        "uid": "routes_label"
+      },
+      "use_count": {
+        "type": "number",
+        "min": 0,
+        "uid": "routes_use_count"
+      },
+      "last_fare": {
+        "type": "number",
+        "min": 0,
+        "uid": "routes_last_fare"
+      },
+      "created_at": {
+        "type": "string",
+        "uid": "routes_created_at"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": [
+    {
+      "label": "Stage -> Market",
+      "use_count": 14,
+      "last_fare": 100,
+      "created_at": "Saved"
+    },
+    {
+      "label": "Town -> Estate",
+      "use_count": 11,
+      "last_fare": 150,
+      "created_at": "Saved"
+    },
+    {
+      "label": "Town -> Airport",
+      "use_count": 8,
+      "last_fare": 300,
+      "created_at": "Saved"
+    },
+    {
+      "label": "School Run",
+      "use_count": 6,
+      "last_fare": 100,
+      "created_at": "Saved"
+    },
+    {
+      "label": "Parcel Delivery",
+      "use_count": 4,
+      "last_fare": 200,
+      "created_at": "Saved"
+    }
+  ]
+}

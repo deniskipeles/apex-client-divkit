@@ -240,6 +240,14 @@ dispatches on presence, so a `filter`/`orderBy`-only payload would take the v1 p
 `EngineRegistry`, so an uncompilable document fails the Android suite instead of rendering an
 empty list.
 
+`motorbike` is the v2 reference workspace and ships no Android demo copy: four cards (`home`,
+`trip`, `history`, `expenses`) over `routes` / `trips` / `expenses`, a styled `sdui_nav` footer,
+and only `icons://native/*` glyphs. Its top-5 route list is `orderBy(use_count.desc())`, and its
+per-method / per-category totals are the worked example of a `groupBy` whose empty case is
+zero-filled by a one-row `@values` CTE plus a correlated `@query` (`coalesce` -> 0) — a grouped
+aggregate returns no row for a method that took no money. `apps/dev-server/tests/motorbike.test.ts`
+drives the exact payloads through `WorkspaceMemoryDb`.
+
 `packages/query` is imported directly by `build-workspaces.mjs`, so Node's strip-only TypeScript
 loader reads it: no `enum`, no `namespace`, and no constructor parameter properties
 (`constructor(readonly x: T)`) — those must be declared as fields and assigned in the body.

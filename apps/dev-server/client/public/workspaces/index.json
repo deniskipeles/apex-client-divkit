@@ -4,15 +4,15 @@
       "slug": "motorbike",
       "manifestId": "motorbike",
       "title": "BODA BODA",
-      "subtitle": "Work & payments for motorcycle-taxi riders",
-      "accent": "#F59E0B",
+      "subtitle": "Driver shift, routes and expenses",
+      "accent": "#059669",
       "terminal": "BODA-001",
-      "cardCount": 5,
-      "collectionCount": 0,
+      "cardCount": 4,
+      "collectionCount": 3,
       "android": false,
       "version": {
         "major": 1,
-        "minor": 0,
+        "minor": 1,
         "patch": 0
       }
     },

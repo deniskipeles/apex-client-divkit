@@ -12,10 +12,6 @@
   "items": [
     {
       "type": "gallery",
-      "orientation": "vertical",
-      "width": {
-        "type": "match_parent"
-      },
       "height": {
         "type": "match_parent"
       },
@@ -35,7 +31,7 @@
               "background": [
                 {
                   "type": "solid",
-                  "color": "#26FFFFFF"
+                  "color": "#1F34D399"
                 }
               ],
               "border": {
@@ -44,24 +40,42 @@
                   "corner_radius": 20
                 }
               },
+              "content_alignment_vertical": "center",
               "items": [
+                {
+                  "type": "image",
+                  "height": {
+                    "type": "fixed",
+                    "value": 14
+                  },
+                  "image_url": "icons://native/speed",
+                  "margins": {
+                    "right": 6
+                  },
+                  "tint_color": "#A7F3D0",
+                  "width": {
+                    "type": "fixed",
+                    "value": 14
+                  }
+                },
                 {
                   "type": "text",
                   "font_size": 10,
                   "font_weight": "bold",
-                  "letter_spacing": 2,
-                  "text": "🛵 BODA BODA • DRIVER APP",
-                  "text_color": "#6EE7B7",
+                  "letter_spacing": 1,
+                  "text": "BODA DRIVER TERMINAL",
+                  "text_color": "#A7F3D0",
                   "width": {
                     "type": "wrap_content"
                   }
                 }
               ],
+              "orientation": "horizontal",
               "paddings": {
                 "left": 10,
                 "right": 10,
-                "top": 4,
-                "bottom": 4
+                "top": 5,
+                "bottom": 5
               },
               "width": {
                 "type": "wrap_content"
@@ -69,12 +83,12 @@
             },
             {
               "type": "text",
-              "font_size": 26,
+              "font_size": 24,
               "font_weight": "bold",
               "margins": {
                 "top": 12
               },
-              "text": "Habari, Rider 👋",
+              "text": "Daily Shift Overview",
               "text_color": "#FFFFFF",
               "width": {
                 "type": "wrap_content"
@@ -82,11 +96,11 @@
             },
             {
               "type": "text",
-              "font_size": 13,
+              "font_size": 12,
               "margins": {
-                "top": 6
+                "top": 4
               },
-              "text": "Every trip, fare and fuel cost — in one place.",
+              "text": "Live SQLite earnings, saved routes, and fuel costs.",
               "text_color": "#A7F3D0",
               "width": {
                 "type": "wrap_content"
@@ -101,9 +115,9 @@
                 }
               ],
               "border": {
-                "corner_radius": 24,
+                "corner_radius": 20,
                 "border": {
-                  "corner_radius": 24
+                  "corner_radius": 20
                 }
               },
               "items": [
@@ -111,7 +125,7 @@
                   "type": "text",
                   "font_size": 10,
                   "font_weight": "bold",
-                  "letter_spacing": 2,
+                  "letter_spacing": 1,
                   "text": "TODAY'S EARNINGS",
                   "text_color": "#94A3B8"
                 },
@@ -122,7 +136,7 @@
                   "margins": {
                     "top": 6
                   },
-                  "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
+                  "text": "@{'KES ' + toString(toInteger((toInteger(user.cash_today) + toInteger(user.mpesa_today))))}",
                   "text_color": "#0F172A"
                 },
                 {
@@ -133,7 +147,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 150 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 150 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -159,7 +173,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 300 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 300 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -185,7 +199,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 450 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 450 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -211,7 +225,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 600 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 600 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -237,7 +251,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 750 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 750 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -263,7 +277,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 900 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 900 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -289,7 +303,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1050 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1050 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -315,7 +329,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1200 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1200 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -341,7 +355,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1350 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1350 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -367,7 +381,7 @@
                       "background": [
                         {
                           "type": "solid",
-                          "color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1500 ? '#10B981' : '#E2E8F0'}"
+                          "color": "@{(toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1500 ? '#10B981' : '#E2E8F0'}"
                         }
                       ],
                       "border": {
@@ -404,7 +418,7 @@
                     {
                       "type": "text",
                       "font_size": 11,
-                      "text": "Daily target • KES 1,500",
+                      "text": "Daily target - KES 1500",
                       "text_color": "#94A3B8",
                       "width": {
                         "type": "match_parent",
@@ -415,15 +429,15 @@
                       "type": "text",
                       "font_size": 11,
                       "font_weight": "bold",
-                      "text": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1500 ? '🎉 Target reached!' : toString(((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1500 ? 100 : toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) * 100 / 1500))) + '% there'}",
-                      "text_color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) >= 1500 ? '#047857' : '#64748B'}",
+                      "text": "@{((toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1500) ? 'Target reached' : toString((((toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1500) ? 100 : toInteger((toInteger(user.cash_today) + toInteger(user.mpesa_today)) * 100 / 1500))) + '% of target'}",
+                      "text_color": "@{((toInteger(user.cash_today) + toInteger(user.mpesa_today)) >= 1500) ? '#047857' : '#64748B'}",
                       "width": {
                         "type": "wrap_content"
                       }
                     }
                   ],
                   "margins": {
-                    "top": 8
+                    "top": 10
                   },
                   "orientation": "horizontal",
                   "width": {
@@ -448,9 +462,9 @@
           ],
           "orientation": "vertical",
           "paddings": {
-            "left": 20,
-            "right": 20,
-            "top": 24,
+            "left": 16,
+            "right": 16,
+            "top": 28,
             "bottom": 20
           },
           "width": {
@@ -472,13 +486,13 @@
                     }
                   ],
                   "border": {
-                    "corner_radius": 18,
+                    "corner_radius": 16,
                     "stroke": {
-                      "color": "#E4E9E7",
+                      "color": "#E2E8F0",
                       "width": 1
                     },
                     "border": {
-                      "corner_radius": 18
+                      "corner_radius": 16
                     }
                   },
                   "items": [
@@ -487,20 +501,53 @@
                       "content_alignment_vertical": "center",
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 14,
-                          "text": "🛵",
+                          "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#ECFDF5"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 8,
+                            "border": {
+                              "corner_radius": 8
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 28
+                          },
+                          "items": [
+                            {
+                              "type": "image",
+                              "height": {
+                                "type": "fixed",
+                                "value": 16
+                              },
+                              "image_url": "icons://native/navigation",
+                              "tint_color": "#047857",
+                              "width": {
+                                "type": "fixed",
+                                "value": 16
+                              }
+                            }
+                          ],
                           "width": {
-                            "type": "wrap_content"
+                            "type": "fixed",
+                            "value": 28
                           }
                         },
                         {
                           "type": "text",
                           "font_size": 11,
+                          "font_weight": "bold",
                           "margins": {
-                            "left": 6
+                            "left": 8
                           },
-                          "text": "Trips today",
+                          "text": "Trips Logged",
                           "text_color": "#64748B",
                           "width": {
                             "type": "wrap_content"
@@ -517,9 +564,9 @@
                       "font_size": 18,
                       "font_weight": "bold",
                       "margins": {
-                        "top": 8
+                        "top": 10
                       },
-                      "text": "@{toString(toInteger(user.trip_count))}",
+                      "text": "@{toString((toInteger(user.cash_count) + toInteger(user.mpesa_count)))}",
                       "text_color": "#0F172A"
                     }
                   ],
@@ -547,13 +594,13 @@
                     }
                   ],
                   "border": {
-                    "corner_radius": 18,
+                    "corner_radius": 16,
                     "stroke": {
-                      "color": "#E4E9E7",
+                      "color": "#E2E8F0",
                       "width": 1
                     },
                     "border": {
-                      "corner_radius": 18
+                      "corner_radius": 16
                     }
                   },
                   "items": [
@@ -562,20 +609,53 @@
                       "content_alignment_vertical": "center",
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 14,
-                          "text": "📈",
+                          "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#EFF6FF"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 8,
+                            "border": {
+                              "corner_radius": 8
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 28
+                          },
+                          "items": [
+                            {
+                              "type": "image",
+                              "height": {
+                                "type": "fixed",
+                                "value": 16
+                              },
+                              "image_url": "icons://native/trending_up",
+                              "tint_color": "#2563EB",
+                              "width": {
+                                "type": "fixed",
+                                "value": 16
+                              }
+                            }
+                          ],
                           "width": {
-                            "type": "wrap_content"
+                            "type": "fixed",
+                            "value": 28
                           }
                         },
                         {
                           "type": "text",
                           "font_size": 11,
+                          "font_weight": "bold",
                           "margins": {
-                            "left": 6
+                            "left": 8
                           },
-                          "text": "Net profit",
+                          "text": "Net Profit",
                           "text_color": "#64748B",
                           "width": {
                             "type": "wrap_content"
@@ -592,10 +672,10 @@
                       "font_size": 18,
                       "font_weight": "bold",
                       "margins": {
-                        "top": 8
+                        "top": 10
                       },
-                      "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))))}",
-                      "text_color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)) >= 0 ? '#059669' : '#EF4444'}"
+                      "text": "@{'KES ' + toString(toInteger(((toInteger(user.cash_today) + toInteger(user.mpesa_today)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)))))}",
+                      "text_color": "@{((toInteger(user.cash_today) + toInteger(user.mpesa_today)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))) >= 0 ? '#059669' : '#DC2626'}"
                     }
                   ],
                   "orientation": "vertical",
@@ -628,13 +708,13 @@
                     }
                   ],
                   "border": {
-                    "corner_radius": 18,
+                    "corner_radius": 16,
                     "stroke": {
                       "color": "#FDE68A",
                       "width": 1
                     },
                     "border": {
-                      "corner_radius": 18
+                      "corner_radius": 16
                     }
                   },
                   "items": [
@@ -643,18 +723,51 @@
                       "content_alignment_vertical": "center",
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 14,
-                          "text": "💵",
+                          "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#FEF3C7"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 8,
+                            "border": {
+                              "corner_radius": 8
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 28
+                          },
+                          "items": [
+                            {
+                              "type": "image",
+                              "height": {
+                                "type": "fixed",
+                                "value": 16
+                              },
+                              "image_url": "icons://native/cash",
+                              "tint_color": "#B45309",
+                              "width": {
+                                "type": "fixed",
+                                "value": 16
+                              }
+                            }
+                          ],
                           "width": {
-                            "type": "wrap_content"
+                            "type": "fixed",
+                            "value": 28
                           }
                         },
                         {
                           "type": "text",
                           "font_size": 11,
+                          "font_weight": "bold",
                           "margins": {
-                            "left": 6
+                            "left": 8
                           },
                           "text": "Cash",
                           "text_color": "#64748B",
@@ -670,12 +783,12 @@
                     },
                     {
                       "type": "text",
-                      "font_size": 16,
+                      "font_size": 18,
                       "font_weight": "bold",
                       "margins": {
-                        "top": 8
+                        "top": 10
                       },
-                      "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - ((user.t1_method == 'mpesa' ? toInteger(user.t1_fare) : 0) + (user.t2_method == 'mpesa' ? toInteger(user.t2_fare) : 0) + (user.t3_method == 'mpesa' ? toInteger(user.t3_fare) : 0) + (user.t4_method == 'mpesa' ? toInteger(user.t4_fare) : 0) + (user.t5_method == 'mpesa' ? toInteger(user.t5_fare) : 0) + (user.t6_method == 'mpesa' ? toInteger(user.t6_fare) : 0))))}",
+                      "text": "@{'KES ' + toString(toInteger(user.cash_today))}",
                       "text_color": "#B45309"
                     }
                   ],
@@ -703,13 +816,13 @@
                     }
                   ],
                   "border": {
-                    "corner_radius": 18,
+                    "corner_radius": 16,
                     "stroke": {
                       "color": "#A7F3D0",
                       "width": 1
                     },
                     "border": {
-                      "corner_radius": 18
+                      "corner_radius": 16
                     }
                   },
                   "items": [
@@ -718,18 +831,51 @@
                       "content_alignment_vertical": "center",
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 14,
-                          "text": "📱",
+                          "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#D1FAE5"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 8,
+                            "border": {
+                              "corner_radius": 8
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 28
+                          },
+                          "items": [
+                            {
+                              "type": "image",
+                              "height": {
+                                "type": "fixed",
+                                "value": 16
+                              },
+                              "image_url": "icons://native/payment",
+                              "tint_color": "#047857",
+                              "width": {
+                                "type": "fixed",
+                                "value": 16
+                              }
+                            }
+                          ],
                           "width": {
-                            "type": "wrap_content"
+                            "type": "fixed",
+                            "value": 28
                           }
                         },
                         {
                           "type": "text",
                           "font_size": 11,
+                          "font_weight": "bold",
                           "margins": {
-                            "left": 6
+                            "left": 8
                           },
                           "text": "M-Pesa",
                           "text_color": "#64748B",
@@ -745,12 +891,12 @@
                     },
                     {
                       "type": "text",
-                      "font_size": 16,
+                      "font_size": 18,
                       "font_weight": "bold",
                       "margins": {
-                        "top": 8
+                        "top": 10
                       },
-                      "text": "@{'KES ' + toString(toInteger((user.t1_method == 'mpesa' ? toInteger(user.t1_fare) : 0) + (user.t2_method == 'mpesa' ? toInteger(user.t2_fare) : 0) + (user.t3_method == 'mpesa' ? toInteger(user.t3_fare) : 0) + (user.t4_method == 'mpesa' ? toInteger(user.t4_fare) : 0) + (user.t5_method == 'mpesa' ? toInteger(user.t5_fare) : 0) + (user.t6_method == 'mpesa' ? toInteger(user.t6_fare) : 0)))}",
+                      "text": "@{'KES ' + toString(toInteger(user.mpesa_today))}",
                       "text_color": "#047857"
                     }
                   ],
@@ -777,348 +923,13 @@
             },
             {
               "type": "container",
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#FFFFFF"
-                }
-              ],
-              "border": {
-                "corner_radius": 20,
-                "stroke": {
-                  "color": "#E4E9E7",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 20
-                }
-              },
-              "items": [
-                {
-                  "type": "container",
-                  "content_alignment_vertical": "center",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 16,
-                      "font_weight": "bold",
-                      "text": "This week",
-                      "text_color": "#0F172A",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
-                      "type": "container",
-                      "background": [
-                        {
-                          "type": "solid",
-                          "color": "#ECFDF5"
-                        }
-                      ],
-                      "border": {
-                        "corner_radius": 12,
-                        "border": {
-                          "corner_radius": 12
-                        }
-                      },
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 12,
-                          "font_weight": "bold",
-                          "text": "@{'Today • KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
-                          "text_color": "#047857",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "paddings": {
-                        "left": 10,
-                        "right": 10,
-                        "top": 5,
-                        "bottom": 5
-                      },
-                      "width": {
-                        "type": "wrap_content"
-                      }
-                    }
-                  ],
-                  "orientation": "horizontal",
-                  "width": {
-                    "type": "match_parent"
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "container",
-                      "content_alignment_vertical": "center",
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "text": "Mon",
-                          "text_color": "#334155",
-                          "width": {
-                            "type": "match_parent",
-                            "weight": 1
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "bold",
-                          "text": "KES 1,240",
-                          "text_color": "#64748B",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "orientation": "horizontal",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    },
-                    {
-                      "type": "container",
-                      "content_alignment_vertical": "center",
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "text": "Tue",
-                          "text_color": "#334155",
-                          "width": {
-                            "type": "match_parent",
-                            "weight": 1
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "bold",
-                          "text": "KES 980",
-                          "text_color": "#64748B",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "orientation": "horizontal",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    },
-                    {
-                      "type": "container",
-                      "content_alignment_vertical": "center",
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "text": "Wed",
-                          "text_color": "#334155",
-                          "width": {
-                            "type": "match_parent",
-                            "weight": 1
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "bold",
-                          "text": "KES 1,610",
-                          "text_color": "#64748B",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "orientation": "horizontal",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    },
-                    {
-                      "type": "container",
-                      "content_alignment_vertical": "center",
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "text": "Thu",
-                          "text_color": "#334155",
-                          "width": {
-                            "type": "match_parent",
-                            "weight": 1
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "bold",
-                          "text": "KES 1,050",
-                          "text_color": "#64748B",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "orientation": "horizontal",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    },
-                    {
-                      "type": "container",
-                      "content_alignment_vertical": "center",
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "text": "Fri",
-                          "text_color": "#334155",
-                          "width": {
-                            "type": "match_parent",
-                            "weight": 1
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "bold",
-                          "text": "KES 1,870",
-                          "text_color": "#64748B",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "orientation": "horizontal",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    },
-                    {
-                      "type": "container",
-                      "content_alignment_vertical": "center",
-                      "items": [
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "text": "Sat",
-                          "text_color": "#334155",
-                          "width": {
-                            "type": "match_parent",
-                            "weight": 1
-                          }
-                        },
-                        {
-                          "type": "text",
-                          "font_size": 13,
-                          "font_weight": "bold",
-                          "text": "KES 2,240",
-                          "text_color": "#64748B",
-                          "width": {
-                            "type": "wrap_content"
-                          }
-                        }
-                      ],
-                      "orientation": "horizontal",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    }
-                  ],
-                  "margins": {
-                    "top": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent"
-                  }
-                },
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 12,
-                    "border": {
-                      "corner_radius": 12
-                    }
-                  },
-                  "content_alignment_vertical": "center",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Today (live)",
-                      "text_color": "#047857",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
-                      "text_color": "#047857",
-                      "width": {
-                        "type": "wrap_content"
-                      }
-                    }
-                  ],
-                  "margins": {
-                    "top": 10
-                  },
-                  "orientation": "horizontal",
-                  "paddings": {
-                    "left": 12,
-                    "right": 12,
-                    "top": 10,
-                    "bottom": 10
-                  },
-                  "width": {
-                    "type": "match_parent"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "vertical",
-              "paddings": {
-                "left": 16,
-                "right": 16,
-                "top": 16,
-                "bottom": 16
-              },
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
               "items": [
                 {
                   "type": "container",
                   "actions": [
                     {
-                      "log_id": "qa_trip",
-                      "url": "nav://push?id=trip"
+                      "log_id": "home_goto_trip",
+                      "url": "nav://reset?id=trip"
                     }
                   ],
                   "background": [
@@ -1141,10 +952,26 @@
                   },
                   "items": [
                     {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 18
+                      },
+                      "image_url": "icons://native/navigation",
+                      "margins": {
+                        "right": 8
+                      },
+                      "tint_color": "#FFFFFF",
+                      "width": {
+                        "type": "fixed",
+                        "value": 18
+                      }
+                    },
+                    {
                       "type": "text",
                       "font_size": 14,
                       "font_weight": "bold",
-                      "text": "🛵 Record trip",
+                      "text": "Record Trip",
                       "text_color": "#FFFFFF",
                       "width": {
                         "type": "wrap_content"
@@ -1164,8 +991,8 @@
                   "type": "container",
                   "actions": [
                     {
-                      "log_id": "qa_expenses",
-                      "url": "nav://push?id=expenses"
+                      "log_id": "home_goto_expenses",
+                      "url": "nav://reset?id=expenses"
                     }
                   ],
                   "background": [
@@ -1192,10 +1019,26 @@
                   },
                   "items": [
                     {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 18
+                      },
+                      "image_url": "icons://native/fuel",
+                      "margins": {
+                        "right": 8
+                      },
+                      "tint_color": "#B45309",
+                      "width": {
+                        "type": "fixed",
+                        "value": 18
+                      }
+                    },
+                    {
                       "type": "text",
                       "font_size": 14,
                       "font_weight": "bold",
-                      "text": "⛽ Log expense",
+                      "text": "Log Expense",
                       "text_color": "#B45309",
                       "width": {
                         "type": "wrap_content"
@@ -1226,22 +1069,52 @@
                 }
               ],
               "border": {
-                "corner_radius": 16,
+                "corner_radius": 14,
                 "stroke": {
-                  "color": "#E4E9E7",
+                  "color": "#E2E8F0",
                   "width": 1
                 },
                 "border": {
-                  "corner_radius": 16
+                  "corner_radius": 14
                 }
               },
               "items": [
                 {
-                  "type": "text",
-                  "font_size": 11,
-                  "max_lines": 3,
-                  "text": "Demo mode — trips and expenses live in card variables. Reload the preview to reset the day.",
-                  "text_color": "#94A3B8"
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/location",
+                      "margins": {
+                        "right": 8
+                      },
+                      "tint_color": "#059669",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "medium",
+                      "text": "@{'Top routes saved: ' + toString(toInteger(user.top_routes_count)) + ' ready in Trip'}",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
                 }
               ],
               "margins": {
@@ -1249,10 +1122,10 @@
               },
               "orientation": "vertical",
               "paddings": {
-                "left": 16,
-                "right": 16,
-                "top": 16,
-                "bottom": 16
+                "left": 14,
+                "right": 14,
+                "top": 12,
+                "bottom": 12
               },
               "width": {
                 "type": "match_parent"
@@ -1263,13 +1136,18 @@
           "paddings": {
             "left": 16,
             "right": 16,
-            "top": 14
+            "top": 14,
+            "bottom": 18
           },
           "width": {
             "type": "match_parent"
           }
         }
-      ]
+      ],
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      }
     }
   ],
   "orientation": "vertical",

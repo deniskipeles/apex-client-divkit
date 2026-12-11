@@ -1,1 +1,1 @@
-export { motorbike } from './src/index.ts'
+export { motorbike } from './src/workspace.ts'

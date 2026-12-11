@@ -12,52 +12,14 @@
   "items": [
     {
       "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#064E3B"
+        }
+      ],
       "content_alignment_vertical": "center",
       "items": [
-        {
-          "type": "container",
-          "actions": [
-            {
-              "log_id": "back_home",
-              "url": "nav://reset?id=home"
-            }
-          ],
-          "background": [
-            {
-              "type": "solid",
-              "color": "#FFFFFF"
-            }
-          ],
-          "border": {
-            "corner_radius": 12,
-            "stroke": {
-              "color": "#E4E9E7",
-              "width": 1
-            },
-            "border": {
-              "corner_radius": 12
-            }
-          },
-          "content_alignment_horizontal": "center",
-          "content_alignment_vertical": "center",
-          "height": {
-            "type": "fixed",
-            "value": 40
-          },
-          "items": [
-            {
-              "type": "text",
-              "font_size": 18,
-              "font_weight": "bold",
-              "text": "←",
-              "text_color": "#0F172A"
-            }
-          ],
-          "width": {
-            "type": "fixed",
-            "value": 40
-          }
-        },
         {
           "type": "container",
           "items": [
@@ -65,13 +27,12 @@
               "type": "text",
               "font_size": 20,
               "font_weight": "bold",
-              "margins": {
-                "left": 12
-              },
+              "max_lines": 1,
               "text": "Earnings",
-              "text_color": "#0F172A"
+              "text_color": "#FFFFFF"
             }
           ],
+          "orientation": "vertical",
           "width": {
             "type": "match_parent",
             "weight": 1
@@ -82,56 +43,73 @@
           "background": [
             {
               "type": "solid",
-              "color": "#ECFDF5"
+              "color": "#1AFFFFFF"
             }
           ],
           "border": {
-            "corner_radius": 12,
+            "corner_radius": 10,
             "border": {
-              "corner_radius": 12
+              "corner_radius": 10
             }
           },
+          "content_alignment_vertical": "center",
           "items": [
+            {
+              "type": "image",
+              "height": {
+                "type": "fixed",
+                "value": 14
+              },
+              "image_url": "icons://native/wallet",
+              "margins": {
+                "right": 6
+              },
+              "tint_color": "#FFFFFF",
+              "width": {
+                "type": "fixed",
+                "value": 14
+              }
+            },
             {
               "type": "text",
               "font_size": 12,
               "font_weight": "bold",
-              "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
-              "text_color": "#047857",
+              "text": "@{toString((toInteger(user.cash_count) + toInteger(user.mpesa_count))) + ' trips'}",
+              "text_color": "#FFFFFF",
               "width": {
                 "type": "wrap_content"
               }
             }
           ],
+          "orientation": "horizontal",
           "paddings": {
             "left": 10,
             "right": 10,
-            "top": 5,
-            "bottom": 5
+            "top": 6,
+            "bottom": 6
           },
           "width": {
             "type": "wrap_content"
           }
         }
       ],
-      "margins": {
-        "bottom": 12
-      },
       "orientation": "horizontal",
+      "paddings": {
+        "top": 26,
+        "bottom": 14,
+        "left": 16,
+        "right": 16
+      },
       "width": {
         "type": "match_parent"
       }
     },
     {
       "type": "gallery",
-      "orientation": "vertical",
-      "width": {
-        "type": "match_parent"
-      },
       "height": {
-        "type": "match_parent"
+        "type": "match_parent",
+        "weight": 1
       },
-      "item_spacing": 0,
       "items": [
         {
           "type": "container",
@@ -142,13 +120,13 @@
             }
           ],
           "border": {
-            "corner_radius": 20,
+            "corner_radius": 18,
             "stroke": {
-              "color": "#E4E9E7",
+              "color": "#E2E8F0",
               "width": 1
             },
             "border": {
-              "corner_radius": 20
+              "corner_radius": 18
             }
           },
           "items": [
@@ -156,8 +134,8 @@
               "type": "text",
               "font_size": 10,
               "font_weight": "bold",
-              "letter_spacing": 2,
-              "text": "TODAY",
+              "letter_spacing": 1,
+              "text": "GROSS EARNINGS",
               "text_color": "#94A3B8"
             },
             {
@@ -165,9 +143,9 @@
               "font_size": 28,
               "font_weight": "bold",
               "margins": {
-                "top": 6
+                "top": 4
               },
-              "text": "@{'KES ' + toString(toInteger(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)))}",
+              "text": "@{'KES ' + toString(toInteger((toInteger(user.cash_today) + toInteger(user.mpesa_today))))}",
               "text_color": "#0F172A"
             },
             {
@@ -175,35 +153,25 @@
               "content_alignment_vertical": "center",
               "items": [
                 {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F59E0B"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 4,
-                    "border": {
-                      "corner_radius": 4
-                    }
-                  },
+                  "type": "image",
                   "height": {
                     "type": "fixed",
-                    "value": 8
+                    "value": 16
                   },
+                  "image_url": "icons://native/cash",
+                  "margins": {
+                    "right": 8
+                  },
+                  "tint_color": "#B45309",
                   "width": {
                     "type": "fixed",
-                    "value": 8
+                    "value": 16
                   }
                 },
                 {
                   "type": "text",
                   "font_size": 13,
-                  "margins": {
-                    "left": 8
-                  },
-                  "text": "Cash payments",
+                  "text": "Cash",
                   "text_color": "#334155",
                   "width": {
                     "type": "match_parent",
@@ -214,7 +182,7 @@
                   "type": "text",
                   "font_size": 13,
                   "font_weight": "bold",
-                  "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - ((user.t1_method == 'mpesa' ? toInteger(user.t1_fare) : 0) + (user.t2_method == 'mpesa' ? toInteger(user.t2_fare) : 0) + (user.t3_method == 'mpesa' ? toInteger(user.t3_fare) : 0) + (user.t4_method == 'mpesa' ? toInteger(user.t4_fare) : 0) + (user.t5_method == 'mpesa' ? toInteger(user.t5_fare) : 0) + (user.t6_method == 'mpesa' ? toInteger(user.t6_fare) : 0))))}",
+                  "text": "@{'KES ' + toString(toInteger(user.cash_today))}",
                   "text_color": "#0F172A",
                   "width": {
                     "type": "wrap_content"
@@ -222,7 +190,7 @@
                 }
               ],
               "margins": {
-                "top": 14
+                "top": 12
               },
               "orientation": "horizontal",
               "width": {
@@ -234,35 +202,25 @@
               "content_alignment_vertical": "center",
               "items": [
                 {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#059669"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 4,
-                    "border": {
-                      "corner_radius": 4
-                    }
-                  },
+                  "type": "image",
                   "height": {
                     "type": "fixed",
-                    "value": 8
+                    "value": 16
                   },
+                  "image_url": "icons://native/payment",
+                  "margins": {
+                    "right": 8
+                  },
+                  "tint_color": "#047857",
                   "width": {
                     "type": "fixed",
-                    "value": 8
+                    "value": 16
                   }
                 },
                 {
                   "type": "text",
                   "font_size": 13,
-                  "margins": {
-                    "left": 8
-                  },
-                  "text": "M-Pesa payments",
+                  "text": "M-Pesa",
                   "text_color": "#334155",
                   "width": {
                     "type": "match_parent",
@@ -273,7 +231,7 @@
                   "type": "text",
                   "font_size": 13,
                   "font_weight": "bold",
-                  "text": "@{'KES ' + toString(toInteger((user.t1_method == 'mpesa' ? toInteger(user.t1_fare) : 0) + (user.t2_method == 'mpesa' ? toInteger(user.t2_fare) : 0) + (user.t3_method == 'mpesa' ? toInteger(user.t3_fare) : 0) + (user.t4_method == 'mpesa' ? toInteger(user.t4_fare) : 0) + (user.t5_method == 'mpesa' ? toInteger(user.t5_fare) : 0) + (user.t6_method == 'mpesa' ? toInteger(user.t6_fare) : 0)))}",
+                  "text": "@{'KES ' + toString(toInteger(user.mpesa_today))}",
                   "text_color": "#047857",
                   "width": {
                     "type": "wrap_content"
@@ -293,7 +251,7 @@
               "background": [
                 {
                   "type": "solid",
-                  "color": "#EDF2F0"
+                  "color": "#E2E8F0"
                 }
               ],
               "height": {
@@ -301,7 +259,8 @@
                 "value": 1
               },
               "margins": {
-                "top": 14
+                "top": 12,
+                "bottom": 10
               },
               "width": {
                 "type": "match_parent"
@@ -314,6 +273,7 @@
                 {
                   "type": "text",
                   "font_size": 13,
+                  "font_weight": "bold",
                   "text": "Net after expenses",
                   "text_color": "#64748B",
                   "width": {
@@ -323,722 +283,21 @@
                 },
                 {
                   "type": "text",
-                  "font_size": 15,
-                  "font_weight": "bold",
-                  "text": "@{'KES ' + toString(toInteger((toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))))}",
-                  "text_color": "@{(toInteger(user.t1_fare) + toInteger(user.t2_fare) + toInteger(user.t3_fare) + toInteger(user.t4_fare) + toInteger(user.t5_fare) + toInteger(user.t6_fare)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)) >= 0 ? '#059669' : '#EF4444'}",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 10
-              },
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            }
-          ],
-          "orientation": "vertical",
-          "paddings": {
-            "left": 16,
-            "right": 16,
-            "top": 16,
-            "bottom": 16
-          },
-          "width": {
-            "type": "match_parent"
-          }
-        },
-        {
-          "type": "container",
-          "background": [
-            {
-              "type": "solid",
-              "color": "#FFFFFF"
-            }
-          ],
-          "border": {
-            "corner_radius": 20,
-            "stroke": {
-              "color": "#E4E9E7",
-              "width": 1
-            },
-            "border": {
-              "corner_radius": 20
-            }
-          },
-          "items": [
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "text",
                   "font_size": 16,
                   "font_weight": "bold",
-                  "text": "Trip log",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 12,
-                    "border": {
-                      "corner_radius": 12
-                    }
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "@{toString(toInteger(user.trip_count)) + ' trips'}",
-                      "text_color": "#047857",
-                      "width": {
-                        "type": "wrap_content"
-                      }
-                    }
-                  ],
-                  "paddings": {
-                    "left": 10,
-                    "right": 10,
-                    "top": 4,
-                    "bottom": 4
-                  },
-                  "visibility": "@{toInteger(user.trip_count) > 0 ? 'visible' : 'gone'}",
+                  "text": "@{'KES ' + toString(toInteger(((toInteger(user.cash_today) + toInteger(user.mpesa_today)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other)))))}",
+                  "text_color": "@{((toInteger(user.cash_today) + toInteger(user.mpesa_today)) - (toInteger(user.exp_fuel) + toInteger(user.exp_oil) + toInteger(user.exp_repair) + toInteger(user.exp_other))) >= 0 ? '#059669' : '#DC2626'}",
                   "width": {
                     "type": "wrap_content"
                   }
                 }
               ],
               "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "text",
-                  "font_size": 13,
-                  "max_lines": 2,
-                  "text": "No trips yet — record your first ride and it will show up here.",
-                  "text_color": "#94A3B8"
-                },
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "first_trip",
-                      "url": "nav://push?id=trip"
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 12,
-                    "border": {
-                      "corner_radius": 12
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 44
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "🛵 Record first trip",
-                      "text_color": "#047857",
-                      "width": {
-                        "type": "wrap_content"
-                      }
-                    }
-                  ],
-                  "margins": {
-                    "top": 12
-                  },
-                  "orientation": "horizontal",
-                  "width": {
-                    "type": "match_parent"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 8
-              },
-              "orientation": "vertical",
-              "visibility": "@{toInteger(user.trip_count) > 0 ? 'gone' : 'visible'}",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 26
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "1",
-                      "text_color": "#047857"
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 26
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "@{user.t1_route == 1 ? 'Stage → Market' : (user.t1_route == 2 ? 'Town → Estate' : (user.t1_route == 3 ? 'Town → Airport' : (user.t1_route == 4 ? 'School Run' : (user.t1_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "@{user.t1_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
-                      "text_color": "@{user.t1_method == 'mpesa' ? '#047857' : '#B45309'}"
-                    }
-                  ],
-                  "margins": {
-                    "left": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "margins": {
-                    "left": 10
-                  },
-                  "text": "@{'KES ' + toString(toInteger(user.t1_fare))}",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "visibility": "@{toInteger(user.trip_count) >= 1 ? 'visible' : 'gone'}",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 26
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "2",
-                      "text_color": "#047857"
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 26
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "@{user.t2_route == 1 ? 'Stage → Market' : (user.t2_route == 2 ? 'Town → Estate' : (user.t2_route == 3 ? 'Town → Airport' : (user.t2_route == 4 ? 'School Run' : (user.t2_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "@{user.t2_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
-                      "text_color": "@{user.t2_method == 'mpesa' ? '#047857' : '#B45309'}"
-                    }
-                  ],
-                  "margins": {
-                    "left": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "margins": {
-                    "left": 10
-                  },
-                  "text": "@{'KES ' + toString(toInteger(user.t2_fare))}",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "visibility": "@{toInteger(user.trip_count) >= 2 ? 'visible' : 'gone'}",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 26
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "3",
-                      "text_color": "#047857"
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 26
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "@{user.t3_route == 1 ? 'Stage → Market' : (user.t3_route == 2 ? 'Town → Estate' : (user.t3_route == 3 ? 'Town → Airport' : (user.t3_route == 4 ? 'School Run' : (user.t3_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "@{user.t3_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
-                      "text_color": "@{user.t3_method == 'mpesa' ? '#047857' : '#B45309'}"
-                    }
-                  ],
-                  "margins": {
-                    "left": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "margins": {
-                    "left": 10
-                  },
-                  "text": "@{'KES ' + toString(toInteger(user.t3_fare))}",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "visibility": "@{toInteger(user.trip_count) >= 3 ? 'visible' : 'gone'}",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 26
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "4",
-                      "text_color": "#047857"
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 26
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "@{user.t4_route == 1 ? 'Stage → Market' : (user.t4_route == 2 ? 'Town → Estate' : (user.t4_route == 3 ? 'Town → Airport' : (user.t4_route == 4 ? 'School Run' : (user.t4_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "@{user.t4_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
-                      "text_color": "@{user.t4_method == 'mpesa' ? '#047857' : '#B45309'}"
-                    }
-                  ],
-                  "margins": {
-                    "left": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "margins": {
-                    "left": 10
-                  },
-                  "text": "@{'KES ' + toString(toInteger(user.t4_fare))}",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "visibility": "@{toInteger(user.trip_count) >= 4 ? 'visible' : 'gone'}",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 26
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "5",
-                      "text_color": "#047857"
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 26
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "@{user.t5_route == 1 ? 'Stage → Market' : (user.t5_route == 2 ? 'Town → Estate' : (user.t5_route == 3 ? 'Town → Airport' : (user.t5_route == 4 ? 'School Run' : (user.t5_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "@{user.t5_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
-                      "text_color": "@{user.t5_method == 'mpesa' ? '#047857' : '#B45309'}"
-                    }
-                  ],
-                  "margins": {
-                    "left": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "margins": {
-                    "left": 10
-                  },
-                  "text": "@{'KES ' + toString(toInteger(user.t5_fare))}",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "visibility": "@{toInteger(user.trip_count) >= 5 ? 'visible' : 'gone'}",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#ECFDF5"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 26
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "6",
-                      "text_color": "#047857"
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 26
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 14,
-                      "font_weight": "bold",
-                      "text": "@{user.t6_route == 1 ? 'Stage → Market' : (user.t6_route == 2 ? 'Town → Estate' : (user.t6_route == 3 ? 'Town → Airport' : (user.t6_route == 4 ? 'School Run' : (user.t6_route == 5 ? 'Parcel Delivery' : 'Unknown route'))))}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "@{user.t6_method == 'mpesa' ? '📱 M-Pesa' : '💵 Cash'}",
-                      "text_color": "@{user.t6_method == 'mpesa' ? '#047857' : '#B45309'}"
-                    }
-                  ],
-                  "margins": {
-                    "left": 10
-                  },
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "text",
-                  "font_size": 14,
-                  "font_weight": "bold",
-                  "margins": {
-                    "left": 10
-                  },
-                  "text": "@{'KES ' + toString(toInteger(user.t6_fare))}",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "visibility": "@{toInteger(user.trip_count) >= 6 ? 'visible' : 'gone'}",
               "width": {
                 "type": "match_parent"
               }
             }
           ],
-          "margins": {
-            "top": 10
-          },
           "orientation": "vertical",
           "paddings": {
             "left": 16,
@@ -1052,224 +311,708 @@
         },
         {
           "type": "container",
-          "background": [
-            {
-              "type": "solid",
-              "color": "#FFFFFF"
-            }
-          ],
-          "border": {
-            "corner_radius": 20,
-            "stroke": {
-              "color": "#E4E9E7",
-              "width": 1
-            },
-            "border": {
-              "corner_radius": 20
-            }
-          },
           "items": [
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "letter_spacing": 2,
-              "text": "END OF DAY",
-              "text_color": "#94A3B8"
-            },
             {
               "type": "container",
               "actions": [
                 {
-                  "log_id": "reset_count",
-                  "url": "div-action://set_variable?name=user.trip_count&value=0"
+                  "log_id": "hist_filter_All",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "user.history_filter",
+                    "value": {
+                      "type": "string",
+                      "value": "All"
+                    }
+                  }
                 },
                 {
-                  "log_id": "reset_cur_fare",
-                  "url": "div-action://set_variable?name=user.trip_fare&value=0"
-                },
-                {
-                  "log_id": "reset_last_fare",
-                  "url": "div-action://set_variable?name=user.last_fare&value=0"
-                },
-                {
-                  "log_id": "reset_last_route",
-                  "url": "div-action://set_variable?name=user.last_route&value=0"
-                },
-                {
-                  "log_id": "reset_last_method",
-                  "url": "div-action://set_variable?name=user.last_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_1_route",
-                  "url": "div-action://set_variable?name=user.t1_route&value=0"
-                },
-                {
-                  "log_id": "wipe_1_fare",
-                  "url": "div-action://set_variable?name=user.t1_fare&value=0"
-                },
-                {
-                  "log_id": "wipe_1_method",
-                  "url": "div-action://set_variable?name=user.t1_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_2_route",
-                  "url": "div-action://set_variable?name=user.t2_route&value=0"
-                },
-                {
-                  "log_id": "wipe_2_fare",
-                  "url": "div-action://set_variable?name=user.t2_fare&value=0"
-                },
-                {
-                  "log_id": "wipe_2_method",
-                  "url": "div-action://set_variable?name=user.t2_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_3_route",
-                  "url": "div-action://set_variable?name=user.t3_route&value=0"
-                },
-                {
-                  "log_id": "wipe_3_fare",
-                  "url": "div-action://set_variable?name=user.t3_fare&value=0"
-                },
-                {
-                  "log_id": "wipe_3_method",
-                  "url": "div-action://set_variable?name=user.t3_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_4_route",
-                  "url": "div-action://set_variable?name=user.t4_route&value=0"
-                },
-                {
-                  "log_id": "wipe_4_fare",
-                  "url": "div-action://set_variable?name=user.t4_fare&value=0"
-                },
-                {
-                  "log_id": "wipe_4_method",
-                  "url": "div-action://set_variable?name=user.t4_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_5_route",
-                  "url": "div-action://set_variable?name=user.t5_route&value=0"
-                },
-                {
-                  "log_id": "wipe_5_fare",
-                  "url": "div-action://set_variable?name=user.t5_fare&value=0"
-                },
-                {
-                  "log_id": "wipe_5_method",
-                  "url": "div-action://set_variable?name=user.t5_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_6_route",
-                  "url": "div-action://set_variable?name=user.t6_route&value=0"
-                },
-                {
-                  "log_id": "wipe_6_fare",
-                  "url": "div-action://set_variable?name=user.t6_fare&value=0"
-                },
-                {
-                  "log_id": "wipe_6_method",
-                  "url": "div-action://set_variable?name=user.t6_method&value=cash"
-                },
-                {
-                  "log_id": "wipe_exp_fuel",
-                  "url": "div-action://set_variable?name=user.exp_fuel&value=0"
-                },
-                {
-                  "log_id": "wipe_exp_oil",
-                  "url": "div-action://set_variable?name=user.exp_oil&value=0"
-                },
-                {
-                  "log_id": "wipe_exp_repair",
-                  "url": "div-action://set_variable?name=user.exp_repair&value=0"
-                },
-                {
-                  "log_id": "wipe_exp_other",
-                  "url": "div-action://set_variable?name=user.exp_other&value=0"
+                  "log_id": "hist_query_All",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "collection": "trips",
+                    "select": {
+                      "id": "id",
+                      "route_id": "route_id",
+                      "route_label": "route_label",
+                      "fare": "fare",
+                      "method": "method",
+                      "created_at": "created_at",
+                      "created": "created"
+                    },
+                    "orderBy": [
+                      {
+                        "created": "desc"
+                      },
+                      {
+                        "id": "desc"
+                      }
+                    ],
+                    "limit": 50,
+                    "output": {
+                      "_json": "user.trips_json",
+                      "_count": "user.trips_count"
+                    }
+                  }
                 }
               ],
               "background": [
                 {
                   "type": "solid",
-                  "color": "#FEE2E2"
+                  "color": "@{user.history_filter == 'All' ? '#0F172A' : '#FFFFFF'}"
                 }
               ],
               "border": {
-                "corner_radius": 14,
+                "corner_radius": 8,
+                "stroke": {
+                  "color": "@{user.history_filter == 'All' ? '#0F172A' : '#E2E8F0'}",
+                  "width": 1
+                },
                 "border": {
-                  "corner_radius": 14
+                  "corner_radius": 8
                 }
               },
               "content_alignment_horizontal": "center",
               "content_alignment_vertical": "center",
               "height": {
                 "type": "fixed",
-                "value": 48
+                "value": 34
               },
               "items": [
                 {
                   "type": "text",
-                  "font_size": 14,
+                  "font_size": 12,
                   "font_weight": "bold",
-                  "text": "🧹 Clear all data",
-                  "text_color": "#B91C1C",
+                  "text": "All",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "@{user.history_filter == 'All' ? '#FFFFFF' : '#64748B'}",
                   "width": {
-                    "type": "wrap_content"
+                    "type": "match_parent"
                   }
                 }
               ],
-              "margins": {
-                "top": 10
-              },
-              "orientation": "horizontal",
               "width": {
-                "type": "match_parent"
+                "type": "match_parent",
+                "weight": 1
               }
             },
             {
-              "type": "text",
-              "font_size": 11,
-              "margins": {
-                "top": 8
+              "type": "container",
+              "width": {
+                "type": "fixed",
+                "value": 6
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "hist_filter_cash",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "user.history_filter",
+                    "value": {
+                      "type": "string",
+                      "value": "cash"
+                    }
+                  }
+                },
+                {
+                  "log_id": "hist_query_cash",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "collection": "trips",
+                    "filter": {
+                      "method": {
+                        "$eq": "cash"
+                      }
+                    },
+                    "select": {
+                      "id": "id",
+                      "route_id": "route_id",
+                      "route_label": "route_label",
+                      "fare": "fare",
+                      "method": "method",
+                      "created_at": "created_at",
+                      "created": "created"
+                    },
+                    "orderBy": [
+                      {
+                        "created": "desc"
+                      },
+                      {
+                        "id": "desc"
+                      }
+                    ],
+                    "limit": 50,
+                    "output": {
+                      "_json": "user.trips_json",
+                      "_count": "user.trips_count"
+                    }
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "@{user.history_filter == 'cash' ? '#0F172A' : '#FFFFFF'}"
+                }
+              ],
+              "border": {
+                "corner_radius": 8,
+                "stroke": {
+                  "color": "@{user.history_filter == 'cash' ? '#0F172A' : '#E2E8F0'}",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 8
+                }
               },
-              "text": "Wipes trips, fares and expenses in this preview.",
-              "text_color": "#94A3B8"
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 34
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "Cash",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "@{user.history_filter == 'cash' ? '#FFFFFF' : '#64748B'}",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "width": {
+                "type": "fixed",
+                "value": 6
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "hist_filter_mpesa",
+                  "typed": {
+                    "type": "set_variable",
+                    "variable_name": "user.history_filter",
+                    "value": {
+                      "type": "string",
+                      "value": "mpesa"
+                    }
+                  }
+                },
+                {
+                  "log_id": "hist_query_mpesa",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "collection": "trips",
+                    "filter": {
+                      "method": {
+                        "$eq": "mpesa"
+                      }
+                    },
+                    "select": {
+                      "id": "id",
+                      "route_id": "route_id",
+                      "route_label": "route_label",
+                      "fare": "fare",
+                      "method": "method",
+                      "created_at": "created_at",
+                      "created": "created"
+                    },
+                    "orderBy": [
+                      {
+                        "created": "desc"
+                      },
+                      {
+                        "id": "desc"
+                      }
+                    ],
+                    "limit": 50,
+                    "output": {
+                      "_json": "user.trips_json",
+                      "_count": "user.trips_count"
+                    }
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "@{user.history_filter == 'mpesa' ? '#0F172A' : '#FFFFFF'}"
+                }
+              ],
+              "border": {
+                "corner_radius": 8,
+                "stroke": {
+                  "color": "@{user.history_filter == 'mpesa' ? '#0F172A' : '#E2E8F0'}",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 8
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 34
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "M-Pesa",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "@{user.history_filter == 'mpesa' ? '#FFFFFF' : '#64748B'}",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
             }
           ],
           "margins": {
-            "top": 10
+            "top": 12,
+            "bottom": 10
           },
-          "orientation": "vertical",
-          "paddings": {
-            "left": 16,
-            "right": 16,
-            "top": 16,
-            "bottom": 16
-          },
+          "orientation": "horizontal",
           "width": {
             "type": "match_parent"
           }
         },
         {
-          "type": "container",
-          "height": {
-            "type": "fixed",
-            "value": 16
-          },
-          "width": {
-            "type": "match_parent"
+          "type": "custom",
+          "custom_type": "json_list",
+          "custom_props": {
+            "data_var": "user.trips_json",
+            "empty_text": "No trips logged yet - record one in Trip",
+            "row_card": {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 14,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 14
+                }
+              },
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{item.method == 'mpesa' ? '#DCFCE7' : '#FEF3C7'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 36
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 18
+                      },
+                      "image_url": "icons://native/navigation",
+                      "tint_color": "@{item.method == 'mpesa' ? '#16A34A' : '#B45309'}",
+                      "width": {
+                        "type": "fixed",
+                        "value": 18
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 10
+                  },
+                  "width": {
+                    "type": "fixed",
+                    "value": 36
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 14,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "@{item.route_label}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "max_lines": 1,
+                      "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' - ' + item.created_at : '')}",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 14,
+                  "font_weight": "bold",
+                  "margins": {
+                    "right": 8
+                  },
+                  "text": "@{'KES ' + toString(toInteger(item.fare))}",
+                  "text_color": "#059669",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "delete_trip_row",
+                      "url": "local-db://op/db.delete",
+                      "payload": {
+                        "collection": "trips",
+                        "id": "@{item.id}"
+                      }
+                    },
+                    {
+                      "log_id": "after_del_trip_trips_list",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "trips",
+                        "select": {
+                          "id": "id",
+                          "route_id": "route_id",
+                          "route_label": "route_label",
+                          "fare": "fare",
+                          "method": "method",
+                          "created_at": "created_at",
+                          "created": "created"
+                        },
+                        "orderBy": [
+                          {
+                            "created": "desc"
+                          },
+                          {
+                            "id": "desc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.trips_json",
+                          "_count": "user.trips_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_del_trip_cash_tot",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "methods": {
+                            "@values": {
+                              "columns": [
+                                "method"
+                              ],
+                              "rows": [
+                                [
+                                  "cash"
+                                ]
+                              ]
+                            }
+                          },
+                          "totals": {
+                            "collection": "trips",
+                            "select": {
+                              "method": "method",
+                              "trip_count": "trip_count",
+                              "total": {
+                                "$fn": {
+                                  "name": "coalesce",
+                                  "args": [
+                                    "total",
+                                    0
+                                  ]
+                                }
+                              }
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "method",
+                                "as": "method"
+                              }
+                            ],
+                            "aggregate": {
+                              "trip_count": {
+                                "$count": "id"
+                              },
+                              "total": {
+                                "$sum": "fare"
+                              }
+                            }
+                          }
+                        },
+                        "collection": {
+                          "@ref": "methods"
+                        },
+                        "select": {
+                          "method": "method",
+                          "trip_count": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "totals"
+                                  },
+                                  "field": "trip_count",
+                                  "filter": {
+                                    "method": {
+                                      "$eq": "cash"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "total": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "totals"
+                                  },
+                                  "field": "total",
+                                  "filter": {
+                                    "method": {
+                                      "$eq": "cash"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          }
+                        },
+                        "single": true,
+                        "output": {
+                          "total": "user.cash_today",
+                          "trip_count": "user.cash_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_del_trip_mpesa_tot",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "methods": {
+                            "@values": {
+                              "columns": [
+                                "method"
+                              ],
+                              "rows": [
+                                [
+                                  "mpesa"
+                                ]
+                              ]
+                            }
+                          },
+                          "totals": {
+                            "collection": "trips",
+                            "select": {
+                              "method": "method",
+                              "trip_count": "trip_count",
+                              "total": {
+                                "$fn": {
+                                  "name": "coalesce",
+                                  "args": [
+                                    "total",
+                                    0
+                                  ]
+                                }
+                              }
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "method",
+                                "as": "method"
+                              }
+                            ],
+                            "aggregate": {
+                              "trip_count": {
+                                "$count": "id"
+                              },
+                              "total": {
+                                "$sum": "fare"
+                              }
+                            }
+                          }
+                        },
+                        "collection": {
+                          "@ref": "methods"
+                        },
+                        "select": {
+                          "method": "method",
+                          "trip_count": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "totals"
+                                  },
+                                  "field": "trip_count",
+                                  "filter": {
+                                    "method": {
+                                      "$eq": "mpesa"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "total": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "totals"
+                                  },
+                                  "field": "total",
+                                  "filter": {
+                                    "method": {
+                                      "$eq": "mpesa"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          }
+                        },
+                        "single": true,
+                        "output": {
+                          "total": "user.mpesa_today",
+                          "trip_count": "user.mpesa_count"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FEE2E2"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 30
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/delete",
+                      "tint_color": "#DC2626",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 30
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "paddings": {
+                "left": 12,
+                "right": 12,
+                "top": 10,
+                "bottom": 10
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            "item_spacing": 8
           }
         }
-      ]
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 16,
+        "right": 16,
+        "top": 14,
+        "bottom": 18
+      },
+      "width": {
+        "type": "match_parent"
+      }
     }
   ],
   "orientation": "vertical",
-  "paddings": {
-    "left": 16,
-    "right": 16,
-    "top": 12
-  },
   "width": {
     "type": "match_parent"
   }

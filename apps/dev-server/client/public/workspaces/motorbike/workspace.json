@@ -2,10 +2,10 @@
   "format": "apex.workspace/1",
   "id": "motorbike",
   "title": "BODA BODA",
-  "subtitle": "Work & payments for motorcycle-taxi riders",
+  "subtitle": "Driver shift, routes and expenses",
   "terminal": "BODA-001",
-  "accent": "#F59E0B",
-  "mode": "NATIVE",
+  "accent": "#059669",
+  "mode": "HYBRID",
   "capabilities": [
     "haptics",
     "clipboard"
@@ -17,22 +17,25 @@
   },
   "version": {
     "major": 1,
-    "minor": 0,
+    "minor": 1,
     "patch": 0
   },
-  "unread": 1,
+  "unread": 0,
   "hub": "card.json",
   "catalog": "tool_catalog.json",
   "collections": {
     "dir": "collections",
-    "files": []
+    "files": [
+      "routes.json",
+      "trips.json",
+      "expenses.json"
+    ]
   },
   "cards": {
     "dir": "tools",
     "order": [
       "home",
       "trip",
-      "saved",
       "history",
       "expenses"
     ]

@@ -1,0 +1,757 @@
+import {
+  DivGallery,
+  NumberVariable,
+  StringVariable,
+  divCard,
+  expression,
+  fixed,
+  matchParent,
+  weighted,
+  wrapContent,
+} from '@divkitframework/jsonbuilder'
+import {
+  C,
+  box,
+  card,
+  earnTodayExpr,
+  formInput,
+  headerPill,
+  icon,
+  kes,
+  listBlock,
+  refreshRoutesAction,
+  refreshTripsActions,
+  sectionHeader,
+  setVar,
+  solid,
+  tripCountExpr,
+  txt,
+} from './shared.ts'
+
+const FARES = [50, 100, 150, 200, 300]
+
+const variables = [
+  new StringVariable({ name: 'user.top_routes_json', value: '[]' }),
+  new NumberVariable({ name: 'user.top_routes_count', value: 0 }),
+  new StringVariable({ name: 'user.trip_route_id', value: '' }),
+  new StringVariable({ name: 'user.trip_route_label', value: 'Select a route' }),
+  new NumberVariable({ name: 'user.trip_route_uses', value: 0 }),
+  new NumberVariable({ name: 'user.trip_fare', value: 0 }),
+  new StringVariable({ name: 'user.trip_method', value: 'cash' }),
+  new StringVariable({ name: 'user.trip_status', value: 'Pick a route and fare' }),
+  new NumberVariable({ name: 'user.last_fare', value: 0 }),
+  new StringVariable({ name: 'user.last_route_label', value: '' }),
+  new StringVariable({ name: 'user.last_method', value: 'cash' }),
+  new StringVariable({ name: 'user.show_saved_modal', value: 'closed' }),
+  new StringVariable({ name: 'user.show_route_modal', value: 'closed' }),
+  new StringVariable({ name: 'user.new_route_label', value: '' }),
+  new StringVariable({ name: 'user.new_route_fare', value: '' }),
+  new StringVariable({ name: 'user.route_error', value: '' }),
+]
+
+/** A saved route row; tapping it fills the trip form from `item`. */
+const routeRowCard = box({
+  orientation: 'horizontal',
+  width: matchParent(),
+  background: [solid(expression("@{user.trip_route_id == item.id ? '#ECFDF5' : '#FFFFFF'}"))],
+  border: {
+    corner_radius: 12,
+    stroke: {
+      color: expression("@{user.trip_route_id == item.id ? '#059669' : '#E2E8F0'}"),
+      width: 1.5,
+    },
+  },
+  paddings: { left: 12, right: 12, top: 10, bottom: 10 },
+  content_alignment_vertical: 'center',
+  actions: [
+    setVar('pick_route_id', 'user.trip_route_id', expression('@{item.id}')),
+    setVar('pick_route_label', 'user.trip_route_label', expression('@{item.label}')),
+    setVar('pick_route_uses', 'user.trip_route_uses', expression('@{toInteger(item.use_count)}'), 'integer'),
+    setVar(
+      'pick_route_fare',
+      'user.trip_fare',
+      expression(
+        '@{toInteger(item.last_fare) > 0 ? toInteger(item.last_fare) : toInteger(user.trip_fare)}',
+      ),
+      'integer',
+    ),
+    setVar('pick_route_status', 'user.trip_status', expression("@{'Route: ' + item.label}")),
+  ],
+  items: [
+    box({
+      width: fixed(34),
+      height: fixed(34),
+      background: [solid(expression("@{user.trip_route_id == item.id ? '#D1FAE5' : '#F1F5F9'}"))],
+      border: { corner_radius: 10 },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      margins: { right: 10 },
+      items: [
+        icon('location', expression("@{user.trip_route_id == item.id ? '#047857' : '#64748B'}"), 18),
+      ],
+    }),
+    box({
+      orientation: 'vertical',
+      width: weighted(1),
+      margins: { right: 8 },
+      items: [
+        txt({
+          text: expression('@{item.label}'),
+          font_size: 14,
+          font_weight: 'bold',
+          text_color: expression("@{user.trip_route_id == item.id ? '#047857' : '#0F172A'}"),
+          max_lines: 1,
+        }),
+        txt({
+          text: expression(
+            "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' - usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+          ),
+          font_size: 11,
+          text_color: C.muted,
+          margins: { top: 2 },
+          max_lines: 1,
+        }),
+      ],
+    }),
+    icon('check', expression("@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}"), 18),
+  ],
+})
+
+const fareChips = box({
+  orientation: 'horizontal',
+  width: matchParent(),
+  margins: { top: 10 },
+  items: FARES.map((f, k) =>
+    box({
+      width: weighted(1),
+      height: fixed(38),
+      background: [
+        solid(expression(`@{toInteger(user.trip_fare) == ${f} ? '${C.tint}' : '${C.surface}'}`)),
+      ],
+      border: {
+        corner_radius: 10,
+        stroke: {
+          color: expression(`@{toInteger(user.trip_fare) == ${f} ? '${C.primary}' : '${C.line}'}`),
+          width: 1.5,
+        },
+      },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      margins: k === FARES.length - 1 ? undefined : { right: 6 },
+      actions: [setVar(`fare_${f}`, 'user.trip_fare', f, 'integer')],
+      items: [
+        txt({
+          width: wrapContent(),
+          text: `${f}`,
+          font_size: 13,
+          font_weight: 'bold',
+          text_color: expression(`@{toInteger(user.trip_fare) == ${f} ? '${C.onTint}' : '${C.body}'}`),
+        }),
+      ],
+    }),
+  ),
+})
+
+const stepperRow = box({
+  orientation: 'horizontal',
+  width: matchParent(),
+  content_alignment_vertical: 'center',
+  margins: { top: 12 },
+  items: [
+    box({
+      width: fixed(42),
+      height: fixed(42),
+      background: [solid(C.dangerTint)],
+      border: { corner_radius: 10 },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      actions: [
+        setVar(
+          'trip_fare_minus',
+          'user.trip_fare',
+          expression('@{toInteger(user.trip_fare) >= 10 ? toInteger(user.trip_fare) - 10 : 0}'),
+          'integer',
+        ),
+      ],
+      items: [icon('remove', C.danger, 20)],
+    }),
+    box({
+      width: weighted(1),
+      content_alignment_horizontal: 'center',
+      items: [
+        txt({
+          width: wrapContent(),
+          text: expression("@{'KES ' + toString(toInteger(user.trip_fare))}"),
+          font_size: 22,
+          font_weight: 'bold',
+          text_color: C.ink,
+        }),
+      ],
+    }),
+    box({
+      width: fixed(42),
+      height: fixed(42),
+      background: [solid(C.primary)],
+      border: { corner_radius: 10 },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      actions: [
+        setVar('trip_fare_plus', 'user.trip_fare', expression('@{toInteger(user.trip_fare) + 10}'), 'integer'),
+      ],
+      items: [icon('add', '#FFFFFF', 20)],
+    }),
+  ],
+})
+
+const methodRow = box({
+  orientation: 'horizontal',
+  width: matchParent(),
+  margins: { top: 10 },
+  items: [
+    box({
+      orientation: 'horizontal',
+      width: weighted(1),
+      height: fixed(46),
+      background: [
+        solid(expression(`@{user.trip_method == 'cash' ? '${C.amberSoft}' : '${C.surface}'}`)),
+      ],
+      border: {
+        corner_radius: 12,
+        stroke: {
+          color: expression(`@{user.trip_method == 'cash' ? '${C.amber}' : '${C.line}'}`),
+          width: 1.5,
+        },
+      },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      margins: { right: 8 },
+      actions: [setVar('trip_method_cash', 'user.trip_method', 'cash')],
+      items: [
+        icon(
+          'cash',
+          expression(`@{user.trip_method == 'cash' ? '${C.amberInk}' : '${C.muted}'}`),
+          18,
+          { right: 6 },
+        ),
+        txt({
+          width: wrapContent(),
+          text: 'Cash',
+          font_size: 14,
+          font_weight: 'bold',
+          text_color: expression(`@{user.trip_method == 'cash' ? '${C.amberInk}' : '${C.body}'}`),
+        }),
+      ],
+    }),
+    box({
+      orientation: 'horizontal',
+      width: weighted(1),
+      height: fixed(46),
+      background: [solid(expression(`@{user.trip_method == 'mpesa' ? '${C.tint}' : '${C.surface}'}`))],
+      border: {
+        corner_radius: 12,
+        stroke: {
+          color: expression(`@{user.trip_method == 'mpesa' ? '${C.primary}' : '${C.line}'}`),
+          width: 1.5,
+        },
+      },
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      actions: [setVar('trip_method_mpesa', 'user.trip_method', 'mpesa')],
+      items: [
+        icon(
+          'payment',
+          expression(`@{user.trip_method == 'mpesa' ? '${C.onTint}' : '${C.muted}'}`),
+          18,
+          { right: 6 },
+        ),
+        txt({
+          width: wrapContent(),
+          text: 'M-Pesa',
+          font_size: 14,
+          font_weight: 'bold',
+          text_color: expression(`@{user.trip_method == 'mpesa' ? '${C.onTint}' : '${C.body}'}`),
+        }),
+      ],
+    }),
+  ],
+})
+
+const canRecord = "user.trip_route_id != '' && toInteger(user.trip_fare) > 0"
+
+/**
+ * Two buttons swapped by visibility rather than one guarded by `is_enabled`: the renderer does
+ * not evaluate `is_enabled`, so only the active node carries the write actions.
+ */
+const recordButton = (enabled: boolean) =>
+  box({
+    orientation: 'horizontal',
+    width: matchParent(),
+    height: fixed(52),
+    background: [solid(enabled ? C.primary : C.disabled)],
+    border: { corner_radius: 14 },
+    margins: { top: 12 },
+    content_alignment_horizontal: 'center',
+    content_alignment_vertical: 'center',
+    visibility: expression(
+      `@{${canRecord} ? ${enabled ? "'visible'" : "'gone'"} : ${enabled ? "'gone'" : "'visible'"}}`,
+    ),
+    ...(enabled
+      ? {
+          actions: [
+            {
+              log_id: 'trip_insert_record',
+              url: 'local-db://op/db.insert',
+              payload: {
+                collection: 'trips',
+                data: {
+                  route_id: '@{user.trip_route_id}',
+                  route_label: '@{user.trip_route_label}',
+                  fare: '@{toInteger(user.trip_fare)}',
+                  method: '@{user.trip_method}',
+                  created_at: "@{format_date(now(), 'HH:mm')}",
+                },
+              },
+            },
+            {
+              log_id: 'trip_bump_route_use',
+              url: 'local-db://op/db.update',
+              payload: {
+                collection: 'routes',
+                id: '@{user.trip_route_id}',
+                data: {
+                  use_count: '@{toInteger(user.trip_route_uses) + 1}',
+                  last_fare: '@{toInteger(user.trip_fare)}',
+                },
+              },
+            },
+            setVar('save_last_fare', 'user.last_fare', expression('@{toInteger(user.trip_fare)}'), 'integer'),
+            setVar('save_last_route', 'user.last_route_label', expression('@{user.trip_route_label}')),
+            setVar('save_last_method', 'user.last_method', expression('@{user.trip_method}')),
+            refreshRoutesAction('trip_post_insert'),
+            ...refreshTripsActions('trip_post_insert'),
+            setVar('reset_trip_fare_after', 'user.trip_fare', 0, 'integer'),
+            setVar('trip_saved_status', 'user.trip_status', expression("@{'Saved ' + user.last_route_label}")),
+            setVar('open_saved_modal', 'user.show_saved_modal', 'open'),
+          ],
+        }
+      : {}),
+    items: [
+      icon('check', '#FFFFFF', 18, { right: 8 }),
+      txt({ width: wrapContent(), text: 'Record Trip', font_size: 15, font_weight: 'bold', text_color: '#FFFFFF' }),
+    ],
+  })
+
+const mainTripLayer = box({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [solid(C.page)],
+  items: [
+    sectionHeader(
+      'Record Trip',
+      headerPill('Add Route', 'add', C.primary, '#FFFFFF', [
+        setVar('clr_new_route_label', 'user.new_route_label', ''),
+        setVar('clr_new_route_fare', 'user.new_route_fare', ''),
+        setVar('clr_new_route_err', 'user.route_error', ''),
+        setVar('open_new_route_modal', 'user.show_route_modal', 'open'),
+      ]),
+    ),
+    new DivGallery({
+      orientation: 'vertical',
+      width: matchParent(),
+      height: weighted(1),
+      paddings: { left: 16, right: 16, top: 14, bottom: 18 },
+      items: [
+        card({
+          items: [
+            box({
+              orientation: 'horizontal',
+              width: matchParent(),
+              content_alignment_vertical: 'center',
+              margins: { bottom: 10 },
+              items: [
+                txt({
+                  text: 'MOST USED ROUTES (TOP 5)',
+                  font_size: 10,
+                  font_weight: 'bold',
+                  letter_spacing: 1,
+                  text_color: C.faint,
+                  width: weighted(1),
+                }),
+                txt({
+                  text: expression("@{toString(toInteger(user.top_routes_count)) + ' shown'}"),
+                  font_size: 11,
+                  font_weight: 'bold',
+                  text_color: C.primary,
+                }),
+              ],
+            }),
+            listBlock('user.top_routes_json', routeRowCard, 8, 'No saved routes yet - tap Add Route above'),
+          ],
+        }),
+        card({
+          margins: { top: 10 },
+          items: [
+            txt({ text: 'FARE (KES)', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: C.faint }),
+            fareChips,
+            stepperRow,
+          ],
+        }),
+        card({
+          margins: { top: 10 },
+          items: [
+            txt({
+              text: 'PAYMENT METHOD',
+              font_size: 10,
+              font_weight: 'bold',
+              letter_spacing: 1,
+              text_color: C.faint,
+            }),
+            methodRow,
+          ],
+        }),
+        card({
+          radius: 14,
+          margins: { top: 10 },
+          paddings: { left: 14, right: 14, top: 12, bottom: 12 },
+          items: [
+            box({
+              orientation: 'horizontal',
+              width: matchParent(),
+              content_alignment_vertical: 'center',
+              items: [
+                icon('receipt', C.primary, 16, { right: 8 }),
+                txt({
+                  width: weighted(1),
+                  text: expression(
+                    "@{user.trip_route_label + ' - KES ' + toString(toInteger(user.trip_fare)) + ' - ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
+                  ),
+                  font_size: 13,
+                  font_weight: 'medium',
+                  text_color: C.body,
+                  max_lines: 2,
+                }),
+              ],
+            }),
+          ],
+        }),
+        recordButton(true),
+        recordButton(false),
+      ],
+    }),
+  ],
+})
+
+const addRouteModalLayer = box({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [solid('#990F172A')],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 18, right: 18, top: 20, bottom: 20 },
+  visibility: expression("@{user.show_route_modal == 'open' ? 'visible' : 'gone'}"),
+  actions: [setVar('close_route_scrim', 'user.show_route_modal', 'closed')],
+  items: [
+    box({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [solid(C.surface)],
+      border: { corner_radius: 18 },
+      paddings: { top: 18, bottom: 18, left: 16, right: 16 },
+      actions: [setVar('route_panel_claim', 'user.show_route_modal', 'open')],
+      items: [
+        box({
+          orientation: 'horizontal',
+          width: matchParent(),
+          content_alignment_vertical: 'center',
+          margins: { bottom: 14 },
+          items: [
+            box({
+              orientation: 'vertical',
+              width: weighted(1),
+              items: [
+                txt({ text: 'Add Saved Route', font_size: 17, font_weight: 'bold', text_color: C.ink }),
+                txt({
+                  text: 'Stored in SQLite and ranked by usage',
+                  font_size: 12,
+                  text_color: C.muted,
+                  margins: { top: 2 },
+                }),
+              ],
+            }),
+            box({
+              width: fixed(30),
+              height: fixed(30),
+              background: [solid('#F1F5F9')],
+              border: { corner_radius: 15 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('close_route_x', 'user.show_route_modal', 'closed')],
+              items: [icon('close', C.body, 16)],
+            }),
+          ],
+        }),
+        txt({ text: 'ROUTE NAME', font_size: 10, font_weight: 'bold', text_color: C.muted, margins: { bottom: 6 } }),
+        formInput('new_route_label_input', 'user.new_route_label', 'e.g. Westlands -> CBD'),
+        txt({
+          text: 'DEFAULT FARE (KES, OPTIONAL)',
+          font_size: 10,
+          font_weight: 'bold',
+          text_color: C.muted,
+          margins: { top: 12, bottom: 6 },
+        }),
+        formInput('new_route_fare_input', 'user.new_route_fare', 'e.g. 150', 'number'),
+        txt({
+          text: expression('@{user.route_error}'),
+          font_size: 11,
+          text_color: C.danger,
+          margins: { top: 8 },
+          visibility: expression("@{user.route_error != '' ? 'visible' : 'gone'}"),
+        }),
+        box({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 16 },
+          items: [
+            box({
+              width: weighted(1),
+              height: fixed(42),
+              background: [solid('#F1F5F9')],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('cancel_new_route', 'user.show_route_modal', 'closed')],
+              items: [
+                txt({
+                  text: 'Cancel',
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: C.body,
+                  width: matchParent(),
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
+            }),
+            box({ width: fixed(10) }),
+            box({
+              width: weighted(1),
+              height: fixed(42),
+              background: [solid(C.primary)],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [
+                {
+                  log_id: 'save_new_route_upsert',
+                  url: 'local-db://op/db.upsert',
+                  payload: {
+                    collection: 'routes',
+                    data: {
+                      label: '@{user.new_route_label}',
+                      use_count: 1,
+                      last_fare: '@{toInteger(user.new_route_fare)}',
+                      created_at: "@{format_date(now(), 'MMM dd')}",
+                    },
+                    output: { id: 'user.trip_route_id', errors_json: 'user.route_error' },
+                  },
+                },
+                setVar(
+                  'select_created_route_label',
+                  'user.trip_route_label',
+                  expression('@{user.new_route_label}'),
+                ),
+                setVar('select_created_route_uses', 'user.trip_route_uses', 1, 'integer'),
+                setVar(
+                  'select_created_route_fare',
+                  'user.trip_fare',
+                  expression(
+                    '@{toInteger(user.new_route_fare) > 0 ? toInteger(user.new_route_fare) : toInteger(user.trip_fare)}',
+                  ),
+                  'integer',
+                ),
+                refreshRoutesAction('after_add_route'),
+                setVar(
+                  'close_after_save_route',
+                  'user.show_route_modal',
+                  expression("@{user.new_route_label != '' ? 'closed' : 'open'}"),
+                ),
+              ],
+              items: [
+                txt({
+                  text: 'Save Route',
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: '#FFFFFF',
+                  width: matchParent(),
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
+const savedTripModalLayer = box({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [solid('#990F172A')],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 20, right: 20, top: 20, bottom: 20 },
+  visibility: expression("@{user.show_saved_modal == 'open' ? 'visible' : 'gone'}"),
+  actions: [setVar('close_saved_scrim', 'user.show_saved_modal', 'closed')],
+  items: [
+    box({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [solid(C.surface)],
+      border: { corner_radius: 20 },
+      paddings: { top: 22, bottom: 18, left: 18, right: 18 },
+      content_alignment_horizontal: 'center',
+      actions: [setVar('saved_panel_claim', 'user.show_saved_modal', 'open')],
+      items: [
+        box({
+          width: fixed(64),
+          height: fixed(64),
+          background: [solid(C.tint)],
+          border: { corner_radius: 32 },
+          content_alignment_horizontal: 'center',
+          content_alignment_vertical: 'center',
+          items: [icon('check', C.onTint, 34)],
+        }),
+        txt({
+          width: wrapContent(),
+          text: 'Trip Recorded',
+          font_size: 20,
+          font_weight: 'bold',
+          text_color: C.ink,
+          margins: { top: 14 },
+        }),
+        txt({
+          width: wrapContent(),
+          text: expression(
+            "@{user.last_route_label + ' - KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
+          ),
+          font_size: 13,
+          font_weight: 'bold',
+          text_color: C.onTint,
+          margins: { top: 6 },
+        }),
+        box({
+          orientation: 'horizontal',
+          width: matchParent(),
+          background: [solid(C.surfaceAlt)],
+          border: { corner_radius: 12, stroke: { color: C.line, width: 1 } },
+          paddings: { left: 12, right: 12, top: 10, bottom: 10 },
+          margins: { top: 14 },
+          items: [
+            box({
+              orientation: 'vertical',
+              width: weighted(1),
+              items: [
+                txt({ text: 'Earnings Today', font_size: 10, font_weight: 'bold', text_color: C.faint }),
+                txt({
+                  text: expression(kes(earnTodayExpr)),
+                  font_size: 16,
+                  font_weight: 'bold',
+                  text_color: C.ink,
+                  margins: { top: 2 },
+                }),
+              ],
+            }),
+            box({
+              width: fixed(1),
+              height: fixed(30),
+              background: [solid(C.line)],
+              margins: { left: 10, right: 10 },
+            }),
+            box({
+              orientation: 'vertical',
+              width: weighted(1),
+              items: [
+                txt({ text: 'Total Trips', font_size: 10, font_weight: 'bold', text_color: C.faint }),
+                txt({
+                  text: expression(`@{toString(${tripCountExpr})}`),
+                  font_size: 16,
+                  font_weight: 'bold',
+                  text_color: C.ink,
+                  margins: { top: 2 },
+                }),
+              ],
+            }),
+          ],
+        }),
+        box({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 16 },
+          items: [
+            box({
+              width: weighted(1),
+              height: fixed(44),
+              background: [solid(C.tint)],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              margins: { right: 8 },
+              actions: [setVar('saved_another_trip', 'user.show_saved_modal', 'closed')],
+              items: [
+                txt({
+                  text: 'Record Another',
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: C.onTint,
+                  width: matchParent(),
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
+            }),
+            box({
+              width: weighted(1),
+              height: fixed(44),
+              background: [solid(C.ink)],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [
+                setVar('saved_close_before_nav', 'user.show_saved_modal', 'closed'),
+                { log_id: 'saved_goto_earnings', url: 'nav://reset?id=history' },
+              ],
+              items: [
+                txt({
+                  text: 'View Earnings',
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: '#FFFFFF',
+                  width: matchParent(),
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
+export const tripCard = divCard({}, {
+  log_id: 'boda_trip_card',
+  variables: variables as any,
+  states: [
+    {
+      state_id: 0,
+      div: box({
+        orientation: 'overlap',
+        width: matchParent(),
+        height: matchParent(),
+        items: [mainTripLayer, addRouteModalLayer, savedTripModalLayer],
+      }),
+    },
+  ],
+})

@@ -1,0 +1,43 @@
+{
+  "id": 2,
+  "name": "trips",
+  "schema": {
+    "fields": {
+      "route_id": {
+        "type": "string",
+        "uid": "trips_route_id"
+      },
+      "route_label": {
+        "type": "string",
+        "required": true,
+        "uid": "trips_route_label"
+      },
+      "fare": {
+        "type": "number",
+        "required": true,
+        "min": 0,
+        "uid": "trips_fare"
+      },
+      "method": {
+        "type": "select",
+        "options": [
+          "cash",
+          "mpesa"
+        ],
+        "uid": "trips_method"
+      },
+      "created_at": {
+        "type": "string",
+        "uid": "trips_created_at"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": []
+}
