@@ -142,38 +142,67 @@ jobs:
           fi
 
       # Release APKs must be signed with the operator's upload key, not the committed demo key.
-      # `ANDROID_KEYSTORE_BASE64` is the `.jks` file base64-encoded; when it is absent the build
-      # falls back to `apps/android/my-upload-key.jks` (storepass123).
+      # `ANDROID_KEYSTORE_BASE64` is the `.jks` file base64-encoded. The decoded path is exported
+      # for both `build-apks.sh` and Gradle (`ANDROID_KEYSTORE_PATH` / `KEYSTORE_PATH`), together
+      # with the alias and passwords, so the build never falls back to `my-upload-key.jks`.
       - name: Decode release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD_SECRET: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD_SECRET: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
         run: |
           if [ -z "${KEYSTORE_BASE64:-}" ]; then
-            echo "::notice::ANDROID_KEYSTORE_BASE64 is not set; signing with the committed demo upload key."
-            exit 0
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not set. A release APK must be signed with the operator upload key: add the base64-encoded .jks as a repository secret."
+            exit 1
           fi
           KEYSTORE="${RUNNER_TEMP}/upload-key.jks"
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
-          echo "ANDROID_KEYSTORE_PATH=${KEYSTORE}" >> "$GITHUB_ENV"
-          echo "Decoded the release keystore to ${KEYSTORE}."
+          # A pasted secret can carry line breaks or a `data:` prefix; strip both before decoding.
+          printf '%s' "$KEYSTORE_BASE64" \
+            | tr -d '\r\n' \
+            | sed 's/^data:[^,]*,//' \
+            | base64 --decode > "$KEYSTORE"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "::error::The decoded keystore is empty; ANDROID_KEYSTORE_BASE64 is not valid base64."
+            exit 1
+          fi
+          STORE_PASS="${STORE_PASSWORD_SECRET:-storepass123}"
+          KEY_PASS="${KEY_PASSWORD_SECRET:-$STORE_PASS}"
+          echo "::add-mask::$STORE_PASS"
+          echo "::add-mask::$KEY_PASS"
+          if ! keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" >/dev/null 2>&1; then
+            echo "::error::Cannot open the decoded keystore with STORE_PASSWORD. Set the STORE_PASSWORD secret to the keystore password."
+            exit 1
+          fi
+          ALIAS="${KEY_ALIAS_SECRET:-}"
+          if [ -z "$ALIAS" ]; then
+            ALIAS="$(keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" \
+              | awk -F, '/PrivateKeyEntry/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
+          fi
+          if [ -z "$ALIAS" ]; then
+            echo "::error::The decoded keystore has no private key entry."
+            exit 1
+          fi
+          {
+            echo "KEYSTORE_PATH=$KEYSTORE"
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE"
+            echo "STORE_PASSWORD=$STORE_PASS"
+            echo "KEY_PASSWORD=$KEY_PASS"
+            echo "KEY_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
+          echo "Decoded the release keystore to $KEYSTORE (alias $ALIAS)."
 
       - name: Compile and Package Release APKs
         working-directory: apps/android
-        env:
-          # `ANDROID_KEYSTORE_PATH` arrives through $GITHUB_ENV when the keystore was decoded;
-          # without it `build-apks.sh` signs with the committed `my-upload-key.jks`.
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'storepass123' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'storepass123' }}
         run: |
           # Executes the automated build engine in --release mode for the prod channel only:
           # produces arm64-v8a, armeabi-v7a, x86_64, and universal APKs + checksums.sha256 in ./dist-apks/
           # The dev channel is plaintext on purpose, so it is published as a workflow artifact
           # (below) and never attached to a release.
+          # Signing material arrives through $GITHUB_ENV from the decode step above:
+          # KEYSTORE_PATH / ANDROID_KEYSTORE_PATH / STORE_PASSWORD / KEY_PASSWORD / KEY_ALIAS.
           ./build-apks.sh --release --channel prod --output-dir "${{ github.workspace }}/dist-apks"
 
-      # Authors iterate on TypeScript cards + workspace schema, so the dev build only has to be
-      # installable and able to pull a bundle from the dev-server (`Scan QR` in the dev tools).
-      # One ABI is enough for that: arm64-v8a.
       - name: Compile the dev APK
         working-directory: apps/android
         run: |
@@ -189,6 +218,21 @@ jobs:
           echo ""
           echo "### Dev authoring build (arm64-v8a)"
           ls -lh dist-apks-dev/*-dev-arm64-v8a-debug.apk
+
+      # A release signed with the committed demo key cannot update an installed operator build.
+      - name: Verify the release APK uses the operator key
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER="$SDK/build-tools/36.0.0/apksigner"
+          if [ ! -x "$APKSIGNER" ]; then
+            APKSIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          fi
+          APK="$(ls dist-apks/*-prod-universal-release.apk)"
+          "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/release-certs.txt
+          if grep -q "CN=SDUI POS Terminal" /tmp/release-certs.txt; then
+            echo "::error::The release APK is signed with the committed demo key (CN=SDUI POS Terminal)."
+            exit 1
+          fi
 
       # Each ABI is published as its own artifact so a download pulls only the
       # architecture that is actually needed instead of the whole multi-ABI bundle.

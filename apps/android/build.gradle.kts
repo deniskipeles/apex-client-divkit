@@ -36,11 +36,18 @@ android {
   // and updating Android apps in AI Studio.
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
+      // `ANDROID_KEYSTORE_PATH` is what the release workflow exports after decoding
+      // `ANDROID_KEYSTORE_BASE64`; `KEYSTORE_PATH` stays the local override. The committed
+      // `my-upload-key.jks` is only the last resort so a plain local release still signs.
+      val keystorePath = System.getenv("KEYSTORE_PATH")
+        ?: System.getenv("ANDROID_KEYSTORE_PATH")
+        ?: "${rootDir}/my-upload-key.jks"
       storeFile = file(keystorePath)
       storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+      // An operator key does not have to use the demo alias, and most keys reuse the store
+      // password for the key.
+      keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
+      keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("STORE_PASSWORD")
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")

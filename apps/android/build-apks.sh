@@ -507,8 +507,31 @@ fi
 
 # Release Keystore (for --release or --all)
 if [[ "${BUILD_MODE}" == "release" || "${BUILD_MODE}" == "all" ]]; then
-    if [[ -z "${KEYSTORE_PATH:-}" && ! -f "${SCRIPT_DIR}/my-upload-key.jks" ]]; then
+    # The release pipeline decodes `ANDROID_KEYSTORE_BASE64` and exports the path as
+    # ANDROID_KEYSTORE_PATH; KEYSTORE_PATH is the local override. A supplied path must be usable:
+    # falling back to the committed demo key would ship an APK signed with a public key.
+    if [[ -z "${KEYSTORE_PATH:-}" && -n "${ANDROID_KEYSTORE_PATH:-}" ]]; then
+        export KEYSTORE_PATH="${ANDROID_KEYSTORE_PATH}"
+    fi
+    if [[ -n "${KEYSTORE_PATH:-}" ]]; then
+        [[ -f "${KEYSTORE_PATH}" ]] || die "KEYSTORE_PATH=${KEYSTORE_PATH} does not exist."
+        [[ -n "${STORE_PASSWORD:-}" ]] || die "KEYSTORE_PATH=${KEYSTORE_PATH} is set but STORE_PASSWORD is empty."
+        export KEY_PASSWORD="${KEY_PASSWORD:-${STORE_PASSWORD}}"
         if [[ -n "${KEYTOOL_BIN}" ]]; then
+            "${KEYTOOL_BIN}" -list -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" >/dev/null 2>&1 \
+                || die "Cannot open ${KEYSTORE_PATH} with STORE_PASSWORD; check the keystore and password secrets."
+            if [[ -z "${KEY_ALIAS:-}" ]]; then
+                KEY_ALIAS="$("${KEYTOOL_BIN}" -list -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" \
+                    | awk -F, '/PrivateKeyEntry/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
+                [[ -n "${KEY_ALIAS}" ]] || die "${KEYSTORE_PATH} has no private key entry."
+                export KEY_ALIAS
+            fi
+        fi
+        success "Release signing with ${KEYSTORE_PATH} (alias ${KEY_ALIAS:-upload})"
+    else
+        # No keystore supplied: reuse or generate the committed demo key so a local release build
+        # still works. It is never the right key for a shipped APK.
+        if [[ ! -f "${SCRIPT_DIR}/my-upload-key.jks" && -n "${KEYTOOL_BIN}" ]]; then
             info "Generating local production release signing keystore (my-upload-key.jks)..."
             "${KEYTOOL_BIN}" -genkey -v \
                 -keystore "${SCRIPT_DIR}/my-upload-key.jks" \
@@ -519,17 +542,12 @@ if [[ "${BUILD_MODE}" == "release" || "${BUILD_MODE}" == "all" ]]; then
                 -storepass "storepass123" \
                 -keypass "storepass123" \
                 -dname "CN=SDUI POS Terminal,OU=Production,O=AIStudio,L=MountainView,ST=CA,C=US" >/dev/null 2>&1
-            export STORE_PASSWORD="storepass123"
-            export KEY_PASSWORD="storepass123"
             success "Generated production upload key: ${SCRIPT_DIR}/my-upload-key.jks"
         fi
-    fi
-    if [[ -n "${KEYSTORE_PATH:-}" && -z "${STORE_PASSWORD:-}" ]]; then
-        export STORE_PASSWORD="android"
-        export KEY_PASSWORD="android"
-    elif [[ -f "${SCRIPT_DIR}/my-upload-key.jks" && -z "${STORE_PASSWORD:-}" ]]; then
-        export STORE_PASSWORD="storepass123"
-        export KEY_PASSWORD="storepass123"
+        export STORE_PASSWORD="${STORE_PASSWORD:-storepass123}"
+        export KEY_PASSWORD="${KEY_PASSWORD:-${STORE_PASSWORD}}"
+        export KEY_ALIAS="${KEY_ALIAS:-upload}"
+        warn "Signing with the committed demo key (my-upload-key.jks); a shipped release must use the operator upload key."
     fi
 fi
 
