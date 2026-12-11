@@ -133,6 +133,23 @@ describe('workspace gateway payloads', () => {
     expect(workspaceBinConfigured(KEY)).toBe(true)
     expect(isEncryptedWorkspaceBin(workspaceBinFor('owner-pos', KEY)!)).toBe(true)
   })
+
+  it('stamps a per-request licence into the sealed manifest', () => {
+    const key = workspaceKeyFrom(KEY)!
+    const plain = decodeWorkspaceBin(workspaceBinFor('owner-pos', KEY)!, key)
+    const manifest = JSON.parse(plain).manifest
+    // A shipped workspace is open by default; nothing is injected unless the caller asks.
+    expect(manifest.access).toBeUndefined()
+
+    const licensed = decodeWorkspaceBin(
+      workspaceBinFor('owner-pos', KEY, { ttlDays: 1, pinnedAppIds: ['app_abc', 'app_def'] })!,
+      key,
+    )
+    const access = JSON.parse(licensed).manifest.access
+    expect(access.ttlDays).toBe(1)
+    expect(access.pinnedAppIds).toEqual(['app_abc', 'app_def'])
+    expect(typeof access.issuedAt).toBe('number')
+  })
 })
 
 describe('workspace gateway routes', () => {

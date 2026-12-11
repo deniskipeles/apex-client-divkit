@@ -32,7 +32,10 @@ class CodeGenerateTool : ToolHandler {
                 ecLevel = args["ec_level"] ?: args["error_correction"],
                 fgColorHex = args["fg_color"] ?: args["foreground"],
                 bgColorHex = args["bg_color"] ?: args["background"],
-                encoding = args["encoding"] ?: "uri"
+                encoding = args["encoding"] ?: "uri",
+                subdir = args["subdir"],
+                filename = args["filename"],
+                cleanSubdir = args.getFlag("clean_dir")
             )
 
             val data = mutableMapOf<String, Any?>(

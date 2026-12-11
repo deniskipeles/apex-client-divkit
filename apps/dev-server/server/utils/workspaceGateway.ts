@@ -67,11 +67,36 @@ export function workspacePayloadFor(id: string | undefined) {
   return definition ? workspacePayload(buildWorkspace(definition)) : undefined
 }
 
+/** Per-request licence overrides a hosted `.bin` may carry (`?ttlDays=1&pinnedAppIds=app_…`). */
+export interface WorkspaceBinAccessOverride {
+  ttlDays?: number
+  pinnedAppIds?: string[]
+}
+
 /** `APXW` container for the prod update path, or `null` when no key is configured. */
-export function workspaceBinFor(id: string | undefined, keyText = process.env.APEX_WORKSPACE_KEY): Buffer | null {
+export function workspaceBinFor(
+  id: string | undefined,
+  keyText = process.env.APEX_WORKSPACE_KEY,
+  accessOverride?: WorkspaceBinAccessOverride,
+): Buffer | null {
   const key = workspaceKeyFrom(keyText)
   const payload = workspacePayloadFor(id)
   if (!key || !payload) return null
+
+  const manifest = payload.manifest as Record<string, unknown>
+  const existing = (manifest.access as Record<string, unknown> | undefined) ?? {}
+  const pinned = accessOverride?.pinnedAppIds?.filter((value) => value.trim().length > 0)
+  const ttlDays = accessOverride?.ttlDays
+
+  // A hosted `.bin` for one customer carries its licence inline; the device enforces it offline.
+  if (ttlDays || (pinned && pinned.length > 0)) {
+    manifest.access = {
+      ...existing,
+      issuedAt: existing.issuedAt ?? Date.now(),
+      ...(ttlDays && ttlDays > 0 ? { ttlDays } : {}),
+      ...(pinned && pinned.length > 0 ? { pinnedAppIds: pinned } : {}),
+    }
+  }
   return encodeWorkspaceBin(JSON.stringify(payload), key)
 }
 

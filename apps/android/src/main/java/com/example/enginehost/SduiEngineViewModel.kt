@@ -835,6 +835,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
     /** Runs the operations a workspace manifest declares before its cards render. */
     private suspend fun runSeedOps(router: EngineRouter, spec: TenantWorkspaceSpec) {
+        // A locked workspace never runs its seeds: the access page is not the workspace.
+        if (spec.access !is engine.workspace.WorkspaceAccessStatus.Granted) return
         DemoCardRepository.seedOps(spec).forEach { entry ->
             val url = entry["url"]?.jsonPrimitive?.contentOrNull ?: return@forEach
             val payload = entry["payload"]?.jsonObject
@@ -935,7 +937,9 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
      */
     fun reloadWorkspacePackages() {
         val report = engine.workspace.WorkspaceRepository.loadAll(filesDir = context.filesDir)
-        val specs = report.bundles.map { WorkspaceProvisioner.run { it.toSpec() } }
+        val now = System.currentTimeMillis()
+        val watermark = engine.workspace.WorkspaceAccessPolicy.watermark(context, now)
+        val specs = report.bundles.map { WorkspaceProvisioner.run { it.toSpec(now = now, watermark = watermark) } }
         if (specs.isEmpty()) return
         reloadWorkspaceIcons(report.bundles)
         _uiState.update { state ->

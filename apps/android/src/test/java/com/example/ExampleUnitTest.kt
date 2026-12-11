@@ -1233,6 +1233,81 @@ class ExampleUnitTest {
     // tools://code-generate (ZXing)
     // ------------------------------------------------------------------
 
+    /** A workspace whose manifest carries an `access` block, evaluated for one install. */
+    private fun licensedSpec(
+        access: JsonObject,
+        appId: String? = "app_test",
+        now: Long = 1_000L,
+        watermark: Long = 0L
+    ): TenantWorkspaceSpec {
+        val base = engine.workspace.WorkspaceRepository.loadAll().bundles.first()
+        val bundle = base.copy(manifest = JsonObject(base.manifest + ("access" to access)))
+        return WorkspaceProvisioner.run { bundle.toSpec(appId = appId, now = now, watermark = watermark) }
+    }
+
+    @Test
+    fun workspaceAccess_aWorkspaceWithoutAnAccessBlockStaysOpen() {
+        val base = engine.workspace.WorkspaceRepository.loadAll().bundles.first()
+        val spec = WorkspaceProvisioner.run { base.toSpec(appId = null, now = 0L) }
+        assertTrue(spec.access is engine.workspace.WorkspaceAccessStatus.Granted)
+        assertEquals(null, (spec.access as engine.workspace.WorkspaceAccessStatus.Granted).expiresAt)
+    }
+
+    @Test
+    fun workspaceAccess_anExpiredKeyRendersTheAccessPageInsteadOfTheWorkspace() {
+        val access = buildJsonObject {
+            put("issuedAt", 1_000L)
+            put("ttlDays", 1)
+        }
+        val spec = licensedSpec(access, now = 1_000L + 2 * 86_400_000L)
+        assertTrue(spec.access is engine.workspace.WorkspaceAccessStatus.Expired)
+
+        val stack = WorkspaceProvisioner.buildDivKitCardStack(spec)
+        assertEquals("a locked workspace exposes one card only", 1, stack.size)
+        val json = DemoCardRepository.encode(stack.single().second)
+        assertTrue(json, json.contains("Expired Key"))
+        assertFalse("the workspace's own seed ops must not run", json.contains("seed_ops"))
+        assertFalse("the workspace hub must not render", json.contains("owner_hub"))
+    }
+
+    @Test
+    fun workspaceAccess_aKeyPinnedToAnotherDeviceIsRejected() {
+        val access = buildJsonObject {
+            putJsonArray("pinnedAppIds") { add("app_somebody_else") }
+        }
+        val spec = licensedSpec(access, appId = "app_mine")
+        assertTrue(spec.access is engine.workspace.WorkspaceAccessStatus.WrongDevice)
+        val json = DemoCardRepository.encode(WorkspaceProvisioner.buildDivKitCardStack(spec).single().second)
+        assertTrue(json, json.contains("Device Not Authorised"))
+    }
+
+    @Test
+    fun workspaceAccess_rollingTheClockBackDoesNotReviveAnExpiredKey() {
+        val manifest = buildJsonObject {
+            putJsonObject("access") { put("expiresAt", 1_700_000_000_000L) }
+        }
+        val status = engine.workspace.WorkspaceAccessPolicy.evaluate(
+            manifest = manifest,
+            appId = "app_mine",
+            now = 1_600_000_000_000L,
+            watermark = 1_700_000_000_000L
+        )
+        assertTrue("watermark $status", status is engine.workspace.WorkspaceAccessStatus.Expired)
+    }
+
+    @Test
+    fun workspaceAccess_parsesEpochAndIsoExpiry() {
+        val iso = engine.workspace.WorkspaceAccessPolicy.parseInstant(JsonPrimitive("2026-01-31T00:00:00Z"))
+        assertEquals(1_769_817_600_000L, iso)
+        // Bare numbers below 1e11 are epoch seconds; larger ones are epoch milliseconds.
+        assertEquals(5_000_000L, engine.workspace.WorkspaceAccessPolicy.parseInstant(JsonPrimitive(5_000L)))
+        assertEquals(
+            1_769_817_600_000L,
+            engine.workspace.WorkspaceAccessPolicy.parseInstant(JsonPrimitive(1_769_817_600L))
+        )
+        assertEquals(null, engine.workspace.WorkspaceAccessPolicy.parseInstant(JsonPrimitive("not a date")))
+    }
+
     @Test
     fun codeGenerateTool_isRegisteredAndAdvertisesCapability() {
         val manifest = TerminalApp.registry.manifest()
@@ -1269,6 +1344,70 @@ class ExampleUnitTest {
         assertEquals("QR_CODE", (outcome.outputVariables["user.code_format"] as DivVariableValue.Str).value)
         assertTrue("QR matrix should report its row count, was $rows", rows > 0)
         assertTrue(outcome.resultData.jsonObject["matrix"]!!.jsonPrimitive.content.contains("1"))
+    }
+
+    @Test
+    fun codeGenerateTool_writesIntoTheReceiptSubdirWithTheGivenFilename() = kotlinx.coroutines.runBlocking {
+        val outcome = engine.tools.NativeToolsSuite.execute(
+            url = "tools://code-generate/generate",
+            payload = buildJsonObject {
+                put("content", "chunk-0")
+                put("format", "qr")
+                put("subdir", "receipt/#RCP-10")
+                put("filename", "qr_0.png")
+            }
+        )
+        val uri = (outcome.outputVariables["user.code_image_uri"] as DivVariableValue.Str).value
+        // `#` opens the fragment in a `file://` URI, so Coil would request `.../receipt/` and the
+        // image never loads; the segment has to lose the hash before it becomes a path.
+        assertFalse("receipt ids must not leak a URI fragment into the path: $uri", uri.contains("#"))
+        assertTrue("expected media/receipt/RCP-10/qr_0.png, was $uri", uri.endsWith("/media/receipt/RCP-10/qr_0.png"))
+        assertTrue(java.io.File(uri.removePrefix("file://")).isFile)
+    }
+
+    @Test
+    fun codeGenerateTool_cleanDirReplacesThePreviousQrSet() = kotlinx.coroutines.runBlocking {
+        suspend fun generate(slot: Int, clean: Boolean): String {
+            val outcome = engine.tools.NativeToolsSuite.execute(
+                url = "tools://code-generate/generate",
+                payload = buildJsonObject {
+                    put("content", "chunk-$slot")
+                    put("format", "qr")
+                    put("subdir", "receipt/RCP-CLEAN")
+                    put("filename", "qr_$slot.png")
+                    if (clean) put("clean_dir", "true")
+                }
+            )
+            return (outcome.outputVariables["user.code_image_uri"] as DivVariableValue.Str).value
+        }
+        generate(0, clean = false)
+        generate(1, clean = false)
+        generate(2, clean = false)
+        val dir = java.io.File(generate(0, clean = true).removePrefix("file://")).parentFile!!
+        assertEquals(
+            "a clean_dir run must leave only the QR set it just wrote",
+            listOf("qr_0.png"),
+            dir.listFiles()!!.map { it.name }.sorted()
+        )
+    }
+
+    @Test
+    fun codeGenerateTool_subdirCannotEscapeTheMediaSandbox() = kotlinx.coroutines.runBlocking {
+        val outcome = engine.tools.NativeToolsSuite.execute(
+            url = "tools://code-generate/generate",
+            payload = buildJsonObject {
+                put("content", "chunk-0")
+                put("format", "qr")
+                put("subdir", "../../../outside")
+                put("filename", "qr_0.png")
+            }
+        )
+        val path = (outcome.outputVariables["user.code_image_uri"] as DivVariableValue.Str).value
+            .removePrefix("file://")
+        val filesDir = androidx.test.core.app.ApplicationProvider
+            .getApplicationContext<android.content.Context>().filesDir
+        val mediaRoot = java.io.File(filesDir, "workspaces/default/media")
+        assertTrue("$path escaped $mediaRoot", path.startsWith(mediaRoot.absolutePath + java.io.File.separator))
     }
 
     @Test

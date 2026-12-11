@@ -104,6 +104,7 @@ object DemoCardRepository {
      * before it renders, so opening a workspace needs no tenant-specific Kotlin.
      */
     fun seedOps(spec: TenantWorkspaceSpec): List<JsonObject> {
+        if (spec.access !is engine.workspace.WorkspaceAccessStatus.Granted) return emptyList()
         val hub = hubDocument(spec) ?: return emptyList()
         val ops = hub["card"]?.jsonObject?.get("seed_ops")?.jsonArray ?: return emptyList()
         return ops.mapNotNull { it as? JsonObject }
@@ -222,6 +223,11 @@ object DemoCardRepository {
         spec: TenantWorkspaceSpec,
         bundle: WorkspaceBundle? = bundleFor(spec)
     ): JsonObject? {
+        // A licence that does not hold hides the workspace entirely: the access page is built
+        // from the spec, never from the bundle, so no card or collection leaks through it.
+        if (spec.access !is engine.workspace.WorkspaceAccessStatus.Granted) {
+            return engine.workspace.WorkspaceAccessPage.build(spec)
+        }
         val root = hubDocument(spec, bundle) ?: return null
         val catalog = catalogContainer(spec, bundle) ?: return root
 
@@ -422,6 +428,10 @@ object DemoCardRepository {
         spec: TenantWorkspaceSpec,
         bundle: WorkspaceBundle? = bundleFor(spec)
     ): List<Pair<String, JsonObject>> {
+        if (spec.access !is engine.workspace.WorkspaceAccessStatus.Granted) {
+            val page = engine.workspace.WorkspaceAccessPage.build(spec)
+            return listOf(hubCardId(spec) to page)
+        }
         val cards = mutableListOf<Pair<String, JsonObject>>()
         hubCard(spec, bundle)?.let { cards += hubCardId(spec) to it }
         order(spec, bundle).forEach { name ->

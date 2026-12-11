@@ -64,88 +64,88 @@
                   "log_id": "new_clear_id",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.edit_item_id",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.edit_item_id"
                   }
                 },
                 {
                   "log_id": "new_clear_name",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.new_item_name",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.new_item_name"
                   }
                 },
                 {
                   "log_id": "new_clear_sku",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.new_item_sku",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.new_item_sku"
                   }
                 },
                 {
                   "log_id": "new_clear_price",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.new_item_price",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.new_item_price"
                   }
                 },
                 {
                   "log_id": "new_clear_qty",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.new_item_qty",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.new_item_qty"
                   }
                 },
                 {
                   "log_id": "new_clear_img",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.new_item_image",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.new_item_image"
                   }
                 },
                 {
                   "log_id": "new_clear_err",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.inv_save_errors",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.inv_save_errors"
                   }
                 },
                 {
                   "log_id": "open_add_item_modal",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.show_add_modal",
                     "value": {
                       "type": "string",
                       "value": "open"
-                    }
+                    },
+                    "variable_name": "owner.show_add_modal"
                   }
                 }
               ],
@@ -331,11 +331,11 @@
                       "log_id": "inv_filter_All",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.inv_filter",
                         "value": {
                           "type": "string",
                           "value": "All"
-                        }
+                        },
+                        "variable_name": "owner.inv_filter"
                       }
                     },
                     {
@@ -418,11 +418,11 @@
                       "log_id": "inv_filter_Low",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.inv_filter",
                         "value": {
                           "type": "string",
                           "value": "Low"
-                        }
+                        },
+                        "variable_name": "owner.inv_filter"
                       }
                     },
                     {
@@ -510,11 +510,11 @@
                       "log_id": "inv_filter_Healthy",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.inv_filter",
                         "value": {
                           "type": "string",
                           "value": "Healthy"
-                        }
+                        },
+                        "variable_name": "owner.inv_filter"
                       }
                     },
                     {
@@ -645,11 +645,11 @@
                         "log_id": "sync_inv_search_blur",
                         "typed": {
                           "type": "set_variable",
-                          "variable_name": "owner.inv_search",
                           "value": {
                             "type": "string",
                             "value": "@{owner.inv_search}"
-                          }
+                          },
+                          "variable_name": "owner.inv_search"
                         }
                       },
                       {
@@ -706,11 +706,11 @@
                       "log_id": "sync_inv_search_tap",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.inv_search",
                         "value": {
                           "type": "string",
                           "value": "@{owner.inv_search}"
-                        }
+                        },
+                        "variable_name": "owner.inv_search"
                       }
                     },
                     {
@@ -864,88 +864,88 @@
                               "log_id": "edit_item_id",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.edit_item_id",
                                 "value": {
                                   "type": "string",
                                   "value": "@{item.id}"
-                                }
+                                },
+                                "variable_name": "owner.edit_item_id"
                               }
                             },
                             {
                               "log_id": "edit_item_name",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.new_item_name",
                                 "value": {
                                   "type": "string",
                                   "value": "@{item.name}"
-                                }
+                                },
+                                "variable_name": "owner.new_item_name"
                               }
                             },
                             {
                               "log_id": "edit_item_sku",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.new_item_sku",
                                 "value": {
                                   "type": "string",
                                   "value": "@{item.sku}"
-                                }
+                                },
+                                "variable_name": "owner.new_item_sku"
                               }
                             },
                             {
                               "log_id": "edit_item_price",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.new_item_price",
                                 "value": {
                                   "type": "string",
                                   "value": "@{toString(item.price)}"
-                                }
+                                },
+                                "variable_name": "owner.new_item_price"
                               }
                             },
                             {
                               "log_id": "edit_item_qty",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.new_item_qty",
                                 "value": {
                                   "type": "string",
                                   "value": "@{toString(toInteger(item.stock))}"
-                                }
+                                },
+                                "variable_name": "owner.new_item_qty"
                               }
                             },
                             {
                               "log_id": "edit_item_img",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.new_item_image",
                                 "value": {
                                   "type": "string",
                                   "value": "@{item.photo_url}"
-                                }
+                                },
+                                "variable_name": "owner.new_item_image"
                               }
                             },
                             {
                               "log_id": "edit_clear_err",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.inv_save_errors",
                                 "value": {
                                   "type": "string",
                                   "value": ""
-                                }
+                                },
+                                "variable_name": "owner.inv_save_errors"
                               }
                             },
                             {
                               "log_id": "edit_open_modal",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.show_add_modal",
                                 "value": {
                                   "type": "string",
                                   "value": "open"
-                                }
+                                },
+                                "variable_name": "owner.show_add_modal"
                               }
                             }
                           ],
@@ -1371,11 +1371,11 @@
                               "log_id": "inv_restock_status",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.inv_status",
                                 "value": {
                                   "type": "string",
                                   "value": "@{'Restocked +5 ' + item.name}"
-                                }
+                                },
+                                "variable_name": "owner.inv_status"
                               }
                             },
                             {
@@ -1515,11 +1515,11 @@
                               "log_id": "inv_delete_status",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "owner.inv_status",
                                 "value": {
                                   "type": "string",
                                   "value": "@{'Deleted ' + item.name}"
-                                }
+                                },
+                                "variable_name": "owner.inv_status"
                               }
                             },
                             {
@@ -1795,11 +1795,11 @@
                       "log_id": "close_modal_x",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.show_add_modal",
                         "value": {
                           "type": "string",
                           "value": "closed"
-                        }
+                        },
+                        "variable_name": "owner.show_add_modal"
                       }
                     }
                   ],
@@ -2340,11 +2340,11 @@
                       "log_id": "cancel_add_item",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.show_add_modal",
                         "value": {
                           "type": "string",
                           "value": "closed"
-                        }
+                        },
+                        "variable_name": "owner.show_add_modal"
                       }
                     }
                   ],
@@ -2398,44 +2398,44 @@
                       "log_id": "sync_item_name",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.new_item_name",
                         "value": {
                           "type": "string",
                           "value": "@{owner.new_item_name}"
-                        }
+                        },
+                        "variable_name": "owner.new_item_name"
                       }
                     },
                     {
                       "log_id": "sync_item_sku",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.new_item_sku",
                         "value": {
                           "type": "string",
                           "value": "@{owner.new_item_sku}"
-                        }
+                        },
+                        "variable_name": "owner.new_item_sku"
                       }
                     },
                     {
                       "log_id": "sync_item_price",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.new_item_price",
                         "value": {
                           "type": "string",
                           "value": "@{owner.new_item_price}"
-                        }
+                        },
+                        "variable_name": "owner.new_item_price"
                       }
                     },
                     {
                       "log_id": "sync_item_qty",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.new_item_qty",
                         "value": {
                           "type": "string",
                           "value": "@{owner.new_item_qty}"
-                        }
+                        },
+                        "variable_name": "owner.new_item_qty"
                       }
                     },
                     {
@@ -2550,22 +2550,22 @@
                       "log_id": "inv_save_status",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.inv_status",
                         "value": {
                           "type": "string",
                           "value": "@{owner.new_item_name != '' && owner.new_item_sku != '' ? 'Saved ' + owner.new_item_name : owner.inv_status}"
-                        }
+                        },
+                        "variable_name": "owner.inv_status"
                       }
                     },
                     {
                       "log_id": "inv_save_close",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.show_add_modal",
                         "value": {
                           "type": "string",
                           "value": "@{owner.new_item_name != '' && owner.new_item_sku != '' ? 'closed' : 'open'}"
-                        }
+                        },
+                        "variable_name": "owner.show_add_modal"
                       }
                     }
                   ],

@@ -86,6 +86,18 @@
     "canonical": {
       "child": "order_lines",
       "child_foreign_field": "order_id",
+      "fields": [
+        "id",
+        "status",
+        "total",
+        "total_display",
+        "item_count",
+        "payment_method",
+        "receipt_no",
+        "created_at",
+        "shop_name",
+        "shop_terminal"
+      ],
       "child_fields": [
         "sku",
         "item_name",
@@ -98,21 +110,7 @@
         "name_and_qty": "item_name"
       },
       "child_json_key": "lines_json",
-      "child_count_key": "item_count",
-      "fields": [
-        "id",
-        "status",
-        "total",
-        "total_display",
-        "item_count",
-        "payment_method",
-        "receipt_no",
-        "created_at",
-        "shop_name",
-        "shop_terminal",
-        "checksum",
-        "payload_json"
-      ]
+      "child_count_key": "item_count"
     }
   },
   "seed": [

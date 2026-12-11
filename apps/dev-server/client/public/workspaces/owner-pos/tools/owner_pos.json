@@ -64,66 +64,66 @@
                   "log_id": "pos_scan_reset_state",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scan_state",
                     "value": {
                       "type": "string",
                       "value": "idle"
-                    }
+                    },
+                    "variable_name": "owner.scan_state"
                   }
                 },
                 {
                   "log_id": "pos_scan_reset_found",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scan_found",
                     "value": {
                       "type": "boolean",
                       "value": false
-                    }
+                    },
+                    "variable_name": "owner.scan_found"
                   }
                 },
                 {
                   "log_id": "pos_scan_reset_code",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scanned_code",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.scanned_code"
                   }
                 },
                 {
                   "log_id": "pos_scan_reset_name",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scan_name",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.scan_name"
                   }
                 },
                 {
                   "log_id": "pos_scan_reset_sku",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scan_sku",
                     "value": {
                       "type": "string",
                       "value": ""
-                    }
+                    },
+                    "variable_name": "owner.scan_sku"
                   }
                 },
                 {
                   "log_id": "pos_scan_reset_price",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scan_price",
                     "value": {
                       "type": "number",
                       "value": 0
-                    }
+                    },
+                    "variable_name": "owner.scan_price"
                   }
                 },
                 {
@@ -158,22 +158,22 @@
                   "log_id": "pos_scan_feedback",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.sale_status",
                     "value": {
                       "type": "string",
                       "value": "@{owner.scan_found ? 'Matched ' + owner.scan_name : (owner.scanned_code != '' ? 'No match for ' + owner.scanned_code : 'Scan cancelled (' + owner.scan_status + ')')}"
-                    }
+                    },
+                    "variable_name": "owner.sale_status"
                   }
                 },
                 {
                   "log_id": "pos_scan_banner",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "owner.scan_state",
                     "value": {
                       "type": "string",
                       "value": "@{owner.scan_found ? 'found' : (owner.scanned_code != '' ? 'missing' : 'idle')}"
-                    }
+                    },
+                    "variable_name": "owner.scan_state"
                   }
                 }
               ],
@@ -313,11 +313,11 @@
                       "log_id": "toggle_quick_items",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pos_view",
                         "value": {
                           "type": "string",
                           "value": "quick_items"
-                        }
+                        },
+                        "variable_name": "owner.pos_view"
                       }
                     }
                   ],
@@ -371,11 +371,11 @@
                       "log_id": "toggle_cart",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pos_view",
                         "value": {
                           "type": "string",
                           "value": "cart"
-                        }
+                        },
+                        "variable_name": "owner.pos_view"
                       }
                     }
                   ],
@@ -510,11 +510,11 @@
                                   "log_id": "sync_pos_search_blur",
                                   "typed": {
                                     "type": "set_variable",
-                                    "variable_name": "owner.pos_search",
                                     "value": {
                                       "type": "string",
                                       "value": "@{owner.pos_search}"
-                                    }
+                                    },
+                                    "variable_name": "owner.pos_search"
                                   }
                                 },
                                 {
@@ -571,11 +571,11 @@
                                 "log_id": "sync_pos_search_tap",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.pos_search",
                                   "value": {
                                     "type": "string",
                                     "value": "@{owner.pos_search}"
-                                  }
+                                  },
+                                  "variable_name": "owner.pos_search"
                                 }
                               },
                               {
@@ -766,33 +766,33 @@
                                 "log_id": "quick_scan_add_status",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.sale_status",
                                   "value": {
                                     "type": "string",
                                     "value": "@{'Added ' + owner.scan_name}"
-                                  }
+                                  },
+                                  "variable_name": "owner.sale_status"
                                 }
                               },
                               {
                                 "log_id": "quick_scan_clear_found",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.scan_found",
                                   "value": {
                                     "type": "boolean",
                                     "value": false
-                                  }
+                                  },
+                                  "variable_name": "owner.scan_found"
                                 }
                               },
                               {
                                 "log_id": "quick_scan_clear_state",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.scan_state",
                                   "value": {
                                     "type": "string",
                                     "value": "idle"
-                                  }
+                                  },
+                                  "variable_name": "owner.scan_state"
                                 }
                               }
                             ],
@@ -1053,11 +1053,11 @@
                                     "log_id": "pos_add_status",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "owner.sale_status",
                                       "value": {
                                         "type": "string",
                                         "value": "@{user.engine_error == '' ? 'Added ' + item.name : user.engine_error}"
-                                      }
+                                      },
+                                      "variable_name": "owner.sale_status"
                                     }
                                   }
                                 ],
@@ -1124,11 +1124,11 @@
                                     "log_id": "pos_quick_remove_status",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "owner.sale_status",
                                       "value": {
                                         "type": "string",
                                         "value": "@{'Removed ' + item.name}"
-                                      }
+                                      },
+                                      "variable_name": "owner.sale_status"
                                     }
                                   }
                                 ],
@@ -1303,33 +1303,33 @@
                                 "log_id": "cart_scan_add_status",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.sale_status",
                                   "value": {
                                     "type": "string",
                                     "value": "@{'Added ' + owner.scan_name}"
-                                  }
+                                  },
+                                  "variable_name": "owner.sale_status"
                                 }
                               },
                               {
                                 "log_id": "cart_scan_clear_found",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.scan_found",
                                   "value": {
                                     "type": "boolean",
                                     "value": false
-                                  }
+                                  },
+                                  "variable_name": "owner.scan_found"
                                 }
                               },
                               {
                                 "log_id": "cart_scan_clear_state",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.scan_state",
                                   "value": {
                                     "type": "string",
                                     "value": "idle"
-                                  }
+                                  },
+                                  "variable_name": "owner.scan_state"
                                 }
                               }
                             ],
@@ -1722,11 +1722,11 @@
                                 "log_id": "empty_goto_quick",
                                 "typed": {
                                   "type": "set_variable",
-                                  "variable_name": "owner.pos_view",
                                   "value": {
                                     "type": "string",
                                     "value": "quick_items"
-                                  }
+                                  },
+                                  "variable_name": "owner.pos_view"
                                 }
                               }
                             ],
@@ -1826,11 +1826,11 @@
                       "log_id": "pay_M-Pesa",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pay_method",
                         "value": {
                           "type": "string",
                           "value": "M-Pesa"
-                        }
+                        },
+                        "variable_name": "owner.pay_method"
                       }
                     }
                   ],
@@ -1888,11 +1888,11 @@
                       "log_id": "pay_Cash",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pay_method",
                         "value": {
                           "type": "string",
                           "value": "Cash"
-                        }
+                        },
+                        "variable_name": "owner.pay_method"
                       }
                     }
                   ],
@@ -1950,11 +1950,11 @@
                       "log_id": "pay_Card",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pay_method",
                         "value": {
                           "type": "string",
                           "value": "Card"
-                        }
+                        },
+                        "variable_name": "owner.pay_method"
                       }
                     }
                   ],
@@ -2049,99 +2049,99 @@
                       "log_id": "pos_clr_id",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_id",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "owner.cart_id"
                       }
                     },
                     {
                       "log_id": "pos_clr_items",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_items",
                         "value": {
                           "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "owner.cart_items"
                       }
                     },
                     {
                       "log_id": "pos_clr_total",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_total",
                         "value": {
                           "type": "string",
                           "value": "0.00"
-                        }
+                        },
+                        "variable_name": "owner.cart_total"
                       }
                     },
                     {
                       "log_id": "pos_clr_val",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_total_value",
                         "value": {
                           "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "owner.cart_total_value"
                       }
                     },
                     {
                       "log_id": "pos_clr_lines",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_lines_json",
                         "value": {
                           "type": "string",
                           "value": "[]"
-                        }
+                        },
+                        "variable_name": "owner.cart_lines_json"
                       }
                     },
                     {
                       "log_id": "pos_clr_msg",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.sale_status",
                         "value": {
                           "type": "string",
                           "value": "Ticket cleared"
-                        }
+                        },
+                        "variable_name": "owner.sale_status"
                       }
                     },
                     {
                       "log_id": "pos_clr_scan_idle",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scan_state",
                         "value": {
                           "type": "string",
                           "value": "idle"
-                        }
+                        },
+                        "variable_name": "owner.scan_state"
                       }
                     },
                     {
                       "log_id": "pos_clr_scan_miss",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scan_found",
                         "value": {
                           "type": "boolean",
                           "value": false
-                        }
+                        },
+                        "variable_name": "owner.scan_found"
                       }
                     },
                     {
                       "log_id": "pos_clr_scan_code",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scanned_code",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "owner.scanned_code"
                       }
                     }
                   ],
@@ -2296,44 +2296,44 @@
                       "log_id": "charge_paid_method",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.last_paid_method",
                         "value": {
                           "type": "string",
                           "value": "@{owner.pay_method}"
-                        }
+                        },
+                        "variable_name": "owner.last_paid_method"
                       }
                     },
                     {
                       "log_id": "charge_paid_total",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.last_paid_total",
                         "value": {
                           "type": "string",
                           "value": "@{owner.cart_total}"
-                        }
+                        },
+                        "variable_name": "owner.last_paid_total"
                       }
                     },
                     {
                       "log_id": "charge_sale_status",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.sale_status",
                         "value": {
                           "type": "string",
                           "value": "@{'Paid KES ' + owner.cart_total + ' via ' + owner.pay_method}"
-                        }
+                        },
+                        "variable_name": "owner.sale_status"
                       }
                     },
                     {
                       "log_id": "charge_open_handoff",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.show_handoff_modal",
                         "value": {
                           "type": "string",
                           "value": "open"
-                        }
+                        },
+                        "variable_name": "owner.show_handoff_modal"
                       }
                     }
                   ],
@@ -2464,110 +2464,110 @@
                       "log_id": "close_handoff_x_close",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.show_handoff_modal",
                         "value": {
                           "type": "string",
                           "value": "closed"
-                        }
+                        },
+                        "variable_name": "owner.show_handoff_modal"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_clr_id",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_id",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "owner.cart_id"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_clr_items",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_items",
                         "value": {
                           "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "owner.cart_items"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_clr_total",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_total",
                         "value": {
                           "type": "string",
                           "value": "0.00"
-                        }
+                        },
+                        "variable_name": "owner.cart_total"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_clr_val",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_total_value",
                         "value": {
                           "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "owner.cart_total_value"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_clr_lines",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_lines_json",
                         "value": {
                           "type": "string",
                           "value": "[]"
-                        }
+                        },
+                        "variable_name": "owner.cart_lines_json"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_view_quick",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pos_view",
                         "value": {
                           "type": "string",
                           "value": "quick_items"
-                        }
+                        },
+                        "variable_name": "owner.pos_view"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_scan_idle",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scan_state",
                         "value": {
                           "type": "string",
                           "value": "idle"
-                        }
+                        },
+                        "variable_name": "owner.scan_state"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_scan_miss",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scan_found",
                         "value": {
                           "type": "boolean",
                           "value": false
-                        }
+                        },
+                        "variable_name": "owner.scan_found"
                       }
                     },
                     {
                       "log_id": "close_handoff_x_scan_code",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scanned_code",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "owner.scanned_code"
                       }
                     }
                   ],
@@ -2790,110 +2790,110 @@
                       "log_id": "handoff_done_close",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.show_handoff_modal",
                         "value": {
                           "type": "string",
                           "value": "closed"
-                        }
+                        },
+                        "variable_name": "owner.show_handoff_modal"
                       }
                     },
                     {
                       "log_id": "handoff_done_clr_id",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_id",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "owner.cart_id"
                       }
                     },
                     {
                       "log_id": "handoff_done_clr_items",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_items",
                         "value": {
                           "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "owner.cart_items"
                       }
                     },
                     {
                       "log_id": "handoff_done_clr_total",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_total",
                         "value": {
                           "type": "string",
                           "value": "0.00"
-                        }
+                        },
+                        "variable_name": "owner.cart_total"
                       }
                     },
                     {
                       "log_id": "handoff_done_clr_val",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_total_value",
                         "value": {
                           "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "owner.cart_total_value"
                       }
                     },
                     {
                       "log_id": "handoff_done_clr_lines",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.cart_lines_json",
                         "value": {
                           "type": "string",
                           "value": "[]"
-                        }
+                        },
+                        "variable_name": "owner.cart_lines_json"
                       }
                     },
                     {
                       "log_id": "handoff_done_view_quick",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.pos_view",
                         "value": {
                           "type": "string",
                           "value": "quick_items"
-                        }
+                        },
+                        "variable_name": "owner.pos_view"
                       }
                     },
                     {
                       "log_id": "handoff_done_scan_idle",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scan_state",
                         "value": {
                           "type": "string",
                           "value": "idle"
-                        }
+                        },
+                        "variable_name": "owner.scan_state"
                       }
                     },
                     {
                       "log_id": "handoff_done_scan_miss",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scan_found",
                         "value": {
                           "type": "boolean",
                           "value": false
-                        }
+                        },
+                        "variable_name": "owner.scan_found"
                       }
                     },
                     {
                       "log_id": "handoff_done_scan_code",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "owner.scanned_code",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "owner.scanned_code"
                       }
                     }
                   ],

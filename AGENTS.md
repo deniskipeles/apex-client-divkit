@@ -168,6 +168,22 @@ Nothing identifies an install by hardware id, and no id is hard-coded in Kotlin.
   token.
 - Collection `"seed"` rows are inserted by `ApexKitDatabaseEngine.importTenantSchema` when the
   collection is empty; that is why the demo workspaces need no Kotlin seed data.
+- **Declare `canonical.fields` explicitly when a collection packs a document.** Omitting it makes
+  `build-workspaces` derive the list from every schema field, so a packed `payload_json` is
+  re-embedded into the next pack and the chunk count grows on every tap. `orders` lists its
+  receipt header fields for exactly this reason.
+- **Offline licence.** `workspace.json` may carry an `access` block (`issuedAt`,
+  `expiresAt`/`ttlDays`/`ttlHours`, `pinnedAppIds`). `engine/workspace/WorkspaceAccessPolicy`
+  evaluates it against a monotonic clock watermark, and a workspace that fails the check renders
+  `engine/workspace/WorkspaceAccessPage` instead of its hub — its cards, collections and
+  `seed_ops` never run. The gateway can stamp the block per request:
+  `/api/workspaces/<slug>/workspace.bin?ttlDays=1&pinnedAppIds=app_…`. No `access` block means
+  open and permanent, so old workspaces are unaffected.
+- **CI identity and signing.** `build-release.yml` forwards the `APEX_APP_KEY` secret (a per-run
+  stand-in otherwise) so `app_<32 hex>` / `wskey_…` stay stable across builds, and decodes
+  `ANDROID_KEYSTORE_BASE64` into `$RUNNER_TEMP/upload-key.jks` (`ANDROID_KEYSTORE_PATH`) so
+  releases are signed with the operator's upload key; without it the committed
+  `my-upload-key.jks` (storepass123) is used.
 - Custom icons travel as base64 PNG/JPEG in `icons/icons.json` (dev zip import supported) and
   land in `engine/icons/CustomIconRegistry`.
 

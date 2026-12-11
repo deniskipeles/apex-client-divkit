@@ -21,6 +21,23 @@ const declarations = (...cards: any[]) => {
   return [...byName.values()]
 }
 
+/**
+ * Card-level timers and triggers, lifted off the tool cards onto the hub.
+ *
+ * A tool card reaches the device as a bare div body (the host wraps it), so only the hub's
+ * `card` document can declare them. Timer ids must be unique, so they are deduped by id.
+ */
+const cardTimers = (...cards: any[]) => {
+  const byId = new Map<string, any>()
+  for (const card of cards) {
+    for (const timer of (card.card.timers ?? []) as any[]) byId.set(timer.id, timer)
+  }
+  return [...byId.values()]
+}
+
+const cardTriggers = (...cards: any[]) =>
+  cards.flatMap((card) => (card.card.variable_triggers ?? []) as any[])
+
 const pages = [
   { id: 'owner_pos', div: body(posCard) },
   { id: 'owner_inventory', div: body(inventoryCard) },
@@ -89,6 +106,8 @@ const hub = {
   card: {
     log_id: 'owner_hub',
     variables: declarations(posCard, inventoryCard, salesHistoryCard),
+    timers: cardTimers(posCard, inventoryCard, salesHistoryCard),
+    variable_triggers: cardTriggers(posCard, inventoryCard, salesHistoryCard),
     seed_ops: seedOps,
     states: [
       {

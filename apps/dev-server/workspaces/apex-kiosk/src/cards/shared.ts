@@ -1,7 +1,11 @@
 import {
+  BooleanValue,
+  DivActionSetVariable,
   DivContainer,
   DivSolidBackground,
   DivText,
+  NumberValue,
+  StringValue,
   expression,
   matchParent,
   weighted,
@@ -10,7 +14,13 @@ import { jsonList } from '../../../core/kit/custom.ts'
 
 export const container = (props: any) => new DivContainer(props as any)
 
-/** DivKit 33.13 typed `set_variable` action — updates both the controller and `EngineStateBridge`. */
+/**
+ * DivKit 33.13 typed `set_variable` action — updates both the controller and `EngineStateBridge`.
+ *
+ * The value is a `DivTypedValue` class, not a literal: a plain `{ type: valueType, value }` widens
+ * `type` to `string`, which no longer matches the typed-action union and fails `tsc` wherever the
+ * action lands in an `actions` array.
+ */
 export const setVar = (
   logId: string,
   variable_name: string,
@@ -18,11 +28,15 @@ export const setVar = (
   valueType: 'string' | 'number' | 'boolean' = 'string',
 ) => ({
   log_id: logId,
-  typed: {
-    type: 'set_variable',
+  typed: new DivActionSetVariable({
     variable_name,
-    value: { type: valueType, value },
-  },
+    value:
+      valueType === 'boolean'
+        ? new BooleanValue({ value })
+        : valueType === 'number'
+          ? new NumberValue({ value })
+          : new StringValue({ value }),
+  }),
 })
 
 export function listBlock(dataVar: string, rowCard: any, spacing: number, emptyText: string) {

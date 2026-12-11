@@ -123,10 +123,45 @@ jobs:
             echo "APEX_WORKSPACE_KEY=${KEY}" >> "$GITHUB_ENV"
           fi
 
+      # The build's `APP_KEY` (`-PapexAppKey` / `APEX_APP_KEY`) is what turns the Android id into
+      # `app_<32 hex>` and `wskey_…`. A per-run value would change the identity of every install of
+      # that build, so forward the secret when it exists and only mint a stand-in otherwise.
+      - name: Resolve app identity key
+        env:
+          SECRET_APP_KEY: ${{ secrets.APEX_APP_KEY }}
+        run: |
+          if [ -n "${SECRET_APP_KEY:-}" ]; then
+            echo "Using the APEX_APP_KEY repository secret."
+            echo "::add-mask::${SECRET_APP_KEY}"
+            echo "APEX_APP_KEY=${SECRET_APP_KEY}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APEX_APP_KEY is not set; deriving a per-run app identity. Add the repository secret so app ids and workspace keys stay stable across builds."
+            KEY="apex-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            echo "::add-mask::${KEY}"
+            echo "APEX_APP_KEY=${KEY}" >> "$GITHUB_ENV"
+          fi
+
+      # Release APKs must be signed with the operator's upload key, not the committed demo key.
+      # `ANDROID_KEYSTORE_BASE64` is the `.jks` file base64-encoded; when it is absent the build
+      # falls back to `apps/android/my-upload-key.jks` (storepass123).
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "::notice::ANDROID_KEYSTORE_BASE64 is not set; signing with the committed demo upload key."
+            exit 0
+          fi
+          KEYSTORE="${RUNNER_TEMP}/upload-key.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          echo "ANDROID_KEYSTORE_PATH=${KEYSTORE}" >> "$GITHUB_ENV"
+          echo "Decoded the release keystore to ${KEYSTORE}."
+
       - name: Compile and Package Release APKs
         working-directory: apps/android
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/apps/android/my-upload-key.jks
+          # `ANDROID_KEYSTORE_PATH` arrives through $GITHUB_ENV when the keystore was decoded;
+          # without it `build-apks.sh` signs with the committed `my-upload-key.jks`.
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || 'storepass123' }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'storepass123' }}
         run: |

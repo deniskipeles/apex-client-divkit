@@ -31,6 +31,29 @@ export interface WorkspaceMeta {
   /** Workspace revision carried into the `v…` chip, the launcher pill and the update banner. */
   version: WorkspaceVersion
   unread?: number
+  /** Offline licence: lifetime and/or device pinning, enforced by the handset engine. */
+  access?: WorkspaceAccess
+}
+
+/**
+ * The `access` block inside `workspace.json`.
+ *
+ * Omitted entirely means "open and permanent". `pinnedAppIds` is the only device list — a
+ * single-entry array pins one handset, and an absent/empty array means any device may run it.
+ * Expiry is `expiresAt` when present, otherwise `issuedAt + ttlDays|ttlHours`; the device
+ * compares it against a monotonic watermark, so setting the clock back does not revive it.
+ */
+export interface WorkspaceAccess {
+  /** Epoch ms or UTC ISO string when the bundle was issued. */
+  issuedAt?: number | string
+  /** Epoch ms or UTC ISO string after which the engine shows the Expired Key page. */
+  expiresAt?: number | string
+  /** Lifetime in days from `issuedAt` (used when `expiresAt` is omitted). */
+  ttlDays?: number
+  /** Lifetime in hours from `issuedAt` (used when `expiresAt` is omitted). */
+  ttlHours?: number
+  /** Device `appId`s (`app_<32 hex>`) allowed to run this workspace. */
+  pinnedAppIds?: string[]
 }
 
 export interface WorkspaceManifest extends WorkspaceMeta {

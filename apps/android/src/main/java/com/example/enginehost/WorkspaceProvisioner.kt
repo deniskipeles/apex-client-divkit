@@ -76,7 +76,9 @@ data class TenantWorkspaceSpec(
     /** Resource root for this workspace's DivKit demo cards. */
     val demoRoot: String = "demo/apex",
     /** Tool card names in render order; null uses the default showcase order. */
-    val toolCardOrder: List<String>? = null
+    val toolCardOrder: List<String>? = null,
+    /** Offline licence verdict from the bundle's `access` block; see [engine.workspace.WorkspaceAccessPolicy]. */
+    val access: engine.workspace.WorkspaceAccessStatus = engine.workspace.WorkspaceAccessStatus.Granted()
 )
 
 data class SeedProduct(
@@ -111,7 +113,13 @@ object WorkspaceProvisioner {
             lastLoadFailure = report.failures.firstOrNull()
                 ?.let { "${it.id}: ${it.reason}" }
                 .orEmpty()
-            return report.bundles.map { it.toSpec() }
+            // A licence is checked against the newest clock this install has seen, so rolling the
+            // device date back does not revive an expired workspace.
+            val now = System.currentTimeMillis()
+            val watermark = engine.db.currentAndroidContext?.invoke()
+                ?.let { engine.workspace.WorkspaceAccessPolicy.watermark(it, now) }
+                ?: now
+            return report.bundles.map { it.toSpec(watermark = watermark) }
         }
 
     /** Why the last [defaultWorkspaces] scan came back empty, or "" when everything loaded. */
@@ -137,7 +145,11 @@ object WorkspaceProvisioner {
         workspaces.firstOrNull() ?: emptyWorkspace
 
     /** Maps a data-defined workspace onto the runtime spec the engine already understands. */
-    fun engine.workspace.WorkspaceBundle.toSpec(): TenantWorkspaceSpec {
+    fun engine.workspace.WorkspaceBundle.toSpec(
+        appId: String? = DeviceIdentity.appId(),
+        now: Long = System.currentTimeMillis(),
+        watermark: Long = 0L
+    ): TenantWorkspaceSpec {
         val toolsJson = tools
         fun flag(name: String) = (toolsJson[name] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: false
         val urlsJson = urls
@@ -172,7 +184,8 @@ object WorkspaceProvisioner {
                 realtimeEngineWsSse = flag("realtimeEngineWsSse")
             ),
             demoRoot = "demo/$id",
-            toolCardOrder = cardNames
+            toolCardOrder = cardNames,
+            access = engine.workspace.WorkspaceAccessPolicy.evaluate(manifest, appId, now, watermark)
         )
     }
 

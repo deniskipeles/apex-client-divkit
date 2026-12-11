@@ -70,6 +70,26 @@ Invoked via:
 | `fg_color` | `string` | `"#000000"` | Module (dark) color as an Android `Color.parseColor` string. Also accepts `foreground`. |
 | `bg_color` | `string` | `"#FFFFFF"` | Background (light) color. Also accepts `background`. |
 | `encoding` | `string` | `"uri"` | `"uri"` returns only the file URI; `"base64"`/`"both"` also inline the PNG as base64. |
+| `subdir` | `string` | — | Directory under `workspaces/<tenant>/media/`. Segments are sanitised (`#` stripped, other characters → `_`) because a `#` in a `file://` URI opens the fragment; `..`/absolute segments are dropped so a card cannot escape the sandbox. |
+| `filename` | `string` | `code_<id>.png` | File name inside `subdir`. Any path component is dropped, unsafe characters become `_`, and `.png` is appended when missing. |
+| `clean_dir` | `boolean` | `false` | Deletes the existing `*.png` files in `subdir` before writing. Used by a multi-QR handoff so a shorter receipt cannot leave stale chunks behind. The media root itself is never cleaned. |
+
+**Writing a fixed QR set.** `Z-Report` style cards pack a receipt into N chunks and render one
+QR per chunk. `subdir: "receipt/<id>"` + `filename: "qr_<n>.png"` gives stable, cacheable URIs
+(`file://…/media/receipt/RCP-10/qr_0.png`), and `clean_dir: "true"` on the first slot removes
+the previous set:
+
+```json
+{
+  "content": "@{getArrayOptString(owner.z_chunks, 0, owner.z_payload_json)}",
+  "format": "qr",
+  "width": "480",
+  "height": "480",
+  "subdir": "@{owner.sel_receipt_id != '' ? 'receipt/' + owner.sel_receipt_id : 'receipt/order-' + owner.sel_order_id}",
+  "filename": "qr_0.png",
+  "clean_dir": "true"
+}
+```
 
 ### Supported symbologies (`format` aliases)
 

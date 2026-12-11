@@ -96,7 +96,10 @@ object CodeGeneratorEngine {
         ecLevel: String?,
         fgColorHex: String?,
         bgColorHex: String?,
-        encoding: String
+        encoding: String,
+        subdir: String? = null,
+        filename: String? = null,
+        cleanSubdir: Boolean = false
     ): CodeResult {
         require(content.isNotEmpty()) { "code-generate requires non-empty content" }
 
@@ -120,11 +123,19 @@ object CodeGeneratorEngine {
 
         val codeId = "code_${UUID.randomUUID().toString().replace("-", "").take(12)}"
         val context = currentAndroidContext?.invoke()
-        val mediaDir = context?.let {
-            File(it.filesDir, "workspaces/$tenantId/media").apply { mkdirs() }
-        } ?: File(System.getProperty("java.io.tmpdir") ?: ".", "media").apply { mkdirs() }
+        val mediaRoot = (context?.let {
+            File(it.filesDir, "workspaces/$tenantId/media")
+        } ?: File(System.getProperty("java.io.tmpdir") ?: ".", "media")).apply { mkdirs() }
 
-        val outputFile = File(mediaDir, "$codeId.png")
+        val targetDir = resolveSubdir(mediaRoot, subdir)
+        if (cleanSubdir && targetDir != mediaRoot) {
+            targetDir.listFiles()?.filter { it.isFile && it.extension.equals("png", true) }?.forEach {
+                it.delete()
+            }
+        }
+
+        val safeName = sanitizeFilename(filename) ?: "$codeId.png"
+        val outputFile = File(targetDir, safeName)
         val stream = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         val bytes = stream.toByteArray()
@@ -148,6 +159,36 @@ object CodeGeneratorEngine {
             base64 = base64Str,
             rowMatrix = toRowMatrix(matrix)
         )
+    }
+
+    /**
+     * Resolves `subdir` inside the tenant's media sandbox, creating it.
+     *
+     * Each segment is sanitised because receipt numbers look like `#RCP-10`: a `#` in a
+     * `file://` URI is parsed as a fragment, so `file://…/receipt/#RCP-10/qr_0.png` never
+     * loads in Coil. Escapes (`..`, absolute paths) are rejected rather than followed.
+     */
+    private fun resolveSubdir(mediaRoot: File, rawSubdir: String?): File {
+        if (rawSubdir.isNullOrBlank()) return mediaRoot
+        val segments = rawSubdir.split('/', '\\')
+            .map { seg -> seg.trim().trimStart('#').replace(Regex("[^A-Za-z0-9._-]"), "_") }
+            .filter { it.isNotEmpty() && it != "." && it != ".." }
+        if (segments.isEmpty()) return mediaRoot
+        val rootCanonical = mediaRoot.canonicalFile
+        val candidate = File(rootCanonical, segments.joinToString(File.separator)).canonicalFile
+        val prefix = rootCanonical.path + File.separator
+        require(candidate.path == rootCanonical.path || candidate.path.startsWith(prefix)) {
+            "subdir escapes media sandbox"
+        }
+        return candidate.apply { mkdirs() }
+    }
+
+    private fun sanitizeFilename(rawName: String?): String? {
+        val base = rawName?.trim()?.substringAfterLast('/')?.substringAfterLast('\\')
+            ?.takeIf { it.isNotEmpty() && it != "." && it != ".." }
+            ?: return null
+        val cleaned = base.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return if (cleaned.endsWith(".png", ignoreCase = true)) cleaned else "$cleaned.png"
     }
 
     private fun render(matrix: BitMatrix, fg: Int, bg: Int): Bitmap {

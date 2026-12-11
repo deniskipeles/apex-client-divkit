@@ -106,6 +106,21 @@ export const Orders = defineCollection(
       canonical: {
         child: 'order_lines',
         child_foreign_field: 'order_id',
+        // The packed transfer payload carries the receipt header only. Omitting `fields` makes
+        // `build-workspaces` derive it from every schema field, so `payload_json` (the previous
+        // pack) was re-embedded on each tap and the chunk count grew without bound.
+        fields: [
+          'id',
+          'status',
+          'total',
+          'total_display',
+          'item_count',
+          'payment_method',
+          'receipt_no',
+          'created_at',
+          'shop_name',
+          'shop_terminal',
+        ],
         child_fields: ['sku', 'item_name', 'unit_price', 'quantity'],
         // Only fields `order_lines` actually carries: `total_display: 'total'` evaluated to 0 on
         // a line, and the receipt modal's rows then blanked the sales list's totals.

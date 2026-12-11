@@ -30,9 +30,39 @@ demo/workspaces.json      # index of packaged workspace ids
 | `cards` | `{ "dir": "tools", "order": ["local_db", …] }` |
 | `collections` | `{ "dir": "collections", "files": [...] }` (the loader also unions `index.json`) |
 | `icons` | optional path to the icon manifest |
+| `access` | optional offline licence (`issuedAt`, `expiresAt`/`ttlDays`/`ttlHours`, `pinnedAppIds`) |
 
 Collections may carry `"seed": [ { …row… }, … ]`. The rows are inserted the first time the
 collection is created, so a workspace ships populated with no Kotlin seeding.
+
+## Offline licence (`access`)
+
+A workspace without an `access` block is open and permanent — every workspace shipped before
+the block existed keeps working unchanged. The block is enforced on the handset with no network:
+
+```jsonc
+"access": {
+  "issuedAt": 1769817600000,          // epoch ms or ISO-8601 ("2026-01-31T00:00:00Z")
+  "ttlDays": 30,                      // or "expiresAt": "2026-03-01T00:00:00Z"
+  "pinnedAppIds": ["app_9f3c…"]       // empty/absent = any device
+}
+```
+
+- `engine/workspace/WorkspaceAccessPolicy` parses the block and returns `Granted(expiresAt?)`,
+  `Expired`, `WrongDevice` or `Unreadable`. Expiry is compared against a **monotonic watermark**
+  (the newest wall clock the install has seen, persisted in `apex_workspace_access`), so moving
+  the device clock backwards does not revive an expired key.
+- A workspace whose licence does not hold renders `engine/workspace/WorkspaceAccessPage`
+  instead of its hub: a standalone DivKit document built from the spec, showing the reason, the
+  licence date and this install's `appId` (the value an operator needs to reissue a pinned key).
+  The bundle's cards, collections and `seed_ops` are never rendered or run.
+- `apps/dev-server` stamps the block into a hosted `.bin` per request:
+  `/api/workspaces/<slug>/workspace.bin?ttlDays=1&pinnedAppIds=app_…` (comma-separated or
+  repeated). A static bundle carries whatever `workspace.json` declares.
+
+Because the licence travels inside the AES-GCM-sealed `APXW` container, changing it requires
+`APEX_WORKSPACE_KEY` — the same secret that protects the workspace itself.
+
 
 ## Build channels
 
