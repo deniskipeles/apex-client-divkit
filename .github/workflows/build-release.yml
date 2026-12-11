@@ -167,22 +167,59 @@ jobs:
             exit 1
           fi
           STORE_PASS="${STORE_PASSWORD_SECRET:-storepass123}"
-          KEY_PASS="${KEY_PASSWORD_SECRET:-$STORE_PASS}"
           echo "::add-mask::$STORE_PASS"
-          echo "::add-mask::$KEY_PASS"
           if ! keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" >/dev/null 2>&1; then
             echo "::error::Cannot open the decoded keystore with STORE_PASSWORD. Set the STORE_PASSWORD secret to the keystore password."
             exit 1
           fi
-          ALIAS="${KEY_ALIAS_SECRET:-}"
-          if [ -z "$ALIAS" ]; then
-            ALIAS="$(keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" \
-              | awk -F, '/PrivateKeyEntry/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
-          fi
-          if [ -z "$ALIAS" ]; then
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" 2>/dev/null \
+            | sed -n '1,2p;/PrivateKeyEntry/p'
+          ALIASES="$(keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" 2>/dev/null \
+            | awk -F, '/PrivateKeyEntry/ {gsub(/^ +| +$/, "", $1); print $1}')"
+          if [ -z "$ALIASES" ]; then
             echo "::error::The decoded keystore has no private key entry."
             exit 1
           fi
+          # A keystore may hold several keys, and a JKS (or a PKCS12 written by another tool) does
+          # not have to reuse the store password for the key. Probe each private-key alias with the
+          # password secrets, so a STORE_PASSWORD/KEY_PASSWORD mismatch fails here with a clear
+          # message instead of in `packageRelease` as "Given final block not properly padded".
+          TRIMMED_KEY="$(printf '%s' "${KEY_PASSWORD_SECRET:-}" | tr -d '\r\n')"
+          TRIMMED_STORE="$(printf '%s' "$STORE_PASS" | tr -d '\r\n')"
+          KEYSTORE_TYPE="$(keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASS" 2>/dev/null \
+            | awk -F': ' '/^Keystore type:/ {print $2; exit}')"
+          ALIAS="${KEY_ALIAS_SECRET:-}"
+          KEY_PASS=""
+          # PKCS12 protects the key with the store password and keytool ignores `-keypass` for it, so
+          # a KEY_PASSWORD that differs from STORE_PASSWORD is what makes `packageRelease` fail with
+          # "Given final block not properly padded". Only a JKS key can carry its own password.
+          if [ "$KEYSTORE_TYPE" = "PKCS12" ]; then
+            ALIAS="${ALIAS:-$(echo "$ALIASES" | head -1)}"
+            if [ -n "$TRIMMED_KEY" ] && [ "$TRIMMED_KEY" != "$STORE_PASS" ]; then
+              echo "::warning::PKCS12 keystores use the store password for the key; ignoring KEY_PASSWORD."
+            fi
+            KEY_PASS="$STORE_PASS"
+          fi
+          for candidate_alias in $ALIASES; do
+            [ -z "$KEY_PASS" ] || break
+            if [ -n "$ALIAS" ] && [ "$candidate_alias" != "$ALIAS" ]; then
+              continue
+            fi
+            for candidate in "$TRIMMED_KEY" "$KEY_PASSWORD_SECRET" "$TRIMMED_STORE" "$STORE_PASS" storepass123; do
+              [ -n "$candidate" ] || continue
+              if keytool -certreq -rfc -alias "$candidate_alias" -keystore "$KEYSTORE" \
+                   -storepass "$STORE_PASS" -keypass "$candidate" >/dev/null 2>&1; then
+                ALIAS="$candidate_alias"
+                KEY_PASS="$candidate"
+                break 2
+              fi
+            done
+          done
+          if [ -z "$KEY_PASS" ]; then
+            echo "::error::No key in the decoded keystore opens with KEY_PASSWORD or STORE_PASSWORD (private-key aliases: $(echo $ALIASES)). Set the KEY_PASSWORD secret to that key's password."
+            exit 1
+          fi
+          echo "::add-mask::$KEY_PASS"
           {
             echo "KEYSTORE_PATH=$KEYSTORE"
             echo "ANDROID_KEYSTORE_PATH=$KEYSTORE"
@@ -190,6 +227,7 @@ jobs:
             echo "KEY_PASSWORD=$KEY_PASS"
             echo "KEY_ALIAS=$ALIAS"
           } >> "$GITHUB_ENV"
+          echo "Keystore type: ${KEYSTORE_TYPE:-unknown}."
           echo "Decoded the release keystore to $KEYSTORE (alias $ALIAS)."
 
       - name: Compile and Package Release APKs

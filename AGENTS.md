@@ -39,11 +39,15 @@ and is never overwritten, and only missing SDK packages are installed. `local.pr
 keystore `my-upload-key.jks` uses `storepass123`). R8 itself runs fine without them —
 only `packageRelease` fails when the passwords are unset. The release workflow decodes the
 `ANDROID_KEYSTORE_BASE64` secret into `$RUNNER_TEMP/upload-key.jks` and exports
-`ANDROID_KEYSTORE_PATH` plus `STORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS` (read from the
-keystore when the alias secret is absent). `build.gradle.kts` accepts `KEYSTORE_PATH` or
-`ANDROID_KEYSTORE_PATH`, `build-apks.sh` fails a supplied path it cannot open with
-`STORE_PASSWORD` rather than quietly signing with the demo key, and the workflow asserts the
-packaged APK is not signed by `CN=SDUI POS Terminal`.
+`ANDROID_KEYSTORE_PATH` plus `STORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS` (the alias is read
+from the keystore when the secret is absent). A PKCS12 keystore protects its key with the store
+password — `keytool` cannot store a distinct key password in PKCS12 — so the workflow and
+`build-apks.sh` use `STORE_PASSWORD` as the key password for PKCS12 and only probe
+`KEY_PASSWORD`/`STORE_PASSWORD` per alias for a JKS. A mismatched key password is what fails
+`packageRelease` with "Given final block not properly padded". `build.gradle.kts` accepts
+`KEYSTORE_PATH` or `ANDROID_KEYSTORE_PATH`, `build-apks.sh` fails a supplied path it cannot open
+rather than quietly signing with the demo key, and the workflow asserts the packaged APK is not
+signed by `CN=SDUI POS Terminal`.
 
 The prod channel also needs `APEX_WORKSPACE_KEY` (64 hex chars) or `-PapexWorkspaceKey=…`;
 without it `encryptWorkspaces` fails the build. `build-apks.sh` forwards the env var as a

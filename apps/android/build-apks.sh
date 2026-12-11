@@ -516,18 +516,56 @@ if [[ "${BUILD_MODE}" == "release" || "${BUILD_MODE}" == "all" ]]; then
     if [[ -n "${KEYSTORE_PATH:-}" ]]; then
         [[ -f "${KEYSTORE_PATH}" ]] || die "KEYSTORE_PATH=${KEYSTORE_PATH} does not exist."
         [[ -n "${STORE_PASSWORD:-}" ]] || die "KEYSTORE_PATH=${KEYSTORE_PATH} is set but STORE_PASSWORD is empty."
-        export KEY_PASSWORD="${KEY_PASSWORD:-${STORE_PASSWORD}}"
         if [[ -n "${KEYTOOL_BIN}" ]]; then
             "${KEYTOOL_BIN}" -list -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" >/dev/null 2>&1 \
                 || die "Cannot open ${KEYSTORE_PATH} with STORE_PASSWORD; check the keystore and password secrets."
-            if [[ -z "${KEY_ALIAS:-}" ]]; then
-                KEY_ALIAS="$("${KEYTOOL_BIN}" -list -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" \
-                    | awk -F, '/PrivateKeyEntry/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
-                [[ -n "${KEY_ALIAS}" ]] || die "${KEYSTORE_PATH} has no private key entry."
-                export KEY_ALIAS
+            # A keystore may hold several keys, and a JKS (or a PKCS12 written by another tool) does
+            # not have to reuse the store password for the key. Probe every private-key alias with
+            # the supplied passwords so a mismatch fails here, not in `packageRelease` as
+            # "Given final block not properly padded".
+            ALIASES="$("${KEYTOOL_BIN}" -list -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" 2>/dev/null \
+                | awk -F, '/PrivateKeyEntry/ {gsub(/^ +| +$/, "", $1); print $1}')"
+            [[ -n "${ALIASES}" ]] || die "${KEYSTORE_PATH} has no private key entry."
+            TRIMMED_KEY="${KEY_PASSWORD:-}"
+            TRIMMED_KEY="${TRIMMED_KEY%$'\r'}"
+            TRIMMED_KEY="${TRIMMED_KEY%$'\n'}"
+            TRIMMED_STORE="${STORE_PASSWORD%$'\r'}"
+            TRIMMED_STORE="${TRIMMED_STORE%$'\n'}"
+            KEYSTORE_TYPE="$("${KEYTOOL_BIN}" -list -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" 2>/dev/null \
+                | awk -F': ' '/^Keystore type:/ {print $2; exit}')"
+            KEY_ALIAS="${KEY_ALIAS:-}"
+            KEY_PASSWORD=""
+            # PKCS12 protects the key with the store password and keytool ignores `-keypass` for it,
+            # so a KEY_PASSWORD that differs from STORE_PASSWORD fails `packageRelease` with
+            # "Given final block not properly padded". Only a JKS key can carry its own password.
+            if [[ "${KEYSTORE_TYPE}" == "PKCS12" ]]; then
+                KEY_ALIAS="${KEY_ALIAS:-$(echo "${ALIASES}" | head -1)}"
+                if [[ -n "${TRIMMED_KEY}" && "${TRIMMED_KEY}" != "${STORE_PASSWORD}" ]]; then
+                    warn "PKCS12 keystores use the store password for the key; ignoring KEY_PASSWORD."
+                fi
+                KEY_PASSWORD="${STORE_PASSWORD}"
             fi
+            while [[ -z "${KEY_PASSWORD}" ]] && read -r candidate_alias; do
+                [[ -n "${candidate_alias}" ]] || continue
+                [[ -z "${KEY_ALIAS}" || "${candidate_alias}" == "${KEY_ALIAS}" ]] || continue
+                for candidate in "${TRIMMED_KEY}" "${TRIMMED_STORE}" "${STORE_PASSWORD}" "storepass123"; do
+                    [[ -n "${candidate}" ]] || continue
+                    if "${KEYTOOL_BIN}" -certreq -rfc -alias "${candidate_alias}" \
+                        -keystore "${KEYSTORE_PATH}" -storepass "${STORE_PASSWORD}" \
+                        -keypass "${candidate}" >/dev/null 2>&1; then
+                        KEY_ALIAS="${candidate_alias}"
+                        KEY_PASSWORD="${candidate}"
+                        break 2
+                    fi
+                done
+            done <<< "${ALIASES}"
+            [[ -n "${KEY_PASSWORD}" ]] || die "No key in ${KEYSTORE_PATH} opens with KEY_PASSWORD or STORE_PASSWORD (private-key aliases: ${ALIASES//$'\n'/, }). Set KEY_PASSWORD to that key's password."
+            export KEY_ALIAS KEY_PASSWORD
+        else
+            export KEY_PASSWORD="${KEY_PASSWORD:-${STORE_PASSWORD}}"
+            export KEY_ALIAS="${KEY_ALIAS:-upload}"
         fi
-        success "Release signing with ${KEYSTORE_PATH} (alias ${KEY_ALIAS:-upload})"
+        success "Release signing with ${KEYSTORE_PATH} (alias ${KEY_ALIAS})"
     else
         # No keystore supplied: reuse or generate the committed demo key so a local release build
         # still works. It is never the right key for a shipped APK.
