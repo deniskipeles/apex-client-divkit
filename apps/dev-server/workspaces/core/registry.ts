@@ -22,6 +22,7 @@ export const WORKSPACES: WorkspaceDefinition[] = [
  */
 export const ANDROID_OWNED: ReadonlySet<string> = new Set([
   'acme_pos',
+  'customer_pos',
   'owner_pos',
 ])
 

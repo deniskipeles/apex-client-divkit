@@ -79,6 +79,7 @@ export const URL_SCHEMES = [
   'sheet',
   'hardware',
   'workspace',
+  'app',
 ] as const
 
 /** Props each node type reads, for the authoring validator's typo check. */

@@ -35,6 +35,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,8 @@ import com.yandex.divkit.multiplatform.RenderDivChartBlock
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -262,6 +265,11 @@ object SduiCustomBlocks {
             "toast" -> SduiLayoutBlocks.Toast(text = text("text"), modifier = sized)
 
             "camera_viewfinder" -> {
+                val active = text("active", "true").toBooleanStrictOrNull() ?: true
+                // Animated QR chunks arrive every few hundred milliseconds; one scan at a time so
+                // the chunk list a card reads is never a stale copy of `cust.scan_chunks_json`.
+                val scanMutex = remember { Mutex() }
+                val latestVars by rememberUpdatedState(variables)
                 val modeVar = props.text("mode_var")
                 val mode = if (modeVar.isNotBlank()) {
                     resolveVariable(variables, modeVar)?.asDisplayString().orEmpty()
@@ -277,6 +285,7 @@ object SduiCustomBlocks {
                     mode = mode,
                     unavailableCopy = text("unavailable_copy"),
                     modifier = sized,
+                    active = active,
                     onFallback = {
                         // Inline binding is not available everywhere; the full-screen host runs
                         // the same tool and the card's `actions` still fire on its result.
@@ -286,19 +295,21 @@ object SduiCustomBlocks {
                     },
                     onScanned = { raw ->
                         scope.launch {
-                            EngineStateBridge.pushUpdate("user.scanned_code", DivVariableValue.Str(raw))
-                            dispatch("tools://beeper/beep", null)
-                            dispatch("tools://haptics/click", null)
-                            if (onScanOp.isNotBlank()) {
-                                dispatch("local-db://op/$onScanOp", substituteScanRaw(onScanArgs, raw))
-                            }
-                            if (scanActions.isNotEmpty()) {
-                                dispatchAllActions(
-                                    rewriteScanActions(scanActions, raw),
-                                    variables,
-                                    rowContext,
-                                    send,
-                                )
+                            scanMutex.withLock {
+                                EngineStateBridge.pushUpdate("user.scanned_code", DivVariableValue.Str(raw))
+                                dispatch("tools://beeper/beep", null)
+                                dispatch("tools://haptics/click", null)
+                                if (onScanOp.isNotBlank()) {
+                                    dispatch("local-db://op/$onScanOp", substituteScanRaw(onScanArgs, raw))
+                                }
+                                if (scanActions.isNotEmpty()) {
+                                    dispatchAllActions(
+                                        rewriteScanActions(scanActions, raw),
+                                        latestVars + EngineStateBridge.state.value,
+                                        rowContext,
+                                        send,
+                                    )
+                                }
                             }
                         }
                     },

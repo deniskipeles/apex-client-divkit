@@ -421,6 +421,7 @@ object SduiLayoutBlocks {
         mode: String = "both",
         unavailableCopy: String = "",
         modifier: Modifier = Modifier,
+        active: Boolean = true,
         onScanned: (String) -> Unit = {},
         onFallback: () -> Unit = {},
     ) {
@@ -429,6 +430,7 @@ object SduiLayoutBlocks {
             hint = hint,
             unavailableCopy = unavailableCopy,
             modifier = modifier,
+            active = active,
             onScanned = onScanned,
             onFallback = onFallback,
         )

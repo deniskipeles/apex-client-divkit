@@ -39,6 +39,7 @@ export default defineNitroConfig({
       // The SPA falls back to ./workspaces/index.json in static builds.
       '/api/workspaces/motorbike',
       '/api/workspaces/owner-pos',
+      '/api/workspaces/customer-pos',
     ],
   },
 })

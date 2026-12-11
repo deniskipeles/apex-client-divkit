@@ -398,9 +398,12 @@ internal class BarcodeAnalyzer(
     private val formats: Int = Barcode.FORMAT_ALL_FORMATS,
     /** Rejects a decode the caller did not ask for (e.g. a 1D code in QR-only mode). */
     private val accept: (format: String) -> Boolean = { true },
+    /** One decode then stop, or keep reporting so animated QR chunks are all captured. */
+    private val oneShot: Boolean = true,
 ) : ImageAnalysis.Analyzer {
 
     private var delivered = false
+    private val inFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val mlKitScanner by lazy {
         runCatching {
@@ -413,7 +416,7 @@ internal class BarcodeAnalyzer(
 
     @OptIn(ExperimentalGetImage::class)
     override fun analyze(image: ImageProxy) {
-        if (delivered) {
+        if ((delivered && oneShot) || !inFlight.compareAndSet(false, true)) {
             image.close()
             return
         }
@@ -425,19 +428,20 @@ internal class BarcodeAnalyzer(
             val inputImage = InputImage.fromMediaImage(mediaImage, image.imageInfo.rotationDegrees)
             scanner.process(inputImage)
                 .addOnSuccessListener { barcodes ->
-                    if (!delivered) {
+                    if (!delivered || !oneShot) {
                         val first = barcodes.firstOrNull()
                         if (first != null) {
                             val raw = first.rawValue ?: first.displayValue
                             val format = BarcodeDecoder.formatName(first.format)
                             if (raw != null && accept(format)) {
-                                delivered = true
+                                if (oneShot) delivered = true
                                 onDecoded(raw, format)
                             }
                         }
                     }
                 }
                 .addOnCompleteListener {
+                    inFlight.set(false)
                     image.close()
                 }
                 .addOnFailureListener {
@@ -450,14 +454,15 @@ internal class BarcodeAnalyzer(
 
     private fun tryFallback(image: ImageProxy) {
         try {
-            if (!delivered) {
+            if (!delivered || !oneShot) {
                 val decoded: ScanResult? = decodeYPlane(image)
                 if (decoded != null && accept(decoded.format)) {
-                    delivered = true
+                    if (oneShot) delivered = true
                     onDecoded(decoded.rawValue, decoded.format)
                 }
             }
         } finally {
+            inFlight.set(false)
             image.close()
         }
     }

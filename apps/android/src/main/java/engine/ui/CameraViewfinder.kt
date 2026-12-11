@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.os.SystemClock
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
@@ -91,6 +92,7 @@ internal fun CameraViewfinder(
     hint: String,
     unavailableCopy: String,
     modifier: Modifier = Modifier,
+    active: Boolean = true,
     onScanned: (String) -> Unit,
     onFallback: () -> Unit,
 ) {
@@ -101,21 +103,38 @@ internal fun CameraViewfinder(
     }
     var granted by remember { mutableStateOf(hasCameraPermission(context)) }
     var asked by remember { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted = it }
+    // A host without an Activity result registry (a preview, a Robolectric render) cannot prompt
+    // for the permission, so the block degrades to its unavailable state instead of throwing.
+    val launcher = if (LocalActivityResultRegistryOwner.current != null) {
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted = it }
+    } else {
+        null
+    }
 
-    LaunchedEffect(Unit) {
-        if (hasCamera && !granted && !asked) {
+    LaunchedEffect(active, launcher) {
+        if (active && hasCamera && !granted && !asked && launcher != null) {
             asked = true
             launcher.launch(Manifest.permission.CAMERA)
         }
     }
 
-    if (hasCamera && granted) {
-        LiveViewfinder(parsed, hint, modifier, onScanned, onFallback)
-    } else {
-        ViewfinderUnavailable(
+    when {
+        !active -> Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF0F172A)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(hint.ifBlank { "Camera paused" }, color = Color(0xFF94A3B8))
+        }
+
+        hasCamera && granted -> LiveViewfinder(parsed, hint, modifier, onScanned, onFallback, active)
+
+        else -> ViewfinderUnavailable(
             copy = unavailableCopy.ifBlank {
                 if (hasCamera) {
                     "Camera access is off. Allow it to scan, or open the full-screen camera."
@@ -125,8 +144,8 @@ internal fun CameraViewfinder(
             },
             hint = hint,
             modifier = modifier,
-            canRetry = hasCamera,
-            onRetry = { launcher.launch(Manifest.permission.CAMERA) },
+            canRetry = hasCamera && launcher != null,
+            onRetry = { launcher?.launch(Manifest.permission.CAMERA) },
             onFallback = onFallback,
         )
     }
@@ -139,6 +158,7 @@ private fun LiveViewfinder(
     modifier: Modifier,
     onScanned: (String) -> Unit,
     onFallback: () -> Unit,
+    active: Boolean = true,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -192,7 +212,8 @@ private fun LiveViewfinder(
         camera?.let { runCatching { it.cameraControl.enableTorch(torchOn) } }
     }
 
-    DisposableEffect(lifecycleOwner, mode) {
+    DisposableEffect(lifecycleOwner, mode, active) {
+        if (!active) return@DisposableEffect onDispose { }
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
             try {
@@ -235,6 +256,7 @@ private fun LiveViewfinder(
                                     onDecoded = { value, _ -> deliver(value) },
                                     formats = mode.mlKitFormats(),
                                     accept = { format -> mode.accepts(format) },
+                                    oneShot = false,
                                 )
                             )
                         }

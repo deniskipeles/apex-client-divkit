@@ -502,7 +502,13 @@ object SchemaOps {
         val header = engine.queryRecords(collection, listOf(QueryFilter("id", "=", id)), limit = 1)
             .firstOrNull() ?: error("Record '$id' not found")
 
-        val payload = canonicalPayload(engine, view, header.id, header.data, childCollection(col.schema, view))
+        val payload = canonicalPayload(
+            engine,
+            view,
+            header.id,
+            header.data,
+            view.child?.let { childCollection(col.schema, view) }
+        )
         val checksum = sha256(payload)
         val encoded = Base45.encode(payload.toByteArray(Charsets.UTF_8))
         val size = (chunkBytes ?: view.chunk_bytes).coerceIn(50, 2000)
