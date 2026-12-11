@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "collections": [
+    "cust_receipts.json",
+    "customer_profile.json"
+  ]
+}

@@ -1,4 +1,5 @@
 import {
+  BooleanVariable,
   DivGallery,
   NumberVariable,
   StringVariable,
@@ -47,9 +48,17 @@ const variables = [
   new StringVariable({ name: 'user.new_route_label', value: '' }),
   new StringVariable({ name: 'user.new_route_fare', value: '' }),
   new StringVariable({ name: 'user.route_error', value: '' }),
+  new BooleanVariable({ name: 'user.route_save_ok', value: false }),
 ]
 
-/** A saved route row; tapping it fills the trip form from `item`. */
+/**
+ * A saved route row; tapping it fills the trip form from `item`.
+ *
+ * Row values from `json_list` land as `integer` DivKit values. DivKit 33.13's
+ * `toInteger(...)` only accepts `number | string | boolean`, so integer row fields are
+ * widened with `+ 0.0` before conversion, and writes into `NumberVariable`s are typed as
+ * `'number'` (never `'integer'`) to match the declared variable type.
+ */
 const routeRowCard = box({
   orientation: 'horizontal',
   width: matchParent(),
@@ -66,14 +75,12 @@ const routeRowCard = box({
   actions: [
     setVar('pick_route_id', 'user.trip_route_id', expression('@{item.id}')),
     setVar('pick_route_label', 'user.trip_route_label', expression('@{item.label}')),
-    setVar('pick_route_uses', 'user.trip_route_uses', expression('@{toInteger(item.use_count)}'), 'integer'),
+    setVar('pick_route_uses', 'user.trip_route_uses', expression('@{item.use_count + 0.0}'), 'number'),
     setVar(
       'pick_route_fare',
       'user.trip_fare',
-      expression(
-        '@{toInteger(item.last_fare) > 0 ? toInteger(item.last_fare) : toInteger(user.trip_fare)}',
-      ),
-      'integer',
+      expression('@{item.last_fare > 0 ? item.last_fare + 0.0 : user.trip_fare}'),
+      'number',
     ),
     setVar('pick_route_status', 'user.trip_status', expression("@{'Route: ' + item.label}")),
   ],
@@ -104,7 +111,7 @@ const routeRowCard = box({
         }),
         txt({
           text: expression(
-            "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+            "@{toString(toInteger(item.use_count + 0.0)) + ' trips' + (item.last_fare > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare + 0.0)) : '')}",
           ),
           font_size: 11,
           text_color: C.muted,
@@ -138,7 +145,7 @@ const fareChips = box({
       content_alignment_horizontal: 'center',
       content_alignment_vertical: 'center',
       margins: k === FARES.length - 1 ? undefined : { right: 6 },
-      actions: [setVar(`fare_${f}`, 'user.trip_fare', f, 'integer')],
+      actions: [setVar(`fare_${f}`, 'user.trip_fare', f, 'number')],
       items: [
         txt({
           width: wrapContent(),
@@ -169,8 +176,8 @@ const stepperRow = box({
         setVar(
           'trip_fare_minus',
           'user.trip_fare',
-          expression('@{toInteger(user.trip_fare) >= 10 ? toInteger(user.trip_fare) - 10 : 0}'),
-          'integer',
+          expression('@{user.trip_fare >= 10.0 ? user.trip_fare - 10.0 : 0.0}'),
+          'number',
         ),
       ],
       items: [icon('remove', C.danger, 20)],
@@ -196,7 +203,7 @@ const stepperRow = box({
       content_alignment_horizontal: 'center',
       content_alignment_vertical: 'center',
       actions: [
-        setVar('trip_fare_plus', 'user.trip_fare', expression('@{toInteger(user.trip_fare) + 10}'), 'integer'),
+        setVar('trip_fare_plus', 'user.trip_fare', expression('@{user.trip_fare + 10.0}'), 'number'),
       ],
       items: [icon('add', '#FFFFFF', 20)],
     }),
@@ -324,12 +331,18 @@ const recordButton = (enabled: boolean) =>
                 },
               },
             },
-            setVar('save_last_fare', 'user.last_fare', expression('@{toInteger(user.trip_fare)}'), 'integer'),
+            setVar(
+              'bump_trip_route_uses',
+              'user.trip_route_uses',
+              expression('@{user.trip_route_uses + 1.0}'),
+              'number',
+            ),
+            setVar('save_last_fare', 'user.last_fare', expression('@{user.trip_fare}'), 'number'),
             setVar('save_last_route', 'user.last_route_label', expression('@{user.trip_route_label}')),
             setVar('save_last_method', 'user.last_method', expression('@{user.trip_method}')),
             refreshRoutesAction('trip_post_insert'),
             ...refreshTripsActions('trip_post_insert'),
-            setVar('reset_trip_fare_after', 'user.trip_fare', 0, 'integer'),
+            setVar('reset_trip_fare_after', 'user.trip_fare', 0, 'number'),
             setVar('trip_saved_status', 'user.trip_status', expression("@{'Saved ' + user.last_route_label}")),
             setVar('open_saved_modal', 'user.show_saved_modal', 'open'),
           ],
@@ -353,6 +366,7 @@ const mainTripLayer = box({
         setVar('clr_new_route_label', 'user.new_route_label', ''),
         setVar('clr_new_route_fare', 'user.new_route_fare', ''),
         setVar('clr_new_route_err', 'user.route_error', ''),
+        setVar('clr_new_route_ok', 'user.route_save_ok', false, 'boolean'),
         setVar('open_new_route_modal', 'user.show_route_modal', 'open'),
       ]),
     ),
@@ -371,7 +385,7 @@ const mainTripLayer = box({
               margins: { bottom: 10 },
               items: [
                 txt({
-                  text: 'MOST USED ROUTES (TOP 5)',
+                  text: 'SAVED ROUTES (MOST USED FIRST)',
                   font_size: 10,
                   font_weight: 'bold',
                   letter_spacing: 1,
@@ -459,7 +473,8 @@ const addRouteModalLayer = box({
       background: [solid(C.surface)],
       border: { corner_radius: 18 },
       paddings: { top: 18, bottom: 18, left: 16, right: 16 },
-      actions: [setVar('route_panel_claim', 'user.show_route_modal', 'open')],
+      // `app://noop` swallows the tap so it doesn't bubble to the scrim's close action.
+      actions: [{ log_id: 'route_panel_noop', url: 'app://noop' }],
       items: [
         box({
           orientation: 'horizontal',
@@ -507,7 +522,10 @@ const addRouteModalLayer = box({
           font_size: 11,
           text_color: C.danger,
           margins: { top: 8 },
-          visibility: expression("@{user.route_error != '' ? 'visible' : 'gone'}"),
+          // `db.upsert` returns `errors_json: "{}"` on success — treat that as "no error".
+          visibility: expression(
+            "@{user.route_error != '' && user.route_error != '{}' ? 'visible' : 'gone'}",
+          ),
         }),
         box({
           orientation: 'horizontal',
@@ -542,6 +560,11 @@ const addRouteModalLayer = box({
               content_alignment_horizontal: 'center',
               content_alignment_vertical: 'center',
               actions: [
+                // DivInput writes into DivKit's controller, not EngineStateBridge. Mirror the
+                // typed values into the bridge first, otherwise `db.upsert` resolves to "".
+                setVar('sync_new_route_label', 'user.new_route_label', expression('@{user.new_route_label}')),
+                setVar('sync_new_route_fare', 'user.new_route_fare', expression('@{user.new_route_fare}')),
+                setVar('reset_route_save_ok', 'user.route_save_ok', false, 'boolean'),
                 {
                   log_id: 'save_new_route_upsert',
                   url: 'local-db://op/db.upsert',
@@ -553,28 +576,42 @@ const addRouteModalLayer = box({
                       last_fare: '@{toInteger(user.new_route_fare)}',
                       created_at: "@{format_date(now(), 'MMM dd')}",
                     },
-                    output: { id: 'user.trip_route_id', errors_json: 'user.route_error' },
+                    output: {
+                      id: 'user.trip_route_id',
+                      ok: 'user.route_save_ok',
+                      errors_json: 'user.route_error',
+                    },
                   },
                 },
                 setVar(
                   'select_created_route_label',
                   'user.trip_route_label',
-                  expression('@{user.new_route_label}'),
+                  expression('@{user.route_save_ok ? user.new_route_label : user.trip_route_label}'),
                 ),
-                setVar('select_created_route_uses', 'user.trip_route_uses', 1, 'integer'),
+                setVar(
+                  'select_created_route_uses',
+                  'user.trip_route_uses',
+                  expression('@{user.route_save_ok ? 1.0 : user.trip_route_uses}'),
+                  'number',
+                ),
                 setVar(
                   'select_created_route_fare',
                   'user.trip_fare',
                   expression(
-                    '@{toInteger(user.new_route_fare) > 0 ? toInteger(user.new_route_fare) : toInteger(user.trip_fare)}',
+                    "@{user.route_save_ok && user.new_route_fare != '' && toNumber(user.new_route_fare) > 0.0 ? toNumber(user.new_route_fare) : user.trip_fare}",
                   ),
-                  'integer',
+                  'number',
+                ),
+                setVar(
+                  'select_created_route_status',
+                  'user.trip_status',
+                  expression("@{user.route_save_ok ? 'Route: ' + user.new_route_label : user.trip_status}"),
                 ),
                 refreshRoutesAction('after_add_route'),
                 setVar(
                   'close_after_save_route',
                   'user.show_route_modal',
-                  expression("@{user.new_route_label != '' ? 'closed' : 'open'}"),
+                  expression("@{user.route_save_ok ? 'closed' : 'open'}"),
                 ),
               ],
               items: [
@@ -613,7 +650,7 @@ const savedTripModalLayer = box({
       border: { corner_radius: 20 },
       paddings: { top: 22, bottom: 18, left: 18, right: 18 },
       content_alignment_horizontal: 'center',
-      actions: [setVar('saved_panel_claim', 'user.show_saved_modal', 'open')],
+      actions: [{ log_id: 'saved_panel_noop', url: 'app://noop' }],
       items: [
         box({
           width: fixed(64),

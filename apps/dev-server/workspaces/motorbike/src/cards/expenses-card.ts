@@ -160,7 +160,8 @@ const expenseRowCard = box({
     }),
     txt({
       width: wrapContent(),
-      text: expression("@{'KES ' + toString(toInteger(item.amount))}"),
+      // `item.amount` arrives as an integer DivKit value; widen before toInteger.
+      text: expression("@{'KES ' + toString(toInteger(item.amount + 0.0))}"),
       font_size: 13,
       font_weight: 'bold',
       text_color: C.danger,

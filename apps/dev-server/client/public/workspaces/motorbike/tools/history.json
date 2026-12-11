@@ -319,11 +319,11 @@
                   "log_id": "hist_filter_All",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "user.history_filter",
                     "value": {
                       "type": "string",
                       "value": "All"
-                    }
+                    },
+                    "variable_name": "user.history_filter"
                   }
                 },
                 {
@@ -410,11 +410,11 @@
                   "log_id": "hist_filter_cash",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "user.history_filter",
                     "value": {
                       "type": "string",
                       "value": "cash"
-                    }
+                    },
+                    "variable_name": "user.history_filter"
                   }
                 },
                 {
@@ -506,11 +506,11 @@
                   "log_id": "hist_filter_mpesa",
                   "typed": {
                     "type": "set_variable",
-                    "variable_name": "user.history_filter",
                     "value": {
                       "type": "string",
                       "value": "mpesa"
-                    }
+                    },
+                    "variable_name": "user.history_filter"
                   }
                 },
                 {
@@ -705,7 +705,7 @@
                   "margins": {
                     "right": 8
                   },
-                  "text": "@{'KES ' + toString(toInteger(item.fare))}",
+                  "text": "@{'KES ' + toString(toInteger(item.fare + 0.0))}",
                   "text_color": "#059669",
                   "width": {
                     "type": "wrap_content"

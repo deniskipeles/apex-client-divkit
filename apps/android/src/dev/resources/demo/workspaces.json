@@ -1,6 +1,7 @@
 {
   "workspaces": [
     "acme_pos",
+    "customer_pos",
     "owner_pos"
   ]
 }

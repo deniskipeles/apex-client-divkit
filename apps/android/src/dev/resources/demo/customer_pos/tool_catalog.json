@@ -1,0 +1,20 @@
+{
+  "title": "APEX Customer",
+  "subtitle": "Digital receipts and shareable customer profile",
+  "entries": [
+    {
+      "file": "cust_receipts",
+      "label": "Receipts",
+      "icon": "receipt",
+      "accent_color": "#059669",
+      "subtitle": "Scan kiosk QRs & save receipts"
+    },
+    {
+      "file": "cust_profile",
+      "label": "Profile",
+      "icon": "customer",
+      "accent_color": "#2563EB",
+      "subtitle": "Customer info & QR sharing"
+    }
+  ]
+}

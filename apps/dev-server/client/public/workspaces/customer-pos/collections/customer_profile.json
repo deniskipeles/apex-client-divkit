@@ -1,0 +1,96 @@
+{
+  "id": 2,
+  "name": "customer_profile",
+  "schema": {
+    "fields": {
+      "full_name": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "max_length": 80,
+        "uid": "customer_profile_full_name"
+      },
+      "phone": {
+        "type": "string",
+        "max_length": 30,
+        "uid": "customer_profile_phone"
+      },
+      "email": {
+        "type": "string",
+        "max_length": 80,
+        "uid": "customer_profile_email"
+      },
+      "loyalty_id": {
+        "type": "string",
+        "max_length": 40,
+        "uid": "customer_profile_loyalty_id"
+      },
+      "city": {
+        "type": "string",
+        "max_length": 60,
+        "uid": "customer_profile_city"
+      },
+      "notes": {
+        "type": "string",
+        "max_length": 500,
+        "uid": "customer_profile_notes"
+      },
+      "updated_at": {
+        "type": "string",
+        "uid": "customer_profile_updated_at"
+      },
+      "payload_json": {
+        "type": "string",
+        "uid": "customer_profile_payload_json"
+      },
+      "checksum": {
+        "type": "string",
+        "uid": "customer_profile_checksum"
+      },
+      "chunks_json": {
+        "type": "string",
+        "uid": "customer_profile_chunks_json"
+      },
+      "chunk_bytes": {
+        "type": "number",
+        "uid": "customer_profile_chunk_bytes"
+      },
+      "chunk_count": {
+        "type": "number",
+        "uid": "customer_profile_chunk_count"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    },
+    "canonical": {
+      "fields": [
+        "id",
+        "full_name",
+        "phone",
+        "email",
+        "loyalty_id",
+        "city",
+        "notes",
+        "updated_at"
+      ],
+      "chunk_bytes": 360
+    }
+  },
+  "seed": [
+    {
+      "id": "me",
+      "full_name": "Amina Wanjiku",
+      "phone": "+254 712 345 678",
+      "email": "amina@example.co.ke",
+      "loyalty_id": "APEX-CUST-0421",
+      "city": "Nairobi",
+      "notes": "Digital M-Pesa receipts preferred",
+      "updated_at": "Today"
+    }
+  ]
+}

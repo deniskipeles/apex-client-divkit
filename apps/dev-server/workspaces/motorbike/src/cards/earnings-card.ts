@@ -125,7 +125,8 @@ const tripRowCard = box({
     }),
     txt({
       width: wrapContent(),
-      text: expression("@{'KES ' + toString(toInteger(item.fare))}"),
+      // `item.fare` arrives as an integer DivKit value; widen before toInteger.
+      text: expression("@{'KES ' + toString(toInteger(item.fare + 0.0))}"),
       font_size: 14,
       font_weight: 'bold',
       text_color: C.primary,

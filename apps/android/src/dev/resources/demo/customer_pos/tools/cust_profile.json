@@ -1,0 +1,2604 @@
+{
+  "type": "container",
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#F8FAFC"
+        }
+      ],
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#0F172A"
+            }
+          ],
+          "content_alignment_vertical": "center",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 19,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "Customer Profile",
+                  "text_color": "#FFFFFF"
+                },
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "margins": {
+                    "top": 2
+                  },
+                  "max_lines": 1,
+                  "text": "@{cust.profile_status}",
+                  "text_color": "#94A3B8"
+                }
+              ],
+              "margins": {
+                "right": 8
+              },
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "p_clr_qr_0",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_0"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_1",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_1"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_2",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_2"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_3",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_3"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_4",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_4"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_5",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_5"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_6",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_6"
+                  }
+                },
+                {
+                  "log_id": "p_clr_qr_7",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "cust.p_qr_7"
+                  }
+                },
+                {
+                  "log_id": "p_reset_qr_idx",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "integer",
+                      "value": 0
+                    },
+                    "variable_name": "cust.p_qr_index"
+                  }
+                },
+                {
+                  "log_id": "p_reset_chunks",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": []
+                    },
+                    "variable_name": "cust.p_chunks"
+                  }
+                },
+                {
+                  "log_id": "p_reset_chunk_count",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "integer",
+                      "value": 0
+                    },
+                    "variable_name": "cust.p_chunk_count"
+                  }
+                },
+                {
+                  "log_id": "p_enable_auto_swap",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "on"
+                    },
+                    "variable_name": "cust.p_auto_swap"
+                  }
+                },
+                {
+                  "log_id": "p_pack_profile",
+                  "url": "local-db://op/doc.pack",
+                  "payload": {
+                    "collection": "customer_profile",
+                    "id": "@{cust.profile_id}",
+                    "chunk_bytes": 360,
+                    "output": {
+                      "payload_json": "cust.p_payload_json",
+                      "checksum": "cust.p_checksum",
+                      "chunks_json": "cust.p_chunks",
+                      "chunk_count": "cust.p_chunk_count"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_0",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 0, cust.p_payload_json)}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_0.png",
+                      "clean_dir": "true"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_0",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_1",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 1, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_1.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_1",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_2",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 2, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_2.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_2",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_3",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 3, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_3.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_3",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_4",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 4, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_4.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_4",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_5",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 5, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_5.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_5",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_6",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 6, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_6.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_6",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_gen_qr_7",
+                  "url": "tools://code-generate/generate",
+                  "payload": {
+                    "options": {
+                      "content": "@{getArrayOptString(cust.p_chunks, 7, '')}",
+                      "format": "qr",
+                      "width": "480",
+                      "height": "480",
+                      "subdir": "@{'profile/' + cust.profile_id}",
+                      "filename": "qr_7.png"
+                    },
+                    "output": {
+                      "uri": "cust.p_qr_7",
+                      "status": "cust.p_qr_status"
+                    }
+                  }
+                },
+                {
+                  "log_id": "p_sheet_open",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "open"
+                    },
+                    "variable_name": "cust.show_profile_qr_sheet"
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#2563EB"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "border": {
+                  "corner_radius": 10
+                }
+              },
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "image",
+                  "height": {
+                    "type": "fixed",
+                    "value": 16
+                  },
+                  "image_url": "icons://native/qr",
+                  "margins": {
+                    "right": 6
+                  },
+                  "tint_color": "#FFFFFF",
+                  "width": {
+                    "type": "fixed",
+                    "value": 16
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "Share QR",
+                  "text_color": "#FFFFFF",
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "orientation": "horizontal",
+              "paddings": {
+                "left": 12,
+                "right": 12,
+                "top": 8,
+                "bottom": 8
+              },
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "paddings": {
+            "top": 26,
+            "bottom": 14,
+            "left": 14,
+            "right": 14
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "gallery",
+          "height": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "items": [
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 16,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 16
+                }
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#EFF6FF"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 26,
+                        "border": {
+                          "corner_radius": 26
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 52
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 28
+                          },
+                          "image_url": "icons://native/customer",
+                          "tint_color": "#2563EB",
+                          "width": {
+                            "type": "fixed",
+                            "value": 28
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 12
+                      },
+                      "width": {
+                        "type": "fixed",
+                        "value": 52
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 18,
+                          "font_weight": "bold",
+                          "text": "@{cust.profile_name}",
+                          "text_color": "#0F172A"
+                        },
+                        {
+                          "type": "container",
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#DCFCE7"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 6,
+                            "border": {
+                              "corner_radius": 6
+                            }
+                          },
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 11,
+                              "font_weight": "bold",
+                              "text": "@{cust.profile_loyalty_id}",
+                              "text_color": "#15803D",
+                              "width": {
+                                "type": "wrap_content"
+                              }
+                            }
+                          ],
+                          "margins": {
+                            "top": 4
+                          },
+                          "paddings": {
+                            "left": 8,
+                            "right": 8,
+                            "top": 3,
+                            "bottom": 3
+                          },
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "bottom": 14
+                  },
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "height": {
+                    "type": "fixed",
+                    "value": 1
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 18
+                          },
+                          "image_url": "icons://native/phone",
+                          "tint_color": "#475569",
+                          "width": {
+                            "type": "fixed",
+                            "value": 18
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 12
+                      },
+                      "width": {
+                        "type": "fixed",
+                        "value": 34
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "PHONE",
+                          "text_color": "#94A3B8"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 14,
+                          "font_weight": "medium",
+                          "margins": {
+                            "top": 2
+                          },
+                          "max_lines": 3,
+                          "text": "@{cust.profile_phone}",
+                          "text_color": "#0F172A"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 18
+                          },
+                          "image_url": "icons://native/email",
+                          "tint_color": "#475569",
+                          "width": {
+                            "type": "fixed",
+                            "value": 18
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 12
+                      },
+                      "width": {
+                        "type": "fixed",
+                        "value": 34
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "EMAIL",
+                          "text_color": "#94A3B8"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 14,
+                          "font_weight": "medium",
+                          "margins": {
+                            "top": 2
+                          },
+                          "max_lines": 3,
+                          "text": "@{cust.profile_email}",
+                          "text_color": "#0F172A"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 18
+                          },
+                          "image_url": "icons://native/location",
+                          "tint_color": "#475569",
+                          "width": {
+                            "type": "fixed",
+                            "value": 18
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 12
+                      },
+                      "width": {
+                        "type": "fixed",
+                        "value": 34
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "CITY",
+                          "text_color": "#94A3B8"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 14,
+                          "font_weight": "medium",
+                          "margins": {
+                            "top": 2
+                          },
+                          "max_lines": 3,
+                          "text": "@{cust.profile_city}",
+                          "text_color": "#0F172A"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 18
+                          },
+                          "image_url": "icons://native/loyalty",
+                          "tint_color": "#475569",
+                          "width": {
+                            "type": "fixed",
+                            "value": 18
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 12
+                      },
+                      "width": {
+                        "type": "fixed",
+                        "value": 34
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "text": "PREFERENCES / NOTES",
+                          "text_color": "#94A3B8"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 14,
+                          "font_weight": "medium",
+                          "margins": {
+                            "top": 2
+                          },
+                          "max_lines": 3,
+                          "text": "@{cust.profile_notes}",
+                          "text_color": "#0F172A"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 18,
+                "bottom": 16,
+                "left": 16,
+                "right": 16
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "open_edit_name",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_name}"
+                        },
+                        "variable_name": "cust.edit_name"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_phone",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_phone}"
+                        },
+                        "variable_name": "cust.edit_phone"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_email",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_email}"
+                        },
+                        "variable_name": "cust.edit_email"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_loyalty",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_loyalty_id}"
+                        },
+                        "variable_name": "cust.edit_loyalty_id"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_city",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_city}"
+                        },
+                        "variable_name": "cust.edit_city"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_notes",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_notes}"
+                        },
+                        "variable_name": "cust.edit_notes"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_err",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.profile_save_errors"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_ok",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "boolean",
+                          "value": false
+                        },
+                        "variable_name": "cust.profile_save_ok"
+                      }
+                    },
+                    {
+                      "log_id": "open_edit_modal",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "open"
+                        },
+                        "variable_name": "cust.show_profile_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 46
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/edit",
+                      "margins": {
+                        "right": 6
+                      },
+                      "tint_color": "#0F172A",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Edit Profile",
+                      "text_color": "#0F172A"
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "p_clr_qr_0",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_0"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_1",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_1"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_2",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_2"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_3",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_3"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_4",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_4"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_5",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_5"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_6",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_6"
+                      }
+                    },
+                    {
+                      "log_id": "p_clr_qr_7",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "cust.p_qr_7"
+                      }
+                    },
+                    {
+                      "log_id": "p_reset_qr_idx",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "integer",
+                          "value": 0
+                        },
+                        "variable_name": "cust.p_qr_index"
+                      }
+                    },
+                    {
+                      "log_id": "p_reset_chunks",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": []
+                        },
+                        "variable_name": "cust.p_chunks"
+                      }
+                    },
+                    {
+                      "log_id": "p_reset_chunk_count",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "integer",
+                          "value": 0
+                        },
+                        "variable_name": "cust.p_chunk_count"
+                      }
+                    },
+                    {
+                      "log_id": "p_enable_auto_swap",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "on"
+                        },
+                        "variable_name": "cust.p_auto_swap"
+                      }
+                    },
+                    {
+                      "log_id": "p_pack_profile",
+                      "url": "local-db://op/doc.pack",
+                      "payload": {
+                        "collection": "customer_profile",
+                        "id": "@{cust.profile_id}",
+                        "chunk_bytes": 360,
+                        "output": {
+                          "payload_json": "cust.p_payload_json",
+                          "checksum": "cust.p_checksum",
+                          "chunks_json": "cust.p_chunks",
+                          "chunk_count": "cust.p_chunk_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_0",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 0, cust.p_payload_json)}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_0.png",
+                          "clean_dir": "true"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_0",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_1",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 1, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_1.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_1",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_2",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 2, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_2.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_2",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_3",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 3, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_3.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_3",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_4",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 4, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_4.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_4",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_5",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 5, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_5.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_5",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_6",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 6, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_6.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_6",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_gen_qr_7",
+                      "url": "tools://code-generate/generate",
+                      "payload": {
+                        "options": {
+                          "content": "@{getArrayOptString(cust.p_chunks, 7, '')}",
+                          "format": "qr",
+                          "width": "480",
+                          "height": "480",
+                          "subdir": "@{'profile/' + cust.profile_id}",
+                          "filename": "qr_7.png"
+                        },
+                        "output": {
+                          "uri": "cust.p_qr_7",
+                          "status": "cust.p_qr_status"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "p_sheet_open",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "open"
+                        },
+                        "variable_name": "cust.show_profile_qr_sheet"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#2563EB"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 12,
+                    "border": {
+                      "corner_radius": 12
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 46
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 18
+                      },
+                      "image_url": "icons://native/qr",
+                      "margins": {
+                        "right": 6
+                      },
+                      "tint_color": "#FFFFFF",
+                      "width": {
+                        "type": "fixed",
+                        "value": 18
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Share Profile (QR)",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1.2
+                  }
+                }
+              ],
+              "margins": {
+                "top": 14
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 14,
+            "bottom": 16,
+            "left": 14,
+            "right": 14
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "edit_profile_scrim_noop",
+          "url": "app://noop"
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#990F172A"
+        }
+      ],
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "edit_profile_panel_noop",
+              "url": "app://noop"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 18,
+            "border": {
+              "corner_radius": 18
+            }
+          },
+          "items": [
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 17,
+                  "font_weight": "bold",
+                  "text": "Edit Profile",
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "close_edit_profile_x",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "cust.show_profile_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 15,
+                    "border": {
+                      "corner_radius": 15
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 30
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/close",
+                      "tint_color": "#475569",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "fixed",
+                    "value": 30
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "bottom": 4
+              },
+              "text": "FULL NAME",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "edit_profile_name",
+              "text_variable": "cust.edit_name",
+              "hint_text": "Full name",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 10,
+                "bottom": 4
+              },
+              "text": "PHONE",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "edit_profile_phone",
+              "text_variable": "cust.edit_phone",
+              "hint_text": "+254 7...",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "phone",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 10,
+                "bottom": 4
+              },
+              "text": "EMAIL",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "edit_profile_email",
+              "text_variable": "cust.edit_email",
+              "hint_text": "email@example.com",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "email",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 10,
+                "bottom": 4
+              },
+              "text": "LOYALTY ID",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "edit_profile_loyalty",
+              "text_variable": "cust.edit_loyalty_id",
+              "hint_text": "APEX-CUST-...",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 10,
+                "bottom": 4
+              },
+              "text": "CITY",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "edit_profile_city",
+              "text_variable": "cust.edit_city",
+              "hint_text": "City",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 10,
+                "bottom": 4
+              },
+              "text": "NOTES",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "edit_profile_notes",
+              "text_variable": "cust.edit_notes",
+              "hint_text": "Preferences or delivery note",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 11,
+              "margins": {
+                "top": 8
+              },
+              "text": "@{cust.profile_save_errors}",
+              "text_color": "#DC2626",
+              "visibility": "@{cust.profile_save_errors != '' && cust.profile_save_errors != '{}' ? 'visible' : 'gone'}"
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "cancel_edit_profile",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "cust.show_profile_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Cancel",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#475569",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "right": 8
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "sync_edit_name",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.edit_name}"
+                        },
+                        "variable_name": "cust.edit_name"
+                      }
+                    },
+                    {
+                      "log_id": "sync_edit_phone",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.edit_phone}"
+                        },
+                        "variable_name": "cust.edit_phone"
+                      }
+                    },
+                    {
+                      "log_id": "sync_edit_email",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.edit_email}"
+                        },
+                        "variable_name": "cust.edit_email"
+                      }
+                    },
+                    {
+                      "log_id": "sync_edit_loyalty",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.edit_loyalty_id}"
+                        },
+                        "variable_name": "cust.edit_loyalty_id"
+                      }
+                    },
+                    {
+                      "log_id": "sync_edit_city",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.edit_city}"
+                        },
+                        "variable_name": "cust.edit_city"
+                      }
+                    },
+                    {
+                      "log_id": "sync_edit_notes",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.edit_notes}"
+                        },
+                        "variable_name": "cust.edit_notes"
+                      }
+                    },
+                    {
+                      "log_id": "reset_profile_save_ok",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "boolean",
+                          "value": false
+                        },
+                        "variable_name": "cust.profile_save_ok"
+                      }
+                    },
+                    {
+                      "log_id": "upsert_customer_profile",
+                      "url": "local-db://op/db.upsert",
+                      "payload": {
+                        "collection": "customer_profile",
+                        "id": "@{cust.profile_id}",
+                        "data": {
+                          "full_name": "@{cust.edit_name}",
+                          "phone": "@{cust.edit_phone}",
+                          "email": "@{cust.edit_email}",
+                          "loyalty_id": "@{cust.edit_loyalty_id}",
+                          "city": "@{cust.edit_city}",
+                          "notes": "@{cust.edit_notes}",
+                          "updated_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                        },
+                        "output": {
+                          "id": "cust.profile_id",
+                          "ok": "cust.profile_save_ok",
+                          "errors_json": "cust.profile_save_errors"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_save_profile",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "customer_profile",
+                        "select": {
+                          "id": "id",
+                          "full_name": "full_name",
+                          "phone": "phone",
+                          "email": "email",
+                          "loyalty_id": "loyalty_id",
+                          "city": "city",
+                          "notes": "notes",
+                          "updated_at": "updated_at"
+                        },
+                        "limit": 1,
+                        "single": true,
+                        "output": {
+                          "id": "cust.profile_id",
+                          "full_name": "cust.profile_name",
+                          "phone": "cust.profile_phone",
+                          "email": "cust.profile_email",
+                          "loyalty_id": "cust.profile_loyalty_id",
+                          "city": "cust.profile_city",
+                          "notes": "cust.profile_notes",
+                          "updated_at": "cust.profile_updated_at"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "profile_saved_status",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_save_ok ? 'Profile saved' : cust.profile_status}"
+                        },
+                        "variable_name": "cust.profile_status"
+                      }
+                    },
+                    {
+                      "log_id": "close_after_save_profile",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{cust.profile_save_ok ? 'closed' : 'open'}"
+                        },
+                        "variable_name": "cust.show_profile_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#2563EB"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Save",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#FFFFFF",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 14
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 18,
+            "bottom": 18,
+            "left": 16,
+            "right": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 20
+      },
+      "visibility": "@{cust.show_profile_modal == 'open' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "custom",
+      "id": "profile_share_bottom_sheet",
+      "custom_type": "bottom_sheet",
+      "custom_props": {
+        "visible": "@{cust.show_profile_qr_sheet == 'open'}",
+        "title": "Share Profile · Transfer QR",
+        "body": [
+          {
+            "type": "container",
+            "items": [
+              {
+                "type": "container",
+                "background": [
+                  {
+                    "type": "solid",
+                    "color": "#0F172A"
+                  }
+                ],
+                "border": {
+                  "corner_radius": 14,
+                  "border": {
+                    "corner_radius": 14
+                  }
+                },
+                "items": [
+                  {
+                    "type": "text",
+                    "font_size": 16,
+                    "font_weight": "bold",
+                    "max_lines": 1,
+                    "text": "@{cust.profile_name} • @{cust.profile_loyalty_id}",
+                    "text_color": "#FFFFFF"
+                  },
+                  {
+                    "type": "text",
+                    "font_size": 12,
+                    "margins": {
+                      "top": 3
+                    },
+                    "max_lines": 2,
+                    "text": "@{cust.profile_phone} • @{cust.profile_city}",
+                    "text_color": "#CBD5E1"
+                  },
+                  {
+                    "type": "text",
+                    "font_size": 11,
+                    "margins": {
+                      "top": 4
+                    },
+                    "max_lines": 1,
+                    "text": "@{(toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) >= 2 ? 'Multi-chunk transfer • 600ms direct swap (' + toString((toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count))) + ' QRs)' : 'Single QR transfer • Static'}",
+                    "text_color": "#38BDF8"
+                  }
+                ],
+                "orientation": "vertical",
+                "paddings": {
+                  "top": 12,
+                  "bottom": 12,
+                  "left": 14,
+                  "right": 14
+                },
+                "width": {
+                  "type": "match_parent"
+                }
+              },
+              {
+                "type": "container",
+                "background": [
+                  {
+                    "type": "solid",
+                    "color": "#FFFFFF"
+                  }
+                ],
+                "border": {
+                  "corner_radius": 16,
+                  "stroke": {
+                    "color": "@{(toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) >= 2 ? '#3B82F6' : '#CBD5E1'}",
+                    "width": 2
+                  },
+                  "border": {
+                    "corner_radius": 16
+                  }
+                },
+                "content_alignment_horizontal": "center",
+                "content_alignment_vertical": "center",
+                "height": {
+                  "type": "fixed",
+                  "value": 280
+                },
+                "items": [
+                  {
+                    "type": "image",
+                    "height": {
+                      "type": "match_parent"
+                    },
+                    "image_url": "@{cust.p_qr_0 == '' ? '' : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 0 ? cust.p_qr_0 : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 1 ? cust.p_qr_1 : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 2 ? cust.p_qr_2 : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 3 ? cust.p_qr_3 : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 4 ? cust.p_qr_4 : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 5 ? cust.p_qr_5 : ((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) == 6 ? cust.p_qr_6 : cust.p_qr_7)))))))}",
+                    "preload_required": true,
+                    "scale": "fit",
+                    "visibility": "@{cust.p_qr_0 != '' ? 'visible' : 'gone'}",
+                    "width": {
+                      "type": "match_parent"
+                    }
+                  },
+                  {
+                    "type": "image",
+                    "height": {
+                      "type": "fixed",
+                      "value": 72
+                    },
+                    "image_url": "icons://native/qr",
+                    "scale": "fit",
+                    "tint_color": "#64748B",
+                    "visibility": "@{cust.p_qr_0 == '' ? 'visible' : 'gone'}",
+                    "width": {
+                      "type": "fixed",
+                      "value": 72
+                    }
+                  }
+                ],
+                "margins": {
+                  "top": 12
+                },
+                "orientation": "vertical",
+                "width": {
+                  "type": "match_parent"
+                }
+              },
+              {
+                "type": "container",
+                "items": [
+                  {
+                    "type": "text",
+                    "font_size": 13,
+                    "font_weight": "bold",
+                    "text": "@{'QR ' + toString((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) + 1) + ' of ' + toString((toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) > 0 ? (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) : 1) + ' • Chunks: ' + toString(toInteger(cust.p_chunk_count))}",
+                    "text_alignment_horizontal": "center",
+                    "text_color": "#F8FAFC"
+                  },
+                  {
+                    "type": "text",
+                    "font_size": 11,
+                    "margins": {
+                      "top": 3
+                    },
+                    "max_lines": 2,
+                    "text": "@{'Checksum: ' + cust.p_checksum}",
+                    "text_alignment_horizontal": "center",
+                    "text_color": "#94A3B8"
+                  }
+                ],
+                "margins": {
+                  "top": 10,
+                  "bottom": 10
+                },
+                "orientation": "vertical",
+                "paddings": {
+                  "left": 4,
+                  "right": 4
+                },
+                "width": {
+                  "type": "match_parent"
+                }
+              },
+              {
+                "type": "container",
+                "items": [
+                  {
+                    "type": "container",
+                    "actions": [
+                      {
+                        "log_id": "p_qr_prev",
+                        "typed": {
+                          "type": "set_variable",
+                          "value": {
+                            "type": "integer",
+                            "value": "@{(toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) > 0 ? toInteger(((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) + (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) - 1) % (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count))) : 0}"
+                          },
+                          "variable_name": "cust.p_qr_index"
+                        }
+                      }
+                    ],
+                    "background": [
+                      {
+                        "type": "solid",
+                        "color": "#1E293B"
+                      }
+                    ],
+                    "border": {
+                      "corner_radius": 10,
+                      "border": {
+                        "corner_radius": 10
+                      }
+                    },
+                    "content_alignment_horizontal": "center",
+                    "content_alignment_vertical": "center",
+                    "height": {
+                      "type": "fixed",
+                      "value": 38
+                    },
+                    "items": [
+                      {
+                        "type": "text",
+                        "font_size": 12,
+                        "font_weight": "bold",
+                        "text": "← Prev",
+                        "text_alignment_horizontal": "center",
+                        "text_color": "#F8FAFC"
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    }
+                  },
+                  {
+                    "type": "container",
+                    "width": {
+                      "type": "fixed",
+                      "value": 8
+                    }
+                  },
+                  {
+                    "type": "container",
+                    "actions": [
+                      {
+                        "log_id": "p_qr_toggle_auto_swap",
+                        "typed": {
+                          "type": "set_variable",
+                          "value": {
+                            "type": "string",
+                            "value": "@{cust.p_auto_swap == 'on' ? 'off' : 'on'}"
+                          },
+                          "variable_name": "cust.p_auto_swap"
+                        }
+                      }
+                    ],
+                    "background": [
+                      {
+                        "type": "solid",
+                        "color": "@{cust.p_auto_swap == 'on' ? '#F59E0B' : '#2563EB'}"
+                      }
+                    ],
+                    "border": {
+                      "corner_radius": 10,
+                      "border": {
+                        "corner_radius": 10
+                      }
+                    },
+                    "content_alignment_horizontal": "center",
+                    "content_alignment_vertical": "center",
+                    "height": {
+                      "type": "fixed",
+                      "value": 38
+                    },
+                    "items": [
+                      {
+                        "type": "text",
+                        "font_size": 12,
+                        "font_weight": "bold",
+                        "text": "@{cust.p_auto_swap == 'on' ? 'Pause Swap' : 'Auto 600ms'}",
+                        "text_alignment_horizontal": "center",
+                        "text_color": "#FFFFFF"
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1.2
+                    }
+                  },
+                  {
+                    "type": "container",
+                    "width": {
+                      "type": "fixed",
+                      "value": 8
+                    }
+                  },
+                  {
+                    "type": "container",
+                    "actions": [
+                      {
+                        "log_id": "p_qr_next",
+                        "typed": {
+                          "type": "set_variable",
+                          "value": {
+                            "type": "integer",
+                            "value": "@{(toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) > 0 ? toInteger(((toInteger(cust.p_qr_index) < (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count)) ? toInteger(cust.p_qr_index) : 0) + 1) % (toInteger(cust.p_chunk_count) > 8 ? 8 : toInteger(cust.p_chunk_count))) : 0}"
+                          },
+                          "variable_name": "cust.p_qr_index"
+                        }
+                      }
+                    ],
+                    "background": [
+                      {
+                        "type": "solid",
+                        "color": "#1E293B"
+                      }
+                    ],
+                    "border": {
+                      "corner_radius": 10,
+                      "border": {
+                        "corner_radius": 10
+                      }
+                    },
+                    "content_alignment_horizontal": "center",
+                    "content_alignment_vertical": "center",
+                    "height": {
+                      "type": "fixed",
+                      "value": 38
+                    },
+                    "items": [
+                      {
+                        "type": "text",
+                        "font_size": 12,
+                        "font_weight": "bold",
+                        "text": "Next →",
+                        "text_alignment_horizontal": "center",
+                        "text_color": "#F8FAFC"
+                      }
+                    ],
+                    "width": {
+                      "type": "match_parent",
+                      "weight": 1
+                    }
+                  }
+                ],
+                "margins": {
+                  "bottom": 10
+                },
+                "orientation": "horizontal",
+                "width": {
+                  "type": "match_parent"
+                }
+              },
+              {
+                "type": "container",
+                "actions": [
+                  {
+                    "log_id": "p_sheet_auto_off",
+                    "typed": {
+                      "type": "set_variable",
+                      "value": {
+                        "type": "string",
+                        "value": "off"
+                      },
+                      "variable_name": "cust.p_auto_swap"
+                    }
+                  },
+                  {
+                    "log_id": "close_p_sheet_btn",
+                    "typed": {
+                      "type": "set_variable",
+                      "value": {
+                        "type": "string",
+                        "value": "closed"
+                      },
+                      "variable_name": "cust.show_profile_qr_sheet"
+                    }
+                  }
+                ],
+                "background": [
+                  {
+                    "type": "solid",
+                    "color": "#0F172A"
+                  }
+                ],
+                "border": {
+                  "corner_radius": 10,
+                  "border": {
+                    "corner_radius": 10
+                  }
+                },
+                "content_alignment_horizontal": "center",
+                "content_alignment_vertical": "center",
+                "height": {
+                  "type": "fixed",
+                  "value": 44
+                },
+                "items": [
+                  {
+                    "type": "text",
+                    "font_size": 13,
+                    "font_weight": "bold",
+                    "text": "Close",
+                    "text_alignment_horizontal": "center",
+                    "text_color": "#FFFFFF",
+                    "width": {
+                      "type": "match_parent"
+                    }
+                  }
+                ],
+                "width": {
+                  "type": "match_parent"
+                }
+              }
+            ],
+            "orientation": "vertical",
+            "paddings": {
+              "bottom": 8
+            },
+            "width": {
+              "type": "match_parent"
+            }
+          }
+        ],
+        "dismiss": {
+          "actions": [
+            {
+              "url": "div-action://set_variable?name=cust.show_profile_qr_sheet&value=closed",
+              "log_id": "close_p_sheet_dismiss"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "orientation": "overlap",
+  "width": {
+    "type": "match_parent"
+  }
+}

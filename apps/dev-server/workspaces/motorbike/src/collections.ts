@@ -11,7 +11,9 @@ import { defineCollection, field } from '@apex/query/schema'
 export const Routes = defineCollection(
   'routes',
   {
-    label: field.text({ required: true, unique: true, maxLength: 80 }),
+    // `minLength: 1` makes an empty label fail validation so `db.upsert` returns an error
+    // and the Add Route modal stays open instead of silently accepting a blank name.
+    label: field.text({ required: true, unique: true, minLength: 1, maxLength: 80 }),
     use_count: field.number({ min: 0 }),
     last_fare: field.number({ min: 0 }),
     created_at: field.text(),

@@ -33,6 +33,22 @@
       }
     },
     {
+      "slug": "customer-pos",
+      "manifestId": "customer_pos",
+      "title": "APEX Customer",
+      "subtitle": "Receipts & profile",
+      "accent": "#059669",
+      "terminal": "CUST-001",
+      "cardCount": 2,
+      "collectionCount": 2,
+      "android": true,
+      "version": {
+        "major": 1,
+        "minor": 0,
+        "patch": 0
+      }
+    },
+    {
       "slug": "acme-pos",
       "manifestId": "acme_pos",
       "title": "Apex POS Terminal",

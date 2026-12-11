@@ -6528,7 +6528,7 @@
                   "margins": {
                     "right": 8
                   },
-                  "text": "@{'KES ' + toString(toInteger(item.amount))}",
+                  "text": "@{'KES ' + toString(toInteger(item.amount + 0.0))}",
                   "text_color": "#DC2626",
                   "width": {
                     "type": "wrap_content"

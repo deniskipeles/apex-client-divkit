@@ -181,6 +181,11 @@
           "value": ""
         },
         {
+          "type": "boolean",
+          "name": "user.route_save_ok",
+          "value": false
+        },
+        {
           "type": "string",
           "name": "user.history_filter",
           "value": "All"
@@ -226,7 +231,7 @@
                 "label": "asc"
               }
             ],
-            "limit": 5,
+            "limit": 20,
             "output": {
               "_json": "user.top_routes_json",
               "_count": "user.top_routes_count"
@@ -2129,44 +2134,55 @@
                                     "log_id": "clr_new_route_label",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.new_route_label",
                                       "value": {
                                         "type": "string",
                                         "value": ""
-                                      }
+                                      },
+                                      "variable_name": "user.new_route_label"
                                     }
                                   },
                                   {
                                     "log_id": "clr_new_route_fare",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.new_route_fare",
                                       "value": {
                                         "type": "string",
                                         "value": ""
-                                      }
+                                      },
+                                      "variable_name": "user.new_route_fare"
                                     }
                                   },
                                   {
                                     "log_id": "clr_new_route_err",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.route_error",
                                       "value": {
                                         "type": "string",
                                         "value": ""
-                                      }
+                                      },
+                                      "variable_name": "user.route_error"
+                                    }
+                                  },
+                                  {
+                                    "log_id": "clr_new_route_ok",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "value": {
+                                        "type": "boolean",
+                                        "value": false
+                                      },
+                                      "variable_name": "user.route_save_ok"
                                     }
                                   },
                                   {
                                     "log_id": "open_new_route_modal",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.show_route_modal",
                                       "value": {
                                         "type": "string",
                                         "value": "open"
-                                      }
+                                      },
+                                      "variable_name": "user.show_route_modal"
                                     }
                                   }
                                 ],
@@ -2269,7 +2285,7 @@
                                         "font_size": 10,
                                         "font_weight": "bold",
                                         "letter_spacing": 1,
-                                        "text": "MOST USED ROUTES (TOP 5)",
+                                        "text": "SAVED ROUTES (MOST USED FIRST)",
                                         "text_color": "#94A3B8",
                                         "width": {
                                           "type": "match_parent",
@@ -2305,55 +2321,55 @@
                                             "log_id": "pick_route_id",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_route_id",
                                               "value": {
                                                 "type": "string",
                                                 "value": "@{item.id}"
-                                              }
+                                              },
+                                              "variable_name": "user.trip_route_id"
                                             }
                                           },
                                           {
                                             "log_id": "pick_route_label",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_route_label",
                                               "value": {
                                                 "type": "string",
                                                 "value": "@{item.label}"
-                                              }
+                                              },
+                                              "variable_name": "user.trip_route_label"
                                             }
                                           },
                                           {
                                             "log_id": "pick_route_uses",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_route_uses",
                                               "value": {
-                                                "type": "integer",
-                                                "value": "@{toInteger(item.use_count)}"
-                                              }
+                                                "type": "number",
+                                                "value": "@{item.use_count + 0.0}"
+                                              },
+                                              "variable_name": "user.trip_route_uses"
                                             }
                                           },
                                           {
                                             "log_id": "pick_route_fare",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
-                                                "value": "@{toInteger(item.last_fare) > 0 ? toInteger(item.last_fare) : toInteger(user.trip_fare)}"
-                                              }
+                                                "type": "number",
+                                                "value": "@{item.last_fare > 0 ? item.last_fare + 0.0 : user.trip_fare}"
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           },
                                           {
                                             "log_id": "pick_route_status",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_status",
                                               "value": {
                                                 "type": "string",
                                                 "value": "@{'Route: ' + item.label}"
-                                              }
+                                              },
+                                              "variable_name": "user.trip_status"
                                             }
                                           }
                                         ],
@@ -2436,7 +2452,7 @@
                                                   "top": 2
                                                 },
                                                 "max_lines": 1,
-                                                "text": "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+                                                "text": "@{toString(toInteger(item.use_count + 0.0)) + ' trips' + (item.last_fare > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare + 0.0)) : '')}",
                                                 "text_color": "#64748B"
                                               }
                                             ],
@@ -2526,11 +2542,11 @@
                                             "log_id": "fare_50",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
+                                                "type": "number",
                                                 "value": 50
-                                              }
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -2583,11 +2599,11 @@
                                             "log_id": "fare_100",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
+                                                "type": "number",
                                                 "value": 100
-                                              }
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -2640,11 +2656,11 @@
                                             "log_id": "fare_150",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
+                                                "type": "number",
                                                 "value": 150
-                                              }
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -2697,11 +2713,11 @@
                                             "log_id": "fare_200",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
+                                                "type": "number",
                                                 "value": 200
-                                              }
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -2754,11 +2770,11 @@
                                             "log_id": "fare_300",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
+                                                "type": "number",
                                                 "value": 300
-                                              }
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -2821,11 +2837,11 @@
                                             "log_id": "trip_fare_minus",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
-                                                "value": "@{toInteger(user.trip_fare) >= 10 ? toInteger(user.trip_fare) - 10 : 0}"
-                                              }
+                                                "type": "number",
+                                                "value": "@{user.trip_fare >= 10.0 ? user.trip_fare - 10.0 : 0.0}"
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -2894,11 +2910,11 @@
                                             "log_id": "trip_fare_plus",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_fare",
                                               "value": {
-                                                "type": "integer",
-                                                "value": "@{toInteger(user.trip_fare) + 10}"
-                                              }
+                                                "type": "number",
+                                                "value": "@{user.trip_fare + 10.0}"
+                                              },
+                                              "variable_name": "user.trip_fare"
                                             }
                                           }
                                         ],
@@ -3001,11 +3017,11 @@
                                             "log_id": "trip_method_cash",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_method",
                                               "value": {
                                                 "type": "string",
                                                 "value": "cash"
-                                              }
+                                              },
+                                              "variable_name": "user.trip_method"
                                             }
                                           }
                                         ],
@@ -3075,11 +3091,11 @@
                                             "log_id": "trip_method_mpesa",
                                             "typed": {
                                               "type": "set_variable",
-                                              "variable_name": "user.trip_method",
                                               "value": {
                                                 "type": "string",
                                                 "value": "mpesa"
-                                              }
+                                              },
+                                              "variable_name": "user.trip_method"
                                             }
                                           }
                                         ],
@@ -3265,36 +3281,47 @@
                                     }
                                   },
                                   {
+                                    "log_id": "bump_trip_route_uses",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "value": {
+                                        "type": "number",
+                                        "value": "@{user.trip_route_uses + 1.0}"
+                                      },
+                                      "variable_name": "user.trip_route_uses"
+                                    }
+                                  },
+                                  {
                                     "log_id": "save_last_fare",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.last_fare",
                                       "value": {
-                                        "type": "integer",
-                                        "value": "@{toInteger(user.trip_fare)}"
-                                      }
+                                        "type": "number",
+                                        "value": "@{user.trip_fare}"
+                                      },
+                                      "variable_name": "user.last_fare"
                                     }
                                   },
                                   {
                                     "log_id": "save_last_route",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.last_route_label",
                                       "value": {
                                         "type": "string",
                                         "value": "@{user.trip_route_label}"
-                                      }
+                                      },
+                                      "variable_name": "user.last_route_label"
                                     }
                                   },
                                   {
                                     "log_id": "save_last_method",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.last_method",
                                       "value": {
                                         "type": "string",
                                         "value": "@{user.trip_method}"
-                                      }
+                                      },
+                                      "variable_name": "user.last_method"
                                     }
                                   },
                                   {
@@ -3316,7 +3343,7 @@
                                           "label": "asc"
                                         }
                                       ],
-                                      "limit": 5,
+                                      "limit": 20,
                                       "output": {
                                         "_json": "user.top_routes_json",
                                         "_count": "user.top_routes_count"
@@ -3550,33 +3577,33 @@
                                     "log_id": "reset_trip_fare_after",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.trip_fare",
                                       "value": {
-                                        "type": "integer",
+                                        "type": "number",
                                         "value": 0
-                                      }
+                                      },
+                                      "variable_name": "user.trip_fare"
                                     }
                                   },
                                   {
                                     "log_id": "trip_saved_status",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.trip_status",
                                       "value": {
                                         "type": "string",
                                         "value": "@{'Saved ' + user.last_route_label}"
-                                      }
+                                      },
+                                      "variable_name": "user.trip_status"
                                     }
                                   },
                                   {
                                     "log_id": "open_saved_modal",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.show_saved_modal",
                                       "value": {
                                         "type": "string",
                                         "value": "open"
-                                      }
+                                      },
+                                      "variable_name": "user.show_saved_modal"
                                     }
                                   }
                                 ],
@@ -3717,11 +3744,11 @@
                             "log_id": "close_route_scrim",
                             "typed": {
                               "type": "set_variable",
-                              "variable_name": "user.show_route_modal",
                               "value": {
                                 "type": "string",
                                 "value": "closed"
-                              }
+                              },
+                              "variable_name": "user.show_route_modal"
                             }
                           }
                         ],
@@ -3741,15 +3768,8 @@
                             "type": "container",
                             "actions": [
                               {
-                                "log_id": "route_panel_claim",
-                                "typed": {
-                                  "type": "set_variable",
-                                  "variable_name": "user.show_route_modal",
-                                  "value": {
-                                    "type": "string",
-                                    "value": "open"
-                                  }
-                                }
+                                "log_id": "route_panel_noop",
+                                "url": "app://noop"
                               }
                             ],
                             "background": [
@@ -3802,11 +3822,11 @@
                                         "log_id": "close_route_x",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.show_route_modal",
                                           "value": {
                                             "type": "string",
                                             "value": "closed"
-                                          }
+                                          },
+                                          "variable_name": "user.show_route_modal"
                                         }
                                       }
                                     ],
@@ -3962,7 +3982,7 @@
                                 },
                                 "text": "@{user.route_error}",
                                 "text_color": "#DC2626",
-                                "visibility": "@{user.route_error != '' ? 'visible' : 'gone'}"
+                                "visibility": "@{user.route_error != '' && user.route_error != '{}' ? 'visible' : 'gone'}"
                               },
                               {
                                 "type": "container",
@@ -3974,11 +3994,11 @@
                                         "log_id": "cancel_new_route",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.show_route_modal",
                                           "value": {
                                             "type": "string",
                                             "value": "closed"
-                                          }
+                                          },
+                                          "variable_name": "user.show_route_modal"
                                         }
                                       }
                                     ],
@@ -4029,6 +4049,39 @@
                                     "type": "container",
                                     "actions": [
                                       {
+                                        "log_id": "sync_new_route_label",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "@{user.new_route_label}"
+                                          },
+                                          "variable_name": "user.new_route_label"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "sync_new_route_fare",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "@{user.new_route_fare}"
+                                          },
+                                          "variable_name": "user.new_route_fare"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "reset_route_save_ok",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "boolean",
+                                            "value": false
+                                          },
+                                          "variable_name": "user.route_save_ok"
+                                        }
+                                      },
+                                      {
                                         "log_id": "save_new_route_upsert",
                                         "url": "local-db://op/db.upsert",
                                         "payload": {
@@ -4041,6 +4094,7 @@
                                           },
                                           "output": {
                                             "id": "user.trip_route_id",
+                                            "ok": "user.route_save_ok",
                                             "errors_json": "user.route_error"
                                           }
                                         }
@@ -4049,33 +4103,44 @@
                                         "log_id": "select_created_route_label",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.trip_route_label",
                                           "value": {
                                             "type": "string",
-                                            "value": "@{user.new_route_label}"
-                                          }
+                                            "value": "@{user.route_save_ok ? user.new_route_label : user.trip_route_label}"
+                                          },
+                                          "variable_name": "user.trip_route_label"
                                         }
                                       },
                                       {
                                         "log_id": "select_created_route_uses",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.trip_route_uses",
                                           "value": {
-                                            "type": "integer",
-                                            "value": 1
-                                          }
+                                            "type": "number",
+                                            "value": "@{user.route_save_ok ? 1.0 : user.trip_route_uses}"
+                                          },
+                                          "variable_name": "user.trip_route_uses"
                                         }
                                       },
                                       {
                                         "log_id": "select_created_route_fare",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.trip_fare",
                                           "value": {
-                                            "type": "integer",
-                                            "value": "@{toInteger(user.new_route_fare) > 0 ? toInteger(user.new_route_fare) : toInteger(user.trip_fare)}"
-                                          }
+                                            "type": "number",
+                                            "value": "@{user.route_save_ok && user.new_route_fare != '' && toNumber(user.new_route_fare) > 0.0 ? toNumber(user.new_route_fare) : user.trip_fare}"
+                                          },
+                                          "variable_name": "user.trip_fare"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "select_created_route_status",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": "@{user.route_save_ok ? 'Route: ' + user.new_route_label : user.trip_status}"
+                                          },
+                                          "variable_name": "user.trip_status"
                                         }
                                       },
                                       {
@@ -4097,7 +4162,7 @@
                                               "label": "asc"
                                             }
                                           ],
-                                          "limit": 5,
+                                          "limit": 20,
                                           "output": {
                                             "_json": "user.top_routes_json",
                                             "_count": "user.top_routes_count"
@@ -4108,11 +4173,11 @@
                                         "log_id": "close_after_save_route",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.show_route_modal",
                                           "value": {
                                             "type": "string",
-                                            "value": "@{user.new_route_label != '' ? 'closed' : 'open'}"
-                                          }
+                                            "value": "@{user.route_save_ok ? 'closed' : 'open'}"
+                                          },
+                                          "variable_name": "user.show_route_modal"
                                         }
                                       }
                                     ],
@@ -4193,11 +4258,11 @@
                             "log_id": "close_saved_scrim",
                             "typed": {
                               "type": "set_variable",
-                              "variable_name": "user.show_saved_modal",
                               "value": {
                                 "type": "string",
                                 "value": "closed"
-                              }
+                              },
+                              "variable_name": "user.show_saved_modal"
                             }
                           }
                         ],
@@ -4217,15 +4282,8 @@
                             "type": "container",
                             "actions": [
                               {
-                                "log_id": "saved_panel_claim",
-                                "typed": {
-                                  "type": "set_variable",
-                                  "variable_name": "user.show_saved_modal",
-                                  "value": {
-                                    "type": "string",
-                                    "value": "open"
-                                  }
-                                }
+                                "log_id": "saved_panel_noop",
+                                "url": "app://noop"
                               }
                             ],
                             "background": [
@@ -4427,11 +4485,11 @@
                                         "log_id": "saved_another_trip",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.show_saved_modal",
                                           "value": {
                                             "type": "string",
                                             "value": "closed"
-                                          }
+                                          },
+                                          "variable_name": "user.show_saved_modal"
                                         }
                                       }
                                     ],
@@ -4481,11 +4539,11 @@
                                         "log_id": "saved_close_before_nav",
                                         "typed": {
                                           "type": "set_variable",
-                                          "variable_name": "user.show_saved_modal",
                                           "value": {
                                             "type": "string",
                                             "value": "closed"
-                                          }
+                                          },
+                                          "variable_name": "user.show_saved_modal"
                                         }
                                       },
                                       {
@@ -4893,11 +4951,11 @@
                                     "log_id": "hist_filter_All",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.history_filter",
                                       "value": {
                                         "type": "string",
                                         "value": "All"
-                                      }
+                                      },
+                                      "variable_name": "user.history_filter"
                                     }
                                   },
                                   {
@@ -4984,11 +5042,11 @@
                                     "log_id": "hist_filter_cash",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.history_filter",
                                       "value": {
                                         "type": "string",
                                         "value": "cash"
-                                      }
+                                      },
+                                      "variable_name": "user.history_filter"
                                     }
                                   },
                                   {
@@ -5080,11 +5138,11 @@
                                     "log_id": "hist_filter_mpesa",
                                     "typed": {
                                       "type": "set_variable",
-                                      "variable_name": "user.history_filter",
                                       "value": {
                                         "type": "string",
                                         "value": "mpesa"
-                                      }
+                                      },
+                                      "variable_name": "user.history_filter"
                                     }
                                   },
                                   {
@@ -5279,7 +5337,7 @@
                                     "margins": {
                                       "right": 8
                                     },
-                                    "text": "@{'KES ' + toString(toInteger(item.fare))}",
+                                    "text": "@{'KES ' + toString(toInteger(item.fare + 0.0))}",
                                     "text_color": "#059669",
                                     "width": {
                                       "type": "wrap_content"
@@ -12124,7 +12182,7 @@
                                     "margins": {
                                       "right": 8
                                     },
-                                    "text": "@{'KES ' + toString(toInteger(item.amount))}",
+                                    "text": "@{'KES ' + toString(toInteger(item.amount + 0.0))}",
                                     "text_color": "#DC2626",
                                     "width": {
                                       "type": "wrap_content"
@@ -12653,7 +12711,7 @@
                             "label": "asc"
                           }
                         ],
-                        "limit": 5,
+                        "limit": 20,
                         "output": {
                           "_json": "user.top_routes_json",
                           "_count": "user.top_routes_count"
@@ -13322,7 +13380,7 @@
                             "label": "asc"
                           }
                         ],
-                        "limit": 5,
+                        "limit": 20,
                         "output": {
                           "_json": "user.top_routes_json",
                           "_count": "user.top_routes_count"
@@ -14674,6 +14732,7 @@
             "type": "string",
             "required": true,
             "unique": true,
+            "min_length": 1,
             "max_length": 80,
             "uid": "routes_label"
           },
@@ -16032,44 +16091,55 @@
                       "log_id": "clr_new_route_label",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.new_route_label",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "user.new_route_label"
                       }
                     },
                     {
                       "log_id": "clr_new_route_fare",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.new_route_fare",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "user.new_route_fare"
                       }
                     },
                     {
                       "log_id": "clr_new_route_err",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.route_error",
                         "value": {
                           "type": "string",
                           "value": ""
-                        }
+                        },
+                        "variable_name": "user.route_error"
+                      }
+                    },
+                    {
+                      "log_id": "clr_new_route_ok",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "boolean",
+                          "value": false
+                        },
+                        "variable_name": "user.route_save_ok"
                       }
                     },
                     {
                       "log_id": "open_new_route_modal",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.show_route_modal",
                         "value": {
                           "type": "string",
                           "value": "open"
-                        }
+                        },
+                        "variable_name": "user.show_route_modal"
                       }
                     }
                   ],
@@ -16172,7 +16242,7 @@
                           "font_size": 10,
                           "font_weight": "bold",
                           "letter_spacing": 1,
-                          "text": "MOST USED ROUTES (TOP 5)",
+                          "text": "SAVED ROUTES (MOST USED FIRST)",
                           "text_color": "#94A3B8",
                           "width": {
                             "type": "match_parent",
@@ -16208,55 +16278,55 @@
                               "log_id": "pick_route_id",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_route_id",
                                 "value": {
                                   "type": "string",
                                   "value": "@{item.id}"
-                                }
+                                },
+                                "variable_name": "user.trip_route_id"
                               }
                             },
                             {
                               "log_id": "pick_route_label",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_route_label",
                                 "value": {
                                   "type": "string",
                                   "value": "@{item.label}"
-                                }
+                                },
+                                "variable_name": "user.trip_route_label"
                               }
                             },
                             {
                               "log_id": "pick_route_uses",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_route_uses",
                                 "value": {
-                                  "type": "integer",
-                                  "value": "@{toInteger(item.use_count)}"
-                                }
+                                  "type": "number",
+                                  "value": "@{item.use_count + 0.0}"
+                                },
+                                "variable_name": "user.trip_route_uses"
                               }
                             },
                             {
                               "log_id": "pick_route_fare",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
-                                  "value": "@{toInteger(item.last_fare) > 0 ? toInteger(item.last_fare) : toInteger(user.trip_fare)}"
-                                }
+                                  "type": "number",
+                                  "value": "@{item.last_fare > 0 ? item.last_fare + 0.0 : user.trip_fare}"
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             },
                             {
                               "log_id": "pick_route_status",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_status",
                                 "value": {
                                   "type": "string",
                                   "value": "@{'Route: ' + item.label}"
-                                }
+                                },
+                                "variable_name": "user.trip_status"
                               }
                             }
                           ],
@@ -16339,7 +16409,7 @@
                                     "top": 2
                                   },
                                   "max_lines": 1,
-                                  "text": "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+                                  "text": "@{toString(toInteger(item.use_count + 0.0)) + ' trips' + (item.last_fare > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare + 0.0)) : '')}",
                                   "text_color": "#64748B"
                                 }
                               ],
@@ -16429,11 +16499,11 @@
                               "log_id": "fare_50",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
+                                  "type": "number",
                                   "value": 50
-                                }
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16486,11 +16556,11 @@
                               "log_id": "fare_100",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
+                                  "type": "number",
                                   "value": 100
-                                }
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16543,11 +16613,11 @@
                               "log_id": "fare_150",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
+                                  "type": "number",
                                   "value": 150
-                                }
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16600,11 +16670,11 @@
                               "log_id": "fare_200",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
+                                  "type": "number",
                                   "value": 200
-                                }
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16657,11 +16727,11 @@
                               "log_id": "fare_300",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
+                                  "type": "number",
                                   "value": 300
-                                }
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16724,11 +16794,11 @@
                               "log_id": "trip_fare_minus",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
-                                  "value": "@{toInteger(user.trip_fare) >= 10 ? toInteger(user.trip_fare) - 10 : 0}"
-                                }
+                                  "type": "number",
+                                  "value": "@{user.trip_fare >= 10.0 ? user.trip_fare - 10.0 : 0.0}"
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16797,11 +16867,11 @@
                               "log_id": "trip_fare_plus",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_fare",
                                 "value": {
-                                  "type": "integer",
-                                  "value": "@{toInteger(user.trip_fare) + 10}"
-                                }
+                                  "type": "number",
+                                  "value": "@{user.trip_fare + 10.0}"
+                                },
+                                "variable_name": "user.trip_fare"
                               }
                             }
                           ],
@@ -16904,11 +16974,11 @@
                               "log_id": "trip_method_cash",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_method",
                                 "value": {
                                   "type": "string",
                                   "value": "cash"
-                                }
+                                },
+                                "variable_name": "user.trip_method"
                               }
                             }
                           ],
@@ -16978,11 +17048,11 @@
                               "log_id": "trip_method_mpesa",
                               "typed": {
                                 "type": "set_variable",
-                                "variable_name": "user.trip_method",
                                 "value": {
                                   "type": "string",
                                   "value": "mpesa"
-                                }
+                                },
+                                "variable_name": "user.trip_method"
                               }
                             }
                           ],
@@ -17168,36 +17238,47 @@
                       }
                     },
                     {
+                      "log_id": "bump_trip_route_uses",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "number",
+                          "value": "@{user.trip_route_uses + 1.0}"
+                        },
+                        "variable_name": "user.trip_route_uses"
+                      }
+                    },
+                    {
                       "log_id": "save_last_fare",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.last_fare",
                         "value": {
-                          "type": "integer",
-                          "value": "@{toInteger(user.trip_fare)}"
-                        }
+                          "type": "number",
+                          "value": "@{user.trip_fare}"
+                        },
+                        "variable_name": "user.last_fare"
                       }
                     },
                     {
                       "log_id": "save_last_route",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.last_route_label",
                         "value": {
                           "type": "string",
                           "value": "@{user.trip_route_label}"
-                        }
+                        },
+                        "variable_name": "user.last_route_label"
                       }
                     },
                     {
                       "log_id": "save_last_method",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.last_method",
                         "value": {
                           "type": "string",
                           "value": "@{user.trip_method}"
-                        }
+                        },
+                        "variable_name": "user.last_method"
                       }
                     },
                     {
@@ -17219,7 +17300,7 @@
                             "label": "asc"
                           }
                         ],
-                        "limit": 5,
+                        "limit": 20,
                         "output": {
                           "_json": "user.top_routes_json",
                           "_count": "user.top_routes_count"
@@ -17453,33 +17534,33 @@
                       "log_id": "reset_trip_fare_after",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.trip_fare",
                         "value": {
-                          "type": "integer",
+                          "type": "number",
                           "value": 0
-                        }
+                        },
+                        "variable_name": "user.trip_fare"
                       }
                     },
                     {
                       "log_id": "trip_saved_status",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.trip_status",
                         "value": {
                           "type": "string",
                           "value": "@{'Saved ' + user.last_route_label}"
-                        }
+                        },
+                        "variable_name": "user.trip_status"
                       }
                     },
                     {
                       "log_id": "open_saved_modal",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.show_saved_modal",
                         "value": {
                           "type": "string",
                           "value": "open"
-                        }
+                        },
+                        "variable_name": "user.show_saved_modal"
                       }
                     }
                   ],
@@ -17620,11 +17701,11 @@
               "log_id": "close_route_scrim",
               "typed": {
                 "type": "set_variable",
-                "variable_name": "user.show_route_modal",
                 "value": {
                   "type": "string",
                   "value": "closed"
-                }
+                },
+                "variable_name": "user.show_route_modal"
               }
             }
           ],
@@ -17644,15 +17725,8 @@
               "type": "container",
               "actions": [
                 {
-                  "log_id": "route_panel_claim",
-                  "typed": {
-                    "type": "set_variable",
-                    "variable_name": "user.show_route_modal",
-                    "value": {
-                      "type": "string",
-                      "value": "open"
-                    }
-                  }
+                  "log_id": "route_panel_noop",
+                  "url": "app://noop"
                 }
               ],
               "background": [
@@ -17705,11 +17779,11 @@
                           "log_id": "close_route_x",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.show_route_modal",
                             "value": {
                               "type": "string",
                               "value": "closed"
-                            }
+                            },
+                            "variable_name": "user.show_route_modal"
                           }
                         }
                       ],
@@ -17865,7 +17939,7 @@
                   },
                   "text": "@{user.route_error}",
                   "text_color": "#DC2626",
-                  "visibility": "@{user.route_error != '' ? 'visible' : 'gone'}"
+                  "visibility": "@{user.route_error != '' && user.route_error != '{}' ? 'visible' : 'gone'}"
                 },
                 {
                   "type": "container",
@@ -17877,11 +17951,11 @@
                           "log_id": "cancel_new_route",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.show_route_modal",
                             "value": {
                               "type": "string",
                               "value": "closed"
-                            }
+                            },
+                            "variable_name": "user.show_route_modal"
                           }
                         }
                       ],
@@ -17932,6 +18006,39 @@
                       "type": "container",
                       "actions": [
                         {
+                          "log_id": "sync_new_route_label",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{user.new_route_label}"
+                            },
+                            "variable_name": "user.new_route_label"
+                          }
+                        },
+                        {
+                          "log_id": "sync_new_route_fare",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{user.new_route_fare}"
+                            },
+                            "variable_name": "user.new_route_fare"
+                          }
+                        },
+                        {
+                          "log_id": "reset_route_save_ok",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "boolean",
+                              "value": false
+                            },
+                            "variable_name": "user.route_save_ok"
+                          }
+                        },
+                        {
                           "log_id": "save_new_route_upsert",
                           "url": "local-db://op/db.upsert",
                           "payload": {
@@ -17944,6 +18051,7 @@
                             },
                             "output": {
                               "id": "user.trip_route_id",
+                              "ok": "user.route_save_ok",
                               "errors_json": "user.route_error"
                             }
                           }
@@ -17952,33 +18060,44 @@
                           "log_id": "select_created_route_label",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.trip_route_label",
                             "value": {
                               "type": "string",
-                              "value": "@{user.new_route_label}"
-                            }
+                              "value": "@{user.route_save_ok ? user.new_route_label : user.trip_route_label}"
+                            },
+                            "variable_name": "user.trip_route_label"
                           }
                         },
                         {
                           "log_id": "select_created_route_uses",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.trip_route_uses",
                             "value": {
-                              "type": "integer",
-                              "value": 1
-                            }
+                              "type": "number",
+                              "value": "@{user.route_save_ok ? 1.0 : user.trip_route_uses}"
+                            },
+                            "variable_name": "user.trip_route_uses"
                           }
                         },
                         {
                           "log_id": "select_created_route_fare",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.trip_fare",
                             "value": {
-                              "type": "integer",
-                              "value": "@{toInteger(user.new_route_fare) > 0 ? toInteger(user.new_route_fare) : toInteger(user.trip_fare)}"
-                            }
+                              "type": "number",
+                              "value": "@{user.route_save_ok && user.new_route_fare != '' && toNumber(user.new_route_fare) > 0.0 ? toNumber(user.new_route_fare) : user.trip_fare}"
+                            },
+                            "variable_name": "user.trip_fare"
+                          }
+                        },
+                        {
+                          "log_id": "select_created_route_status",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{user.route_save_ok ? 'Route: ' + user.new_route_label : user.trip_status}"
+                            },
+                            "variable_name": "user.trip_status"
                           }
                         },
                         {
@@ -18000,7 +18119,7 @@
                                 "label": "asc"
                               }
                             ],
-                            "limit": 5,
+                            "limit": 20,
                             "output": {
                               "_json": "user.top_routes_json",
                               "_count": "user.top_routes_count"
@@ -18011,11 +18130,11 @@
                           "log_id": "close_after_save_route",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.show_route_modal",
                             "value": {
                               "type": "string",
-                              "value": "@{user.new_route_label != '' ? 'closed' : 'open'}"
-                            }
+                              "value": "@{user.route_save_ok ? 'closed' : 'open'}"
+                            },
+                            "variable_name": "user.show_route_modal"
                           }
                         }
                       ],
@@ -18096,11 +18215,11 @@
               "log_id": "close_saved_scrim",
               "typed": {
                 "type": "set_variable",
-                "variable_name": "user.show_saved_modal",
                 "value": {
                   "type": "string",
                   "value": "closed"
-                }
+                },
+                "variable_name": "user.show_saved_modal"
               }
             }
           ],
@@ -18120,15 +18239,8 @@
               "type": "container",
               "actions": [
                 {
-                  "log_id": "saved_panel_claim",
-                  "typed": {
-                    "type": "set_variable",
-                    "variable_name": "user.show_saved_modal",
-                    "value": {
-                      "type": "string",
-                      "value": "open"
-                    }
-                  }
+                  "log_id": "saved_panel_noop",
+                  "url": "app://noop"
                 }
               ],
               "background": [
@@ -18330,11 +18442,11 @@
                           "log_id": "saved_another_trip",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.show_saved_modal",
                             "value": {
                               "type": "string",
                               "value": "closed"
-                            }
+                            },
+                            "variable_name": "user.show_saved_modal"
                           }
                         }
                       ],
@@ -18384,11 +18496,11 @@
                           "log_id": "saved_close_before_nav",
                           "typed": {
                             "type": "set_variable",
-                            "variable_name": "user.show_saved_modal",
                             "value": {
                               "type": "string",
                               "value": "closed"
-                            }
+                            },
+                            "variable_name": "user.show_saved_modal"
                           }
                         },
                         {
@@ -18793,11 +18905,11 @@
                       "log_id": "hist_filter_All",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.history_filter",
                         "value": {
                           "type": "string",
                           "value": "All"
-                        }
+                        },
+                        "variable_name": "user.history_filter"
                       }
                     },
                     {
@@ -18884,11 +18996,11 @@
                       "log_id": "hist_filter_cash",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.history_filter",
                         "value": {
                           "type": "string",
                           "value": "cash"
-                        }
+                        },
+                        "variable_name": "user.history_filter"
                       }
                     },
                     {
@@ -18980,11 +19092,11 @@
                       "log_id": "hist_filter_mpesa",
                       "typed": {
                         "type": "set_variable",
-                        "variable_name": "user.history_filter",
                         "value": {
                           "type": "string",
                           "value": "mpesa"
-                        }
+                        },
+                        "variable_name": "user.history_filter"
                       }
                     },
                     {
@@ -19179,7 +19291,7 @@
                       "margins": {
                         "right": 8
                       },
-                      "text": "@{'KES ' + toString(toInteger(item.fare))}",
+                      "text": "@{'KES ' + toString(toInteger(item.fare + 0.0))}",
                       "text_color": "#059669",
                       "width": {
                         "type": "wrap_content"
@@ -26021,7 +26133,7 @@
                       "margins": {
                         "right": 8
                       },
-                      "text": "@{'KES ' + toString(toInteger(item.amount))}",
+                      "text": "@{'KES ' + toString(toInteger(item.amount + 0.0))}",
                       "text_color": "#DC2626",
                       "width": {
                         "type": "wrap_content"

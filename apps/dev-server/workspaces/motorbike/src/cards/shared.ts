@@ -1,8 +1,13 @@
 import {
+  BooleanValue,
+  DivActionSetVariable,
   DivContainer,
   DivImage,
   DivSolidBackground,
   DivText,
+  IntegerValue,
+  NumberValue,
+  StringValue,
   expression,
   fixed,
   matchParent,
@@ -62,7 +67,11 @@ export const icon = (name: string, color: any, size = 18, margins?: any) =>
     ...(margins ? { margins } : {}),
   } as any)
 
-/** DivKit 33.13 typed `set_variable`; updates both the controller and `EngineStateBridge`. */
+/**
+ * DivKit 33.13 typed `set_variable`. Uses the jsonbuilder typed value classes so the emitted
+ * `value.type` (`string` / `number` / `integer` / `boolean`) matches the declared variable
+ * type — a mismatch makes Android's `set_variable` handler silently drop the action.
+ */
 export const setVar = (
   logId: string,
   variable_name: string,
@@ -70,11 +79,17 @@ export const setVar = (
   valueType: 'string' | 'number' | 'integer' | 'boolean' = 'string',
 ) => ({
   log_id: logId,
-  typed: {
-    type: 'set_variable' as const,
+  typed: new DivActionSetVariable({
     variable_name,
-    value: { type: valueType, value },
-  },
+    value:
+      valueType === 'boolean'
+        ? new BooleanValue({ value })
+        : valueType === 'number'
+          ? new NumberValue({ value })
+          : valueType === 'integer'
+            ? new IntegerValue({ value })
+            : new StringValue({ value }),
+  }),
 })
 
 export const earnTodayExpr = '(toInteger(user.cash_today) + toInteger(user.mpesa_today))'
@@ -184,11 +199,15 @@ export function formInput(
   }
 }
 
-export const refreshRoutesAction = (logId: string) => ({
+/**
+ * Refresh the top-routes list. Default limit raised to 20 so a newly added route (which
+ * starts at `use_count: 1`) isn't filtered out by the seeded routes ranking above it.
+ */
+export const refreshRoutesAction = (logId: string, limit = 20) => ({
   log_id: logId,
   url: 'local-db://op/db.query',
   payload: {
-    ...topRoutesQuery(5),
+    ...topRoutesQuery(limit),
     output: { _json: 'user.top_routes_json', _count: 'user.top_routes_count' },
   },
 })

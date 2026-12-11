@@ -1,0 +1,51 @@
+{
+  "format": "apex.workspace/1",
+  "id": "customer_pos",
+  "title": "APEX Customer",
+  "subtitle": "Receipts & profile",
+  "terminal": "CUST-001",
+  "accent": "#059669",
+  "mode": "HYBRID",
+  "capabilities": [
+    "scanner",
+    "haptics",
+    "beeper",
+    "clipboard"
+  ],
+  "tools": {
+    "hapticVibration": true,
+    "hardwareBeeperAudio": true,
+    "cameraBarcodeScanner": true,
+    "clipboardAccess": true,
+    "offlinePageCaching": true
+  },
+  "urls": {
+    "tunnel": "https://apex-customer.local/",
+    "lan": "http://192.168.1.22:8089",
+    "updates": {
+      "slug": "customer-pos"
+    }
+  },
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "unread": 0,
+  "hub": "card.json",
+  "catalog": "tool_catalog.json",
+  "collections": {
+    "dir": "collections",
+    "files": [
+      "cust_receipts.json",
+      "customer_profile.json"
+    ]
+  },
+  "cards": {
+    "dir": "tools",
+    "order": [
+      "cust_receipts",
+      "cust_profile"
+    ]
+  }
+}

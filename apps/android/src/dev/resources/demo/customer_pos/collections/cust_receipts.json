@@ -1,0 +1,94 @@
+{
+  "id": 1,
+  "name": "cust_receipts",
+  "schema": {
+    "fields": {
+      "kind": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_receipts_kind"
+      },
+      "receipt_no": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_receipts_receipt_no"
+      },
+      "shop_name": {
+        "type": "string",
+        "required": true,
+        "uid": "cust_receipts_shop_name"
+      },
+      "shop_terminal": {
+        "type": "string",
+        "uid": "cust_receipts_shop_terminal"
+      },
+      "order_id": {
+        "type": "string",
+        "uid": "cust_receipts_order_id"
+      },
+      "payment_method": {
+        "type": "string",
+        "uid": "cust_receipts_payment_method"
+      },
+      "status": {
+        "type": "string",
+        "uid": "cust_receipts_status"
+      },
+      "total": {
+        "type": "number",
+        "min": 0,
+        "uid": "cust_receipts_total"
+      },
+      "total_display": {
+        "type": "string",
+        "uid": "cust_receipts_total_display"
+      },
+      "item_count": {
+        "type": "number",
+        "min": 0,
+        "uid": "cust_receipts_item_count"
+      },
+      "lines_json": {
+        "type": "string",
+        "uid": "cust_receipts_lines_json"
+      },
+      "payload_json": {
+        "type": "string",
+        "uid": "cust_receipts_payload_json"
+      },
+      "checksum": {
+        "type": "string",
+        "uid": "cust_receipts_checksum"
+      },
+      "received_at": {
+        "type": "string",
+        "uid": "cust_receipts_received_at"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": [
+    {
+      "kind": "receipt",
+      "receipt_no": "#RCP-1001",
+      "shop_name": "APEX Market",
+      "shop_terminal": "POS-001",
+      "order_id": "1",
+      "payment_method": "M-Pesa",
+      "status": "paid",
+      "total": 12.4,
+      "total_display": "12.40",
+      "item_count": 3,
+      "lines_json": "[{\"sku\":\"LAT-01\",\"item_name\":\"Latte\",\"unit_price\":4.5,\"quantity\":2},{\"sku\":\"CRO-01\",\"item_name\":\"Croissant\",\"unit_price\":3.4,\"quantity\":1}]",
+      "payload_json": "{}",
+      "checksum": "demo-1",
+      "received_at": "Today, 1:32 PM"
+    }
+  ]
+}
