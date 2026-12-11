@@ -418,7 +418,7 @@
                     {
                       "type": "text",
                       "font_size": 11,
-                      "text": "Daily target - KES 1500",
+                      "text": "Daily target • KES 1500",
                       "text_color": "#94A3B8",
                       "width": {
                         "type": "match_parent",

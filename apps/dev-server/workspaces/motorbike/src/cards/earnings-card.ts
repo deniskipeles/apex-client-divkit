@@ -114,7 +114,7 @@ const tripRowCard = box({
         }),
         txt({
           text: expression(
-            "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' - ' + item.created_at : '')}",
+            "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' • ' + item.created_at : '')}",
           ),
           font_size: 11,
           text_color: C.muted,
@@ -254,7 +254,7 @@ export const earningsCard = divCard({}, {
                   filterPill('M-Pesa', 'mpesa', 'mpesa'),
                 ],
               }),
-              listBlock('user.trips_json', tripRowCard, 8, 'No trips logged yet - record one in Trip'),
+              listBlock('user.trips_json', tripRowCard, 8, 'No trips logged yet — record one in Trip'),
             ],
           }),
         ],

@@ -1336,7 +1336,7 @@
                                       {
                                         "type": "text",
                                         "font_size": 11,
-                                        "text": "Daily target - KES 1500",
+                                        "text": "Daily target • KES 1500",
                                         "text_color": "#94A3B8",
                                         "width": {
                                           "type": "match_parent",
@@ -2297,7 +2297,7 @@
                                     "custom_type": "json_list",
                                     "custom_props": {
                                       "data_var": "user.top_routes_json",
-                                      "empty_text": "No saved routes yet - tap Add Route above",
+                                      "empty_text": "No saved routes yet — tap Add Route above",
                                       "row_card": {
                                         "type": "container",
                                         "actions": [
@@ -2436,7 +2436,7 @@
                                                   "top": 2
                                                 },
                                                 "max_lines": 1,
-                                                "text": "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' - usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+                                                "text": "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare)) : '')}",
                                                 "text_color": "#64748B"
                                               }
                                             ],
@@ -3207,7 +3207,7 @@
                                         "font_size": 13,
                                         "font_weight": "medium",
                                         "max_lines": 2,
-                                        "text": "@{user.trip_route_label + ' - KES ' + toString(toInteger(user.trip_fare)) + ' - ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
+                                        "text": "@{user.trip_route_label + ' • KES ' + toString(toInteger(user.trip_fare)) + ' • ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
                                         "text_color": "#334155",
                                         "width": {
                                           "type": "match_parent",
@@ -4302,7 +4302,7 @@
                                 "margins": {
                                   "top": 6
                                 },
-                                "text": "@{user.last_route_label + ' - KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
+                                "text": "@{user.last_route_label + ' • KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
                                 "text_color": "#047857",
                                 "width": {
                                   "type": "wrap_content"
@@ -5177,7 +5177,7 @@
                             "custom_type": "json_list",
                             "custom_props": {
                               "data_var": "user.trips_json",
-                              "empty_text": "No trips logged yet - record one in Trip",
+                              "empty_text": "No trips logged yet — record one in Trip",
                               "row_card": {
                                 "type": "container",
                                 "background": [
@@ -5259,7 +5259,7 @@
                                           "top": 2
                                         },
                                         "max_lines": 1,
-                                        "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' - ' + item.created_at : '')}",
+                                        "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' • ' + item.created_at : '')}",
                                         "text_color": "#64748B"
                                       }
                                     ],
@@ -15242,7 +15242,7 @@
                         {
                           "type": "text",
                           "font_size": 11,
-                          "text": "Daily target - KES 1500",
+                          "text": "Daily target • KES 1500",
                           "text_color": "#94A3B8",
                           "width": {
                             "type": "match_parent",
@@ -16200,7 +16200,7 @@
                       "custom_type": "json_list",
                       "custom_props": {
                         "data_var": "user.top_routes_json",
-                        "empty_text": "No saved routes yet - tap Add Route above",
+                        "empty_text": "No saved routes yet — tap Add Route above",
                         "row_card": {
                           "type": "container",
                           "actions": [
@@ -16339,7 +16339,7 @@
                                     "top": 2
                                   },
                                   "max_lines": 1,
-                                  "text": "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' - usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+                                  "text": "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare)) : '')}",
                                   "text_color": "#64748B"
                                 }
                               ],
@@ -17110,7 +17110,7 @@
                           "font_size": 13,
                           "font_weight": "medium",
                           "max_lines": 2,
-                          "text": "@{user.trip_route_label + ' - KES ' + toString(toInteger(user.trip_fare)) + ' - ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
+                          "text": "@{user.trip_route_label + ' • KES ' + toString(toInteger(user.trip_fare)) + ' • ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
                           "text_color": "#334155",
                           "width": {
                             "type": "match_parent",
@@ -18205,7 +18205,7 @@
                   "margins": {
                     "top": 6
                   },
-                  "text": "@{user.last_route_label + ' - KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
+                  "text": "@{user.last_route_label + ' • KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
                   "text_color": "#047857",
                   "width": {
                     "type": "wrap_content"
@@ -19077,7 +19077,7 @@
               "custom_type": "json_list",
               "custom_props": {
                 "data_var": "user.trips_json",
-                "empty_text": "No trips logged yet - record one in Trip",
+                "empty_text": "No trips logged yet — record one in Trip",
                 "row_card": {
                   "type": "container",
                   "background": [
@@ -19159,7 +19159,7 @@
                             "top": 2
                           },
                           "max_lines": 1,
-                          "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' - ' + item.created_at : '')}",
+                          "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' • ' + item.created_at : '')}",
                           "text_color": "#64748B"
                         }
                       ],

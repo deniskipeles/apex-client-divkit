@@ -178,7 +178,7 @@ const heroHeader = box({
           items: [
             txt({
               width: weighted(1),
-              text: `Daily target - KES ${TARGET}`,
+              text: `Daily target • KES ${TARGET}`,
               font_size: 11,
               text_color: C.faint,
             }),

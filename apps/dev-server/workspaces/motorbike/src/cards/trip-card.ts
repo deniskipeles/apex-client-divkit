@@ -104,7 +104,7 @@ const routeRowCard = box({
         }),
         txt({
           text: expression(
-            "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' - usual KES ' + toString(toInteger(item.last_fare)) : '')}",
+            "@{toString(toInteger(item.use_count)) + ' trips' + (toInteger(item.last_fare) > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare)) : '')}",
           ),
           font_size: 11,
           text_color: C.muted,
@@ -386,7 +386,7 @@ const mainTripLayer = box({
                 }),
               ],
             }),
-            listBlock('user.top_routes_json', routeRowCard, 8, 'No saved routes yet - tap Add Route above'),
+            listBlock('user.top_routes_json', routeRowCard, 8, 'No saved routes yet — tap Add Route above'),
           ],
         }),
         card({
@@ -424,7 +424,7 @@ const mainTripLayer = box({
                 txt({
                   width: weighted(1),
                   text: expression(
-                    "@{user.trip_route_label + ' - KES ' + toString(toInteger(user.trip_fare)) + ' - ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
+                    "@{user.trip_route_label + ' • KES ' + toString(toInteger(user.trip_fare)) + ' • ' + (user.trip_method == 'mpesa' ? 'M-Pesa' : 'Cash')}",
                   ),
                   font_size: 13,
                   font_weight: 'medium',
@@ -635,7 +635,7 @@ const savedTripModalLayer = box({
         txt({
           width: wrapContent(),
           text: expression(
-            "@{user.last_route_label + ' - KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
+            "@{user.last_route_label + ' • KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
           ),
           font_size: 13,
           font_weight: 'bold',

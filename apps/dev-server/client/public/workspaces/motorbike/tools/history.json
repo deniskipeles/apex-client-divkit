@@ -603,7 +603,7 @@
           "custom_type": "json_list",
           "custom_props": {
             "data_var": "user.trips_json",
-            "empty_text": "No trips logged yet - record one in Trip",
+            "empty_text": "No trips logged yet — record one in Trip",
             "row_card": {
               "type": "container",
               "background": [
@@ -685,7 +685,7 @@
                         "top": 2
                       },
                       "max_lines": 1,
-                      "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' - ' + item.created_at : '')}",
+                      "text": "@{(item.method == 'mpesa' ? 'M-Pesa' : 'Cash') + (item.created_at != '' ? ' • ' + item.created_at : '')}",
                       "text_color": "#64748B"
                     }
                   ],
