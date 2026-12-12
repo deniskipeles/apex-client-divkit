@@ -135,7 +135,10 @@ class DivKitRenderer(
      * the new `Div2View` is composed empty for a frame and the canvas behind it shows through.
      */
     fun setDocument(document: JSONObject, onReady: (() -> Unit)? = null) {
-        val card = JSONObject(document.toString())
+        // Nested hosts (`NestedDivDocument` for `sdui_nav` pages, `json_list` row cards, sheet
+        // bodies) build their document after the card was normalized, so the shim has to run
+        // again here or a block inside them never sees its own `actions`.
+        val card = DivDocument.normalizeDocument(document)
         val seeds = mutableMapOf<String, DivVariableValue>()
         val mirrored = mutableMapOf<String, DivVariableValue>()
         adoptVariables(card, seeds, mirrored)

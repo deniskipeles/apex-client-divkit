@@ -129,7 +129,9 @@ const ingestChunkActions = (prefix: string, chunkExpr: string) => [
         total_display: 'cust.rx_total_display',
         item_count: 'cust.rx_item_count',
         created_at: 'cust.rx_created_at',
-        lines: 'cust.rx_lines_json',
+        // `canonicalPayload` keys the child array by `canonical.child` (order_lines), not by
+        // the receipt field name, so an unmapped column leaves `rx_lines_json` at '[]'.
+        order_lines: 'cust.rx_lines_json',
       },
     },
   },

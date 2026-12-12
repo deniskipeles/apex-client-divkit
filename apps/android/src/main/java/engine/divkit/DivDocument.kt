@@ -42,7 +42,8 @@ internal object DivDocument {
         when (value) {
             is JSONArray -> for (i in 0 until value.length()) mirrorCustomActions(value.opt(i))
             is JSONObject -> {
-                if (value.optString("type") == "custom") {
+                val isCustom = value.optString("type") == "custom"
+                if (isCustom) {
                     val props = value.optJSONObject("custom_props")?.let { JSONObject(it.toString()) }
                         ?: JSONObject()
                     if (!props.has("actions") && value.has("actions")) props.put("actions", value.opt("actions"))
@@ -50,7 +51,12 @@ internal object DivDocument {
                     value.put("custom_props", props)
                 }
                 for (key in value.keys()) {
-                    if (key != "custom_props") mirrorCustomActions(value.opt(key))
+                    // A custom block's own action props were just mirrored; walking them again
+                    // only re-reads the copy. Everything else is a child node or a nested
+                    // document — `sdui_nav` pages, `json_list` row cards, sheet bodies — and its
+                    // custom blocks need the same shim.
+                    if (isCustom && (key == "action" || key == "actions")) continue
+                    mirrorCustomActions(value.opt(key))
                 }
             }
         }

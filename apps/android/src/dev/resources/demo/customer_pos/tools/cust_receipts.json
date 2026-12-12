@@ -1519,7 +1519,7 @@
                       "total_display": "cust.rx_total_display",
                       "item_count": "cust.rx_item_count",
                       "created_at": "cust.rx_created_at",
-                      "lines": "cust.rx_lines_json"
+                      "order_lines": "cust.rx_lines_json"
                     }
                   }
                 }
@@ -1960,7 +1960,7 @@
                           "total_display": "cust.rx_total_display",
                           "item_count": "cust.rx_item_count",
                           "created_at": "cust.rx_created_at",
-                          "lines": "cust.rx_lines_json"
+                          "order_lines": "cust.rx_lines_json"
                         }
                       }
                     }

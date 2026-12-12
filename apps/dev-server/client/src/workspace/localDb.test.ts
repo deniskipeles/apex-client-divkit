@@ -202,6 +202,16 @@ describe('local-db:// customer handoff flow', () => {
     expect(unpacked.updates['cust.received_items']).toBe(2)
     expect(unpacked.updates['cust.received_total']).toBe(9)
 
+    // The payload keys the child array by `canonical.child` (`order_lines`), not by the
+    // receipt-shaped name `lines`; an unmapped column leaves the receipt with no line items.
+    const lines = await run(db, 'local-db://op/doc.unpack', {
+      chunks_json: state,
+      output: { order_lines: 'cust.received_lines' },
+    })
+    const received = JSON.parse(String(lines.updates['cust.received_lines'])) as Array<Record<string, unknown>>
+    expect(received).toHaveLength(1)
+    expect(received[0]).toMatchObject({ sku: 'LAT-01', item_name: 'Latte' })
+
     const saved = await run(db, 'local-db://op/db.insert', {
       collection: 'cust_history',
       data: {
