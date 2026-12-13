@@ -39,9 +39,10 @@ jobs:
       - name: Regenerate schemas and demo resources
         run: pnpm schemas:build
 
-      # The prod APK encrypts whatever sits in `apps/android/src/dev/resources/demo`, so a
-      # generated file that differs from the commit is a stale schema about to ship. Fail the
-      # build instead of silently rebuilding it in the runner.
+      # The prod APK encrypts the demo tree Gradle derives from
+      # `apps/dev-server/client/public/workspaces`, so a generated file that differs from the
+      # commit is a stale schema about to ship. Fail the build instead of silently rebuilding it
+      # in the runner.
       - name: Fail when generated output is stale
         run: |
           if [ -n "$(git status --porcelain)" ]; then

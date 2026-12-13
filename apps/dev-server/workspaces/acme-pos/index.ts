@@ -7,7 +7,8 @@ import type { ToolCatalog, WorkspaceDefinition, WorkspaceMeta } from '../core/ty
  * APEX POS, Android's built-in showcase.
  *
  * Authored here so the dev-server and the Android demo share one source; `workspaces:build`
- * writes `apps/android/src/dev/resources/demo/acme_pos`.
+ * writes the bundle to `client/public/workspaces/acme-pos` and Gradle derives the APK's
+ * `demo/acme_pos` resources from it.
  */
 const meta: WorkspaceMeta = {
   "title": "Apex POS Terminal",

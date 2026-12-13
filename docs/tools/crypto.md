@@ -222,7 +222,8 @@ that agrees a key on the handset and on the desktop derives the same secret.
 A card that wants a stable chain reads one variable at a time: `digest` writes
 `user.crypto_hash`, `hmac` writes `user.crypto_mac`, `encrypt` writes `user.crypto_ciphertext`
 and `user.crypto_iv`, `decrypt` writes `user.crypto_plaintext`. The demo card
-(`src/dev/resources/demo/acme_pos/tools/crypto.json`) chains derive → encrypt → decrypt and
+(`apps/dev-server/workspaces/acme-pos/src/tools/crypto.ts`, generated into the APK's demo
+resources) chains derive → encrypt → decrypt and
 sign → verify, and states on the card that every step is a pure function.
 
 ---

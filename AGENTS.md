@@ -103,12 +103,17 @@ and the Android `CapabilityContractTest` both assert this.
 
 ## Workspace packages (dev / prod channels)
 
-A workspace is data, not Kotlin. `apps/android/src/dev/resources/demo/<id>/` holds
-`workspace.json` (identity, `tools` flags, `urls`, `cards.order`, `collections.files`),
-`card.json` (hub + every `user.*` variable), `tool_catalog.json`, `tools/<card>.json` and
-`collections/*.json` (schema + `"seed"` rows). `engine/workspace/WorkspaceRepository` loads
-them and `WorkspaceProvisioner.defaultWorkspaces` maps each bundle to a `TenantWorkspaceSpec`,
-so adding a workspace is a folder plus `demo/workspaces.json`, never a Kotlin change.
+A workspace is data, not Kotlin. A bundle is `workspace.json` (identity, `tools` flags, `urls`,
+`cards.order`, `collections.files`), `card.json` (hub + every `user.*` variable),
+`tool_catalog.json`, `tools/<card>.json` and `collections/*.json` (schema + `"seed"` rows).
+`engine/workspace/WorkspaceRepository` loads them and `WorkspaceProvisioner.defaultWorkspaces`
+maps each bundle to a `TenantWorkspaceSpec`, so adding a workspace is a folder plus a
+`demo/workspaces.json` entry, never a Kotlin change.
+
+The only committed copy is `apps/dev-server/client/public/workspaces/<slug>/`. The
+`apps/android/src/dev/resources/demo/<id>/` tree the APK reads is generated from it by the
+`syncDemoWorkspaces` Gradle task (gitignored), so a bundle is authored once and never duplicated
+in the repository.
 
 - Channel `dev` ships the plaintext folders; `prod` ships only
   `assets/demo/<id>/workspace.bin` (`APXW` | version | nonce | AES-256-GCM(gzip(json))).
@@ -263,8 +268,8 @@ loader reads it: no `enum`, no `namespace`, and no constructor parameter propert
 (`constructor(readonly x: T)`) — those must be declared as fields and assigned in the body.
 
 `pnpm schemas:build` regenerates every committed artefact from the TypeScript sources: the
-dev-server bundles, the Android demo tenants (`apps/android/src/dev/resources/demo`, which
-`encryptWorkspaces` ships inside the prod APK) and the contract icon catalog. Output is always
+dev-server bundles (the single copy of a workspace, which the APK's demo resources are derived
+from) and the contract icon catalog. Output is always
 2-space JSON, so a workspace's web bundle and its Android demo copy are byte-identical and a
 stale one shows up as a plain `diff`. `pnpm schemas:check` verifies without writing. Both
 workflows run the generator and then fail when `git status` is dirty, so a stale schema can
@@ -558,9 +563,10 @@ untouched, so a card renders here exactly as it does in the DivKit playground:
   stack → back to the start tab → `DoubleBackExit` asks for a second press before
   `activity.finish()`. Back never calls `returnToLauncher`.
 
-`apps/dev-server/scripts/build-workspaces.mjs` writes both the dev-server bundles
-(`client/public/workspaces/<id>/`) and the Android demo resources
-(`src/dev/resources/demo/<id>/`), so edit the workspace sources, not either copy.
+`apps/dev-server/scripts/build-workspaces.mjs` writes the dev-server bundles
+(`client/public/workspaces/<slug>/`) only; Gradle's `syncDemoWorkspaces` derives the APK's
+`demo/<id>/` resources from them, so edit the workspace sources and run
+`pnpm workspaces:build`, never either copy.
 
 
 ## Query engine (ApexQuery v1 + v2)

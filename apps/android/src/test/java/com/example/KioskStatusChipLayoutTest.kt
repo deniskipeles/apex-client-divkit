@@ -3,7 +3,10 @@ package com.example
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -20,11 +23,13 @@ import java.io.File
  */
 class KioskStatusChipLayoutTest {
 
-    private val demoRoot = File("src/dev/resources/demo")
+    // The dev-server bundles are the only committed copy; the APK assets are generated from them.
+    private val demoRoot = File("../dev-server/client/public/workspaces")
 
     private fun cards(): List<Pair<String, JsonObject>> {
         assumeTrue("demo sources not present", demoRoot.isDirectory)
-        return demoRoot.walkTopDown()
+        return androidWorkspaces()
+            .flatMap { it.walkTopDown().toList() }
             .filter { it.isFile && it.extension == "json" && it.parentFile.name == "tools" }
             .mapNotNull { file ->
                 runCatching { Json.parseToJsonElement(file.readText()) as JsonObject }
@@ -32,6 +37,16 @@ class KioskStatusChipLayoutTest {
                     ?.let { "${file.parentFile.parentFile.name}/${file.name}" to it }
             }
             .toList()
+    }
+
+    private fun androidWorkspaces(): List<File> {
+        val catalogue = demoRoot.resolve("index.json")
+        assumeTrue("workspace catalogue not present", catalogue.isFile)
+        return Json.parseToJsonElement(catalogue.readText()).jsonObject.getValue("workspaces").jsonArray
+            .map { it.jsonObject }
+            .filter { it["android"]?.jsonPrimitive?.booleanOrNull == true }
+            .mapNotNull { it["slug"]?.jsonPrimitive?.contentOrNull }
+            .map { demoRoot.resolve(it) }
     }
 
     @Test

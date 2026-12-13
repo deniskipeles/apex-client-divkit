@@ -97,7 +97,7 @@ export interface WorkspaceCollection {
 }
 
 export interface WorkspaceTargets {
-  /** Emit into `apps/android/src/dev/resources/demo/<manifestId>/`. */
+  /** Ship in the APK's demo resources; Gradle derives `demo/<manifestId>/` from the bundle. */
   android?: boolean
 }
 

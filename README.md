@@ -139,10 +139,14 @@ packages/contract/                          # Shared contract (no executable cod
 
 ## Workspace packages: dev and production channels
 
-Every workspace is data. `apps/android/src/dev/resources/demo/<workspace-id>/` holds
-`workspace.json` (identity, capabilities, card order, collections), `card.json` (hub),
-`tool_catalog.json`, `tools/*.json` and `collections/*.json` (schema + `seed` rows). No Kotlin
-constant describes a tenant any more; `WorkspaceRepository` loads the folders at startup.
+Every workspace is data: `workspace.json` (identity, capabilities, card order, collections),
+`card.json` (hub), `tool_catalog.json`, `tools/*.json` and `collections/*.json` (schema + `seed`
+rows). No Kotlin constant describes a tenant any more; `WorkspaceRepository` loads the folders at
+startup.
+
+The committed copy is `apps/dev-server/client/public/workspaces/<slug>/`. The APK's
+`demo/<workspace-id>/` resources are generated from it by the `syncDemoWorkspaces` Gradle task,
+so the repository holds one copy and the app still ships the bundles.
 
 | channel | command | ships | runtime import |
 | --- | --- | --- | --- |

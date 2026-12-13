@@ -16,7 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # `encryptWorkspaces` packs `apps/android/src/dev/resources/demo` into the prod APK's
+  # The APK's `demo/<id>/` resources are derived from `apps/dev-server/client/public/workspaces`
+  # by `syncDemoWorkspaces`, and `encryptWorkspaces` packs that tree into the prod APK's
   # `assets/demo/<id>/workspace.bin`, so those JSON files are shipped schema. Regenerate them
   # from the TypeScript sources and refuse to build when the commit is stale.
   verify-schemas:

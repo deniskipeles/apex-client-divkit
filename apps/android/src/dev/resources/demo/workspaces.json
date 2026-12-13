@@ -1,8 +1,0 @@
-{
-  "workspaces": [
-    "acme_pos",
-    "chama_ledger",
-    "customer_pos",
-    "owner_pos"
-  ]
-}

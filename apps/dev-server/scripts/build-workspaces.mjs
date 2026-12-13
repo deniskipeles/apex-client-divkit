@@ -2,15 +2,14 @@
 /**
  * Generates every `apex.workspace/1` package from the TypeScript definitions in `workspaces/`.
  *
- * Outputs, in one pass:
- *   - `client/public/workspaces/<slug>/`               playground snapshots (served statically)
- *   - `apps/android/src/dev/resources/demo/<id>/`      Android demo tenants that opt in
- *   - `apps/android/src/dev/resources/demo/workspaces.json`  index, appended without reordering
+ * Output: `client/public/workspaces/<slug>/` — the playground snapshots served statically and
+ * the single committed copy of a workspace. The Android demo assets are generated from this
+ * tree at build time (`SyncDemoWorkspacesTask`), so nothing is duplicated in the repository.
  *
  * JSON is emitted with a 2-space indent, the builders' insertion order (stable by
  * construction) and a trailing newline, so a second run is byte-identical.
  *
- * Flags: --check (exit 1 on drift), --only <slug>, --no-android, --force
+ * Flags: --check (exit 1 on drift), --only <slug>
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { isCardDocumentPath, normalizeDivKitDocument } from './lib/divkit-normalize.mjs'
@@ -18,18 +17,15 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { buildWorkspace, indexEntry, workspacePayload, workspaceReports } from '../workspaces/core/build.ts'
-import { ANDROID_OWNED, WORKSPACES } from '../workspaces/core/registry.ts'
+import { WORKSPACES } from '../workspaces/core/registry.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const appRoot = resolve(here, '..')
 const repoRoot = resolve(appRoot, '../..')
 const publicRoot = join(appRoot, 'client/public/workspaces')
-const androidDemoRoot = join(repoRoot, 'apps/android/src/dev/resources/demo')
 
 const args = process.argv.slice(2)
 const check = args.includes('--check')
-const noAndroid = args.includes('--no-android')
-const force = args.includes('--force')
 const onlyIndex = args.indexOf('--only')
 const only = onlyIndex >= 0 ? args[onlyIndex + 1] : null
 
@@ -133,40 +129,10 @@ for (const definition of selected) {
   emit(join(publicRoot, bundle.slug, 'index.json'), serialize(workspacePayload(bundle)))
   pruneDirectory(join(publicRoot, bundle.slug, 'tools'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('tools/')).map((p) => p.slice('tools/'.length))))
   pruneDirectory(join(publicRoot, bundle.slug, 'collections'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('collections/')).map((p) => p.slice('collections/'.length))))
-
-  if (noAndroid || !bundle.android) continue
-
-  const target = join(androidDemoRoot, bundle.manifestId)
-  const owned = ANDROID_OWNED.has(bundle.manifestId)
-  if (existsSync(target) && !owned && !force) {
-    console.error(`build-workspaces: refusing to overwrite "${bundle.manifestId}" (not in the Android-owned set; pass --force)`)
-    failures += 1
-    continue
-  }
-  for (const [path, value] of Object.entries(bundle.files)) {
-    emit(join(target, path), serialize(value))
-  }
-  pruneDirectory(join(target, 'tools'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('tools/')).map((p) => p.slice('tools/'.length))))
-  pruneDirectory(join(target, 'collections'), new Set(Object.keys(bundle.files).filter((p) => p.startsWith('collections/')).map((p) => p.slice('collections/'.length))))
 }
 
 if (!only) {
   emit(join(publicRoot, 'index.json'), serialize({ workspaces: index }))
-  const androidIndex = join(androidDemoRoot, 'workspaces.json')
-  const existing = (existsSync(androidIndex)
-    ? JSON.parse(readFileSync(androidIndex, 'utf8')).workspaces ?? []
-    : []
-  ).filter((id) => existsSync(join(androidDemoRoot, id)))
-  const merged = [...existing]
-  for (const entry of index) {
-    if (!merged.includes(entry.manifestId) && WORKSPACES.find((w) => w.slug === entry.slug)?.targets?.android) {
-      merged.push(entry.manifestId)
-    }
-  }
-  // The packaged index is the workspace list Android walks; keep it deterministic so adding a
-  // workspace is a generated diff, not an insertion-order surprise.
-  merged.sort()
-  if (merged.length > 0) emit(androidIndex, serialize({ workspaces: merged }))
 }
 
 if (failures > 0) process.exit(1)

@@ -17,18 +17,6 @@ export const WORKSPACES: WorkspaceDefinition[] = [
   acmePos,
 ]
 
-/**
- * Workspaces whose folder under `apps/android/src/dev/resources/demo/` is generated output.
- * A folder that is not listed here is hand-authored and must not be overwritten without
- * `--force`.
- */
-export const ANDROID_OWNED: ReadonlySet<string> = new Set([
-  'acme_pos',
-  'chama_ledger',
-  'customer_pos',
-  'owner_pos',
-])
-
 export function workspaceBySlug(slug: string): WorkspaceDefinition | undefined {
   return WORKSPACES.find((workspace) => workspace.slug === slug)
 }

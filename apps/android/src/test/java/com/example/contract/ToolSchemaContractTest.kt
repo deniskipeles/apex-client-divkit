@@ -1,6 +1,12 @@
 package com.example.contract
 
 import engine.tools.NativeToolsSuite
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,12 +76,25 @@ class ToolSchemaContractTest {
     }
 
     private fun demoCardFiles(): List<File> {
-        val root = repoRoot().resolve("apps/android/src/dev/resources/demo")
+        val root = repoRoot().resolve("apps/dev-server/client/public/workspaces")
         assertTrue("missing demo bundles at $root", root.isDirectory)
-        return root.walkTopDown()
-            .filter { it.isFile && it.extension == "json" }
-            .filter { it.name == "card.json" || it.parentFile.name == "tools" }
-            .toList()
+        return androidWorkspaces(root).flatMap { dir ->
+            dir.walkTopDown()
+                .filter { it.isFile && it.extension == "json" }
+                .filter { it.name == "card.json" || it.parentFile.name == "tools" }
+                .toList()
+        }
+    }
+
+    /** The dev-server bundles are the only committed copy; the APK assets are generated from them. */
+    private fun androidWorkspaces(root: File): List<File> {
+        val catalogue = root.resolve("index.json")
+        assertTrue("missing workspace catalogue at $catalogue", catalogue.isFile)
+        return Json.parseToJsonElement(catalogue.readText()).jsonObject.getValue("workspaces").jsonArray
+            .map { it.jsonObject }
+            .filter { it["android"]?.jsonPrimitive?.booleanOrNull == true }
+            .mapNotNull { it["slug"]?.jsonPrimitive?.contentOrNull }
+            .map { root.resolve(it) }
     }
 
     private companion object {

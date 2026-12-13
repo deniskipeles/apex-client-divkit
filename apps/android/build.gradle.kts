@@ -253,12 +253,30 @@ fun requireWorkspaceKey(): String = workspaceKey().ifBlank {
     )
 }
 
+/**
+ * The demo tenants are not committed twice: `apps/dev-server/client/public/workspaces` is the
+ * only copy, and this task materialises the `src/dev/resources/demo` tree the dev flavour packs
+ * as java resources (the prod channel encrypts the same tree). The folder is gitignored.
+ */
+val demoResourcesDir = layout.projectDirectory.dir("src/dev/resources")
+
+val syncDemoWorkspaces = tasks.register<SyncDemoWorkspacesTask>("syncDemoWorkspaces") {
+    group = "build"
+    description = "Materialises the demo tenants from the dev-server workspace bundles."
+    sourceDir.set(layout.projectDirectory.dir("../dev-server/client/public/workspaces"))
+    outputDir.set(demoResourcesDir)
+}
+
+tasks.matching { it.name.matches(Regex("process.*JavaRes")) }.configureEach { dependsOn(syncDemoWorkspaces) }
+tasks.named("preBuild") { dependsOn(syncDemoWorkspaces) }
+
 val encryptWorkspaces = tasks.register<EncryptWorkspacesTask>("encryptWorkspaces") {
     group = "build"
-    description = "Encrypts dev workspace folders for the production channel."
-    input.set(layout.projectDirectory.dir("src/dev/resources/demo"))
+    description = "Encrypts the demo workspace folders for the production channel."
+    input.set(demoResourcesDir.dir("demo"))
     outputDir.set(layout.buildDirectory.dir("generated/workspace"))
     workspaceKey.set(requireWorkspaceKey())
+    dependsOn(syncDemoWorkspaces)
 }
 
 androidComponents {

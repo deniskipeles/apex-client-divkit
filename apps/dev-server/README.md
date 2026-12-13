@@ -81,8 +81,10 @@ sources and no `.json` imports; `build-workspaces.mjs` fails if either appears.
   `user.*` declarations.
 - Multi-page navigation uses `nav({ initial, cards })` (`sdui_nav`) with
   `nav://push|pop` targets; single-active switching uses `state(...)` (native `DivState`).
-- `targets: { android: true }` emits `apps/android/src/dev/resources/demo/<manifestId>/`.
-  `acme_pos` is generated this way.
+- `targets: { android: true }` marks the bundle for the Android demo assets. The bundle itself
+  is written once to `client/public/workspaces/<slug>/`; the APK's
+  `src/dev/resources/demo/<manifestId>/` tree is derived from it by the `syncDemoWorkspaces`
+  Gradle task.
 - Run `pnpm workspaces:build`; `pnpm workspaces:check` fails on drift.
 
 ### Serve a workspace to a dev APK (`/api/workspaces`)
@@ -209,10 +211,11 @@ app.
 | Artifact | Generated from | Command |
 | --- | --- | --- |
 | `packages/contract/icons/native-icons.json` | `apps/android/.../NativeIconCatalog.kt` | `pnpm icons:build` |
-| `apps/android/src/dev/resources/demo/**` + `client/public/workspaces/**` | `workspaces/**` | `pnpm workspaces:build` |
+| `apps/dev-server/client/public/workspaces/**` | `workspaces/**` | `pnpm workspaces:build` |
 
-`acme_pos` under `demo/**` is generated output; edit
-their `workspaces/<slug>/` definitions instead.
+`client/public/workspaces/**` is generated output; edit the `workspaces/<slug>/` definitions
+instead. The APK's `apps/android/src/dev/resources/demo/**` tree is derived from it at build
+time (`syncDemoWorkspaces`) and is gitignored.
 
 Each has a `--check` variant (`icons:check`, `workspaces:check`). Component types are DivKit's
 own and are checked by `tsc` against `@divkitframework/jsonbuilder`, not by a hand-maintained
