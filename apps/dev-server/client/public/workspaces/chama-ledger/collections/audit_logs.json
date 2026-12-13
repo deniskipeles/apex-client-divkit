@@ -1,0 +1,63 @@
+{
+  "id": 7,
+  "name": "audit_logs",
+  "schema": {
+    "fields": {
+      "actor": {
+        "type": "string",
+        "required": true,
+        "uid": "audit_logs_actor"
+      },
+      "action": {
+        "type": "string",
+        "required": true,
+        "uid": "audit_logs_action"
+      },
+      "entity_type": {
+        "type": "string",
+        "required": true,
+        "uid": "audit_logs_entity_type"
+      },
+      "entity_id": {
+        "type": "string",
+        "uid": "audit_logs_entity_id"
+      },
+      "detail": {
+        "type": "string",
+        "uid": "audit_logs_detail"
+      },
+      "timestamp": {
+        "type": "string",
+        "required": true,
+        "uid": "audit_logs_timestamp"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "none",
+      "delete": "none"
+    }
+  },
+  "seed": [
+    {
+      "id": "aud_1",
+      "actor": "Chair",
+      "action": "LOCK_CYCLE",
+      "entity_type": "cycle",
+      "entity_id": "cyc_1",
+      "detail": "Locked Cycle 1 · Oct 2026 after Grace Wanjiku payout",
+      "timestamp": "2026-10-31 16:05"
+    },
+    {
+      "id": "aud_2",
+      "actor": "Chair",
+      "action": "RECORD_REPAYMENT",
+      "entity_type": "loan",
+      "entity_id": "loan_1",
+      "detail": "Recorded KES 2200 repayment from Peter Ochieng",
+      "timestamp": "2026-12-01 10:00"
+    }
+  ]
+}

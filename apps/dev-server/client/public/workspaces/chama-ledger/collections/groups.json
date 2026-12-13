@@ -1,0 +1,89 @@
+{
+  "id": 1,
+  "name": "groups",
+  "schema": {
+    "fields": {
+      "name": {
+        "type": "string",
+        "required": true,
+        "min_length": 2,
+        "max_length": 80,
+        "uid": "groups_name"
+      },
+      "currency": {
+        "type": "string",
+        "required": true,
+        "max_length": 8,
+        "uid": "groups_currency"
+      },
+      "contribution_amount": {
+        "type": "number",
+        "required": true,
+        "min": 1,
+        "uid": "groups_contribution_amount"
+      },
+      "frequency": {
+        "type": "select",
+        "options": [
+          "Weekly",
+          "Bi-Weekly",
+          "Monthly"
+        ],
+        "uid": "groups_frequency"
+      },
+      "start_date": {
+        "type": "string",
+        "required": true,
+        "uid": "groups_start_date"
+      },
+      "default_interest_rate": {
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "uid": "groups_default_interest_rate"
+      },
+      "rotation_rule": {
+        "type": "string",
+        "max_length": 160,
+        "uid": "groups_rotation_rule"
+      },
+      "require_auth": {
+        "type": "select",
+        "options": [
+          "off",
+          "on"
+        ],
+        "uid": "groups_require_auth"
+      },
+      "status": {
+        "type": "select",
+        "options": [
+          "active",
+          "paused"
+        ],
+        "uid": "groups_status"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": [
+    {
+      "id": "grp_default",
+      "name": "Kilimani Builders Chama",
+      "currency": "KES",
+      "contribution_amount": 2000,
+      "frequency": "Monthly",
+      "start_date": "2026-09-01",
+      "default_interest_rate": 10,
+      "rotation_rule": "Fixed rotation by member number; cycle locks after payout",
+      "require_auth": "off",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,563 @@
+import {
+  DivGallery,
+  DivImage,
+  DivSolidBackground,
+  DivState,
+  DivText,
+  NumberVariable,
+  StringVariable,
+  divCard,
+  expression,
+  matchParent,
+  weighted,
+} from '@divkitframework/jsonbuilder'
+import {
+  auditAction,
+  container,
+  filterPill,
+  formInput,
+  headerBar,
+  icon,
+  listBlock,
+  refreshAllActionSet,
+  setVar,
+  statusBadge,
+} from './shared.ts'
+
+const variables = [
+  new StringVariable({ name: 'chama.reg_view', value: 'contributions' }),
+  new StringVariable({ name: 'chama.cycles_json', value: '[]' }),
+  new NumberVariable({ name: 'chama.cycles_count', value: 0 }),
+  new StringVariable({ name: 'chama.c1_paid_json', value: '[]' }),
+  new StringVariable({ name: 'chama.c2_paid_json', value: '[]' }),
+  new StringVariable({ name: 'chama.c3_paid_json', value: '[]' }),
+  // Contribution modal
+  new StringVariable({ name: 'chama.show_contrib_modal', value: 'closed' }),
+  new StringVariable({ name: 'chama.contrib_member_id', value: '' }),
+  new StringVariable({ name: 'chama.contrib_member_name', value: '' }),
+  new StringVariable({ name: 'chama.contrib_cycle_id', value: 'cyc_3' }),
+  new StringVariable({ name: 'chama.contrib_cycle_label', value: 'Cycle 3 · Dec 2026' }),
+  new StringVariable({ name: 'chama.contrib_amount', value: '2000' }),
+  new StringVariable({ name: 'chama.contrib_date', value: '' }),
+  new StringVariable({ name: 'chama.contrib_ref', value: '' }),
+  new StringVariable({ name: 'chama.contrib_notes', value: '' }),
+  new StringVariable({ name: 'chama.contrib_photo', value: '' }),
+  new StringVariable({ name: 'chama.contrib_photo_status', value: 'IDLE' }),
+  // Payout modal
+  new StringVariable({ name: 'chama.show_payout_modal', value: 'closed' }),
+  new StringVariable({ name: 'chama.pay_cycle_id', value: '' }),
+  new StringVariable({ name: 'chama.pay_cycle_label', value: '' }),
+  new StringVariable({ name: 'chama.pay_recipient_id', value: '' }),
+  new StringVariable({ name: 'chama.pay_recipient_name', value: '' }),
+  new StringVariable({ name: 'chama.pay_amount', value: '10000' }),
+  new StringVariable({ name: 'chama.pay_ref', value: '' }),
+  new StringVariable({ name: 'chama.pay_notes', value: '' }),
+  new StringVariable({ name: 'chama.last_tx_id', value: '' }),
+]
+
+const openContribCell = (cycleId: string, cycleLabel: string, paidVar: string, statusText: string, paidColor: string, unpaidColor: string, unpaidFg: string) => {
+  const isPaidCond = `contains(${paidVar}, '"member_id":"' + item.id + '"')`
+  return container({
+    width: weighted(1),
+    height: { type: 'fixed', value: 38 },
+    background: [new DivSolidBackground({ color: expression(`@{${isPaidCond} ? '#DCFCE7' : '${unpaidColor}'}`) })],
+    border: {
+      corner_radius: 8,
+      stroke: { color: expression(`@{${isPaidCond} ? '#86EFAC' : '#E2E8F0'}`), width: 1 },
+    },
+    content_alignment_horizontal: 'center',
+    content_alignment_vertical: 'center',
+    actions: [
+      setVar(`c_mid_${cycleId}`, 'chama.contrib_member_id', expression('@{item.id}')),
+      setVar(`c_mname_${cycleId}`, 'chama.contrib_member_name', expression('@{item.name}')),
+      setVar(`c_cid_${cycleId}`, 'chama.contrib_cycle_id', cycleId),
+      setVar(`c_clbl_${cycleId}`, 'chama.contrib_cycle_label', cycleLabel),
+      setVar(`c_amt_${cycleId}`, 'chama.contrib_amount', expression('@{toString(toInteger(chama.contribution_amount))}')),
+      setVar(`c_dt_${cycleId}`, 'chama.contrib_date', expression("@{format_date(now(), 'yyyy-MM-dd')}")),
+      setVar(`c_ref_${cycleId}`, 'chama.contrib_ref', ''),
+      setVar(`c_notes_${cycleId}`, 'chama.contrib_notes', ''),
+      setVar(`c_photo_${cycleId}`, 'chama.contrib_photo', ''),
+      setVar(`c_open_${cycleId}`, 'chama.show_contrib_modal', 'open'),
+    ],
+    items: [
+      new DivText({
+        text: expression(`@{${isPaidCond} ? 'PAID' : '${statusText}'}`),
+        font_size: 11,
+        font_weight: 'bold',
+        text_color: expression(`@{${isPaidCond} ? '${paidColor}' : '${unpaidFg}'}`),
+        text_alignment_horizontal: 'center',
+      }),
+    ],
+  })
+}
+
+const registerRowCard = container({
+  orientation: 'vertical',
+  width: matchParent(),
+  background: [new DivSolidBackground({ color: '#FFFFFF' })],
+  border: { corner_radius: 14, stroke: { color: '#E2E8F0', width: 1 } },
+  paddings: { top: 10, bottom: 10, left: 12, right: 12 },
+  items: [
+    container({
+      orientation: 'horizontal',
+      width: matchParent(),
+      content_alignment_vertical: 'center',
+      margins: { bottom: 8 },
+      items: [
+        new DivText({ text: expression('@{item.name}'), font_size: 13, font_weight: 'bold', text_color: '#0F172A', width: weighted(1), max_lines: 1 }),
+        new DivText({ text: expression('@{item.member_no}'), font_size: 11, text_color: '#64748B' }),
+      ],
+    }),
+    container({
+      orientation: 'horizontal',
+      width: matchParent(),
+      items: [
+        openContribCell('cyc_1', 'Cycle 1 · Oct 2026', 'chama.c1_paid_json', 'LATE', '#15803D', '#FEE2E2', '#DC2626'),
+        container({ width: { type: 'fixed', value: 6 } }),
+        openContribCell('cyc_2', 'Cycle 2 · Nov 2026', 'chama.c2_paid_json', 'LATE', '#15803D', '#FEE2E2', '#DC2626'),
+        container({ width: { type: 'fixed', value: 6 } }),
+        openContribCell('cyc_3', 'Cycle 3 · Dec 2026', 'chama.c3_paid_json', 'PENDING', '#15803D', '#FEF3C7', '#B45309'),
+      ],
+    }),
+  ],
+})
+
+const cycleRowCard = container({
+  orientation: 'vertical',
+  width: matchParent(),
+  background: [new DivSolidBackground({ color: '#FFFFFF' })],
+  border: { corner_radius: 14, stroke: { color: '#E2E8F0', width: 1 } },
+  paddings: { top: 12, bottom: 12, left: 12, right: 12 },
+  items: [
+    container({
+      orientation: 'horizontal',
+      width: matchParent(),
+      content_alignment_vertical: 'center',
+      items: [
+        container({
+          orientation: 'vertical',
+          width: weighted(1),
+          margins: { right: 8 },
+          items: [
+            new DivText({ text: expression('@{item.label}'), font_size: 14, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
+            new DivText({
+              text: expression('Recipient: @{item.recipient_name} • Due @{item.due_date}'),
+              font_size: 11,
+              text_color: '#64748B',
+              margins: { top: 2 },
+              max_lines: 1,
+            }),
+          ],
+        }),
+        statusBadge(
+          expression("@{item.status == 'locked' ? 'LOCKED' : (item.status == 'paid' ? 'PAID' : 'PENDING')}"),
+          expression("@{item.status == 'locked' ? '#E2E8F0' : (item.status == 'paid' ? '#DCFCE7' : '#FEF3C7')}"),
+          expression("@{item.status == 'locked' ? '#334155' : (item.status == 'paid' ? '#15803D' : '#B45309')}"),
+        ),
+      ],
+    }),
+    container({
+      orientation: 'horizontal',
+      width: matchParent(),
+      content_alignment_vertical: 'center',
+      margins: { top: 10 },
+      items: [
+        new DivText({
+          text: expression('Pot: @{chama.currency} @{item.expected_amount}'),
+          font_size: 13,
+          font_weight: 'bold',
+          text_color: '#059669',
+          width: weighted(1),
+        }),
+        container({
+          width: { type: 'wrap_content' },
+          background: [new DivSolidBackground({ color: '#064E3B' })],
+          border: { corner_radius: 8 },
+          paddings: { left: 12, right: 12, top: 6, bottom: 6 },
+          visibility: expression("@{item.status == 'pending' ? 'visible' : 'gone'}"),
+          actions: [
+            setVar('p_cid', 'chama.pay_cycle_id', expression('@{item.id}')),
+            setVar('p_clbl', 'chama.pay_cycle_label', expression('@{item.label}')),
+            setVar('p_rid', 'chama.pay_recipient_id', expression('@{item.recipient_member_id}')),
+            setVar('p_rname', 'chama.pay_recipient_name', expression('@{item.recipient_name}')),
+            setVar('p_amt', 'chama.pay_amount', expression('@{toString(toInteger(item.expected_amount))}')),
+            setVar('p_ref', 'chama.pay_ref', ''),
+            setVar('p_notes', 'chama.pay_notes', 'Cycle payout'),
+            setVar('p_open', 'chama.show_payout_modal', 'open'),
+          ],
+          items: [new DivText({ text: 'Record Payout', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
+        }),
+        container({
+          width: { type: 'wrap_content' },
+          background: [new DivSolidBackground({ color: '#F1F5F9' })],
+          border: { corner_radius: 8, stroke: { color: '#CBD5E1', width: 1 } },
+          paddings: { left: 12, right: 12, top: 6, bottom: 6 },
+          visibility: expression("@{item.status == 'paid' ? 'visible' : 'gone'}"),
+          actions: [
+            {
+              log_id: 'lock_cycle',
+              url: 'local-db://op/db.update',
+              payload: { collection: 'cycles', id: '@{item.id}', data: { status: 'locked' } },
+            },
+            auditAction('aud_lock_cyc', 'LOCK_CYCLE', 'cycle', '@{item.id}', "@{'Locked ' + item.label}"),
+            ...refreshAllActionSet('cyc_locked'),
+          ],
+          items: [new DivText({ text: 'Lock Cycle', font_size: 12, font_weight: 'bold', text_color: '#334155' })],
+        }),
+      ],
+    }),
+  ],
+})
+
+const contribModalLayer = container({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [new DivSolidBackground({ color: '#990F172A' })],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 18, right: 18, top: 20, bottom: 20 },
+  visibility: expression("@{chama.show_contrib_modal == 'open' ? 'visible' : 'gone'}"),
+  actions: [{ log_id: 'contrib_scrim_noop', url: 'app://noop' }],
+  items: [
+    container({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [new DivSolidBackground({ color: '#FFFFFF' })],
+      border: { corner_radius: 18 },
+      paddings: { top: 18, bottom: 18, left: 16, right: 16 },
+      actions: [{ log_id: 'contrib_panel_noop', url: 'app://noop' }],
+      items: [
+        new DivText({ text: 'Record Contribution', font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
+        new DivText({
+          text: expression('@{chama.contrib_member_name} • @{chama.contrib_cycle_label}'),
+          font_size: 12,
+          text_color: '#059669',
+          font_weight: 'bold',
+          margins: { top: 2, bottom: 12 },
+        }),
+        new DivText({ text: 'AMOUNT RECEIVED', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 4 } }),
+        formInput('in_contrib_amt', 'chama.contrib_amount', '2000', 'number'),
+        new DivText({ text: 'DATE PAID (YYYY-MM-DD)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        formInput('in_contrib_date', 'chama.contrib_date', '2026-12-12'),
+        new DivText({ text: 'REFERENCE NUMBER', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        formInput('in_contrib_ref', 'chama.contrib_ref', 'e.g. CASH-DEC-03 or MPESA-REF'),
+        new DivText({ text: 'NOTES', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        formInput('in_contrib_notes', 'chama.contrib_notes', 'Optional note'),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          height: { type: 'fixed', value: 42 },
+          margins: { top: 10 },
+          background: [new DivSolidBackground({ color: '#EFF6FF' })],
+          border: { corner_radius: 10, stroke: { color: '#BFDBFE', width: 1 } },
+          content_alignment_horizontal: 'center',
+          content_alignment_vertical: 'center',
+          actions: [
+            {
+              log_id: 'contrib_attach_photo',
+              url: 'tools://image-manipulation/resize',
+              payload: { options: { max_dimension: '512', camera: 'true' }, output: { uri: 'chama.contrib_photo', status: 'chama.contrib_photo_status' } },
+            },
+          ],
+          items: [
+            icon('camera', '#2563EB', 18, { right: 8 }),
+            new DivText({
+              text: expression("@{chama.contrib_photo == '' ? 'Attach Proof / Receipt Photo' : 'Photo Attached ✓'}"),
+              font_size: 12,
+              font_weight: 'bold',
+              text_color: '#2563EB',
+            }),
+          ],
+        }),
+        new DivImage({
+          image_url: expression('@{chama.contrib_photo}'),
+          width: matchParent(),
+          height: { type: 'fixed', value: 72 },
+          scale: 'fit',
+          margins: { top: 8 },
+          visibility: expression("@{chama.contrib_photo != '' ? 'visible' : 'gone'}"),
+        }),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 14 },
+          items: [
+            container({
+              width: weighted(1),
+              height: { type: 'fixed', value: 42 },
+              background: [new DivSolidBackground({ color: '#F1F5F9' })],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('close_contrib_modal', 'chama.show_contrib_modal', 'closed')],
+              items: [new DivText({ text: 'Cancel', font_size: 13, font_weight: 'bold', text_color: '#475569', text_alignment_horizontal: 'center' })],
+            }),
+            container({ width: { type: 'fixed', value: 10 } }),
+            container({
+              width: weighted(1),
+              height: { type: 'fixed', value: 42 },
+              background: [new DivSolidBackground({ color: '#059669' })],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [
+                setVar('sync_ca', 'chama.contrib_amount', expression('@{chama.contrib_amount}')),
+                setVar('sync_cd', 'chama.contrib_date', expression('@{chama.contrib_date}')),
+                setVar('sync_cr', 'chama.contrib_ref', expression('@{chama.contrib_ref}')),
+                setVar('sync_cn', 'chama.contrib_notes', expression('@{chama.contrib_notes}')),
+                {
+                  log_id: 'insert_contrib_tx',
+                  url: 'local-db://op/db.insert',
+                  payload: {
+                    collection: 'transactions',
+                    data: {
+                      group_id: 'grp_default',
+                      date: "@{chama.contrib_date != '' ? chama.contrib_date : format_date(now(), 'yyyy-MM-dd')}",
+                      type: 'Contribution',
+                      direction: 'in',
+                      member_id: '@{chama.contrib_member_id}',
+                      party_name: '@{chama.contrib_member_name}',
+                      cycle_id: '@{chama.contrib_cycle_id}',
+                      cycle_label: '@{chama.contrib_cycle_label}',
+                      loan_id: '',
+                      amount: '@{toNumber(chama.contrib_amount)}',
+                      reference: '@{chama.contrib_ref}',
+                      notes: '@{chama.contrib_notes}',
+                      attachment_url: '@{chama.contrib_photo}',
+                      created_by: 'Chair',
+                      created_at: "@{format_date(now(), 'yyyy-MM-dd HH:mm')}",
+                      reverses_transaction_id: '',
+                      reversed_by_transaction_id: '',
+                      status: 'posted',
+                    },
+                    output: { id: 'chama.last_tx_id' },
+                  },
+                },
+                auditAction(
+                  'aud_contrib',
+                  'RECORD_CONTRIBUTION',
+                  'transaction',
+                  '@{chama.last_tx_id}',
+                  "@{chama.contrib_member_name + ' • ' + chama.contrib_cycle_label + ' • ' + chama.contrib_amount}",
+                ),
+                ...refreshAllActionSet('after_contrib'),
+                setVar('done_contrib_modal', 'chama.show_contrib_modal', 'closed'),
+              ],
+              items: [new DivText({ text: 'Record Entry', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', text_alignment_horizontal: 'center' })],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
+const payoutModalLayer = container({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [new DivSolidBackground({ color: '#990F172A' })],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 18, right: 18, top: 20, bottom: 20 },
+  visibility: expression("@{chama.show_payout_modal == 'open' ? 'visible' : 'gone'}"),
+  actions: [{ log_id: 'pay_scrim_noop', url: 'app://noop' }],
+  items: [
+    container({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [new DivSolidBackground({ color: '#FFFFFF' })],
+      border: { corner_radius: 18 },
+      paddings: { top: 18, bottom: 18, left: 16, right: 16 },
+      actions: [{ log_id: 'pay_panel_noop', url: 'app://noop' }],
+      items: [
+        new DivText({ text: 'Record Cycle Payout', font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
+        new DivText({
+          text: expression('@{chama.pay_cycle_label} → @{chama.pay_recipient_name}'),
+          font_size: 12,
+          text_color: '#059669',
+          font_weight: 'bold',
+          margins: { top: 2, bottom: 12 },
+        }),
+        new DivText({ text: 'PAYOUT AMOUNT', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 4 } }),
+        formInput('in_pay_amt', 'chama.pay_amount', '10000', 'number'),
+        new DivText({ text: 'REFERENCE NUMBER', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        formInput('in_pay_ref', 'chama.pay_ref', 'e.g. PAY-003'),
+        new DivText({ text: 'NOTES', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        formInput('in_pay_notes', 'chama.pay_notes', 'Paid externally'),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 14 },
+          items: [
+            container({
+              width: weighted(1),
+              height: { type: 'fixed', value: 42 },
+              background: [new DivSolidBackground({ color: '#F1F5F9' })],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('close_pay_modal', 'chama.show_payout_modal', 'closed')],
+              items: [new DivText({ text: 'Cancel', font_size: 13, font_weight: 'bold', text_color: '#475569', text_alignment_horizontal: 'center' })],
+            }),
+            container({ width: { type: 'fixed', value: 10 } }),
+            container({
+              width: weighted(1),
+              height: { type: 'fixed', value: 42 },
+              background: [new DivSolidBackground({ color: '#064E3B' })],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [
+                setVar('sync_pa', 'chama.pay_amount', expression('@{chama.pay_amount}')),
+                setVar('sync_pr', 'chama.pay_ref', expression('@{chama.pay_ref}')),
+                setVar('sync_pn', 'chama.pay_notes', expression('@{chama.pay_notes}')),
+                {
+                  log_id: 'insert_payout_tx',
+                  url: 'local-db://op/db.insert',
+                  payload: {
+                    collection: 'transactions',
+                    data: {
+                      group_id: 'grp_default',
+                      date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      type: 'Payout',
+                      direction: 'out',
+                      member_id: '@{chama.pay_recipient_id}',
+                      party_name: '@{chama.pay_recipient_name}',
+                      cycle_id: '@{chama.pay_cycle_id}',
+                      cycle_label: '@{chama.pay_cycle_label}',
+                      loan_id: '',
+                      amount: '@{toNumber(chama.pay_amount)}',
+                      reference: '@{chama.pay_ref}',
+                      notes: '@{chama.pay_notes}',
+                      attachment_url: '',
+                      created_by: 'Chair',
+                      created_at: "@{format_date(now(), 'yyyy-MM-dd HH:mm')}",
+                      reverses_transaction_id: '',
+                      reversed_by_transaction_id: '',
+                      status: 'posted',
+                    },
+                    output: { id: 'chama.last_tx_id' },
+                  },
+                },
+                {
+                  log_id: 'mark_cycle_paid',
+                  url: 'local-db://op/db.update',
+                  payload: {
+                    collection: 'cycles',
+                    id: '@{chama.pay_cycle_id}',
+                    data: {
+                      status: 'paid',
+                      payout_transaction_id: '@{chama.last_tx_id}',
+                      paid_date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                    },
+                  },
+                },
+                auditAction(
+                  'aud_payout',
+                  'RECORD_PAYOUT',
+                  'cycle',
+                  '@{chama.pay_cycle_id}',
+                  "@{chama.pay_cycle_label + ' paid to ' + chama.pay_recipient_name}",
+                ),
+                ...refreshAllActionSet('after_payout'),
+                setVar('done_pay_modal', 'chama.show_payout_modal', 'closed'),
+              ],
+              items: [new DivText({ text: 'Confirm Payout', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', text_alignment_horizontal: 'center' })],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
+const contributionsTabView = new DivGallery({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  paddings: { top: 8, bottom: 12, left: 12, right: 12 },
+  items: [
+    container({
+      orientation: 'horizontal',
+      width: matchParent(),
+      paddings: { left: 12, right: 12, bottom: 8 },
+      items: [
+        new DivText({ text: 'Cycle 1', font_size: 11, font_weight: 'bold', text_color: '#64748B', width: weighted(1), text_alignment_horizontal: 'center' }),
+        container({ width: { type: 'fixed', value: 6 } }),
+        new DivText({ text: 'Cycle 2', font_size: 11, font_weight: 'bold', text_color: '#64748B', width: weighted(1), text_alignment_horizontal: 'center' }),
+        container({ width: { type: 'fixed', value: 6 } }),
+        new DivText({ text: 'Cycle 3', font_size: 11, font_weight: 'bold', text_color: '#64748B', width: weighted(1), text_alignment_horizontal: 'center' }),
+      ],
+    }),
+    listBlock('chama.members_json', registerRowCard, 10, 'No members registered'),
+  ],
+})
+
+const payoutsTabView = new DivGallery({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  paddings: { top: 8, bottom: 12, left: 12, right: 12 },
+  items: [listBlock('chama.cycles_json', cycleRowCard, 10, 'No cycles configured')],
+})
+
+export const registerCard = divCard({}, {
+  log_id: 'chama_register_card',
+  variables,
+  states: [
+    {
+      state_id: 0,
+      div: container({
+        orientation: 'overlap',
+        width: matchParent(),
+        height: matchParent(),
+        items: [
+          container({
+            orientation: 'vertical',
+            width: matchParent(),
+            height: matchParent(),
+            background: [new DivSolidBackground({ color: '#F8FAFC' })],
+            items: [
+              headerBar(
+                'Register & Payouts',
+                'Tap any cell to record external cash received',
+              ),
+              container({
+                orientation: 'horizontal',
+                width: matchParent(),
+                paddings: { top: 10, bottom: 6, left: 12, right: 12 },
+                items: [
+                  filterPill('rv', 'chama.reg_view', 'Contributions Grid', 'contributions'),
+                  container({ width: { type: 'fixed', value: 8 } }),
+                  filterPill('rv', 'chama.reg_view', 'Payouts & Rotation', 'payouts'),
+                ],
+              }),
+              container({
+                orientation: 'vertical',
+                width: matchParent(),
+                height: weighted(1),
+                items: [
+                  new DivState({
+                    id: 'reg_state_view',
+                    width: matchParent(),
+                    height: matchParent(),
+                    state_id_variable: 'chama.reg_view',
+                    default_state_id: 'contributions',
+                    states: [
+                      { state_id: 'contributions', div: contributionsTabView },
+                      { state_id: 'payouts', div: payoutsTabView },
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+          contribModalLayer,
+          payoutModalLayer,
+        ],
+      }),
+    },
+  ],
+})

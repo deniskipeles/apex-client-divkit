@@ -1,0 +1,649 @@
+{
+  "type": "container",
+  "background": [
+    {
+      "type": "solid",
+      "color": "#F8FAFC"
+    }
+  ],
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#064E3B"
+        }
+      ],
+      "content_alignment_vertical": "center",
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "url": "nav://pop"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#047857"
+            }
+          ],
+          "border": {
+            "corner_radius": 10,
+            "border": {
+              "corner_radius": 10
+            }
+          },
+          "content_alignment_horizontal": "center",
+          "content_alignment_vertical": "center",
+          "height": {
+            "type": "fixed",
+            "value": 38
+          },
+          "items": [
+            {
+              "type": "image",
+              "height": {
+                "type": "fixed",
+                "value": 18
+              },
+              "image_url": "icons://native/arrow_back",
+              "tint_color": "#FFFFFF",
+              "width": {
+                "type": "fixed",
+                "value": 18
+              }
+            }
+          ],
+          "margins": {
+            "right": 10
+          },
+          "width": {
+            "type": "fixed",
+            "value": 38
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 18,
+              "font_weight": "bold",
+              "max_lines": 1,
+              "text": "@{chama.stmt_member_name}",
+              "text_color": "#FFFFFF"
+            },
+            {
+              "type": "text",
+              "font_size": 12,
+              "margins": {
+                "top": 2
+              },
+              "max_lines": 1,
+              "text": "@{chama.stmt_member_no} • Status: @{chama.stmt_member_status}",
+              "text_color": "#A7F3D0"
+            }
+          ],
+          "orientation": "vertical",
+          "width": {
+            "type": "match_parent",
+            "weight": 1
+          }
+        }
+      ],
+      "orientation": "horizontal",
+      "paddings": {
+        "top": 26,
+        "bottom": 14,
+        "left": 14,
+        "right": 14
+      },
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "gallery",
+      "height": {
+        "type": "match_parent",
+        "weight": 1
+      },
+      "items": [
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#A7F3D0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "CONTRIBUTIONS",
+                  "text_color": "#059669"
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 3
+                  },
+                  "max_lines": 1,
+                  "text": "@{chama.currency} @{chama.stmt_contrib}",
+                  "text_color": "#059669"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "width": {
+                "type": "fixed",
+                "value": 8
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "NET EQUITY",
+                  "text_color": "#0F172A"
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 3
+                  },
+                  "max_lines": 1,
+                  "text": "@{chama.currency} @{chama.stmt_balance}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 10
+          },
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "LOANS TAKEN",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 3
+                  },
+                  "max_lines": 1,
+                  "text": "@{chama.currency} @{chama.stmt_loans}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "width": {
+                "type": "fixed",
+                "value": 8
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "REPAID",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 3
+                  },
+                  "max_lines": 1,
+                  "text": "@{chama.currency} @{chama.stmt_repay}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "width": {
+                "type": "fixed",
+                "value": 8
+              }
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "FINES",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "text",
+                  "font_size": 16,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 3
+                  },
+                  "max_lines": 1,
+                  "text": "@{chama.currency} @{chama.stmt_fines}",
+                  "text_color": "#0F172A"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 12
+          },
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "export_member_csv",
+                  "url": "tools://files/write",
+                  "payload": {
+                    "options": {
+                      "path": "exports/member_@{chama.stmt_member_no}_statement.csv",
+                      "content": "Member,Number,Contributions,Payouts,LoansTaken,Repayments,Fines,NetEquity\n@{chama.stmt_member_name},@{chama.stmt_member_no},@{chama.stmt_contrib},@{chama.stmt_payouts},@{chama.stmt_loans},@{chama.stmt_repay},@{chama.stmt_fines},@{chama.stmt_balance}\n"
+                    },
+                    "output": {
+                      "path": "chama.stmt_export_path",
+                      "status": "chama.stmt_export_status"
+                    }
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#064E3B"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "border": {
+                  "corner_radius": 10
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 40
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "Export CSV",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "#FFFFFF"
+                }
+              ],
+              "margins": {
+                "right": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "copy_member_whatsapp",
+                  "url": "tools://clipboard/copy",
+                  "payload": {
+                    "options": {
+                      "op": "copy",
+                      "text": "@{chama.group_name} Statement — @{chama.stmt_member_name} (@{chama.stmt_member_no})\nContributions: @{chama.currency} @{chama.stmt_contrib}\nPayouts: @{chama.currency} @{chama.stmt_payouts}\nLoans: @{chama.currency} @{chama.stmt_loans} | Repaid: @{chama.currency} @{chama.stmt_repay}\nFines: @{chama.currency} @{chama.stmt_fines}\nNet Equity: @{chama.currency} @{chama.stmt_balance}"
+                    },
+                    "output": {
+                      "status": "chama.stmt_export_status"
+                    }
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#EFF6FF"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#BFDBFE",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 40
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "Copy Summary",
+                  "text_alignment_horizontal": "center",
+                  "text_color": "#2563EB"
+                }
+              ],
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            }
+          ],
+          "margins": {
+            "bottom": 12
+          },
+          "orientation": "horizontal",
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "text",
+          "font_size": 11,
+          "margins": {
+            "bottom": 8
+          },
+          "text": "Export: @{chama.stmt_export_status} @{chama.stmt_export_path}",
+          "text_color": "#64748B",
+          "visibility": "@{chama.stmt_export_status != 'IDLE' ? 'visible' : 'gone'}"
+        },
+        {
+          "type": "text",
+          "font_size": 11,
+          "font_weight": "bold",
+          "margins": {
+            "bottom": 8
+          },
+          "text": "MEMBER TRANSACTIONS",
+          "text_color": "#64748B"
+        },
+        {
+          "type": "custom",
+          "custom_type": "json_list",
+          "custom_props": {
+            "data_var": "chama.stmt_tx_json",
+            "empty_text": "No transactions for this member",
+            "row_card": {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#FFFFFF"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "@{item.type}",
+                      "text_color": "#0F172A"
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "margins": {
+                        "top": 2
+                      },
+                      "text": "@{item.date} • Ref @{item.reference}",
+                      "text_color": "#64748B"
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 13,
+                  "font_weight": "bold",
+                  "text": "@{chama.currency} @{item.amount}",
+                  "text_color": "@{item.direction == 'in' ? '#059669' : '#DC2626'}"
+                }
+              ],
+              "orientation": "horizontal",
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            "item_spacing": 8
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "top": 12,
+        "bottom": 14,
+        "left": 12,
+        "right": 12
+      },
+      "width": {
+        "type": "match_parent"
+      }
+    }
+  ],
+  "orientation": "vertical",
+  "width": {
+    "type": "match_parent"
+  }
+}

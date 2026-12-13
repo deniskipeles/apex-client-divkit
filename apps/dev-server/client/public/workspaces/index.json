@@ -49,6 +49,22 @@
       }
     },
     {
+      "slug": "chama-ledger",
+      "manifestId": "chama_ledger",
+      "title": "Chama Ledger",
+      "subtitle": "Chair cashbook, member ledger & loans",
+      "accent": "#064E3B",
+      "terminal": "CHAIR-001",
+      "cardCount": 8,
+      "collectionCount": 7,
+      "android": true,
+      "version": {
+        "major": 1,
+        "minor": 0,
+        "patch": 0
+      }
+    },
+    {
       "slug": "acme-pos",
       "manifestId": "acme_pos",
       "title": "Apex POS Terminal",

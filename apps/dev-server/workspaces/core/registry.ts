@@ -2,6 +2,7 @@ import { acmePos } from '../acme-pos/index.ts'
 import { ownerPos } from '../apex-kiosk/index.ts'
 import { customerPos } from '../customer-pos/index.ts'
 import { motorbike } from '../motorbike/index.ts'
+import { chamaLedger } from '../chama-ledger/index.ts'
 import type { WorkspaceDefinition } from './types.ts'
 
 /**
@@ -12,6 +13,7 @@ export const WORKSPACES: WorkspaceDefinition[] = [
   motorbike,
   ownerPos,
   customerPos,
+  chamaLedger,
   acmePos,
 ]
 

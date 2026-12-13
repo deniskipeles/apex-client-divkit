@@ -1,0 +1,54 @@
+{
+  "title": "Chama Ledger",
+  "subtitle": "Append-only chair cashbook, contributions, rotation & loans",
+  "entries": [
+    {
+      "file": "chama_dashboard",
+      "label": "Dashboard",
+      "icon": "dashboard",
+      "subtitle": "Derived cash, dues & alerts"
+    },
+    {
+      "file": "chama_members",
+      "label": "Members",
+      "icon": "group",
+      "subtitle": "Roster & rotation order"
+    },
+    {
+      "file": "chama_register",
+      "label": "Register & Payouts",
+      "icon": "calendar",
+      "subtitle": "Cycle grid & rotation payouts"
+    },
+    {
+      "file": "chama_loans",
+      "label": "Loans",
+      "icon": "wallet",
+      "subtitle": "Loans out, loans in & repayments"
+    },
+    {
+      "file": "chama_ledger",
+      "label": "Cashbook Ledger",
+      "icon": "receipt",
+      "subtitle": "Append-only entries & reversals"
+    },
+    {
+      "file": "chama_member_statement",
+      "label": "Member Statement",
+      "icon": "person",
+      "subtitle": "Individual equity & history"
+    },
+    {
+      "file": "chama_reports",
+      "label": "Reports & Export",
+      "icon": "bar_chart",
+      "subtitle": "CSV, JSON backup & WhatsApp summary"
+    },
+    {
+      "file": "chama_settings",
+      "label": "Settings & Audit",
+      "icon": "settings",
+      "subtitle": "Rules, lock & audit trail"
+    }
+  ]
+}

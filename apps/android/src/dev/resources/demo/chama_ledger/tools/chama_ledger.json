@@ -1,0 +1,4811 @@
+{
+  "type": "container",
+  "height": {
+    "type": "match_parent"
+  },
+  "items": [
+    {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#F8FAFC"
+        }
+      ],
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "background": [
+            {
+              "type": "solid",
+              "color": "#064E3B"
+            }
+          ],
+          "content_alignment_vertical": "center",
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 19,
+                  "font_weight": "bold",
+                  "max_lines": 1,
+                  "text": "Cashbook Ledger",
+                  "text_color": "#FFFFFF"
+                },
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "margins": {
+                    "top": 2
+                  },
+                  "max_lines": 1,
+                  "text": "@{toInteger(chama.tx_count)} entries • Append-only audit trail",
+                  "text_color": "#A7F3D0"
+                }
+              ],
+              "margins": {
+                "right": 8
+              },
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "ntx_type",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "Expense"
+                    },
+                    "variable_name": "chama.new_tx_type"
+                  }
+                },
+                {
+                  "log_id": "ntx_dir",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "out"
+                    },
+                    "variable_name": "chama.new_tx_dir"
+                  }
+                },
+                {
+                  "log_id": "ntx_mid",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.new_tx_member_id"
+                  }
+                },
+                {
+                  "log_id": "ntx_party",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.new_tx_party"
+                  }
+                },
+                {
+                  "log_id": "ntx_amt",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.new_tx_amount"
+                  }
+                },
+                {
+                  "log_id": "ntx_ref",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.new_tx_ref"
+                  }
+                },
+                {
+                  "log_id": "ntx_notes",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.new_tx_notes"
+                  }
+                },
+                {
+                  "log_id": "ntx_photo",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.new_tx_photo"
+                  }
+                },
+                {
+                  "log_id": "ntx_open",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "open"
+                    },
+                    "variable_name": "chama.show_tx_add_modal"
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#059669"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "border": {
+                  "corner_radius": 10
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "+ Entry",
+                  "text_color": "#FFFFFF"
+                }
+              ],
+              "paddings": {
+                "left": 12,
+                "right": 12,
+                "top": 8,
+                "bottom": 8
+              },
+              "width": {
+                "type": "wrap_content"
+              }
+            }
+          ],
+          "orientation": "horizontal",
+          "paddings": {
+            "top": 26,
+            "bottom": 14,
+            "left": 14,
+            "right": 14
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        },
+        {
+          "type": "gallery",
+          "height": {
+            "type": "match_parent",
+            "weight": 1
+          },
+          "items": [
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "tf_All",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "All"
+                        },
+                        "variable_name": "chama.tx_filter"
+                      }
+                    },
+                    {
+                      "log_id": "tf_all",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.tx_filter == 'All' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.tx_filter == 'All' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "All",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.tx_filter == 'All' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "tf_Contribution",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Contribution"
+                        },
+                        "variable_name": "chama.tx_filter"
+                      }
+                    },
+                    {
+                      "log_id": "tf_contrib",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "type": {
+                            "$eq": "Contribution"
+                          }
+                        },
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.tx_filter == 'Contribution' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.tx_filter == 'Contribution' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Contrib",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.tx_filter == 'Contribution' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "tf_Payout",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Payout"
+                        },
+                        "variable_name": "chama.tx_filter"
+                      }
+                    },
+                    {
+                      "log_id": "tf_payout",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "type": {
+                            "$eq": "Payout"
+                          }
+                        },
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.tx_filter == 'Payout' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.tx_filter == 'Payout' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Payouts",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.tx_filter == 'Payout' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "tf_Loan Out",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Loan Out"
+                        },
+                        "variable_name": "chama.tx_filter"
+                      }
+                    },
+                    {
+                      "log_id": "tf_loan",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "type": {
+                            "$eq": "Loan Out"
+                          }
+                        },
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.tx_filter == 'Loan Out' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.tx_filter == 'Loan Out' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Loans",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.tx_filter == 'Loan Out' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
+                {
+                  "type": "input",
+                  "id": "tx_search_in",
+                  "text_variable": "chama.tx_search",
+                  "hint_text": "Search member, ref or notes",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "focus": {
+                    "on_blur": [
+                      {
+                        "log_id": "sync_txs_blur",
+                        "typed": {
+                          "type": "set_variable",
+                          "value": {
+                            "type": "string",
+                            "value": "@{chama.tx_search}"
+                          },
+                          "variable_name": "chama.tx_search"
+                        }
+                      },
+                      {
+                        "log_id": "txs_blur",
+                        "url": "local-db://op/db.query",
+                        "payload": {
+                          "collection": "transactions",
+                          "filter": {
+                            "$or": [
+                              {
+                                "party_name": {
+                                  "$contains": "@{chama.tx_search}"
+                                }
+                              },
+                              {
+                                "reference": {
+                                  "$contains": "@{chama.tx_search}"
+                                }
+                              },
+                              {
+                                "notes": {
+                                  "$contains": "@{chama.tx_search}"
+                                }
+                              }
+                            ]
+                          },
+                          "select": {
+                            "id": "id",
+                            "date": "date",
+                            "type": "type",
+                            "direction": "direction",
+                            "member_id": "member_id",
+                            "party_name": "party_name",
+                            "cycle_id": "cycle_id",
+                            "cycle_label": "cycle_label",
+                            "loan_id": "loan_id",
+                            "amount": "amount",
+                            "reference": "reference",
+                            "notes": "notes",
+                            "attachment_url": "attachment_url",
+                            "created_by": "created_by",
+                            "created_at": "created_at",
+                            "reverses_transaction_id": "reverses_transaction_id",
+                            "reversed_by_transaction_id": "reversed_by_transaction_id",
+                            "status": "status"
+                          },
+                          "orderBy": [
+                            {
+                              "date": "desc"
+                            },
+                            {
+                              "created_at": "desc"
+                            }
+                          ],
+                          "limit": 100,
+                          "output": {
+                            "_json": "chama.tx_json",
+                            "_count": "chama.tx_count"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "sync_txs_tap",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.tx_search}"
+                        },
+                        "variable_name": "chama.tx_search"
+                      }
+                    },
+                    {
+                      "log_id": "txs_tap",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$or": [
+                            {
+                              "party_name": {
+                                "$contains": "@{chama.tx_search}"
+                              }
+                            },
+                            {
+                              "reference": {
+                                "$contains": "@{chama.tx_search}"
+                              }
+                            },
+                            {
+                              "notes": {
+                                "$contains": "@{chama.tx_search}"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#0F172A"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 40
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "Find",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "margins": {
+                    "left": 8
+                  },
+                  "paddings": {
+                    "left": 14,
+                    "right": 14
+                  },
+                  "width": {
+                    "type": "wrap_content"
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 12
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "custom",
+              "custom_type": "json_list",
+              "custom_props": {
+                "data_var": "chama.tx_json",
+                "empty_text": "No ledger entries match this filter",
+                "row_card": {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "stx_id",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.id}"
+                        },
+                        "variable_name": "chama.sel_tx_id"
+                      }
+                    },
+                    {
+                      "log_id": "stx_type",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.type}"
+                        },
+                        "variable_name": "chama.sel_tx_type"
+                      }
+                    },
+                    {
+                      "log_id": "stx_dir",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.direction}"
+                        },
+                        "variable_name": "chama.sel_tx_dir"
+                      }
+                    },
+                    {
+                      "log_id": "stx_mid",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.member_id}"
+                        },
+                        "variable_name": "chama.sel_tx_member_id"
+                      }
+                    },
+                    {
+                      "log_id": "stx_party",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.party_name}"
+                        },
+                        "variable_name": "chama.sel_tx_party"
+                      }
+                    },
+                    {
+                      "log_id": "stx_amt",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "number",
+                          "value": "@{item.amount}"
+                        },
+                        "variable_name": "chama.sel_tx_amount"
+                      }
+                    },
+                    {
+                      "log_id": "stx_date",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.date}"
+                        },
+                        "variable_name": "chama.sel_tx_date"
+                      }
+                    },
+                    {
+                      "log_id": "stx_ref",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.reference}"
+                        },
+                        "variable_name": "chama.sel_tx_ref"
+                      }
+                    },
+                    {
+                      "log_id": "stx_notes",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.notes}"
+                        },
+                        "variable_name": "chama.sel_tx_notes"
+                      }
+                    },
+                    {
+                      "log_id": "stx_photo",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.attachment_url}"
+                        },
+                        "variable_name": "chama.sel_tx_photo"
+                      }
+                    },
+                    {
+                      "log_id": "stx_st",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.status}"
+                        },
+                        "variable_name": "chama.sel_tx_status"
+                      }
+                    },
+                    {
+                      "log_id": "stx_rby",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{item.reversed_by_transaction_id}"
+                        },
+                        "variable_name": "chama.sel_tx_rev_by"
+                      }
+                    },
+                    {
+                      "log_id": "stx_rres",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "chama.rev_reason"
+                      }
+                    },
+                    {
+                      "log_id": "stx_auth",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "boolean",
+                          "value": false
+                        },
+                        "variable_name": "chama.chair_auth_ok"
+                      }
+                    },
+                    {
+                      "log_id": "stx_open",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "open"
+                        },
+                        "variable_name": "chama.show_tx_detail_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#FFFFFF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 14,
+                    "stroke": {
+                      "color": "#E2E8F0",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 14
+                    }
+                  },
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{item.status == 'reversed' ? '#F1F5F9' : (item.direction == 'in' ? '#DCFCE7' : '#FEE2E2')}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 38
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 18
+                          },
+                          "image_url": "icons://native/receipt",
+                          "tint_color": "@{item.status == 'reversed' ? '#94A3B8' : (item.direction == 'in' ? '#15803D' : '#DC2626')}",
+                          "width": {
+                            "type": "fixed",
+                            "value": 18
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 10
+                      },
+                      "width": {
+                        "type": "fixed",
+                        "value": 38
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "max_lines": 1,
+                          "text": "@{item.type} • @{item.party_name}",
+                          "text_color": "@{item.status == 'reversed' ? '#94A3B8' : '#0F172A'}"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "margins": {
+                            "top": 2
+                          },
+                          "max_lines": 1,
+                          "text": "@{item.date} • Ref @{item.reference} • @{item.created_by}",
+                          "text_color": "#64748B"
+                        }
+                      ],
+                      "margins": {
+                        "right": 8
+                      },
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "alignment_horizontal": "end",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "@{(item.direction == 'in' ? '+' : '-') + chama.currency + ' ' + toString(item.amount)}",
+                          "text_alignment_horizontal": "end",
+                          "text_color": "@{item.status == 'reversed' ? '#94A3B8' : (item.direction == 'in' ? '#059669' : '#DC2626')}",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        },
+                        {
+                          "type": "container",
+                          "alignment_horizontal": "end",
+                          "items": [
+                            {
+                              "type": "container",
+                              "background": [
+                                {
+                                  "type": "solid",
+                                  "color": "@{item.status == 'reversed' ? '#F1F5F9' : (item.type == 'Reversal' ? '#FEF3C7' : '#DCFCE7')}"
+                                }
+                              ],
+                              "border": {
+                                "corner_radius": 6,
+                                "border": {
+                                  "corner_radius": 6
+                                }
+                              },
+                              "items": [
+                                {
+                                  "type": "text",
+                                  "font_size": 10,
+                                  "font_weight": "bold",
+                                  "text": "@{item.status == 'reversed' ? 'REVERSED' : (item.type == 'Reversal' ? 'REVERSAL' : 'POSTED')}",
+                                  "text_color": "@{item.status == 'reversed' ? '#64748B' : (item.type == 'Reversal' ? '#B45309' : '#15803D')}",
+                                  "width": {
+                                    "type": "wrap_content"
+                                  }
+                                }
+                              ],
+                              "paddings": {
+                                "left": 8,
+                                "right": 8,
+                                "top": 3,
+                                "bottom": 3
+                              },
+                              "width": {
+                                "type": "wrap_content"
+                              }
+                            }
+                          ],
+                          "margins": {
+                            "top": 4
+                          },
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "top": 12,
+                    "bottom": 12,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                "item_spacing": 10
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 12,
+            "bottom": 12,
+            "left": 12,
+            "right": 12
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "txa_scrim_noop",
+          "url": "app://noop"
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#990F172A"
+        }
+      ],
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "txa_panel_noop",
+              "url": "app://noop"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 18,
+            "border": {
+              "corner_radius": 18
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 17,
+              "font_weight": "bold",
+              "margins": {
+                "bottom": 10
+              },
+              "text": "Record Ledger Entry",
+              "text_color": "#0F172A"
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "bottom": 6
+              },
+              "text": "ENTRY TYPE",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "ntp_t_Expense",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Expense"
+                        },
+                        "variable_name": "chama.new_tx_type"
+                      }
+                    },
+                    {
+                      "log_id": "ntp_d_Expense",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "out"
+                        },
+                        "variable_name": "chama.new_tx_dir"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.new_tx_type == 'Expense' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.new_tx_type == 'Expense' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Expense (-)",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.new_tx_type == 'Expense' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "ntp_t_Fine",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Fine"
+                        },
+                        "variable_name": "chama.new_tx_type"
+                      }
+                    },
+                    {
+                      "log_id": "ntp_d_Fine",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "in"
+                        },
+                        "variable_name": "chama.new_tx_dir"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.new_tx_type == 'Fine' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.new_tx_type == 'Fine' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Fine (+)",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.new_tx_type == 'Fine' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 6
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "ntp_t_Investment",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Investment"
+                        },
+                        "variable_name": "chama.new_tx_type"
+                      }
+                    },
+                    {
+                      "log_id": "ntp_d_Investment",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "out"
+                        },
+                        "variable_name": "chama.new_tx_dir"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.new_tx_type == 'Investment' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.new_tx_type == 'Investment' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Invest Buy (-)",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.new_tx_type == 'Investment' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 6
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "ntp_t_Contribution",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "Contribution"
+                        },
+                        "variable_name": "chama.new_tx_type"
+                      }
+                    },
+                    {
+                      "log_id": "ntp_d_Contribution",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "in"
+                        },
+                        "variable_name": "chama.new_tx_dir"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "@{chama.new_tx_type == 'Contribution' ? '#064E3B' : '#FFFFFF'}"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "@{chama.new_tx_type == 'Contribution' ? '#064E3B' : '#E2E8F0'}",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 34
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "max_lines": 1,
+                      "text": "Contribution (+)",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "@{chama.new_tx_type == 'Contribution' ? '#FFFFFF' : '#475569'}",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "bottom": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "bottom": 4
+              },
+              "text": "MEMBER / PAYEE NAME",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "in_tx_party",
+              "text_variable": "chama.new_tx_party",
+              "hint_text": "e.g. Faith Muthoni or Venue Hire",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 8,
+                "bottom": 4
+              },
+              "text": "MEMBER ID (OPTIONAL, e.g. mem_5)",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "in_tx_mid",
+              "text_variable": "chama.new_tx_member_id",
+              "hint_text": "Leave blank for club-wide expense",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "margins": {
+                        "bottom": 4
+                      },
+                      "text": "AMOUNT",
+                      "text_color": "#64748B"
+                    },
+                    {
+                      "type": "input",
+                      "id": "in_tx_amt",
+                      "text_variable": "chama.new_tx_amount",
+                      "hint_text": "500",
+                      "hint_color": "#94A3B8",
+                      "text_color": "#0F172A",
+                      "font_size": 14,
+                      "keyboard_type": "number",
+                      "native_interface": {
+                        "color": "#00000000"
+                      },
+                      "width": {
+                        "type": "match_parent"
+                      },
+                      "paddings": {
+                        "top": 10,
+                        "bottom": 10,
+                        "left": 12,
+                        "right": 12
+                      },
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F8FAFC"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "stroke": {
+                          "color": "#CBD5E1",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 8
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 10,
+                      "font_weight": "bold",
+                      "margins": {
+                        "bottom": 4
+                      },
+                      "text": "REFERENCE",
+                      "text_color": "#64748B"
+                    },
+                    {
+                      "type": "input",
+                      "id": "in_tx_ref",
+                      "text_variable": "chama.new_tx_ref",
+                      "hint_text": "e.g. EXP-104",
+                      "hint_color": "#94A3B8",
+                      "text_color": "#0F172A",
+                      "font_size": 14,
+                      "keyboard_type": "single_line_text",
+                      "native_interface": {
+                        "color": "#00000000"
+                      },
+                      "width": {
+                        "type": "match_parent"
+                      },
+                      "paddings": {
+                        "top": 10,
+                        "bottom": 10,
+                        "left": 12,
+                        "right": 12
+                      },
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F8FAFC"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "stroke": {
+                          "color": "#CBD5E1",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      }
+                    }
+                  ],
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 8
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "text",
+              "font_size": 10,
+              "font_weight": "bold",
+              "margins": {
+                "top": 8,
+                "bottom": 4
+              },
+              "text": "NOTES",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "input",
+              "id": "in_tx_notes",
+              "text_variable": "chama.new_tx_notes",
+              "hint_text": "Reason / meeting minute ref",
+              "hint_color": "#94A3B8",
+              "text_color": "#0F172A",
+              "font_size": 14,
+              "keyboard_type": "single_line_text",
+              "native_interface": {
+                "color": "#00000000"
+              },
+              "width": {
+                "type": "match_parent"
+              },
+              "paddings": {
+                "top": 10,
+                "bottom": 10,
+                "left": 12,
+                "right": 12
+              },
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#CBD5E1",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              }
+            },
+            {
+              "type": "container",
+              "actions": [
+                {
+                  "log_id": "tx_attach_photo",
+                  "url": "tools://image-manipulation/resize",
+                  "payload": {
+                    "options": {
+                      "max_dimension": "512",
+                      "camera": "true"
+                    },
+                    "output": {
+                      "uri": "chama.new_tx_photo",
+                      "status": "chama.new_tx_photo_status"
+                    }
+                  }
+                }
+              ],
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#EFF6FF"
+                }
+              ],
+              "border": {
+                "corner_radius": 10,
+                "stroke": {
+                  "color": "#BFDBFE",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 10
+                }
+              },
+              "content_alignment_horizontal": "center",
+              "content_alignment_vertical": "center",
+              "height": {
+                "type": "fixed",
+                "value": 40
+              },
+              "items": [
+                {
+                  "type": "image",
+                  "height": {
+                    "type": "fixed",
+                    "value": 16
+                  },
+                  "image_url": "icons://native/camera",
+                  "margins": {
+                    "right": 6
+                  },
+                  "tint_color": "#2563EB",
+                  "width": {
+                    "type": "fixed",
+                    "value": 16
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "font_weight": "bold",
+                  "text": "@{chama.new_tx_photo == '' ? 'Attach Proof Photo' : 'Photo Attached ✓'}",
+                  "text_color": "#2563EB"
+                }
+              ],
+              "margins": {
+                "top": 10
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "close_txa_modal",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "chama.show_tx_add_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Cancel",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#475569"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 10
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "sync_txp",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.new_tx_party}"
+                        },
+                        "variable_name": "chama.new_tx_party"
+                      }
+                    },
+                    {
+                      "log_id": "sync_txm",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.new_tx_member_id}"
+                        },
+                        "variable_name": "chama.new_tx_member_id"
+                      }
+                    },
+                    {
+                      "log_id": "sync_txa",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.new_tx_amount}"
+                        },
+                        "variable_name": "chama.new_tx_amount"
+                      }
+                    },
+                    {
+                      "log_id": "sync_txr",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.new_tx_ref}"
+                        },
+                        "variable_name": "chama.new_tx_ref"
+                      }
+                    },
+                    {
+                      "log_id": "sync_txn",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.new_tx_notes}"
+                        },
+                        "variable_name": "chama.new_tx_notes"
+                      }
+                    },
+                    {
+                      "log_id": "insert_manual_tx",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "collection": "transactions",
+                        "data": {
+                          "group_id": "grp_default",
+                          "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "type": "@{chama.new_tx_type}",
+                          "direction": "@{chama.new_tx_dir}",
+                          "member_id": "@{chama.new_tx_member_id}",
+                          "party_name": "@{chama.new_tx_party}",
+                          "cycle_id": "",
+                          "cycle_label": "",
+                          "loan_id": "",
+                          "amount": "@{toNumber(chama.new_tx_amount)}",
+                          "reference": "@{chama.new_tx_ref}",
+                          "notes": "@{chama.new_tx_notes}",
+                          "attachment_url": "@{chama.new_tx_photo}",
+                          "created_by": "Chair",
+                          "created_at": "@{format_date(now(), 'yyyy-MM-dd HH:mm')}",
+                          "reverses_transaction_id": "",
+                          "reversed_by_transaction_id": "",
+                          "status": "posted"
+                        },
+                        "output": {
+                          "id": "chama.last_tx_id"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "aud_manual_tx",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "collection": "audit_logs",
+                        "data": {
+                          "actor": "Chair",
+                          "action": "POST_TRANSACTION",
+                          "entity_type": "transaction",
+                          "entity_id": "@{chama.last_tx_id}",
+                          "detail": "@{chama.new_tx_type + ' • ' + chama.new_tx_party + ' • ' + chama.new_tx_amount}",
+                          "timestamp": "@{format_date(now(), 'yyyy-MM-dd HH:mm')}"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_group",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "groups",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "currency": "currency",
+                          "contribution_amount": "contribution_amount",
+                          "frequency": "frequency",
+                          "start_date": "start_date",
+                          "default_interest_rate": "default_interest_rate",
+                          "rotation_rule": "rotation_rule",
+                          "require_auth": "require_auth",
+                          "status": "status"
+                        },
+                        "limit": 1,
+                        "single": true,
+                        "output": {
+                          "name": "chama.group_name",
+                          "currency": "chama.currency",
+                          "contribution_amount": "chama.contribution_amount",
+                          "frequency": "chama.frequency",
+                          "default_interest_rate": "chama.default_interest_rate",
+                          "rotation_rule": "chama.rotation_rule",
+                          "require_auth": "chama.require_auth"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_summary",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "anchor": {
+                            "@values": {
+                              "columns": [
+                                "k"
+                              ],
+                              "rows": [
+                                [
+                                  "summary"
+                                ]
+                              ]
+                            }
+                          },
+                          "cash_by_dir": {
+                            "collection": "transactions",
+                            "select": {
+                              "direction": "direction",
+                              "amount": "amount"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "direction",
+                                "as": "direction"
+                              }
+                            ],
+                            "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              }
+                            }
+                          },
+                          "cycle_contrib": {
+                            "collection": "transactions",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "type": {
+                                    "$eq": "Contribution"
+                                  }
+                                },
+                                {
+                                  "status": {
+                                    "$eq": "posted"
+                                  }
+                                },
+                                {
+                                  "cycle_id": {
+                                    "$eq": "@{chama.active_cycle_id}"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "cycle_id": "cycle_id",
+                              "amount": "amount",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "cycle_id",
+                                "as": "cycle_id"
+                              }
+                            ],
+                            "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              },
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          },
+                          "loans_by_dir": {
+                            "collection": "loans",
+                            "select": {
+                              "direction": "direction",
+                              "principal": "principal",
+                              "interest_charged": "interest_charged"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "direction",
+                                "as": "direction"
+                              }
+                            ],
+                            "aggregate": {
+                              "total_due": {
+                                "$sum": {
+                                  "$add": [
+                                    "principal",
+                                    "interest_charged"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "repay_by_dir": {
+                            "collection": "loan_repayments",
+                            "filter": {
+                              "status": {
+                                "$ne": "reversed"
+                              }
+                            },
+                            "select": {
+                              "direction": "direction",
+                              "amount": "amount"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "direction",
+                                "as": "direction"
+                              }
+                            ],
+                            "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              }
+                            }
+                          },
+                          "member_counts": {
+                            "collection": "members",
+                            "select": {
+                              "status": "status",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "status",
+                                "as": "status"
+                              }
+                            ],
+                            "aggregate": {
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          },
+                          "overdue_counts": {
+                            "collection": "loans",
+                            "select": {
+                              "status": "status",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "status",
+                                "as": "status"
+                              }
+                            ],
+                            "aggregate": {
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          },
+                          "pending_cycles": {
+                            "collection": "cycles",
+                            "select": {
+                              "status": "status",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "status",
+                                "as": "status"
+                              }
+                            ],
+                            "aggregate": {
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          }
+                        },
+                        "collection": {
+                          "@ref": "anchor"
+                        },
+                        "select": {
+                          "cash_in": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cash_by_dir"
+                                  },
+                                  "field": "total",
+                                  "filter": {
+                                    "direction": {
+                                      "$eq": "in"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "cash_out": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cash_by_dir"
+                                  },
+                                  "field": "total",
+                                  "filter": {
+                                    "direction": {
+                                      "$eq": "out"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "cash_balance": {
+                            "$round": [
+                              {
+                                "$sub": [
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "cash_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "in"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "cash_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "out"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          "cycle_contributions": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cycle_contrib"
+                                  },
+                                  "field": "total"
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "cycle_paid_count": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cycle_contrib"
+                                  },
+                                  "field": "cnt"
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "loans_out_outstanding": {
+                            "$round": [
+                              {
+                                "$sub": [
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "loans_by_dir"
+                                          },
+                                          "field": "total_due",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "out"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "repay_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "out"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          "loans_in_outstanding": {
+                            "$round": [
+                              {
+                                "$sub": [
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "loans_by_dir"
+                                          },
+                                          "field": "total_due",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "in"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "repay_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "in"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          "active_members": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "member_counts"
+                                  },
+                                  "field": "cnt",
+                                  "filter": {
+                                    "status": {
+                                      "$eq": "active"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "overdue_loans": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "overdue_counts"
+                                  },
+                                  "field": "cnt",
+                                  "filter": {
+                                    "status": {
+                                      "$eq": "overdue"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "pending_cycles_count": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "pending_cycles"
+                                  },
+                                  "field": "cnt",
+                                  "filter": {
+                                    "status": {
+                                      "$eq": "pending"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          }
+                        },
+                        "single": true,
+                        "output": {
+                          "cash_in": "chama.cash_in",
+                          "cash_out": "chama.cash_out",
+                          "cash_balance": "chama.cash_balance",
+                          "cycle_contributions": "chama.cycle_contributions",
+                          "cycle_paid_count": "chama.cycle_paid_count",
+                          "loans_out_outstanding": "chama.loans_out_outstanding",
+                          "loans_in_outstanding": "chama.loans_in_outstanding",
+                          "active_members": "chama.active_members",
+                          "overdue_loans": "chama.overdue_loans",
+                          "pending_cycles_count": "chama.pending_cycles_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_members",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "members",
+                        "select": {
+                          "id": "id",
+                          "member_no": "member_no",
+                          "name": "name",
+                          "phone": "phone",
+                          "join_date": "join_date",
+                          "status": "status",
+                          "rotation_position": "rotation_position",
+                          "role": "role"
+                        },
+                        "orderBy": [
+                          {
+                            "rotation_position": "asc"
+                          },
+                          {
+                            "member_no": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.members_json",
+                          "_count": "chama.members_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_cycles",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "cycles",
+                        "select": {
+                          "id": "id",
+                          "cycle_no": "cycle_no",
+                          "label": "label",
+                          "recipient_member_id": "recipient_member_id",
+                          "recipient_name": "recipient_name",
+                          "due_date": "due_date",
+                          "expected_amount": "expected_amount",
+                          "status": "status",
+                          "payout_transaction_id": "payout_transaction_id",
+                          "paid_date": "paid_date"
+                        },
+                        "orderBy": [
+                          {
+                            "cycle_no": "asc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "chama.cycles_json",
+                          "_count": "chama.cycles_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_defaulters",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "paid_in_cycle": {
+                            "collection": "transactions",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "type": {
+                                    "$eq": "Contribution"
+                                  }
+                                },
+                                {
+                                  "status": {
+                                    "$eq": "posted"
+                                  }
+                                },
+                                {
+                                  "cycle_id": {
+                                    "$eq": "@{chama.active_cycle_id}"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "member_id": "member_id"
+                            }
+                          }
+                        },
+                        "collection": "members",
+                        "filter": {
+                          "$and": [
+                            {
+                              "status": {
+                                "$eq": "active"
+                              }
+                            },
+                            {
+                              "id": {
+                                "$nin": {
+                                  "@ref": "paid_in_cycle"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "id": "id",
+                          "member_no": "member_no",
+                          "name": "name",
+                          "phone": "phone",
+                          "join_date": "join_date",
+                          "status": "status",
+                          "rotation_position": "rotation_position",
+                          "role": "role"
+                        },
+                        "orderBy": [
+                          {
+                            "rotation_position": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.defaulters_json",
+                          "_count": "chama.defaulters_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_c1_paid",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$and": [
+                            {
+                              "type": {
+                                "$eq": "Contribution"
+                              }
+                            },
+                            {
+                              "status": {
+                                "$eq": "posted"
+                              }
+                            },
+                            {
+                              "cycle_id": {
+                                "$eq": "cyc_1"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "member_id": "member_id",
+                          "amount": "amount"
+                        },
+                        "limit": 200,
+                        "output": {
+                          "_json": "chama.c1_paid_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_c2_paid",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$and": [
+                            {
+                              "type": {
+                                "$eq": "Contribution"
+                              }
+                            },
+                            {
+                              "status": {
+                                "$eq": "posted"
+                              }
+                            },
+                            {
+                              "cycle_id": {
+                                "$eq": "cyc_2"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "member_id": "member_id",
+                          "amount": "amount"
+                        },
+                        "limit": 200,
+                        "output": {
+                          "_json": "chama.c2_paid_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_c3_paid",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$and": [
+                            {
+                              "type": {
+                                "$eq": "Contribution"
+                              }
+                            },
+                            {
+                              "status": {
+                                "$eq": "posted"
+                              }
+                            },
+                            {
+                              "cycle_id": {
+                                "$eq": "cyc_3"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "member_id": "member_id",
+                          "amount": "amount"
+                        },
+                        "limit": 200,
+                        "output": {
+                          "_json": "chama.c3_paid_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_loans_out",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "repay_totals": {
+                            "collection": "loan_repayments",
+                            "filter": {
+                              "status": {
+                                "$ne": "reversed"
+                              }
+                            },
+                            "groupBy": [
+                              "loan_id"
+                            ],
+                            "aggregate": {
+                              "total_paid": {
+                                "$sum": "amount"
+                              }
+                            }
+                          }
+                        },
+                        "unionAll": [
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "direction": {
+                                "$eq": "out"
+                              }
+                            },
+                            "join": {
+                              "collection": "repay_totals",
+                              "on": {
+                                "loans.id": {
+                                  "$ref": "repay_totals.loan_id"
+                                }
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": "repay_totals.total_paid",
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$sub": [
+                                      {
+                                        "$add": [
+                                          "principal",
+                                          "interest_charged"
+                                        ]
+                                      },
+                                      "repay_totals.total_paid"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "direction": {
+                                    "$eq": "out"
+                                  }
+                                },
+                                {
+                                  "id": {
+                                    "$nin": {
+                                      "@ref": "repay_totals"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": 0,
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$add": [
+                                      "principal",
+                                      "interest_charged"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        "orderBy": [
+                          {
+                            "status": "asc"
+                          },
+                          {
+                            "due_date": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.loans_out_json",
+                          "_count": "chama.loans_out_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_loans_in",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "repay_totals": {
+                            "collection": "loan_repayments",
+                            "filter": {
+                              "status": {
+                                "$ne": "reversed"
+                              }
+                            },
+                            "groupBy": [
+                              "loan_id"
+                            ],
+                            "aggregate": {
+                              "total_paid": {
+                                "$sum": "amount"
+                              }
+                            }
+                          }
+                        },
+                        "unionAll": [
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "direction": {
+                                "$eq": "in"
+                              }
+                            },
+                            "join": {
+                              "collection": "repay_totals",
+                              "on": {
+                                "loans.id": {
+                                  "$ref": "repay_totals.loan_id"
+                                }
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": "repay_totals.total_paid",
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$sub": [
+                                      {
+                                        "$add": [
+                                          "principal",
+                                          "interest_charged"
+                                        ]
+                                      },
+                                      "repay_totals.total_paid"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "direction": {
+                                    "$eq": "in"
+                                  }
+                                },
+                                {
+                                  "id": {
+                                    "$nin": {
+                                      "@ref": "repay_totals"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": 0,
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$add": [
+                                      "principal",
+                                      "interest_charged"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        "orderBy": [
+                          {
+                            "status": "asc"
+                          },
+                          {
+                            "due_date": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.loans_in_json",
+                          "_count": "chama.loans_in_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_recent_tx",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 8,
+                        "output": {
+                          "_json": "chama.recent_tx_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_all_tx",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_manual_tx_audit",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "audit_logs",
+                        "select": {
+                          "id": "id",
+                          "actor": "actor",
+                          "action": "action",
+                          "entity_type": "entity_type",
+                          "entity_id": "entity_id",
+                          "detail": "detail",
+                          "timestamp": "timestamp"
+                        },
+                        "orderBy": [
+                          {
+                            "timestamp": "desc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "chama.audit_json",
+                          "_count": "chama.audit_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "done_txa_modal",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "chama.show_tx_add_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#064E3B"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Post Entry",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                }
+              ],
+              "margins": {
+                "top": 14
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 18,
+            "bottom": 18,
+            "left": 16,
+            "right": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 20
+      },
+      "visibility": "@{chama.show_tx_add_modal == 'open' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "txd_scrim_noop",
+          "url": "app://noop"
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#990F172A"
+        }
+      ],
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "txd_panel_noop",
+              "url": "app://noop"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 18,
+            "border": {
+              "corner_radius": 18
+            }
+          },
+          "items": [
+            {
+              "type": "text",
+              "font_size": 17,
+              "font_weight": "bold",
+              "text": "@{chama.sel_tx_type} • #@{chama.sel_tx_id}",
+              "text_color": "#0F172A"
+            },
+            {
+              "type": "text",
+              "font_size": 12,
+              "margins": {
+                "top": 2,
+                "bottom": 10
+              },
+              "text": "@{chama.sel_tx_party} • @{chama.sel_tx_date} • Ref @{chama.sel_tx_ref}",
+              "text_color": "#64748B"
+            },
+            {
+              "type": "container",
+              "background": [
+                {
+                  "type": "solid",
+                  "color": "#F8FAFC"
+                }
+              ],
+              "border": {
+                "corner_radius": 12,
+                "stroke": {
+                  "color": "#E2E8F0",
+                  "width": 1
+                },
+                "border": {
+                  "corner_radius": 12
+                }
+              },
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 20,
+                  "font_weight": "bold",
+                  "text": "@{(chama.sel_tx_dir == 'in' ? '+' : '-') + chama.currency + ' ' + toString(chama.sel_tx_amount)}",
+                  "text_color": "@{chama.sel_tx_dir == 'in' ? '#059669' : '#DC2626'}"
+                },
+                {
+                  "type": "text",
+                  "font_size": 12,
+                  "margins": {
+                    "top": 6
+                  },
+                  "max_lines": 3,
+                  "text": "@{chama.sel_tx_notes != '' ? chama.sel_tx_notes : 'No notes recorded'}",
+                  "text_color": "#334155"
+                },
+                {
+                  "type": "text",
+                  "font_size": 11,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 6
+                  },
+                  "text": "@{'Reversed by entry #' + chama.sel_tx_rev_by}",
+                  "text_color": "#B45309",
+                  "visibility": "@{chama.sel_tx_status == 'reversed' ? 'visible' : 'gone'}"
+                }
+              ],
+              "orientation": "vertical",
+              "paddings": {
+                "top": 12,
+                "bottom": 12,
+                "left": 12,
+                "right": 12
+              },
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "image",
+              "height": {
+                "type": "fixed",
+                "value": 110
+              },
+              "image_url": "@{chama.sel_tx_photo}",
+              "margins": {
+                "top": 10
+              },
+              "scale": "fit",
+              "visibility": "@{chama.sel_tx_photo != '' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "bottom": 4
+                  },
+                  "text": "APPEND-ONLY CORRECTION (REASON FOR REVERSAL)",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "in_rev_reason",
+                  "text_variable": "chama.rev_reason",
+                  "hint_text": "e.g. Duplicate entry or wrong amount",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                }
+              ],
+              "margins": {
+                "top": 12
+              },
+              "orientation": "vertical",
+              "visibility": "@{chama.sel_tx_status == 'posted' && chama.sel_tx_type != 'Reversal' ? 'visible' : 'gone'}",
+              "width": {
+                "type": "match_parent"
+              }
+            },
+            {
+              "type": "container",
+              "items": [
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "close_txd_btn",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "chama.show_tx_detail_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Close",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#475569"
+                    }
+                  ],
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "width": {
+                    "type": "fixed",
+                    "value": 8
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "rev_auth_chair",
+                      "url": "tools://biometrics/authenticate",
+                      "payload": {
+                        "options": {
+                          "prompt": "Chair authorization required to reverse entry #@{chama.sel_tx_id}",
+                          "required_role": "CHAIR"
+                        },
+                        "output": {
+                          "authenticated": "chama.chair_auth_ok",
+                          "status": "chama.chair_auth_status"
+                        }
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#B45309"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "Authorize Reversal",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "visibility": "@{chama.sel_tx_status == 'posted' && chama.sel_tx_type != 'Reversal' && chama.require_auth == 'on' && !chama.chair_auth_ok ? 'visible' : 'gone'}",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1.4
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "sync_rev_r",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "@{chama.rev_reason}"
+                        },
+                        "variable_name": "chama.rev_reason"
+                      }
+                    },
+                    {
+                      "log_id": "insert_reversal_tx",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "collection": "transactions",
+                        "data": {
+                          "group_id": "grp_default",
+                          "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "type": "Reversal",
+                          "direction": "@{chama.sel_tx_dir == 'in' ? 'out' : 'in'}",
+                          "member_id": "@{chama.sel_tx_member_id}",
+                          "party_name": "@{chama.sel_tx_party}",
+                          "cycle_id": "",
+                          "cycle_label": "",
+                          "loan_id": "",
+                          "amount": "@{chama.sel_tx_amount}",
+                          "reference": "@{chama.sel_tx_ref}",
+                          "notes": "@{'Reversal of #' + chama.sel_tx_id + ': ' + chama.rev_reason}",
+                          "attachment_url": "",
+                          "created_by": "Chair",
+                          "created_at": "@{format_date(now(), 'yyyy-MM-dd HH:mm')}",
+                          "reverses_transaction_id": "@{chama.sel_tx_id}",
+                          "reversed_by_transaction_id": "",
+                          "status": "posted"
+                        },
+                        "output": {
+                          "id": "chama.rev_tx_id"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "mark_orig_reversed",
+                      "url": "local-db://op/db.update",
+                      "payload": {
+                        "collection": "transactions",
+                        "id": "@{chama.sel_tx_id}",
+                        "data": {
+                          "status": "reversed",
+                          "reversed_by_transaction_id": "@{chama.rev_tx_id}"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "aud_reverse_tx",
+                      "url": "local-db://op/db.insert",
+                      "payload": {
+                        "collection": "audit_logs",
+                        "data": {
+                          "actor": "Chair",
+                          "action": "REVERSE_TX",
+                          "entity_type": "transaction",
+                          "entity_id": "@{chama.sel_tx_id}",
+                          "detail": "@{'Reversed #' + chama.sel_tx_id + ' via #' + chama.rev_tx_id + ' (' + chama.rev_reason + ')'}",
+                          "timestamp": "@{format_date(now(), 'yyyy-MM-dd HH:mm')}"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_group",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "groups",
+                        "select": {
+                          "id": "id",
+                          "name": "name",
+                          "currency": "currency",
+                          "contribution_amount": "contribution_amount",
+                          "frequency": "frequency",
+                          "start_date": "start_date",
+                          "default_interest_rate": "default_interest_rate",
+                          "rotation_rule": "rotation_rule",
+                          "require_auth": "require_auth",
+                          "status": "status"
+                        },
+                        "limit": 1,
+                        "single": true,
+                        "output": {
+                          "name": "chama.group_name",
+                          "currency": "chama.currency",
+                          "contribution_amount": "chama.contribution_amount",
+                          "frequency": "chama.frequency",
+                          "default_interest_rate": "chama.default_interest_rate",
+                          "rotation_rule": "chama.rotation_rule",
+                          "require_auth": "chama.require_auth"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_summary",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "anchor": {
+                            "@values": {
+                              "columns": [
+                                "k"
+                              ],
+                              "rows": [
+                                [
+                                  "summary"
+                                ]
+                              ]
+                            }
+                          },
+                          "cash_by_dir": {
+                            "collection": "transactions",
+                            "select": {
+                              "direction": "direction",
+                              "amount": "amount"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "direction",
+                                "as": "direction"
+                              }
+                            ],
+                            "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              }
+                            }
+                          },
+                          "cycle_contrib": {
+                            "collection": "transactions",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "type": {
+                                    "$eq": "Contribution"
+                                  }
+                                },
+                                {
+                                  "status": {
+                                    "$eq": "posted"
+                                  }
+                                },
+                                {
+                                  "cycle_id": {
+                                    "$eq": "@{chama.active_cycle_id}"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "cycle_id": "cycle_id",
+                              "amount": "amount",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "cycle_id",
+                                "as": "cycle_id"
+                              }
+                            ],
+                            "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              },
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          },
+                          "loans_by_dir": {
+                            "collection": "loans",
+                            "select": {
+                              "direction": "direction",
+                              "principal": "principal",
+                              "interest_charged": "interest_charged"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "direction",
+                                "as": "direction"
+                              }
+                            ],
+                            "aggregate": {
+                              "total_due": {
+                                "$sum": {
+                                  "$add": [
+                                    "principal",
+                                    "interest_charged"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "repay_by_dir": {
+                            "collection": "loan_repayments",
+                            "filter": {
+                              "status": {
+                                "$ne": "reversed"
+                              }
+                            },
+                            "select": {
+                              "direction": "direction",
+                              "amount": "amount"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "direction",
+                                "as": "direction"
+                              }
+                            ],
+                            "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              }
+                            }
+                          },
+                          "member_counts": {
+                            "collection": "members",
+                            "select": {
+                              "status": "status",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "status",
+                                "as": "status"
+                              }
+                            ],
+                            "aggregate": {
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          },
+                          "overdue_counts": {
+                            "collection": "loans",
+                            "select": {
+                              "status": "status",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "status",
+                                "as": "status"
+                              }
+                            ],
+                            "aggregate": {
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          },
+                          "pending_cycles": {
+                            "collection": "cycles",
+                            "select": {
+                              "status": "status",
+                              "id": "id"
+                            },
+                            "groupBy": [
+                              {
+                                "expr": "status",
+                                "as": "status"
+                              }
+                            ],
+                            "aggregate": {
+                              "cnt": {
+                                "$count": "id"
+                              }
+                            }
+                          }
+                        },
+                        "collection": {
+                          "@ref": "anchor"
+                        },
+                        "select": {
+                          "cash_in": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cash_by_dir"
+                                  },
+                                  "field": "total",
+                                  "filter": {
+                                    "direction": {
+                                      "$eq": "in"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "cash_out": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cash_by_dir"
+                                  },
+                                  "field": "total",
+                                  "filter": {
+                                    "direction": {
+                                      "$eq": "out"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "cash_balance": {
+                            "$round": [
+                              {
+                                "$sub": [
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "cash_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "in"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "cash_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "out"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          "cycle_contributions": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cycle_contrib"
+                                  },
+                                  "field": "total"
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "cycle_paid_count": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "cycle_contrib"
+                                  },
+                                  "field": "cnt"
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "loans_out_outstanding": {
+                            "$round": [
+                              {
+                                "$sub": [
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "loans_by_dir"
+                                          },
+                                          "field": "total_due",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "out"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "repay_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "out"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          "loans_in_outstanding": {
+                            "$round": [
+                              {
+                                "$sub": [
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "loans_by_dir"
+                                          },
+                                          "field": "total_due",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "in"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "$coalesce": [
+                                      {
+                                        "@query": {
+                                          "collection": {
+                                            "@ref": "repay_by_dir"
+                                          },
+                                          "field": "total",
+                                          "filter": {
+                                            "direction": {
+                                              "$eq": "in"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          "active_members": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "member_counts"
+                                  },
+                                  "field": "cnt",
+                                  "filter": {
+                                    "status": {
+                                      "$eq": "active"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "overdue_loans": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "overdue_counts"
+                                  },
+                                  "field": "cnt",
+                                  "filter": {
+                                    "status": {
+                                      "$eq": "overdue"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          },
+                          "pending_cycles_count": {
+                            "$coalesce": [
+                              {
+                                "@query": {
+                                  "collection": {
+                                    "@ref": "pending_cycles"
+                                  },
+                                  "field": "cnt",
+                                  "filter": {
+                                    "status": {
+                                      "$eq": "pending"
+                                    }
+                                  }
+                                }
+                              },
+                              0
+                            ]
+                          }
+                        },
+                        "single": true,
+                        "output": {
+                          "cash_in": "chama.cash_in",
+                          "cash_out": "chama.cash_out",
+                          "cash_balance": "chama.cash_balance",
+                          "cycle_contributions": "chama.cycle_contributions",
+                          "cycle_paid_count": "chama.cycle_paid_count",
+                          "loans_out_outstanding": "chama.loans_out_outstanding",
+                          "loans_in_outstanding": "chama.loans_in_outstanding",
+                          "active_members": "chama.active_members",
+                          "overdue_loans": "chama.overdue_loans",
+                          "pending_cycles_count": "chama.pending_cycles_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_members",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "members",
+                        "select": {
+                          "id": "id",
+                          "member_no": "member_no",
+                          "name": "name",
+                          "phone": "phone",
+                          "join_date": "join_date",
+                          "status": "status",
+                          "rotation_position": "rotation_position",
+                          "role": "role"
+                        },
+                        "orderBy": [
+                          {
+                            "rotation_position": "asc"
+                          },
+                          {
+                            "member_no": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.members_json",
+                          "_count": "chama.members_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_cycles",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "cycles",
+                        "select": {
+                          "id": "id",
+                          "cycle_no": "cycle_no",
+                          "label": "label",
+                          "recipient_member_id": "recipient_member_id",
+                          "recipient_name": "recipient_name",
+                          "due_date": "due_date",
+                          "expected_amount": "expected_amount",
+                          "status": "status",
+                          "payout_transaction_id": "payout_transaction_id",
+                          "paid_date": "paid_date"
+                        },
+                        "orderBy": [
+                          {
+                            "cycle_no": "asc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "chama.cycles_json",
+                          "_count": "chama.cycles_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_defaulters",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "paid_in_cycle": {
+                            "collection": "transactions",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "type": {
+                                    "$eq": "Contribution"
+                                  }
+                                },
+                                {
+                                  "status": {
+                                    "$eq": "posted"
+                                  }
+                                },
+                                {
+                                  "cycle_id": {
+                                    "$eq": "@{chama.active_cycle_id}"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "member_id": "member_id"
+                            }
+                          }
+                        },
+                        "collection": "members",
+                        "filter": {
+                          "$and": [
+                            {
+                              "status": {
+                                "$eq": "active"
+                              }
+                            },
+                            {
+                              "id": {
+                                "$nin": {
+                                  "@ref": "paid_in_cycle"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "id": "id",
+                          "member_no": "member_no",
+                          "name": "name",
+                          "phone": "phone",
+                          "join_date": "join_date",
+                          "status": "status",
+                          "rotation_position": "rotation_position",
+                          "role": "role"
+                        },
+                        "orderBy": [
+                          {
+                            "rotation_position": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.defaulters_json",
+                          "_count": "chama.defaulters_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_c1_paid",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$and": [
+                            {
+                              "type": {
+                                "$eq": "Contribution"
+                              }
+                            },
+                            {
+                              "status": {
+                                "$eq": "posted"
+                              }
+                            },
+                            {
+                              "cycle_id": {
+                                "$eq": "cyc_1"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "member_id": "member_id",
+                          "amount": "amount"
+                        },
+                        "limit": 200,
+                        "output": {
+                          "_json": "chama.c1_paid_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_c2_paid",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$and": [
+                            {
+                              "type": {
+                                "$eq": "Contribution"
+                              }
+                            },
+                            {
+                              "status": {
+                                "$eq": "posted"
+                              }
+                            },
+                            {
+                              "cycle_id": {
+                                "$eq": "cyc_2"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "member_id": "member_id",
+                          "amount": "amount"
+                        },
+                        "limit": 200,
+                        "output": {
+                          "_json": "chama.c2_paid_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_c3_paid",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "filter": {
+                          "$and": [
+                            {
+                              "type": {
+                                "$eq": "Contribution"
+                              }
+                            },
+                            {
+                              "status": {
+                                "$eq": "posted"
+                              }
+                            },
+                            {
+                              "cycle_id": {
+                                "$eq": "cyc_3"
+                              }
+                            }
+                          ]
+                        },
+                        "select": {
+                          "member_id": "member_id",
+                          "amount": "amount"
+                        },
+                        "limit": 200,
+                        "output": {
+                          "_json": "chama.c3_paid_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_loans_out",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "repay_totals": {
+                            "collection": "loan_repayments",
+                            "filter": {
+                              "status": {
+                                "$ne": "reversed"
+                              }
+                            },
+                            "groupBy": [
+                              "loan_id"
+                            ],
+                            "aggregate": {
+                              "total_paid": {
+                                "$sum": "amount"
+                              }
+                            }
+                          }
+                        },
+                        "unionAll": [
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "direction": {
+                                "$eq": "out"
+                              }
+                            },
+                            "join": {
+                              "collection": "repay_totals",
+                              "on": {
+                                "loans.id": {
+                                  "$ref": "repay_totals.loan_id"
+                                }
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": "repay_totals.total_paid",
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$sub": [
+                                      {
+                                        "$add": [
+                                          "principal",
+                                          "interest_charged"
+                                        ]
+                                      },
+                                      "repay_totals.total_paid"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "direction": {
+                                    "$eq": "out"
+                                  }
+                                },
+                                {
+                                  "id": {
+                                    "$nin": {
+                                      "@ref": "repay_totals"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": 0,
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$add": [
+                                      "principal",
+                                      "interest_charged"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        "orderBy": [
+                          {
+                            "status": "asc"
+                          },
+                          {
+                            "due_date": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.loans_out_json",
+                          "_count": "chama.loans_out_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_loans_in",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "queries": {
+                          "repay_totals": {
+                            "collection": "loan_repayments",
+                            "filter": {
+                              "status": {
+                                "$ne": "reversed"
+                              }
+                            },
+                            "groupBy": [
+                              "loan_id"
+                            ],
+                            "aggregate": {
+                              "total_paid": {
+                                "$sum": "amount"
+                              }
+                            }
+                          }
+                        },
+                        "unionAll": [
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "direction": {
+                                "$eq": "in"
+                              }
+                            },
+                            "join": {
+                              "collection": "repay_totals",
+                              "on": {
+                                "loans.id": {
+                                  "$ref": "repay_totals.loan_id"
+                                }
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": "repay_totals.total_paid",
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$sub": [
+                                      {
+                                        "$add": [
+                                          "principal",
+                                          "interest_charged"
+                                        ]
+                                      },
+                                      "repay_totals.total_paid"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "collection": "loans",
+                            "filter": {
+                              "$and": [
+                                {
+                                  "direction": {
+                                    "$eq": "in"
+                                  }
+                                },
+                                {
+                                  "id": {
+                                    "$nin": {
+                                      "@ref": "repay_totals"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "principal": "principal",
+                              "interest_rate": "interest_rate",
+                              "interest_charged": "interest_charged",
+                              "start_date": "start_date",
+                              "due_date": "due_date",
+                              "status": "status",
+                              "paid_amount": 0,
+                              "outstanding": {
+                                "$round": [
+                                  {
+                                    "$add": [
+                                      "principal",
+                                      "interest_charged"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        "orderBy": [
+                          {
+                            "status": "asc"
+                          },
+                          {
+                            "due_date": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.loans_in_json",
+                          "_count": "chama.loans_in_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_recent_tx",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 8,
+                        "output": {
+                          "_json": "chama.recent_tx_json"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_all_tx",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "transactions",
+                        "select": {
+                          "id": "id",
+                          "date": "date",
+                          "type": "type",
+                          "direction": "direction",
+                          "member_id": "member_id",
+                          "party_name": "party_name",
+                          "cycle_id": "cycle_id",
+                          "cycle_label": "cycle_label",
+                          "loan_id": "loan_id",
+                          "amount": "amount",
+                          "reference": "reference",
+                          "notes": "notes",
+                          "attachment_url": "attachment_url",
+                          "created_by": "created_by",
+                          "created_at": "created_at",
+                          "reverses_transaction_id": "reverses_transaction_id",
+                          "reversed_by_transaction_id": "reversed_by_transaction_id",
+                          "status": "status"
+                        },
+                        "orderBy": [
+                          {
+                            "date": "desc"
+                          },
+                          {
+                            "created_at": "desc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.tx_json",
+                          "_count": "chama.tx_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "after_reversal_audit",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "audit_logs",
+                        "select": {
+                          "id": "id",
+                          "actor": "actor",
+                          "action": "action",
+                          "entity_type": "entity_type",
+                          "entity_id": "entity_id",
+                          "detail": "detail",
+                          "timestamp": "timestamp"
+                        },
+                        "orderBy": [
+                          {
+                            "timestamp": "desc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "chama.audit_json",
+                          "_count": "chama.audit_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "close_after_rev",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "chama.show_tx_detail_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#DC2626"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Post Reversal",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#FFFFFF"
+                    }
+                  ],
+                  "visibility": "@{chama.sel_tx_status == 'posted' && chama.sel_tx_type != 'Reversal' && (chama.require_auth != 'on' || chama.chair_auth_ok) ? 'visible' : 'gone'}",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1.4
+                  }
+                }
+              ],
+              "margins": {
+                "top": 14
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 18,
+            "bottom": 18,
+            "left": 16,
+            "right": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 20
+      },
+      "visibility": "@{chama.show_tx_detail_modal == 'open' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    }
+  ],
+  "orientation": "overlap",
+  "width": {
+    "type": "match_parent"
+  }
+}
