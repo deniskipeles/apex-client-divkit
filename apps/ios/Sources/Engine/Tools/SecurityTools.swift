@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import Contract
 
 /// 8.10 auth.biometrics@1. Mirrors Android `BiometricsTool`.
@@ -266,38 +269,67 @@ public final class RealtimeWsTool: ToolHandler {
             var request = URLRequest(url: channel.url)
             request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
             if let last = channel.lastEventId { request.setValue(last, forHTTPHeaderField: "Last-Event-ID") }
-            let (bytes, _) = try await session.bytes(for: request)
             channel.state = "CONNECTED"
             channel.lastError = nil
             push(channel.statusVar, channel.state)
-            var event = "message"
-            var data: [String] = []
-            var id: String?
-            for try await line in bytes.lines {
-                if line.isEmpty {
-                    if !data.isEmpty {
-                        channel.received += 1
-                        channel.lastMessage = data.joined(separator: "\n")
-                        channel.lastEvent = event
-                        if let id { channel.lastEventId = id }
-                        channel.record("{\"event\":\"" + event + "\",\"data\":\"" + escape(data.joined(separator: "\n")) + "\"}")
-                        push(channel.messageVar, channel.lastMessage ?? "")
-                    }
-                    event = "message"; data = []; id = nil
-                } else if line.hasPrefix("event:") {
-                    event = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
-                } else if line.hasPrefix("id:") {
-                    id = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
-                } else if line.hasPrefix("data:") {
-                    data.append(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces))
-                }
+            #if canImport(FoundationNetworking)
+            // corelibs-foundation has no `URLSession.bytes`, so the event stream is read in one
+            // pass and replayed line by line through the same parser Darwin uses.
+            let (body, _) = try await session.data(for: request)
+            var parser = EventStreamParser(
+                channel: channel,
+                push: { [self] name, value in push(name, value) },
+                escape: { [self] in escape($0) }
+            )
+            for line in String(decoding: body, as: UTF8.self).components(separatedBy: "\n") {
+                parser.consume(line.hasSuffix("\r") ? String(line.dropLast()) : line)
             }
+            #else
+            let (bytes, _) = try await session.bytes(for: request)
+            var parser = EventStreamParser(
+                channel: channel,
+                push: { [self] name, value in push(name, value) },
+                escape: { [self] in escape($0) }
+            )
+            for try await line in bytes.lines {
+                parser.consume(line)
+            }
+            #endif
             channel.state = "CLOSED"
         } catch {
             channel.state = "ERROR"
             channel.lastError = error.localizedDescription
         }
         push(channel.statusVar, channel.state)
+    }
+
+    /// Line-oriented `text/event-stream` parser shared by the Darwin and Linux readers.
+    private struct EventStreamParser {
+        let channel: Channel
+        let push: (String, String) -> Void
+        let escape: (String) -> String
+        var event = "message"
+        var data: [String] = []
+        var id: String?
+
+        mutating func consume(_ line: String) {
+            if line.isEmpty {
+                guard !data.isEmpty else { return }
+                channel.received += 1
+                channel.lastMessage = data.joined(separator: "\n")
+                channel.lastEvent = event
+                if let id { channel.lastEventId = id }
+                channel.record("{\"event\":\"" + event + "\",\"data\":\"" + escape(data.joined(separator: "\n")) + "\"}")
+                push(channel.messageVar ?? "", channel.lastMessage ?? "")
+                event = "message"; data = []; id = nil
+            } else if line.hasPrefix("event:") {
+                event = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
+            } else if line.hasPrefix("id:") {
+                id = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+            } else if line.hasPrefix("data:") {
+                data.append(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces))
+            }
+        }
     }
 
     private func readSocket(channel: Channel, ctx: ToolContext) async {
@@ -490,7 +522,8 @@ enum RealtimeHostPolicy {
     private static func resolveAllLan(_ name: String) -> Bool {
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
-        hints.ai_socktype = SOCK_STREAM
+        // glibc 2.41 exposes SOCK_STREAM as `__socket_type`, Darwin as `Int32`.
+        hints.ai_socktype = Int32(SOCK_STREAM.rawValue)
         var result: UnsafeMutablePointer<addrinfo>?
         guard getaddrinfo(name, nil, &hints, &result) == 0, let head = result else { return false }
         defer { freeaddrinfo(head) }

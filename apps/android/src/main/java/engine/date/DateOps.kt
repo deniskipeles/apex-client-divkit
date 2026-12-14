@@ -133,7 +133,7 @@ object DateOps {
                     Instant.ofEpochMilli(from).atZone(zone),
                     Instant.ofEpochMilli(to).atZone(zone)
                 ),
-                "is_past" to to < from,
+                "is_past" to (to < from),
                 "status" to "SUCCESS"
             )
         )

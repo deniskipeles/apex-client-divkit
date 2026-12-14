@@ -114,7 +114,7 @@ public struct TenantWorkspaceSpec: Sendable {
         tunnelUrl: String = "https://apexkit-pos.trycloudflare.com",
         localLanUrl: String = "http://192.168.1.42:8080",
         pullEndpoint: String = "/webhook/edge_notifications/pull-notifications",
-        publicClientId: String = WorkspaceProvisioner.derivedClientId(for: tenantId),
+        publicClientId: String? = nil,
         unreadCount: Int = 0,
         defaultTools: WorkspaceToolPermissions = WorkspaceToolPermissions()
     ) {
@@ -131,7 +131,7 @@ public struct TenantWorkspaceSpec: Sendable {
         self.tunnelUrl = tunnelUrl
         self.localLanUrl = localLanUrl
         self.pullEndpoint = pullEndpoint
-        self.publicClientId = publicClientId
+        self.publicClientId = publicClientId ?? WorkspaceProvisioner.derivedClientId(for: tenantId)
         self.unreadCount = unreadCount
         self.defaultTools = defaultTools
     }

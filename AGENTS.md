@@ -100,6 +100,14 @@ and the Android `CapabilityContractTest` both assert this.
   `libsqlite3`, so `libsqlite3-dev` (for `sqlite3.h`) must be installed. A Swift 6.x toolchain
   plus `libncurses6` are required; download from swift.org and add its `usr/bin` to `PATH`.
 
+  Linux portability that bites (Swift 6.2 + glibc 2.41): `SOCK_STREAM` is typed
+  `__socket_type`, so `addrinfo.ai_socktype` needs `Int32(SOCK_STREAM.rawValue)`; corelibs
+  foundation has no `URLSession.bytes`, so `RealtimeWsTool` reads SSE with
+  `session.data(for:)` under `#if canImport(FoundationNetworking)` and feeds the shared
+  `EventStreamParser`; `URLSession` needs `import FoundationNetworking`; a default argument
+  cannot reference another parameter (`publicClientId` defaults to `nil` and is derived in
+  the initialiser).
+
 
 ## Workspace packages (dev / prod channels)
 

@@ -149,8 +149,9 @@ fun DatePickerHostOverlay() {
                 calendar.get(Calendar.MONTH),
                 calendar.get(Calendar.DAY_OF_MONTH)
             ).apply {
-                active.minMillis?.let { minDate = it }
-                active.maxMillis?.let { maxDate = it }
+                // Bounds live on the inner DatePicker; the dialog itself has no min/max.
+                active.minMillis?.let { datePicker.minDate = it }
+                active.maxMillis?.let { datePicker.maxDate = it }
                 setOnCancelListener { DatePickerHost.settle(DatePickerHost.Picked(0, cancelled = true)) }
             }.show()
         }
