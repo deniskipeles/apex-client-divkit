@@ -33,16 +33,24 @@ esac
 
 case "$os" in
   Linux)
-    if ldd --version 2>&1 | grep -qi musl; then libc="musl"; else libc="gnu"; fi
+    # Only x86_64 ships a glibc build; the aarch64 musl binary is static and runs on both.
+    if [[ "$arch" == "aarch64" ]]; then
+      libc="musl"
+    elif ldd --version 2>&1 | grep -qi musl; then
+      libc="musl"
+    else
+      libc="gnu"
+    fi
     target="${arch}-unknown-linux-${libc}"
-    archive="${target}-${FLAVOUR}.tar.gz"
     ;;
   Darwin)
     target="${arch}-apple-darwin"
-    archive="${target}-${FLAVOUR}.tar.gz"
     ;;
   *) echo "unsupported OS: $os (use the Docker image or fetch on Linux/macOS)" >&2; exit 1 ;;
 esac
+
+# Release asset naming, as listed in the ApexKit README.
+archive="apexkit-${target}-${FLAVOUR}.tar.gz"
 
 mkdir -p "$DEST"
 if [[ -x "$DEST/apexkit" && -z "$FORCE" ]]; then
