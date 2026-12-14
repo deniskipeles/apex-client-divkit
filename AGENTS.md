@@ -227,6 +227,41 @@ normalises the scanned text (`WorkspaceShareLink`), follows a `share` document o
 materialises the bundle under `filesDir/workspaces/<id>`; the workspace then reloads in place.
 A scanned bundle names its own workspace, so the dialog's target selection is not involved.
 
+### Workspace gateway (`apps/gateway`)
+
+The publish path for workspace bundles: plain JSON in, verified `APXW` out. Storage is
+**ApexKit** (BaaS: collections + records + file storage) — run the **prebuilt binary**
+(`pnpm apexkit:fetch` → `artifacts/apexkit/apexkit`); never build the Rust workspace here.
+The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `public/`).
+
+- Collections: `apps` (uid, name, description, version, schema_id, verified, manifest_id,
+  workspace_key, webhooks, webhook_log, published_at) and `json_schemas` (app_id, name,
+  version, json_file, sha256, size, verified, verified_at, notes). `ensureCollections`
+  creates them and adds fields a stored schema predates; a field that exists is never rewritten.
+- Verification is the publish gate. `POST /api/apps/:uid/schemas` stores bytes + a row with
+  `verified: false`; nothing is served until `POST .../schemas/:id/verify`. Unverified versions
+  answer `404` from `index.json`/`workspace.bin` and are absent from `/api/workspaces/index.json`.
+  Rejecting the published version unpublishes the app; a published version cannot be deleted.
+- `workspace.bin` is sealed on read with `@apex/workspace-bin` (same `APXW` layout as
+  `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
+  beats `APEX_WORKSPACE_KEY`.
+- Admin routes (`/api/apps/**`) fail closed without `GATEWAY_ADMIN_TOKEN`; `/api/workspaces/**`
+  is public because a handset has no credentials — verification state is the access control.
+- Webhooks: `app.created|updated|deleted`, `schema.uploaded|verified|rejected|deleted`, plus
+  `ping` from the dashboard test button. `x-apex-signature: sha256=<hmac of raw body>`, three
+  attempts, last 25 deliveries on the app. Fan-out runs after the response.
+- `:slug` resolves an app `uid` **or** its `manifest.id`, so the handset's `owner_pos` and the
+  gateway's `owner-pos` both work.
+
+```bash
+pnpm apexkit:fetch && pnpm apexkit:dev     # ApexKit :8090 + gateway :3100
+pnpm test:gateway                          # vitest (19)
+pnpm -C apps/gateway e2e                   # real stack: upload → verify → .bin decrypt → webhook
+```
+
+Point the dev APK at `GATEWAY_URL=<origin>/api/workspaces`; the routes are the same three
+documents `DevWorkspaceImport` / `WorkspaceUpdate` already fetch.
+
 ### Dev-server authoring (TypeScript-only)
 
 `apps/dev-server/workspaces/**` is the single source for `acme-pos`, `apex-kiosk` (manifest
@@ -795,6 +830,9 @@ pnpm build:web               # vite build + nitro build
 pnpm dev:dev-server          # Nitro dev server on :3000 (PORT overrides) + live schema API
 pnpm build:dev-server        # vite build + schema snapshots + nitro build (.output/)
 pnpm test:desktop            # cargo test (capability-routing guard)
+pnpm apexkit:fetch           # prebuilt ApexKit binary -> artifacts/apexkit/apexkit
+pnpm apexkit:dev             # ApexKit :8090 + workspace gateway :3100
+pnpm test:gateway            # vitest for apps/gateway
 pnpm check:desktop           # cargo check
 ```
 

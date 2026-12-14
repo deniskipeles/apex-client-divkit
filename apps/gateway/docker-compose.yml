@@ -1,0 +1,23 @@
+services:
+  apexkit:
+    build:
+      context: .
+      dockerfile: docker/apexkit.Dockerfile
+    environment:
+      APEXKIT_MASTER_KEY: ${APEXKIT_MASTER_KEY:-}
+    volumes:
+      - apexkit-data:/data
+
+  gateway:
+    build: .
+    environment:
+      APEXKIT_URL: http://apexkit:8090
+      GATEWAY_ADMIN_TOKEN: ${GATEWAY_ADMIN_TOKEN:?set GATEWAY_ADMIN_TOKEN}
+      APEX_WORKSPACE_KEY: ${APEX_WORKSPACE_KEY:-}
+    ports:
+      - '3100:3000'
+    depends_on:
+      - apexkit
+
+volumes:
+  apexkit-data: {}

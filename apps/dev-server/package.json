@@ -23,6 +23,7 @@
   "dependencies": {
     "@apex/pos-ui": "workspace:*",
     "@apex/query": "workspace:*",
+    "@apex/workspace-bin": "workspace:*",
     "@divkitframework/divkit": "^33.10.0",
     "@divkitframework/jsonbuilder": "^33.10.0",
     "devices.css": "0.2.0",

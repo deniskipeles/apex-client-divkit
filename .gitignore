@@ -69,3 +69,10 @@ apps/android/buildSrc/build/
 
 # demo tenants generated from apps/dev-server/client/public/workspaces (syncDemoWorkspaces)
 apps/android/src/dev/resources/demo/
+
+# apex gateway (Nitro + Vite dashboard, ApexKit local data)
+apps/gateway/.nitro
+apps/gateway/.output
+apps/gateway/public
+apps/gateway/.data
+apps/gateway/.env
