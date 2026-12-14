@@ -11,16 +11,19 @@ internal object DivActionUrl {
 
     private const val SET_VARIABLE = "div-action://set_variable"
 
+    /** Query parameters of any action URL; `+` stays literal (see [decode]). */
+    fun params(url: String): Map<String, String> = url.substringAfter('?', "")
+        .split('&')
+        .mapNotNull { part ->
+            val index = part.indexOf('=')
+            if (index <= 0) null else decode(part.substring(0, index)) to decode(part.substring(index + 1))
+        }
+        .toMap()
+
     /** `name to value` of a `set_variable` URL, or null for any other URL. */
     fun setVariable(url: String): Pair<String, String>? {
         if (!url.startsWith(SET_VARIABLE)) return null
-        val params = url.substringAfter('?', "")
-            .split('&')
-            .mapNotNull { part ->
-                val index = part.indexOf('=')
-                if (index <= 0) null else decode(part.substring(0, index)) to decode(part.substring(index + 1))
-            }
-            .toMap()
+        val params = params(url)
         val name = params["name"]?.takeIf { it.isNotBlank() } ?: return null
         return name to (params["value"] ?: "")
     }

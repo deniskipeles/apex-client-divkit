@@ -60,6 +60,12 @@ export const UNRENDERED_CUSTOM_TYPES = ['sdui_signature', 'sdui_numpad'] as cons
 /** Custom navigation div: a multi-page push/pop stack inside one card. */
 export const NAV_TYPES = ['sdui_nav'] as const
 
+/**
+ * Custom input blocks. DivKit 33 has only a text `input`, so a date picker and a
+ * search field with a clear button are repo blocks (`packages/contract/custom-blocks.json`).
+ */
+export const INPUT_BLOCK_TYPES = ['date_input', 'search_input'] as const
+
 /** Action object types folded by `dispatchAllActions`. */
 export const ACTION_TYPES = [
   'set_variable',
@@ -80,6 +86,7 @@ export const URL_SCHEMES = [
   'hardware',
   'workspace',
   'app',
+  'date',
 ] as const
 
 /** Props each node type reads, for the authoring validator's typo check. */
@@ -210,7 +217,8 @@ export function renderability(type: string, customType?: string | null): Rendera
       custom === 'json_list' ||
       isBlockType(custom) ||
       isChartCustomType(custom) ||
-      (NAV_TYPES as readonly string[]).includes(custom)
+      (NAV_TYPES as readonly string[]).includes(custom) ||
+      (INPUT_BLOCK_TYPES as readonly string[]).includes(custom)
     ) {
       return 'rendered'
     }

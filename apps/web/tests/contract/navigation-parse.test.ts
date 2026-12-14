@@ -16,6 +16,8 @@ describe('navigation URL parse fixtures', () => {
       'reset-parse.json',
       'sheet-dismiss-parse.json',
       'sheet-present-parse.json',
+      'workspace-switch-card-parse.json',
+      'workspace-switch-parse.json',
     ])
   })
 

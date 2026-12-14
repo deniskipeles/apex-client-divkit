@@ -103,6 +103,8 @@ object SduiCustomBlocks {
         "bottom_sheet",
         "camera_viewfinder",
         "sdui_nav",
+        "date_input",
+        "search_input",
     )
 
     fun supports(customType: String): Boolean =
@@ -240,6 +242,34 @@ object SduiCustomBlocks {
                 variable = props.text("variable").ifBlank { props.text("text_variable", "user.input_text") },
                 placeholder = text("placeholder"),
                 modifier = sized,
+            )
+
+            "date_input" -> SduiLayoutBlocks.DateInputBlock(
+                label = text("label"),
+                variable = props.text("variable"),
+                placeholder = text("placeholder"),
+                modifier = sized,
+                onPick = {
+                    // `date://pick` parks the request in DatePickerHost and writes the result
+                    // back to `out`, so the block never owns dialog state.
+                    val mode = props.text("mode").ifBlank { "date" }
+                    val format = props.text("format")
+                    val target = props.text("variable")
+                    val query = buildString {
+                        append("date://pick?mode=").append(mode)
+                        if (format.isNotBlank()) append("&format=").append(format)
+                        if (target.isNotBlank()) append("&out=").append(target)
+                    }
+                    scope.launch { send(query, null) }
+                }
+            )
+
+            "search_input" -> SduiLayoutBlocks.SearchInputBlock(
+                variable = props.text("variable"),
+                placeholder = text("placeholder").ifBlank { "Search..." },
+                modifier = sized,
+                onSearch = { run(actionsOf("on_search")) },
+                onClear = { run(actionsOf("on_clear")) },
             )
 
             "scan_chips" -> SduiLayoutBlocks.ScanChips(

@@ -4,7 +4,10 @@ import { DivCardNavigator, parseNavigationUrl } from '@apex/pos-ui/navigation-co
 import {
   WorkspaceMemoryDb,
   cardRoot,
+  dateTarget,
   findIcon,
+  primaryDateOutput,
+  runDateOperation,
   isValidVariableName,
   seedVariables,
   type CollectionDefinition,
@@ -308,6 +311,9 @@ export function WorkspaceCanvas({
           setSheetId(nav.cardId)
         } else if (nav.op === 'sheet-dismiss') {
           setSheetId(null)
+        } else if (nav.op === 'workspace') {
+          onEvent({ t: Date.now(), kind: 'action', text: `workspace → ${nav.key}` })
+          return
         }
         const current = navigator.current
         if (current) {
@@ -338,6 +344,32 @@ export function WorkspaceCanvas({
         } else {
           onEvent({ t: Date.now(), kind: 'error', text: `unknown icon ${url}` })
         }
+        return
+      }
+
+      // `date://<op>` mirrors the device's date plane and publishes `user.date_*`.
+      if (url.startsWith('date://')) {
+        const [path, query] = url.slice('date://'.length).split('?')
+        const operation = path.replace(/^\/+|\/+$/g, '').split('/')[0] || 'now'
+        const options: Record<string, string> = {}
+        new URLSearchParams(query ?? '').forEach((value, key) => {
+          options[key] = value
+        })
+        const body = (payload ?? {}) as Record<string, unknown>
+        for (const [key, value] of Object.entries(body)) {
+          if (typeof value === 'string') options[key] = value
+        }
+        const result = runDateOperation(operation, options)
+        for (const [key, value] of Object.entries(result.outputs)) {
+          setVariable(`user.date_${key}`, String(value))
+        }
+        const target = dateTarget(options)
+        if (target) setVariable(target, String(result.outputs[primaryDateOutput(operation)] ?? ''))
+        onEvent({
+          t: Date.now(),
+          kind: result.ok ? 'action' : 'error',
+          text: `date ${operation} → ${result.status}`,
+        })
         return
       }
 

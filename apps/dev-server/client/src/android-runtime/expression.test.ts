@@ -242,3 +242,38 @@ describe('dict variable paths', () => {
   })
 })
 
+
+describe('DivKit 33 date functions', () => {
+  const local = (y: number, m: number, d: number, h = 0, mi = 0, sec = 0) =>
+    new Date(y, m - 1, d, h, mi, sec).getTime()
+
+  it('parses and formats in UTC and local time', () => {
+    const millis = evaluateExpression("parseUnixTime('2024-03-09 12:30:00')", vars(), {}) as number
+    expect(millis).toBe(Date.UTC(2024, 2, 9, 12, 30, 0))
+    expect(evaluateExpression("formatDateAsUTC(parseUnixTime('2024-03-09 12:30:00'), 'yyyy-MM-dd HH:mm:ss')", vars(), {})).toBe(
+      '2024-03-09 12:30:00',
+    )
+    expect(evaluateExpression("formatDateAsUTC(parseUnixTime('2024-03-09 12:30:00'), 'yyyy-MM-dd')", vars(), {})).toBe('2024-03-09')
+  })
+
+  it('reads local components and the ISO day of week', () => {
+    const millis = local(2024, 3, 9, 12, 30, 5)
+    expect(evaluateExpression('getYear(t)', vars({ t: millis }), {})).toBe(2024)
+    expect(evaluateExpression('getMonth(t)', vars({ t: millis }), {})).toBe(3)
+    expect(evaluateExpression('getDay(t)', vars({ t: millis }), {})).toBe(9)
+    expect(evaluateExpression('getDayOfWeek(t)', vars({ t: millis }), {})).toBe(6)
+    expect(evaluateExpression('getHours(t)', vars({ t: millis }), {})).toBe(12)
+    expect(evaluateExpression('getMinutes(t)', vars({ t: millis }), {})).toBe(30)
+    expect(evaluateExpression('getSeconds(t)', vars({ t: millis }), {})).toBe(5)
+    expect(evaluateExpression('addMillis(t, 1500) - t', vars({ t: millis }), {})).toBe(1500)
+  })
+
+  it('clamps month and year arithmetic like ZonedDateTime', () => {
+    const jan31 = local(2024, 1, 31, 10)
+    expect(evaluateExpression("formatDate(setMonth(t, 2), 'yyyy-MM-dd')", vars({ t: jan31 }), {})).toBe('2024-02-29')
+    expect(evaluateExpression("formatDate(setYear(t, 2023), 'yyyy-MM-dd')", vars({ t: jan31 }), {})).toBe('2023-01-31')
+    const leap = local(2024, 2, 29, 10)
+    expect(evaluateExpression("formatDate(setYear(t, 2023), 'yyyy-MM-dd')", vars({ t: leap }), {})).toBe('2023-02-28')
+    expect(evaluateExpression("formatDate(setDay(t, 15), 'yyyy-MM-dd')", vars({ t: jan31 }), {})).toBe('2024-01-15')
+  })
+})

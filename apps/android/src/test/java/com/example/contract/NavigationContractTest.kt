@@ -37,7 +37,7 @@ class NavigationContractTest {
     @Test
     fun parseFixturesMatchExpected() {
         val files = fixtureDir.listFiles { f -> f.name.endsWith(".json") }!!.sortedBy { it.name }
-        assertEquals("expected 6 navigation fixtures", 6, files.size)
+        assertEquals("expected 8 navigation fixtures", 8, files.size)
 
         files.forEach { file ->
             val root = Json.parseToJsonElement(file.readText()).jsonObject

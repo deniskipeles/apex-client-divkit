@@ -11,6 +11,8 @@ export interface NavigationActionContext {
   bridge: ToolBridge
   onChanged: () => void
   onToolResult?: (url: string, result: unknown) => void
+  /** The host swaps the whole workspace; without it the action is a no-op. */
+  onWorkspaceSwitch?: (key: string, cardId?: string) => void
 }
 
 /**
@@ -61,6 +63,9 @@ export async function handleNavigationAction(
       }
       case 'sheet-dismiss':
         dismissSheet()
+        return
+      case 'workspace':
+        ctx.onWorkspaceSwitch?.(op.key, op.cardId)
         return
     }
   }

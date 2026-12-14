@@ -97,6 +97,13 @@ function walk(
   }
   const effectiveType = type === 'custom' ? customType : type
 
+  if (effectiveType === 'date_input' || effectiveType === 'search_input') {
+    const props = (node.custom_props as Record<string, unknown>) ?? node
+    if (typeof props.variable !== 'string' || props.variable.trim() === '') {
+      report.errors.push(`${path}: "${effectiveType}" needs a variable to write the value to`)
+    }
+  }
+
   checkProps(node, effectiveType, path, report)
   checkVariableReferenceProps(node, effectiveType, path, report)
   checkActions(node, path, report, declared)
@@ -153,6 +160,8 @@ const VARIABLE_REFERENCE_PROPS: Record<string, string[]> = {
   input: ['text_variable'],
   text_field: ['variable'],
   scan_chips: ['chunks_var'],
+  date_input: ['variable'],
+  search_input: ['variable'],
   custom: ['selection_var'],
 }
 

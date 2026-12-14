@@ -450,3 +450,77 @@ describe('render model: owner-pos cards', () => {
     expect(shown).toContain('KES 0')
   })
 })
+
+describe('render model: date_input / search_input blocks', () => {
+  it('resolves the date block defaults and the configured format', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'date_input',
+        custom_props: { variable: 'chama.contrib_date', label: 'Contribution date' },
+      }),
+      {} as DivVars,
+    )
+    expect(model).toMatchObject({
+      kind: 'date_input',
+      variable: 'chama.contrib_date',
+      mode: 'date',
+      format: 'yyyy-MM-dd',
+      placeholder: 'Select date',
+      label: 'Contribution date',
+    })
+  })
+
+  it('carries time/datetime modes, bounds and on_change actions', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'date_input',
+        custom_props: {
+          variable: 'chama.at',
+          mode: 'datetime',
+          min_date: '2024-01-01',
+          max_date: '2024-12-31',
+          on_change: { url: 'div-action://set_variable?name=chama.dirty&value=true' },
+        },
+      }),
+      {} as DivVars,
+    )
+    expect(model).toMatchObject({ kind: 'date_input', mode: 'datetime', format: 'yyyy-MM-dd HH:mm' })
+    if (model?.kind !== 'date_input') throw new Error('expected date_input')
+    expect(model.onChange).toHaveLength(1)
+    expect(model.minDate).toBe('2024-01-01')
+  })
+
+  it('resolves the search block and its action list', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'search_input',
+        custom_props: {
+          variable: 'chama.mem_search',
+          debounce_ms: 250,
+          on_search: [{ url: 'div-action://set_variable?name=chama.page&value=1' }],
+        },
+      }),
+      {} as DivVars,
+    )
+    expect(model).toMatchObject({ kind: 'search_input', placeholder: 'Search...', debounceMs: 250 })
+    if (model?.kind !== 'search_input') throw new Error('expected search_input')
+    expect(model.onSearch).toHaveLength(1)
+  })
+
+  it('validates the block contract', () => {
+    const report = validateCardDocument(
+      card({ type: 'custom', custom_type: 'date_input', custom_props: { variable: '@{user.date}' } }),
+      'date.json',
+    )
+    expect(report.errors.join('\n')).toContain('is a variable name, not an expression')
+
+    const missing = validateCardDocument(
+      card({ type: 'custom', custom_type: 'search_input', custom_props: {} }),
+      'search.json',
+    )
+    expect(missing.errors.join('\n')).toContain('needs a variable')
+  })
+})

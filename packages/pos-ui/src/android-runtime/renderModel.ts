@@ -138,6 +138,29 @@ export interface JsonListNode extends NodeBase {
   rows: RenderNode[]
 }
 
+export type DateInputMode = 'date' | 'time' | 'datetime'
+
+export interface DateInputNode extends NodeBase {
+  kind: 'date_input'
+  variable: string
+  mode: DateInputMode
+  format: string
+  label?: string
+  placeholder: string
+  minDate?: string
+  maxDate?: string
+  onChange: RenderAction[]
+}
+
+export interface SearchInputNode extends NodeBase {
+  kind: 'search_input'
+  variable: string
+  placeholder: string
+  debounceMs: number
+  onSearch: RenderAction[]
+  onClear: RenderAction[]
+}
+
 export interface StateNode extends NodeBase {
   kind: 'state'
   /** Variable whose string value selects `stateId`, when declared. */
@@ -216,6 +239,8 @@ export type RenderNode =
   | SeparatorNode
   | ImageNode
   | JsonListNode
+  | DateInputNode
+  | SearchInputNode
   | StateNode
   | NavNode
   | ChartNode
@@ -259,6 +284,52 @@ export function buildCardModel(card: unknown, vars: DivVars): RenderNode | null 
   return node.kind === 'nothing' ? null : node
 }
 
+const DEFAULT_DATE_FORMAT: Record<DateInputMode, string> = {
+  date: 'yyyy-MM-dd',
+  time: 'HH:mm',
+  datetime: 'yyyy-MM-dd HH:mm',
+}
+
+function inputProps(node: Record<string, unknown>): Record<string, unknown> {
+  const props = node.custom_props
+  return props && typeof props === 'object' && !Array.isArray(props) ? (props as Record<string, unknown>) : node
+}
+
+/** `on_change` / `on_search` / `on_clear` accept a lone action object or an array. */
+function actionsFrom(raw: unknown, row: RowContext): RenderAction[] {
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : []
+  return list
+    .filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+    .map((item) => ({ node: item as Record<string, unknown>, row }))
+}
+
+function dateInputProps(node: Record<string, unknown>, row: RowContext) {
+  const props = inputProps(node)
+  const rawMode = str(props.mode)?.toLowerCase()
+  const mode: DateInputMode = rawMode === 'time' || rawMode === 'datetime' ? rawMode : 'date'
+  return {
+    variable: str(props.variable) ?? '',
+    mode,
+    format: str(props.format) ?? DEFAULT_DATE_FORMAT[mode],
+    label: str(props.label) ?? undefined,
+    placeholder: str(props.placeholder) ?? (mode === 'time' ? 'Select time' : 'Select date'),
+    minDate: str(props.min_date) ?? undefined,
+    maxDate: str(props.max_date) ?? undefined,
+    onChange: actionsFrom(props.on_change ?? props.onChange, row),
+  }
+}
+
+function searchInputProps(node: Record<string, unknown>, row: RowContext) {
+  const props = inputProps(node)
+  return {
+    variable: str(props.variable) ?? '',
+    placeholder: str(props.placeholder) ?? 'Search...',
+    debounceMs: Math.max(0, toNumber(props.debounce_ms ?? props.debounceMs) || 0),
+    onSearch: actionsFrom(props.on_search ?? props.onSearch, row),
+    onClear: actionsFrom(props.on_clear ?? props.onClear, row),
+  }
+}
+
 function buildNode(
   node: Record<string, unknown>,
   vars: DivVars,
@@ -288,6 +359,12 @@ function buildNode(
   }
   if (customType === 'json_list') {
     return { ...base, kind: 'json_list', ...jsonListProps(node, vars, row, path) }
+  }
+  if (customType === 'date_input') {
+    return { ...base, kind: 'date_input', ...dateInputProps(node, row) }
+  }
+  if (customType === 'search_input') {
+    return { ...base, kind: 'search_input', ...searchInputProps(node, row) }
   }
   if (customType === 'sdui_nav') {
     const props = (node.custom_props as Record<string, unknown>) ?? node

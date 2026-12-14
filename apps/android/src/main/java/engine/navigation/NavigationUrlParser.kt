@@ -15,6 +15,13 @@ sealed class NavOp {
     object SheetDismiss : NavOp()
 
     /**
+     * Switch the whole terminal to another installed workspace. Unlike the other ops this one
+     * is not handled by the current page stack: `SduiNavBlock` falls through to the router so
+     * the host can swap the tenant, then optionally push [cardId].
+     */
+    data class SwitchWorkspace(val key: String, val cardId: String? = null) : NavOp()
+
+    /**
      * Fixture-facing encoding: `{"op": "...", "cardId": "..."}`, `cardId` omitted for the
      * parameterless ops. Used by NavigationContractTest to compare against the shared fixtures.
      */
@@ -25,6 +32,11 @@ sealed class NavOp {
         is Reset -> mapOf("op" to "reset", "cardId" to cardId)
         is SheetPresent -> mapOf("op" to "sheet-present", "cardId" to cardId)
         is SheetDismiss -> mapOf("op" to "sheet-dismiss")
+        is SwitchWorkspace -> buildMap {
+            put("op", "workspace")
+            put("key", key)
+            cardId?.let { put("cardId", it) }
+        }
     }
 }
 
@@ -42,7 +54,10 @@ object NavigationUrlParser {
         val rest = url.substring(schemeEnd + 3)
 
         val queryStart = rest.indexOf('?')
-        val host = (if (queryStart >= 0) rest.substring(0, queryStart) else rest).lowercase()
+        val hostAndPath = if (queryStart >= 0) rest.substring(0, queryStart) else rest
+        val pathStart = hostAndPath.indexOf('/')
+        val host = (if (pathStart >= 0) hostAndPath.substring(0, pathStart) else hostAndPath).lowercase()
+        val path = if (pathStart >= 0) hostAndPath.substring(pathStart + 1).trim('/') else ""
         val query = if (queryStart >= 0) rest.substring(queryStart + 1) else ""
         val params = parseQuery(query)
 
@@ -54,6 +69,10 @@ object NavigationUrlParser {
                 "pop" -> NavOp.Pop
                 "replace" -> param("id")?.let { NavOp.Replace(it) }
                 "reset" -> param("id")?.let { NavOp.Reset(it) }
+                "workspace" -> {
+                    val key = decode(path).ifEmpty { param("key") ?: param("id") ?: "" }
+                    key.takeIf { it.isNotBlank() }?.let { NavOp.SwitchWorkspace(it, param("card")) }
+                }
                 else -> null
             }
             "sheet" -> when (host) {

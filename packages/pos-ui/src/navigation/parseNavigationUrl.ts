@@ -11,6 +11,8 @@ export type NavigationOp =
   | { op: 'reset'; cardId: string }
   | { op: 'sheet-present'; cardId: string }
   | { op: 'sheet-dismiss' }
+  /** Switch the whole terminal to another installed workspace (`nav://workspace/<key>`). */
+  | { op: 'workspace'; key: string; cardId?: string }
 
 function queryParams(url: string): URLSearchParams {
   const q = url.indexOf('?')
@@ -20,6 +22,17 @@ function queryParams(url: string): URLSearchParams {
 function param(url: string, key: string): string | undefined {
   const value = queryParams(url).get(key)
   return value && value.length > 0 ? value : undefined
+}
+
+/**
+ * `nav://workspace/<key>` carries the key in the path, not the query. Fall back to
+ * `?key=` / `?id=` so a card can also spell it the query way.
+ */
+function workspaceKey(url: string): string | undefined {
+  const path = url.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, '').split(/[?#]/)[0]
+  const segment = path.replace(/^\/+|\/+$/g, '')
+  if (segment) return decodeURIComponent(segment)
+  return param(url, 'key') ?? param(url, 'id')
 }
 
 export function parseNavigationUrl(url: string): NavigationOp | null {
@@ -43,6 +56,12 @@ export function parseNavigationUrl(url: string): NavigationOp | null {
       case 'reset': {
         const cardId = param(url, 'id')
         return cardId ? { op: 'reset', cardId } : null
+      }
+      case 'workspace': {
+        const key = workspaceKey(url)
+        if (!key) return null
+        const cardId = param(url, 'card')
+        return cardId ? { op: 'workspace', key, cardId } : { op: 'workspace', key }
       }
       default:
         return null

@@ -318,6 +318,38 @@ function callFunction(name: string, args: unknown[]): unknown {
     case 'formatdate':
     case 'format_date':
       return formatDate(toNumber(arg(0)), display(arg(1)) || 'yyyy-MM-dd HH:mm:ss')
+    case 'formatdateasutc':
+    case 'format_date_as_utc':
+      return formatDate(toNumber(arg(0)), display(arg(1)) || 'yyyy-MM-dd HH:mm:ss', true)
+    case 'parseunixtime':
+    case 'parse_unix_time':
+      return parseUnixTime(arg(0), false)
+    case 'parseunixtimeaslocal':
+    case 'parse_unix_time_as_local':
+      return parseUnixTime(arg(0), true)
+    case 'addmillis':
+    case 'add_millis':
+      return toNumber(arg(0)) + toNumber(arg(1))
+    case 'getyear':
+      return datePart(toNumber(arg(0)), 'year')
+    case 'getmonth':
+      return datePart(toNumber(arg(0)), 'month')
+    case 'getday':
+      return datePart(toNumber(arg(0)), 'day')
+    case 'getdayofweek':
+      return datePart(toNumber(arg(0)), 'dayOfWeek')
+    case 'gethours':
+      return datePart(toNumber(arg(0)), 'hours')
+    case 'getminutes':
+      return datePart(toNumber(arg(0)), 'minutes')
+    case 'getseconds':
+      return datePart(toNumber(arg(0)), 'seconds')
+    case 'setyear':
+      return setDatePart(toNumber(arg(0)), 'year', toNumber(arg(1)))
+    case 'setmonth':
+      return setDatePart(toNumber(arg(0)), 'month', toNumber(arg(1)))
+    case 'setday':
+      return setDatePart(toNumber(arg(0)), 'day', toNumber(arg(1)))
     case 'if':
       return truthy(arg(0)) ? arg(1) : arg(2)
     case 'coalesce':
@@ -335,21 +367,73 @@ function arrayElement(args: unknown[], optional: boolean): unknown {
   return optional ? (args[2] ?? '') : ''
 }
 
+/** DivKit's `parseUnixTime` format: `yyyy-MM-dd HH:mm:ss`, UTC unless [local]. */
+function parseUnixTime(value: unknown, local: boolean): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/.exec(display(value).trim())
+  if (!match) return 0
+  const y = Number(match[1])
+  const mo = Number(match[2])
+  const d = Number(match[3])
+  const h = Number(match[4])
+  const mi = Number(match[5])
+  const sec = match[6] ? Number(match[6]) : 0
+  return local ? new Date(y, mo - 1, d, h, mi, sec).getTime() : Date.UTC(y, mo - 1, d, h, mi, sec)
+}
+
+/** Local-time component reads, matching `ZonedDateTime` on the Android side. */
+function datePart(millis: number, part: 'year' | 'month' | 'day' | 'dayOfWeek' | 'hours' | 'minutes' | 'seconds'): number {
+  const date = new Date(millis)
+  switch (part) {
+    case 'year':
+      return date.getFullYear()
+    case 'month':
+      return date.getMonth() + 1
+    case 'day':
+      return date.getDate()
+    case 'dayOfWeek':
+      return date.getDay() === 0 ? 7 : date.getDay()
+    case 'hours':
+      return date.getHours()
+    case 'minutes':
+      return date.getMinutes()
+    case 'seconds':
+      return date.getSeconds()
+  }
+}
+
+/** `withYear`/`withMonth` clamp the day (31 Jan + 1 month is 29/28 Feb), like `ZonedDateTime`. */
+function setDatePart(millis: number, part: 'year' | 'month' | 'day', value: number): number {
+  const date = new Date(millis)
+  if (part === 'day') {
+    date.setDate(value)
+    return date.getTime()
+  }
+  const year = part === 'year' ? value : date.getFullYear()
+  const month = part === 'month' ? value - 1 : date.getMonth()
+  const lastDay = new Date(year, month + 1, 0).getDate()
+  const day = Math.min(date.getDate(), lastDay)
+  date.setFullYear(year, month, day)
+  return date.getTime()
+}
+
 /** Java `SimpleDateFormat` subset used by cards (`yyyy`, `MM`, `dd`, `HH`, `mm`, `ss`). */
-function formatDate(millis: number, pattern: string): string {
+function formatDate(millis: number, pattern: string, utc = false): string {
   const date = new Date(millis)
   if (Number.isNaN(date.getTime())) return ''
   const pad = (value: number, width = 2) => String(value).padStart(width, '0')
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const year = utc ? date.getUTCFullYear() : date.getFullYear()
+  const month = utc ? date.getUTCMonth() : date.getMonth()
+  const day = utc ? date.getUTCDate() : date.getDate()
   const tokens: Record<string, string> = {
-    yyyy: String(date.getFullYear()),
-    MMMM: months[date.getMonth()],
-    MMM: months[date.getMonth()],
-    MM: pad(date.getMonth() + 1),
-    dd: pad(date.getDate()),
-    HH: pad(date.getHours()),
-    mm: pad(date.getMinutes()),
-    ss: pad(date.getSeconds()),
+    yyyy: String(year),
+    MMMM: months[month],
+    MMM: months[month],
+    MM: pad(month + 1),
+    dd: pad(day),
+    HH: pad(utc ? date.getUTCHours() : date.getHours()),
+    mm: pad(utc ? date.getUTCMinutes() : date.getMinutes()),
+    ss: pad(utc ? date.getUTCSeconds() : date.getSeconds()),
   }
   return pattern.replace(/yyyy|MMMM|MMM|MM|dd|HH|mm|ss/g, (token) => tokens[token] ?? token)
 }

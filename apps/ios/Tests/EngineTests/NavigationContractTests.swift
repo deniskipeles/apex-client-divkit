@@ -22,7 +22,7 @@ final class NavigationContractTests: XCTestCase {
             .filter { $0.pathExtension == "json" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
-        XCTAssertEqual(files.count, 6, "expected 6 navigation fixtures")
+        XCTAssertEqual(files.count, 8, "expected 8 navigation fixtures")
 
         for file in files {
             let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]

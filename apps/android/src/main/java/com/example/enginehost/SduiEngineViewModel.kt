@@ -1024,6 +1024,29 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 _uiState.update { it.copy(presentedSheetCardId = null) }
                 return true
             }
+            // `nav://workspace/<key>` leaves this workspace: swap the tenant, then push the
+            // card the link names. An unknown key is a visible error, never a silent no-op.
+            is NavOp.SwitchWorkspace -> {
+                val target = _uiState.value.workspaces.firstOrNull { spec ->
+                    spec.tenantId.equals(op.key, ignoreCase = true) ||
+                        (spec.workspaceKey.isNotBlank() && spec.workspaceKey.equals(op.key, ignoreCase = true)) ||
+                        (spec.publicClientId.isNotBlank() && spec.publicClientId.equals(op.key, ignoreCase = true))
+                }
+                if (target == null) {
+                    _uiState.update {
+                        it.copy(statusBannerMessage = "Workspace not installed for key ${op.key}")
+                    }
+                } else {
+                    _uiState.update { it.copy(presentedSheetCardId = null) }
+                    switchWorkspace(
+                        target,
+                        openDedicatedScreen = true,
+                        recordVisit = true,
+                        onFinished = { op.cardId?.let { handleNavigation("nav://push?id=$it") } }
+                    )
+                }
+                return true
+            }
         }
         publishActiveCard()
         val after = nav.current?.id
