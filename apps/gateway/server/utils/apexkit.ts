@@ -1,3 +1,5 @@
+import { decodeBase64UrlText } from './runtime'
+
 /**
  * Minimal ApexKit REST client.
  *
@@ -57,6 +59,11 @@ const APPS_COLLECTION = {
       webhooks: { type: 'json', required: false, auto: false },
       webhook_log: { type: 'json', required: false, auto: false },
       published_at: { type: 'string', required: false, auto: false },
+      owner_id: { type: 'string', required: false, sql_indexed: true, auto: false },
+      owner_email: { type: 'string', required: false, auto: false },
+      expires_at: { type: 'string', required: false, auto: false },
+      revoked: { type: 'boolean', required: false, auto: false },
+      plan: { type: 'string', required: false, auto: false },
     },
   },
 }
@@ -79,7 +86,51 @@ const SCHEMAS_COLLECTION = {
   },
 }
 
-export const COLLECTIONS = [APPS_COLLECTION, SCHEMAS_COLLECTION] as const
+const REQUESTS_COLLECTION = {
+  name: 'workspace_requests',
+  schema: {
+    fields: {
+      user_id: { type: 'string', required: true, sql_indexed: true, auto: false },
+      email: { type: 'string', required: true, auto: false },
+      name: { type: 'string', required: true, auto: false },
+      slug: { type: 'string', required: false, auto: false },
+      description: { type: 'text', required: false, auto: false },
+      platform: { type: 'string', required: false, auto: false },
+      status: { type: 'string', required: false, sql_indexed: true, auto: false },
+      admin_note: { type: 'text', required: false, auto: false },
+      app_uid: { type: 'string', required: false, auto: false },
+      created_at: { type: 'string', required: false, auto: false },
+      updated_at: { type: 'string', required: false, auto: false },
+      decided_at: { type: 'string', required: false, auto: false },
+    },
+  },
+}
+
+const COMPLAINTS_COLLECTION = {
+  name: 'complaints',
+  schema: {
+    fields: {
+      user_id: { type: 'string', required: true, sql_indexed: true, auto: false },
+      email: { type: 'string', required: true, auto: false },
+      subject: { type: 'string', required: true, auto: false },
+      message: { type: 'text', required: true, auto: false },
+      category: { type: 'string', required: false, auto: false },
+      severity: { type: 'string', required: false, auto: false },
+      app_uid: { type: 'string', required: false, auto: false },
+      status: { type: 'string', required: false, sql_indexed: true, auto: false },
+      admin_note: { type: 'text', required: false, auto: false },
+      created_at: { type: 'string', required: false, auto: false },
+      updated_at: { type: 'string', required: false, auto: false },
+    },
+  },
+}
+
+export const COLLECTIONS = [
+  APPS_COLLECTION,
+  SCHEMAS_COLLECTION,
+  REQUESTS_COLLECTION,
+  COMPLAINTS_COLLECTION,
+] as const
 
 export class ApexKitClient {
   private cachedToken?: { value: string; expiresAt: number }
@@ -92,7 +143,10 @@ export class ApexKitClient {
   }
 
   private get fetchImpl(): typeof fetch {
-    return this.options.fetchImpl ?? fetch
+    // Workers reject a `fetch` call whose receiver is not the global: always invoke through a
+    // wrapper, even for an injected implementation.
+    const impl = this.options.fetchImpl
+    return impl ? (input, init) => impl(input, init) : (input, init) => globalThis.fetch(input, init)
   }
 
   private get now(): number {
@@ -207,9 +261,9 @@ export class ApexKitClient {
     await this.request(`/collections/${collection}/records/${id}`, { method: 'DELETE' })
   }
 
-  async uploadFile(filename: string, bytes: Buffer, type = 'application/json') {
+  async uploadFile(filename: string, bytes: Uint8Array, type = 'application/json') {
     const form = new FormData()
-    form.append('file', new Blob([new Uint8Array(bytes)], { type }), filename)
+    form.append('file', new Blob([bytes.buffer as ArrayBuffer], { type }), filename)
     const response = await this.fetchImpl(`${this.baseUrl}/api/v1/storage/upload`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await this.token()}` },
@@ -222,7 +276,73 @@ export class ApexKitClient {
     return JSON.parse(text) as { id: number; filename: string; url: string }
   }
 
-  async downloadFile(filename: string): Promise<Buffer> {
+  // --- accounts (ApexKit is the user store: hashing, uniqueness, sessions) -------------------
+
+  /** Creates an account through the admin token, so registration does not depend on ApexKit's
+   *  public-registration flag (the gateway owns who may sign up). */
+  async registerUser(input: {
+    email: string
+    password: string
+    role?: string
+    metadata?: Record<string, unknown>
+  }): Promise<{ id: string; email: string; role: string; metadata: Record<string, unknown> | null }> {
+    const response = await this.request<{
+      token: string
+      user: { id: number | string; email: string; role: string; metadata?: Record<string, unknown> | null }
+    }>('/auth/register', {
+      method: 'POST',
+      body: {
+        email: input.email,
+        password: input.password,
+        role: input.role ?? 'user',
+        metadata: input.metadata ?? {},
+      },
+    })
+    return {
+      id: String(response.user.id),
+      email: response.user.email,
+      role: response.user.role,
+      metadata: response.user.metadata ?? null,
+    }
+  }
+
+  /** Password check against ApexKit; throws `ApexKitError` 401 for bad credentials. */
+  async loginUser(
+    email: string,
+    password: string,
+  ): Promise<{ id: string; email: string; role: string; metadata: Record<string, unknown> | null }> {
+    const response = await this.request<{
+      token: string
+      user: { id: number | string; email: string; role: string; metadata?: Record<string, unknown> | null }
+    }>('/auth/login', { method: 'POST', body: { email, password }, auth: false })
+    return {
+      id: String(response.user.id),
+      email: response.user.email,
+      role: response.user.role,
+      metadata: response.user.metadata ?? null,
+    }
+  }
+
+  async listUsers(): Promise<
+    Array<{ id: number | string; email: string; role: string; metadata?: Record<string, unknown> | null }>
+  > {
+    const perPage = 200
+    const items: Array<{
+      id: number | string
+      email: string
+      role: string
+      metadata?: Record<string, unknown> | null
+    }> = []
+    for (let page = 1; ; page += 1) {
+      const result = await this.request<{ items: typeof items; total: number }>('/admin/users', {
+        query: { page, per_page: perPage },
+      })
+      items.push(...(result.items ?? []))
+      if (!result.items || result.items.length < perPage || items.length >= (result.total ?? 0)) return items
+    }
+  }
+
+  async downloadFile(filename: string): Promise<Uint8Array> {
     const response = await this.fetchImpl(
       `${this.baseUrl}/api/v1/storage/file/${encodeURIComponent(filename)}`,
       { headers: { authorization: `Bearer ${await this.token()}` } },
@@ -230,7 +350,7 @@ export class ApexKitClient {
     if (!response.ok) {
       throw new ApexKitError(`ApexKit file ${filename} failed (${response.status})`, response.status)
     }
-    return Buffer.from(await response.arrayBuffer())
+    return new Uint8Array(await response.arrayBuffer())
   }
 }
 

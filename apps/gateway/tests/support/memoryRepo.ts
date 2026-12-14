@@ -1,4 +1,11 @@
-import type { AppRecord, AppRepository, SchemaRecord } from '../../server/utils/types'
+import type {
+  AppRecord,
+  AppRepository,
+  Complaint,
+  SchemaRecord,
+  UserRecord,
+  WorkspaceRequest,
+} from '../../server/utils/types'
 
 /**
  * In-memory `apps` + `json_schemas` store with the same semantics as the ApexKit
@@ -9,6 +16,9 @@ export class MemoryRepository implements AppRepository {
   readonly apps = new Map<string, AppRecord>()
   readonly schemas = new Map<string, SchemaRecord>()
   readonly files = new Map<string, string>()
+  readonly requests = new Map<string, WorkspaceRequest>()
+  readonly complaints = new Map<string, Complaint>()
+  readonly users = new Map<string, UserRecord>()
   private sequence = 0
 
   async ensure(): Promise<void> {}
@@ -28,6 +38,10 @@ export class MemoryRepository implements AppRepository {
     description: string
     manifestId?: string | null
     workspaceKey?: string | null
+    ownerId?: string | null
+    ownerEmail?: string | null
+    expiresAt?: string | null
+    plan?: string
   }): Promise<AppRecord> {
     const now = new Date().toISOString()
     const app: AppRecord = {
@@ -40,6 +54,11 @@ export class MemoryRepository implements AppRepository {
       verified: false,
       manifestId: input.manifestId ?? null,
       workspaceKey: input.workspaceKey ?? null,
+      ownerId: input.ownerId ?? null,
+      ownerEmail: input.ownerEmail ?? null,
+      expiresAt: input.expiresAt ?? null,
+      revoked: false,
+      plan: input.plan ?? 'standard',
       webhooks: [],
       webhookLog: [],
       publishedAt: null,
@@ -116,9 +135,127 @@ export class MemoryRepository implements AppRepository {
     this.schemas.delete(id)
   }
 
-  async storeJson(bytes: Buffer, filename: string): Promise<string> {
+  async listRequests(): Promise<WorkspaceRequest[]> {
+    return [...this.requests.values()].map(clone).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  async getRequest(id: string): Promise<WorkspaceRequest | null> {
+    const request = this.requests.get(id)
+    return request ? clone(request) : null
+  }
+
+  async createRequest(input: {
+    userId: string
+    email: string
+    name: string
+    slug: string
+    description: string
+    platform: string
+  }): Promise<WorkspaceRequest> {
+    const now = new Date().toISOString()
+    const request: WorkspaceRequest = {
+      id: `req-${++this.sequence}`,
+      userId: input.userId,
+      email: input.email,
+      name: input.name,
+      slug: input.slug,
+      description: input.description,
+      platform: input.platform,
+      status: 'pending',
+      adminNote: '',
+      appUid: null,
+      createdAt: now,
+      updatedAt: now,
+      decidedAt: null,
+    }
+    this.requests.set(request.id, request)
+    return clone(request)
+  }
+
+  async updateRequest(id: string, patch: Partial<WorkspaceRequest>): Promise<WorkspaceRequest> {
+    const request = this.requests.get(id)
+    if (!request) throw new Error(`request ${id} not found`)
+    const next: WorkspaceRequest = {
+      ...request,
+      ...defined(patch),
+      updatedAt: new Date().toISOString(),
+    }
+    this.requests.set(id, next)
+    return clone(next)
+  }
+
+  async listComplaints(): Promise<Complaint[]> {
+    return [...this.complaints.values()].map(clone).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  async getComplaint(id: string): Promise<Complaint | null> {
+    const complaint = this.complaints.get(id)
+    return complaint ? clone(complaint) : null
+  }
+
+  async createComplaint(input: {
+    userId: string
+    email: string
+    subject: string
+    message: string
+    category: string
+    severity: Complaint['severity']
+    appUid: string | null
+  }): Promise<Complaint> {
+    const now = new Date().toISOString()
+    const complaint: Complaint = {
+      id: `cmp-${++this.sequence}`,
+      ...input,
+      status: 'open',
+      adminNote: '',
+      createdAt: now,
+      updatedAt: now,
+    }
+    this.complaints.set(complaint.id, complaint)
+    return clone(complaint)
+  }
+
+  async updateComplaint(id: string, patch: Partial<Complaint>): Promise<Complaint> {
+    const complaint = this.complaints.get(id)
+    if (!complaint) throw new Error(`complaint ${id} not found`)
+    const next: Complaint = { ...complaint, ...defined(patch), updatedAt: new Date().toISOString() }
+    this.complaints.set(id, next)
+    return clone(next)
+  }
+
+  async listUsers(): Promise<UserRecord[]> {
+    return [...this.users.values()].map(clone)
+  }
+
+  async createUser(input: {
+    email: string
+    password: string
+    role: string
+    metadata: Record<string, unknown>
+  }): Promise<UserRecord> {
+    if ([...this.users.values()].some((user) => user.email === input.email)) {
+      throw new Error('User exists')
+    }
+    const user: UserRecord = {
+      id: String(++this.sequence),
+      email: input.email,
+      role: input.role,
+      metadata: input.metadata,
+      createdAt: new Date().toISOString(),
+    }
+    this.users.set(user.id, user)
+    return clone(user)
+  }
+
+  async loginUser(email: string, password: string): Promise<UserRecord> {
+    const user = [...this.users.values()].find((candidate) => candidate.email === email)
+    if (!user || password !== 'correct-horse') throw new Error('Bad creds')
+    return clone(user)
+  }
+
+  async storeJson(bytes: Uint8Array, filename: string): Promise<string> {
     const stored = `${filename}.stored`
-    this.files.set(stored, bytes.toString('utf8'))
+    this.files.set(stored, new TextDecoder().decode(bytes))
     return stored
   }
 

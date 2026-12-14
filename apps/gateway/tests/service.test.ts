@@ -69,8 +69,8 @@ describe('publish → verify → serve', () => {
     expect(JSON.parse(document.text).manifest.version).toBe('1.0.0')
 
     const bin = await workspaceBin(ctx, 'owner-pos')
-    expect(bin.bin.subarray(0, 4).toString('ascii')).toBe('APXW')
-    const decrypted = decodeWorkspaceBin(bin.bin, workspaceKeyFrom(KEY_TEXT)!)
+    expect(new TextDecoder().decode(bin.bin.subarray(0, 4))).toBe('APXW')
+    const decrypted = await decodeWorkspaceBin(bin.bin, workspaceKeyFrom(KEY_TEXT)!)
     expect(JSON.parse(decrypted)).toEqual(JSON.parse(bundle('owner_pos', '1.0.0').toString('utf8')))
   })
 
@@ -145,8 +145,8 @@ describe('publish → verify → serve', () => {
     await verifySchema(ctx, 'custom', schema.id)
 
     const { bin } = await workspaceBin(ctx, 'custom')
-    expect(() => decodeWorkspaceBin(bin, workspaceKeyFrom(KEY_TEXT)!)).toThrow()
-    expect(JSON.parse(decodeWorkspaceBin(bin, workspaceKeyFrom(appKey)!)).manifest.id).toBe('custom')
+    await expect(decodeWorkspaceBin(bin, workspaceKeyFrom(KEY_TEXT)!)).rejects.toThrow()
+    expect(JSON.parse(await decodeWorkspaceBin(bin, workspaceKeyFrom(appKey)!)).manifest.id).toBe('custom')
   })
 
   it('refuses to seal without any key configured', async () => {

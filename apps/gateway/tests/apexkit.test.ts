@@ -61,8 +61,13 @@ describe('ApexKitClient', () => {
     })
     const client = new ApexKitClient({ baseUrl: 'http://apex', token, fetchImpl })
     await client.ensureCollections()
-    expect(created).toEqual(['json_schemas'])
-    expect(COLLECTIONS.map((collection) => collection.name)).toEqual(['apps', 'json_schemas'])
+    expect(created).toEqual(['json_schemas', 'workspace_requests', 'complaints'])
+    expect(COLLECTIONS.map((collection) => collection.name)).toEqual([
+      'apps',
+      'json_schemas',
+      'workspace_requests',
+      'complaints',
+    ])
   })
 
   it('adds fields a stored collection schema predates, keeping the existing ones', async () => {
@@ -75,6 +80,8 @@ describe('ApexKitClient', () => {
         return json([
           { id: 1, name: 'apps', schema: { fields: { [kept]: { ...fields[kept], uid: 'kept-uid' } } } },
           { id: 2, name: 'json_schemas', schema: { fields: COLLECTIONS[1].schema.fields } },
+          { id: 3, name: 'workspace_requests', schema: { fields: COLLECTIONS[2].schema.fields } },
+          { id: 4, name: 'complaints', schema: { fields: COLLECTIONS[3].schema.fields } },
         ])
       }
       if (call.path === '/api/v1/collections/apps' && call.method === 'PATCH') {
@@ -130,9 +137,9 @@ describe('ApexKitClient', () => {
       return undefined
     })
     const client = new ApexKitClient({ baseUrl: 'http://apex', token, fetchImpl })
-    const uploaded = await client.uploadFile('doc.json', Buffer.from('{"ok":true}'))
+    const uploaded = await client.uploadFile('doc.json', new TextEncoder().encode('{"ok":true}'))
     expect(uploaded.filename).toBe('doc.json')
-    expect((await client.downloadFile('doc.json')).toString('utf8')).toBe('{"ok":true}')
+    expect(new TextDecoder().decode(await client.downloadFile('doc.json'))).toBe('{"ok":true}')
     expect(calls[0].method).toBe('POST')
   })
 })

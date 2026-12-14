@@ -5,7 +5,7 @@ import { verifySchema } from '../../../../../../utils/service'
 
 /** Marks a version verified and publishes it: from here on `.bin` and `index.json` serve it. */
 export default defineEventHandler(async (event) => {
-  const ctx = gatewayContext()
+  const ctx = gatewayContext(event)
   const { app, schema, notify } = await verifySchema(
     ctx,
     getRouterParam(event, 'uid') ?? '',

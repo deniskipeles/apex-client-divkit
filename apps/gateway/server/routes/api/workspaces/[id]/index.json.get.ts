@@ -1,4 +1,6 @@
-import { defineEventHandler, getRouterParam, setHeader } from 'h3'
+import { defineEventHandler, getRouterParam, setHeader,
+  setResponseStatus,
+} from 'h3'
 import { gatewayContext } from '../../../../utils/context'
 import { ifNoneMatch } from '../../../../utils/http'
 import { workspaceDocument } from '../../../../utils/service'
@@ -10,7 +12,7 @@ import { workspaceDocument } from '../../../../utils/service'
  */
 export default defineEventHandler(async (event) => {
   const { text, etag, schema } = await workspaceDocument(
-    gatewayContext(),
+    gatewayContext(event),
     getRouterParam(event, 'id') ?? '',
   )
   setHeader(event, 'cache-control', 'no-cache')
@@ -18,7 +20,7 @@ export default defineEventHandler(async (event) => {
   setHeader(event, 'x-apex-version', schema.version)
   setHeader(event, 'x-apex-sha256', schema.sha256)
   if (ifNoneMatch(event, etag)) {
-    event.node.res.statusCode = 304
+    setResponseStatus(event, 304)
     return null
   }
   setHeader(event, 'content-type', 'application/json; charset=utf-8')

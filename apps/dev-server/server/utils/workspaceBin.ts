@@ -9,5 +9,8 @@ export {
   decodeWorkspaceBin,
   encodeWorkspaceBin,
   isEncryptedWorkspaceBin,
+  sha256Bytes,
+  sha256Hex,
+  toHex,
   workspaceKeyFrom,
 } from '@apex/workspace-bin'

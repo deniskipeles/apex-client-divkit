@@ -4,7 +4,7 @@ import { background } from '../../../utils/http'
 import { createAppRecord } from '../../../utils/service'
 
 export default defineEventHandler(async (event) => {
-  const ctx = gatewayContext()
+  const ctx = gatewayContext(event)
   await ctx.repo.ensure()
   const { app, notify } = await createAppRecord(ctx, (await readBody(event)) ?? {})
   background(event, notify())

@@ -1,296 +1,225 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ApiError, createApi, type AppDetail, type AppSummary, type Health } from './api'
-import { UploadCard, UrlRow, VersionsTable, WebhooksPanel, when } from './components/panels'
+import {
+  ApiError,
+  createApi,
+  type Complaint,
+  type Health,
+  type MyWorkspace,
+  type Overview,
+  type SessionUser,
+  type WorkspaceRequest,
+} from './api'
+import { AuthScreen } from './components/auth'
+import { AdminPage } from './pages/admin'
+import { ComplaintsPage, OverviewPage, RequestsPage, WorkspacesPage } from './pages/user'
 
-const TOKEN_KEY = 'apex.gateway.token'
+type Route = 'overview' | 'workspaces' | 'requests' | 'complaints' | 'admin'
+
+interface Toast {
+  kind: 'ok' | 'fail'
+  text: string
+}
+
+const NAV: Array<{ id: Route; label: string; glyph: string; admin?: boolean }> = [
+  { id: 'overview', label: 'Overview', glyph: '◈' },
+  { id: 'workspaces', label: 'Workspaces', glyph: '▣' },
+  { id: 'requests', label: 'Requests', glyph: '✦' },
+  { id: 'complaints', label: 'Complaints', glyph: '◍' },
+  { id: 'admin', label: 'Admin console', glyph: '⚙', admin: true },
+]
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) ?? '')
-  const [draftToken, setDraftToken] = useState('')
+  const api = useMemo(() => createApi(), [])
+  const [user, setUser] = useState<SessionUser | null | undefined>(undefined)
   const [health, setHealth] = useState<Health | null>(null)
-  const [apps, setApps] = useState<AppSummary[]>([])
-  const [selected, setSelected] = useState<string | null>(null)
-  const [detail, setDetail] = useState<AppDetail | null>(null)
-  const [events, setEvents] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [route, setRoute] = useState<Route>('overview')
+  const [summary, setSummary] = useState<Overview | null>(null)
+  const [workspaces, setWorkspaces] = useState<MyWorkspace[]>([])
+  const [requests, setRequests] = useState<WorkspaceRequest[]>([])
+  const [complaints, setComplaints] = useState<Complaint[]>([])
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  const api = useMemo(() => createApi(token), [token])
-
-  const fail = useCallback((message: string) => {
-    setNotice(null)
-    setError(message)
+  const notify = useCallback((kind: Toast['kind'], text: string) => {
+    setToast({ kind, text })
+    window.setTimeout(() => setToast(null), 4200)
   }, [])
+  const onError = useCallback((text: string) => notify('fail', text), [notify])
+  const onDone = useCallback((text: string) => notify('ok', text), [notify])
 
-  const done = useCallback((message: string) => {
-    setError(null)
-    setNotice(message)
-  }, [])
-
-  const loadApps = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
+  const loadSession = useCallback(async () => {
     try {
-      const [list, status] = await Promise.all([api.listApps(), api.health()])
-      setApps(list.apps)
-      setHealth(status)
-      setSelected((current) => current ?? list.apps[0]?.uid ?? null)
-      setError(null)
+      const session = await api.me()
+      setUser(session.user)
+    } catch {
+      setUser(null)
+    }
+  }, [api])
+
+  const loadData = useCallback(async () => {
+    if (!user) return
+    setBusy(true)
+    try {
+      const [overview, mine, myRequests, myComplaints] = await Promise.all([
+        api.overview(),
+        api.myWorkspaces(),
+        api.myRequests(),
+        api.myComplaints(),
+      ])
+      setSummary(overview.summary)
+      setWorkspaces(mine.workspaces)
+      setRequests(myRequests.requests)
+      setComplaints(myComplaints.complaints)
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) {
-        setError('admin token rejected')
+        setUser(null)
       } else {
-        setError(cause instanceof Error ? cause.message : String(cause))
+        onError(cause instanceof Error ? cause.message : String(cause))
       }
     } finally {
-      setLoading(false)
+      setBusy(false)
     }
-  }, [api, token])
-
-  const loadDetail = useCallback(
-    async (uid: string) => {
-      try {
-        setDetail(await api.getApp(uid))
-      } catch (cause) {
-        fail(cause instanceof Error ? cause.message : String(cause))
-      }
-    },
-    [api, fail],
-  )
+  }, [api, onError, user])
 
   useEffect(() => {
-    void loadApps()
-  }, [loadApps])
+    void loadSession()
+    api.health().then(setHealth).catch(() => setHealth(null))
+  }, [api, loadSession])
 
   useEffect(() => {
-    if (selected) void loadDetail(selected)
-    else setDetail(null)
-  }, [selected, loadDetail])
+    void loadData()
+  }, [loadData])
 
-  useEffect(() => {
-    if (!selected || !token) return
-    fetch(`/api/apps/${encodeURIComponent(selected)}/webhooks`, {
-      headers: { authorization: `Bearer ${token}` },
-    })
-      .then((response) => (response.ok ? response.json() : { events: [] }))
-      .then((body: { events?: string[] }) => setEvents(body.events ?? []))
-      .catch(() => setEvents([]))
-  }, [selected, token])
-
-  const refresh = useCallback(async () => {
-    await loadApps()
-    if (selected) await loadDetail(selected)
-  }, [loadApps, loadDetail, selected])
-
-  if (!token) {
+  if (user === undefined) {
     return (
-      <div className="gate">
-        <form
-          className="gate-card"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!draftToken.trim()) return
-            localStorage.setItem(TOKEN_KEY, draftToken.trim())
-            setToken(draftToken.trim())
-          }}
-        >
-          <h1>Apex Gateway</h1>
-          <p>Paste the admin token (<code>GATEWAY_ADMIN_TOKEN</code>) to manage apps and schemas.</p>
-          <input
-            type="password"
-            placeholder="admin token"
-            value={draftToken}
-            onChange={(event) => setDraftToken(event.target.value)}
-            autoFocus
-          />
-          <button className="primary" type="submit" disabled={!draftToken.trim()}>
-            unlock
-          </button>
-        </form>
+      <div className="boot">
+        <span className="spinner" />
+        <p className="muted">starting gateway…</p>
       </div>
     )
   }
 
+  if (user === null) {
+    return (
+      <>
+        <AuthScreen
+          api={api}
+          health={health}
+          onSignedIn={(signedIn) => {
+            setUser(signedIn)
+            setRoute('overview')
+          }}
+        />
+        {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
+      </>
+    )
+  }
+
+  const counts: Record<Route, number | undefined> = {
+    overview: undefined,
+    workspaces: workspaces.length,
+    requests: summary?.pendingRequests || undefined,
+    complaints: summary?.openComplaints || undefined,
+    admin: undefined,
+  }
+
   return (
-    <div className="shell">
-      <header className="topbar">
-        <div className="brand">
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand-lockup">
           <span className="logo" />
           <div>
             <strong>Apex Gateway</strong>
-            <small>plain JSON in · verified APXW out</small>
+            <small>verified workspaces</small>
           </div>
         </div>
-        <div className="status">
-          {health ? (
-            <>
-              <span className={`dot ${health.status === 'ok' ? 'ok' : 'fail'}`} />
-              <span>
-                apex-kit <code>{health.apexkit}</code> · {health.latencyMs} ms
-              </span>
-              <span className={`badge ${health.binKeyConfigured ? 'ok' : 'pending'}`}>
-                {health.binKeyConfigured ? 'bin key set' : 'no bin key'}
-              </span>
-            </>
-          ) : (
-            <span className="muted">connecting…</span>
-          )}
-          <button
-            className="ghost"
-            onClick={() => {
-              localStorage.removeItem(TOKEN_KEY)
-              setToken('')
-              setDraftToken('')
-              setApps([])
-              setDetail(null)
-            }}
-          >
-            lock
-          </button>
-        </div>
-      </header>
 
-      <div className="body">
-        <aside>
-          <div className="aside-head">
-            <h2>Apps</h2>
-            <span className="muted">{apps.length}</span>
+        <nav>
+          {NAV.filter((item) => !item.admin || user.role === 'admin').map((item) => (
+            <button
+              key={item.id}
+              className={route === item.id ? 'active' : ''}
+              onClick={() => setRoute(item.id)}
+            >
+              <span className="nav-glyph" aria-hidden>
+                {item.glyph}
+              </span>
+              <span>{item.label}</span>
+              {counts[item.id] ? <span className="nav-count">{counts[item.id]}</span> : null}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-foot">
+          <div className="health-row">
+            <span className={`dot ${health?.status === 'ok' ? 'ok' : 'fail'}`} />
+            <span className="muted small">
+              {health ? `ApexKit ${health.latencyMs} ms` : 'ApexKit unreachable'}
+            </span>
+            <span className="role-chip">{user.role}</span>
           </div>
-          <ul className="app-list">
-            {apps.map((app) => (
-              <li key={app.uid}>
-                <button
-                  className={selected === app.uid ? 'active' : ''}
-                  onClick={() => setSelected(app.uid)}
-                >
-                  <span className="app-name">{app.name}</span>
-                  <span className="app-meta">
-                    <code>{app.uid}</code>
-                    <span className={`badge ${app.verified ? 'ok' : 'pending'}`}>
-                      {app.version ?? 'unpublished'}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {apps.length === 0 && !loading && <li className="muted empty">No apps yet.</li>}
-          </ul>
-          <NewAppForm
-            onCreate={async (input) => {
-              try {
-                const app = await api.createApp(input)
-                done(`app ${app.uid} created`)
-                setSelected(app.uid)
-                await refresh()
-              } catch (cause) {
-                fail(cause instanceof Error ? cause.message : String(cause))
-              }
-            }}
-          />
-        </aside>
-
-        <main>
-          {(error || notice) && (
-            <div className={`flash ${error ? 'fail' : 'ok'}`}>
-              <span>{error ?? notice}</span>
-              <button className="ghost" onClick={() => (error ? setError(null) : setNotice(null))}>
-                dismiss
-              </button>
+          <div className="account">
+            <div className="avatar">{(user.name ?? user.email).slice(0, 1).toUpperCase()}</div>
+            <div>
+              <strong>{user.name ?? user.email.split('@')[0]}</strong>
+              <span className="muted small">{user.email}</span>
             </div>
-          )}
+          </div>
+          <div className="row">
+            <button
+              className="btn ghost block"
+              onClick={async () => {
+                await api.logout().catch(() => undefined)
+                setUser(null)
+                setSummary(null)
+                setWorkspaces([])
+                setRequests([])
+                setComplaints([])
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
 
-          {!detail ? (
-            <section className="card empty-state">
-              <h2>Select an app</h2>
-              <p>Apps hold a version ledger; verifying a version publishes it to devices.</p>
-            </section>
-          ) : (
-            <>
-              <section className="card app-head">
-                <div>
-                  <h1>{detail.app.name}</h1>
-                  <p className="muted">
-                    <code>{detail.app.uid}</code>
-                    {detail.app.manifestId && (
-                      <>
-                        {' '}
-                        · manifest <code>{detail.app.manifestId}</code>
-                      </>
-                    )}
-                  </p>
-                </div>
-                <div className="publish">
-                  <span className={`badge ${detail.app.verified ? 'ok' : 'pending'}`}>
-                    {detail.app.verified ? `published ${detail.app.version}` : 'not published'}
-                  </span>
-                  <small className="muted">{when(detail.app.publishedAt)}</small>
-                </div>
-              </section>
+      <main className={`content ${busy ? 'busy' : ''}`}>
+        {route === 'overview' && summary && (
+          <OverviewPage
+            user={user}
+            summary={summary}
+            workspaces={workspaces}
+            requests={requests}
+            complaints={complaints}
+            onNavigate={setRoute}
+          />
+        )}
+        {route === 'workspaces' && <WorkspacesPage workspaces={workspaces} onError={onError} />}
+        {route === 'requests' && (
+          <RequestsPage
+            api={api}
+            requests={requests}
+            reload={loadData}
+            onError={onError}
+            onDone={onDone}
+          />
+        )}
+        {route === 'complaints' && (
+          <ComplaintsPage
+            api={api}
+            complaints={complaints}
+            workspaces={workspaces}
+            reload={loadData}
+            onError={onError}
+            onDone={onDone}
+          />
+        )}
+        {route === 'admin' && user.role === 'admin' && (
+          <AdminPage api={api} user={user} onError={onError} onDone={onDone} />
+        )}
+      </main>
 
-              <section className="card">
-                <header>
-                  <h2>Delivery endpoints</h2>
-                  <p>What the handset and the update flow read.</p>
-                </header>
-                <UrlRow label="catalogue" path="/api/workspaces/index.json" />
-                <UrlRow label="index.json" path={detail.app.urls.index} />
-                <UrlRow label="workspace.bin" path={detail.app.urls.bin} />
-                <UrlRow label="share / QR" path={detail.app.urls.share} />
-              </section>
-
-              <UploadCard api={api} app={detail} onDone={(m) => void (done(m), refresh())} onError={fail} />
-              <VersionsTable api={api} app={detail} onDone={(m) => void (done(m), refresh())} onError={fail} />
-              <WebhooksPanel api={api} app={detail} events={events} onDone={(m) => void (done(m), refresh())} onError={fail} />
-            </>
-          )}
-        </main>
-      </div>
+      {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
     </div>
-  )
-}
-
-function NewAppForm({ onCreate }: { onCreate: (input: { uid: string; name: string; description: string }) => void }) {
-  const [open, setOpen] = useState(false)
-  const [uid, setUid] = useState('')
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-
-  if (!open) {
-    return (
-      <button className="primary block" onClick={() => setOpen(true)}>
-        new app
-      </button>
-    )
-  }
-
-  return (
-    <form
-      className="new-app"
-      onSubmit={(event) => {
-        event.preventDefault()
-        onCreate({ uid: uid.trim(), name: name.trim() || uid.trim(), description: description.trim() })
-        setUid('')
-        setName('')
-        setDescription('')
-        setOpen(false)
-      }}
-    >
-      <input placeholder="uid (owner-pos)" value={uid} onChange={(event) => setUid(event.target.value)} />
-      <input placeholder="name" value={name} onChange={(event) => setName(event.target.value)} />
-      <input
-        placeholder="description"
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-      />
-      <div className="row">
-        <button className="primary" type="submit" disabled={!uid.trim()}>
-          create
-        </button>
-        <button className="ghost" type="button" onClick={() => setOpen(false)}>
-          cancel
-        </button>
-      </div>
-    </form>
   )
 }

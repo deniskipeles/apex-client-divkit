@@ -1,4 +1,6 @@
-import { defineEventHandler, getRouterParam, setHeader } from 'h3'
+import { defineEventHandler, getRouterParam, setHeader,
+  setResponseStatus,
+} from 'h3'
 import { gatewayContext } from '../../../../utils/context'
 import { ifNoneMatch } from '../../../../utils/http'
 import { workspaceBin } from '../../../../utils/service'
@@ -8,13 +10,13 @@ import { workspaceBin } from '../../../../utils/service'
  * from the published version only, with the gateway key or the app's own `workspaceKey`.
  */
 export default defineEventHandler(async (event) => {
-  const { bin, etag, schema } = await workspaceBin(gatewayContext(), getRouterParam(event, 'id') ?? '')
+  const { bin, etag, schema } = await workspaceBin(gatewayContext(event), getRouterParam(event, 'id') ?? '')
   setHeader(event, 'cache-control', 'no-cache')
   setHeader(event, 'etag', etag)
   setHeader(event, 'x-apex-version', schema.version)
   setHeader(event, 'x-apex-sha256', schema.sha256)
   if (ifNoneMatch(event, etag)) {
-    event.node.res.statusCode = 304
+    setResponseStatus(event, 304)
     return null
   }
   setHeader(event, 'content-type', 'application/octet-stream')

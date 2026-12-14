@@ -1,8 +1,17 @@
-import { createHash } from 'node:crypto'
 import { createError } from 'h3'
 import { renderSVG } from 'uqr'
-import { encodeWorkspaceBin, workspaceKeyFrom } from '@apex/workspace-bin'
-import type { AppRecord, AppRepository, SchemaRecord, WebhookDelivery } from './types'
+import { encodeWorkspaceBin, workspaceKeyFrom, type Bytes } from '@apex/workspace-bin'
+import { sha256Hex } from './runtime'
+import type {
+  AppRecord,
+  AppRepository,
+  AppStatus,
+  Complaint,
+  SchemaRecord,
+  UserRecord,
+  WebhookDelivery,
+  WorkspaceRequest,
+} from './types'
 import { appendDeliveryLog, isWebhookEvent, newWebhookEndpoint, type WebhookDispatcher, type WebhookEvent } from './webhooks'
 
 /** A workspace bundle is a few hundred KB; 5 MB leaves room for embedded icons. */
@@ -14,10 +23,16 @@ export interface GatewayContext {
   repo: AppRepository
   webhooks: WebhookDispatcher
   /** Default APXW key (`APEX_WORKSPACE_KEY`); an app's own `workspaceKey` wins. */
-  key: Buffer | null
+  key: Bytes | null
   publicUrl?: string
   now: () => Date
-  env?: { apexkitUrl: string; adminToken: string }
+  env?: {
+    apexkitUrl: string
+    adminToken: string
+    sessionSecret: string
+    /** Emails that always act as gateway admins (comma-separated in `GATEWAY_ADMIN_EMAILS`). */
+    adminEmails: string[]
+  }
 }
 
 /** Runs after the response is sent; tests await it instead of backgrounding it. */
@@ -30,10 +45,26 @@ export interface AppSummary {
   manifestId: string | null
   version: string | null
   verified: boolean
+  status: AppStatus
+  ownerId: string | null
+  ownerEmail: string | null
+  expiresAt: string | null
+  revoked: boolean
+  plan: string
   publishedAt: string | null
   schemaCount: number
   updatedAt: string
   urls: { index: string; bin: string; share: string }
+}
+
+/** Expiry and revocation are evaluated at read time, so no cron job has to flip a flag. */
+export function appStatus(app: AppRecord, now: Date = new Date()): AppStatus {
+  if (app.revoked) return 'revoked'
+  if (app.expiresAt) {
+    const expires = Date.parse(app.expiresAt)
+    if (Number.isFinite(expires) && expires <= now.getTime()) return 'expired'
+  }
+  return app.verified ? 'active' : 'draft'
 }
 
 export function httpError(statusCode: number, message: string, data?: Record<string, unknown>) {
@@ -57,12 +88,12 @@ export function assertVersion(version: unknown): string {
 }
 
 /** Parses an uploaded document and returns its exact text plus the decoded object. */
-export function parseDocument(bytes: Buffer): { text: string; parsed: Record<string, unknown> } {
+export function parseDocument(bytes: Uint8Array): { text: string; parsed: Record<string, unknown> } {
   if (bytes.length === 0) throw httpError(422, 'empty body; upload a JSON document')
   if (bytes.length > MAX_SCHEMA_BYTES) {
     throw httpError(413, `document is larger than ${MAX_SCHEMA_BYTES} bytes`)
   }
-  const text = bytes.toString('utf8')
+  const text = new TextDecoder().decode(bytes)
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
@@ -99,8 +130,8 @@ export function manifestIdOf(parsed: Record<string, unknown>): string | null {
   return typeof id === 'string' && id.trim() ? id.trim() : null
 }
 
-export function sha256(bytes: Buffer | string): string {
-  return createHash('sha256').update(bytes).digest('hex')
+export function sha256(bytes: Uint8Array | string): string {
+  return sha256Hex(bytes)
 }
 
 export function urlsFor(app: AppRecord) {
@@ -111,7 +142,7 @@ export function urlsFor(app: AppRecord) {
   }
 }
 
-export function summarise(app: AppRecord, schemaCount: number): AppSummary {
+export function summarise(app: AppRecord, schemaCount: number, now: Date = new Date()): AppSummary {
   return {
     uid: app.uid,
     name: app.name,
@@ -119,6 +150,12 @@ export function summarise(app: AppRecord, schemaCount: number): AppSummary {
     manifestId: app.manifestId,
     version: app.version,
     verified: app.verified,
+    status: appStatus(app, now),
+    ownerId: app.ownerId,
+    ownerEmail: app.ownerEmail,
+    expiresAt: app.expiresAt,
+    revoked: app.revoked,
+    plan: app.plan,
     publishedAt: app.publishedAt,
     schemaCount,
     updatedAt: app.updatedAt,
@@ -225,7 +262,7 @@ export async function deleteApp(ctx: GatewayContext, uid: string) {
 export async function publishSchema(
   ctx: GatewayContext,
   uid: string,
-  input: { bytes: Buffer; version: unknown; name?: unknown; notes?: unknown },
+  input: { bytes: Uint8Array; version: unknown; name?: unknown; notes?: unknown },
 ) {
   const app = await requireApp(ctx, uid)
   const { parsed } = parseDocument(input.bytes)
@@ -382,7 +419,9 @@ export async function testWebhook(ctx: GatewayContext, uid: string, hookId: stri
 export async function workspaceCatalogue(ctx: GatewayContext) {
   const apps = await ctx.repo.listApps()
   const workspaces: Array<Record<string, unknown>> = []
+  const now = ctx.now()
   for (const app of apps) {
+    if (appStatus(app, now) !== 'active') continue
     const published = await publishedSchema(ctx, app)
     if (!published) continue
     workspaces.push({
@@ -417,7 +456,7 @@ export async function workspaceBin(ctx: GatewayContext, slug: string) {
     )
   }
   const text = await ctx.repo.readJson(schema)
-  return { app, schema, bin: encodeWorkspaceBin(text, key), etag: `"${schema.sha256}"` }
+  return { app, schema, bin: await encodeWorkspaceBin(text, key), etag: `"${schema.sha256}"` }
 }
 
 export async function workspaceShare(ctx: GatewayContext, slug: string, origin: string) {
@@ -438,6 +477,16 @@ export async function resolvePublished(ctx: GatewayContext, slug: string) {
   const apps = await ctx.repo.listApps()
   const app = apps.find((candidate) => candidate.uid === slug || candidate.manifestId === slug)
   if (!app) throw httpError(404, `unknown workspace "${slug}"`)
+  const status = appStatus(app, ctx.now())
+  if (status === 'expired') {
+    throw httpError(410, `workspace "${app.uid}" expired on ${app.expiresAt}; renew it in the dashboard`, {
+      status,
+      expiresAt: app.expiresAt,
+    })
+  }
+  if (status === 'revoked') {
+    throw httpError(403, `workspace "${app.uid}" was revoked by an administrator`, { status })
+  }
   const schema = await publishedSchema(ctx, app)
   if (!schema) {
     throw httpError(404, `workspace "${app.uid}" has no verified version published`)
@@ -454,7 +503,7 @@ async function publishedSchema(ctx: GatewayContext, app: AppRecord): Promise<Sch
 
 async function manifestIdFrom(ctx: GatewayContext, schema: SchemaRecord): Promise<string | null> {
   try {
-    const { parsed } = parseDocument(Buffer.from(await ctx.repo.readJson(schema), 'utf8'))
+    const { parsed } = parseDocument(new TextEncoder().encode(await ctx.repo.readJson(schema)))
     return manifestIdOf(parsed)
   } catch {
     return null
@@ -478,4 +527,292 @@ function normaliseEvents(value: unknown): string[] {
   const unknown = events.filter((event) => !isWebhookEvent(event))
   if (unknown.length > 0) throw httpError(422, `unknown webhook events: ${unknown.join(', ')}`)
   return events
+}
+
+// --- licensing and ownership -----------------------------------------------------------------
+
+/** Owner, expiry, revocation and plan — the admin controls over a workspace. */
+export async function setAppLicense(
+  ctx: GatewayContext,
+  uid: string,
+  patch: { ownerId?: unknown; ownerEmail?: unknown; expiresAt?: unknown; revoked?: unknown; plan?: unknown },
+) {
+  const app = await requireApp(ctx, uid)
+  const expiresAt =
+    patch.expiresAt === undefined
+      ? undefined
+      : patch.expiresAt === null || patch.expiresAt === ''
+        ? null
+        : parseExpiry(patch.expiresAt)
+  const updated = await ctx.repo.updateApp(uid, {
+    ownerId: patch.ownerId === undefined ? undefined : patch.ownerId === null ? null : String(patch.ownerId),
+    ownerEmail:
+      patch.ownerEmail === undefined
+        ? undefined
+        : patch.ownerEmail === null || patch.ownerEmail === ''
+          ? null
+          : String(patch.ownerEmail).trim().toLowerCase(),
+    expiresAt,
+    revoked: patch.revoked === undefined ? undefined : Boolean(patch.revoked),
+    plan: patch.plan === undefined ? undefined : String(patch.plan).trim() || app.plan,
+  })
+  return {
+    app: summarise(updated, (await ctx.repo.listSchemas(uid)).length, ctx.now()),
+    notify: notifyEvent(ctx, updated, 'app.updated', {
+      uid,
+      status: appStatus(updated, ctx.now()),
+      ownerEmail: updated.ownerEmail,
+      expiresAt: updated.expiresAt,
+      revoked: updated.revoked,
+    }),
+  }
+}
+
+/** `2026-12-31`, `2026-12-31T23:00:00Z` or a number of days from now. */
+export function parseExpiry(value: unknown, now: Date = new Date()): string {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return new Date(now.getTime() + value * 86_400_000).toISOString()
+  }
+  const text = String(value ?? '').trim()
+  if (!text) throw httpError(422, 'expiry is required')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const endOfDay = new Date(`${text}T23:59:59.999Z`)
+    if (Number.isNaN(endOfDay.getTime())) throw httpError(422, 'expiry must be an ISO date')
+    return endOfDay.toISOString()
+  }
+  const parsed = Date.parse(text)
+  if (Number.isNaN(parsed)) throw httpError(422, 'expiry must be an ISO date or a day count')
+  return new Date(parsed).toISOString()
+}
+
+/** The signed-in user's own workspaces, in the shape the dashboard renders. */
+export async function myWorkspaces(ctx: GatewayContext, user: { id: string; email: string }) {
+  const apps = await ctx.repo.listApps()
+  const now = ctx.now()
+  const owned = apps.filter(
+    (app) =>
+      (app.ownerId && app.ownerId === user.id) ||
+      (app.ownerEmail && app.ownerEmail.toLowerCase() === user.email.toLowerCase()),
+  )
+  const workspaces: Array<Record<string, unknown>> = []
+  for (const app of owned) {
+    const published = await publishedSchema(ctx, app)
+    const status = appStatus(app, now)
+    workspaces.push({
+      uid: app.uid,
+      name: app.name,
+      description: app.description,
+      manifestId: app.manifestId,
+      version: app.version,
+      status,
+      plan: app.plan,
+      expiresAt: app.expiresAt,
+      daysLeft: app.expiresAt ? Math.ceil((Date.parse(app.expiresAt) - now.getTime()) / 86_400_000) : null,
+      verified: app.verified,
+      sha256: published?.sha256 ?? null,
+      size: published?.size ?? null,
+      publishedAt: app.publishedAt,
+      urls: urlsFor(app),
+    })
+  }
+  return { count: workspaces.length, workspaces }
+}
+
+export async function submitRequest(
+  ctx: GatewayContext,
+  user: { id: string; email: string },
+  input: { name?: unknown; slug?: unknown; description?: unknown; platform?: unknown },
+) {
+  const name = String(input.name ?? '').trim()
+  if (name.length < 2) throw httpError(422, 'workspace name must be at least 2 characters')
+  const slug = String(input.slug ?? slugify(name)).trim().toLowerCase()
+  if (!UID_PATTERN.test(slug)) {
+    throw httpError(422, 'slug must be 2-49 chars of a-z, 0-9, "-" or "_"')
+  }
+  const open = (await ctx.repo.listRequests()).find(
+    (request) => request.userId === user.id && request.status === 'pending',
+  )
+  if (open) throw httpError(409, 'you already have a request under review', { requestId: open.id })
+  if (await ctx.repo.getApp(slug)) {
+    throw httpError(409, `the slug "${slug}" is taken; pick another`)
+  }
+  const claimed = (await ctx.repo.listRequests()).find(
+    (candidate) => candidate.slug === slug && candidate.status !== 'rejected' && candidate.userId !== user.id,
+  )
+  if (claimed) throw httpError(409, `the slug "${slug}" is already requested; pick another`)
+  const request = await ctx.repo.createRequest({
+    userId: user.id,
+    email: user.email,
+    name,
+    slug,
+    description: String(input.description ?? '').trim(),
+    platform: String(input.platform ?? '').trim(),
+  })
+  return { request }
+}
+
+export async function requestsFor(ctx: GatewayContext, user: { id: string }) {
+  const requests = (await ctx.repo.listRequests()).filter((request) => request.userId === user.id)
+  return { count: requests.length, requests }
+}
+
+export async function allRequests(ctx: GatewayContext) {
+  const requests = await ctx.repo.listRequests()
+  return { count: requests.length, requests }
+}
+
+/**
+ * Approves or rejects a request. Approval provisions the app, assigns it to the requester and
+ * starts its licence, so the workspace is one upload away from being served.
+ */
+export async function decideRequest(
+  ctx: GatewayContext,
+  requestId: string,
+  input: { status?: unknown; note?: unknown; expiresAt?: unknown; plan?: unknown },
+) {
+  const request = await ctx.repo.getRequest(requestId)
+  if (!request) throw httpError(404, `unknown request "${requestId}"`)
+  if (request.status !== 'pending') throw httpError(409, `request already ${request.status}`)
+  const status = String(input.status ?? '').trim()
+  if (status !== 'approved' && status !== 'rejected') {
+    throw httpError(422, 'status must be "approved" or "rejected"')
+  }
+  const now = ctx.now()
+  if (status === 'rejected') {
+    const rejected = await ctx.repo.updateRequest(request.id, {
+      status: 'rejected',
+      adminNote: String(input.note ?? '').trim(),
+      decidedAt: now.toISOString(),
+    })
+    return { request: rejected }
+  }
+
+  let app = await ctx.repo.getApp(request.slug)
+  if (!app) {
+    const created = await ctx.repo.createApp({
+      uid: request.slug,
+      name: request.name,
+      description: request.description,
+      ownerId: request.userId,
+      ownerEmail: request.email,
+      expiresAt: parseExpiry(input.expiresAt ?? 30, now),
+      plan: String(input.plan ?? 'standard').trim() || 'standard',
+    })
+    app = created
+  } else {
+    app = await ctx.repo.updateApp(app.uid, {
+      ownerId: request.userId,
+      ownerEmail: request.email,
+      expiresAt: app.expiresAt ?? parseExpiry(input.expiresAt ?? 30, now),
+    })
+  }
+  const approved = await ctx.repo.updateRequest(request.id, {
+    status: 'approved',
+    adminNote: String(input.note ?? '').trim(),
+    appUid: app.uid,
+    decidedAt: now.toISOString(),
+  })
+  return {
+    request: approved,
+    app: summarise(app, (await ctx.repo.listSchemas(app.uid)).length, now),
+    notify: notifyEvent(ctx, app, 'app.created', {
+      uid: app.uid,
+      name: app.name,
+      ownerEmail: app.ownerEmail,
+      expiresAt: app.expiresAt,
+    }),
+  }
+}
+
+// --- complaints ------------------------------------------------------------------------------
+
+export async function submitComplaint(
+  ctx: GatewayContext,
+  user: { id: string; email: string },
+  input: {
+    subject?: unknown
+    message?: unknown
+    category?: unknown
+    severity?: unknown
+    appUid?: unknown
+  },
+) {
+  const subject = String(input.subject ?? '').trim()
+  const message = String(input.message ?? '').trim()
+  if (subject.length < 3) throw httpError(422, 'subject must be at least 3 characters')
+  if (message.length < 10) throw httpError(422, 'describe the problem in at least 10 characters')
+  const severity = String(input.severity ?? 'normal').trim()
+  if (!['low', 'normal', 'high'].includes(severity)) {
+    throw httpError(422, 'severity must be low, normal or high')
+  }
+  const complaint = await ctx.repo.createComplaint({
+    userId: user.id,
+    email: user.email,
+    subject,
+    message,
+    category: String(input.category ?? 'general').trim() || 'general',
+    severity: severity as Complaint['severity'],
+    appUid: input.appUid ? String(input.appUid).trim() : null,
+  })
+  return { complaint }
+}
+
+export async function complaintsFor(ctx: GatewayContext, user: { id: string }) {
+  const complaints = (await ctx.repo.listComplaints()).filter((entry) => entry.userId === user.id)
+  return { count: complaints.length, complaints }
+}
+
+export async function allComplaints(ctx: GatewayContext) {
+  const complaints = await ctx.repo.listComplaints()
+  return { count: complaints.length, complaints }
+}
+
+export async function updateComplaint(
+  ctx: GatewayContext,
+  id: string,
+  input: { status?: unknown; note?: unknown },
+) {
+  const complaint = await ctx.repo.getComplaint(id)
+  if (!complaint) throw httpError(404, `unknown complaint "${id}"`)
+  const status = String(input.status ?? complaint.status).trim()
+  if (!['open', 'in_progress', 'resolved', 'closed'].includes(status)) {
+    throw httpError(422, 'status must be open, in_progress, resolved or closed')
+  }
+  const updated = await ctx.repo.updateComplaint(id, {
+    status: status as Complaint['status'],
+    adminNote: input.note === undefined ? complaint.adminNote : String(input.note).trim(),
+  })
+  return { complaint: updated }
+}
+
+// --- accounts --------------------------------------------------------------------------------
+
+export async function listUsers(ctx: GatewayContext): Promise<{ count: number; users: UserRecord[] }> {
+  const users = await ctx.repo.listUsers()
+  return { count: users.length, users }
+}
+
+/** One round trip for the dashboard's landing screen. */
+export async function userOverview(ctx: GatewayContext, user: { id: string; email: string; role: string }) {
+  const workspaces = await myWorkspaces(ctx, user)
+  const requests = await requestsFor(ctx, user)
+  const complaints = await complaintsFor(ctx, user)
+  return {
+    workspaces: workspaces.count,
+    activeWorkspaces: workspaces.workspaces.filter((workspace) => workspace.status === 'active').length,
+    pendingRequests: requests.requests.filter((request) => request.status === 'pending').length,
+    openComplaints: complaints.complaints.filter(
+      (complaint) => complaint.status === 'open' || complaint.status === 'in_progress',
+    ).length,
+    role: user.role,
+  }
+}
+
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 49)
 }

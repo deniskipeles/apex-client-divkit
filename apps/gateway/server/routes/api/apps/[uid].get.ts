@@ -3,5 +3,5 @@ import { gatewayContext } from '../../../utils/context'
 import { appDetail } from '../../../utils/service'
 
 export default defineEventHandler(async (event) => {
-  return appDetail(gatewayContext(), getRouterParam(event, 'uid') ?? '')
+  return appDetail(gatewayContext(event), getRouterParam(event, 'uid') ?? '')
 })

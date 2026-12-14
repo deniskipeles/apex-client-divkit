@@ -2,8 +2,8 @@ import { createError, defineEventHandler } from 'h3'
 import { gatewayContext } from '../../utils/context'
 
 /** Liveness + ApexKit reachability. Public: it is what a deploy check probes. */
-export default defineEventHandler(async () => {
-  const ctx = gatewayContext()
+export default defineEventHandler(async (event) => {
+  const ctx = gatewayContext(event)
   const started = Date.now()
   try {
     await ctx.repo.ensure()

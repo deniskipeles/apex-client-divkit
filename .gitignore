@@ -75,4 +75,7 @@ apps/gateway/.nitro
 apps/gateway/.output
 apps/gateway/public
 apps/gateway/.data
+apps/gateway/dist
+apps/gateway/.wrangler
+apps/gateway/.dev.vars
 apps/gateway/.env

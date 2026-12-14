@@ -14,7 +14,10 @@
     "test": "vitest run --root .",
     "apexkit:fetch": "bash scripts/fetch-apexkit.sh",
     "apexkit:dev": "bash scripts/dev.sh",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "build:cf": "vite build && NITRO_PRESET=cloudflare-pages nitro build",
+    "preview:cf": "npx wrangler pages dev dist --compatibility-flags=nodejs_compat",
+    "deploy:cf": "npx wrangler pages deploy dist"
   },
   "dependencies": {
     "@apex/workspace-bin": "workspace:*",

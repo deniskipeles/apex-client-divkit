@@ -27,7 +27,7 @@ function parsePinnedAppIds(raw: unknown): string[] | undefined {
  * `?ttlDays=` / `?pinnedAppIds=` stamp a licence into the returned manifest, so one published
  * workspace can be handed out as a 24-hour single-device trial without rebuilding it.
  */
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
   if (!workspaceBinConfigured()) {
     throw createError({
@@ -36,7 +36,7 @@ export default defineEventHandler((event) => {
     })
   }
   const query = getQuery(event)
-  const bin = workspaceBinFor(id, undefined, {
+  const bin = await workspaceBinFor(id, undefined, {
     ttlDays: parseTtlDays(query.ttlDays),
     pinnedAppIds: parsePinnedAppIds(query.pinnedAppIds),
   })

@@ -5,7 +5,7 @@ import { schemaDocument } from '../../../../../../utils/service'
 /** The stored plaintext, so an operator can diff what was uploaded against what ships. */
 export default defineEventHandler(async (event) => {
   const { schema, text } = await schemaDocument(
-    gatewayContext(),
+    gatewayContext(event),
     getRouterParam(event, 'uid') ?? '',
     getRouterParam(event, 'sid') ?? '',
   )

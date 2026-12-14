@@ -5,7 +5,7 @@ import { rejectSchema } from '../../../../../../utils/service'
 
 /** Un-verifies a version; rejecting the published one takes the workspace offline. */
 export default defineEventHandler(async (event) => {
-  const ctx = gatewayContext()
+  const ctx = gatewayContext(event)
   const body = (await readBody(event).catch(() => ({}))) ?? {}
   const { schema, unpublished, notify } = await rejectSchema(
     ctx,

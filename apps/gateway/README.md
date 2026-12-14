@@ -11,6 +11,12 @@ Storage is [ApexKit](https://github.com/deniskipeles/apex-kit) (the BaaS: collec
 file storage). The gateway is a Nitro server with a React dashboard; it runs the prebuilt
 ApexKit binary, nothing is compiled from Rust here.
 
+Around that publishing core sits the customer surface: ApexKit accounts sign in to a dashboard,
+ask for a workspace, get one assigned with an expiry date, and raise support tickets. Admins get
+a console for versions, licences, requests and complaints. The whole thing runs on **Cloudflare
+Pages** (workerd) as well as Node — the sealer uses WebCrypto and `CompressionStream`, never
+`node:crypto` or `node:zlib`, so the same bundle serves both.
+
 ```
 author (JSON)                     gateway (Nitro)                        handset
      │                                 │                                     │
@@ -75,13 +81,55 @@ shows.
 | `GATEWAY_ADMIN_TOKEN` | bearer token for `/api/apps/**`. **Empty disables the admin API (503).** |
 | `APEX_WORKSPACE_KEY` | default `APXW` key: 64 hex, base64 (32 bytes) or a passphrase (SHA-256) |
 | `GATEWAY_PUBLIC_URL` | origin used in share links / QR (defaults to the request origin) |
+| `SESSION_SECRET` | HMAC key for the session cookie; defaults to a SHA-256 of the admin token |
+| `GATEWAY_ADMIN_EMAILS` | comma-separated emails that always get the admin console |
 | `PORT` | Nitro port (default 3000; the dev script uses 3100) |
+
+On Cloudflare these are Pages secrets/bindings of the same names; `env.ts` reads them from the
+worker's `env` first and `process.env` second.
 
 The gateway logs into ApexKit once per process and reuses the token; a 401 forces one re-login.
 
+## Accounts and sessions
+
+Accounts are **ApexKit users** — the gateway never stores a password. `POST /api/auth/register`
+creates the user through the ApexKit admin API, `POST /api/auth/login` exchanges the credentials
+for an ApexKit token and then throws the token away: what the browser keeps is an HMAC-signed
+`apex_session` cookie (HttpOnly, SameSite=Lax, `Secure` on https, 7 days). The worker holds no
+session store, so a signed cookie is what makes "stay signed in" survive across isolates.
+
+A user is an admin when their email is in `GATEWAY_ADMIN_EMAILS` **or** their ApexKit role is
+`admin` (the ops account). Everything else is a client: they see their own workspaces, requests
+and tickets, and nothing else. The legacy `GATEWAY_ADMIN_TOKEN` bearer still works for CI, and
+admin routes accept either credential.
+
+## Licensing
+
+A workspace is licensed to an account, optionally until a date, and can be revoked:
+
+| control | field | effect |
+| --- | --- | --- |
+| owner | `owner_id` / `owner_email` | the only client whose dashboard lists it |
+| expiry | `expires_at` | `410` on `index.json` / `workspace.bin`, hidden from the catalogue |
+| revoke | `revoked` | `403` on both, hidden from the catalogue, independent of the date |
+| plan | `plan` | free-form label (`standard`, `pro`, …) |
+
+Status is computed at read time (`draft` → `active` → `expired` / `revoked`), so no cron job has
+to flip a flag and an expiry can be undone by clearing the date.
+
+## Requests and complaints
+
+- `POST /api/me/requests` raises a workspace request (name, slug, platform, description). One
+  pending request per account, and a slug cannot be claimed twice while it is requested or taken.
+- Approving provisions the app from the request (slug → uid, owner = requester, 30-day licence
+  unless a date is given) and records the decision. Rejecting just records it.
+- `POST /api/me/complaints` raises a ticket with a category, severity and optional workspace.
+  Admins move it through `open → in_progress → resolved → closed` and leave a response the
+  requester sees on their dashboard.
+
 ## Collections
 
-Two collections, created on first request (`ensureCollections`) and reconciled if a stored
+Four collections, created on first request (`ensureCollections`) and reconciled if a stored
 schema predates a field the gateway now needs:
 
 ### `apps`
@@ -96,6 +144,10 @@ schema predates a field the gateway now needs:
 | `verified` | boolean | whether a version is published |
 | `manifest_id` | string | `manifest.id` from the bundle (`owner_pos`), also resolvable as a slug |
 | `workspace_key` | string | per-app `APXW` key; falls back to `APEX_WORKSPACE_KEY` |
+| `owner_id` / `owner_email` | string | the licensed account |
+| `expires_at` | date | licence expiry; empty means perpetual |
+| `revoked` | boolean | kill switch, checked before the date |
+| `plan` | string | licence label (`standard` by default) |
 | `webhooks` | json | endpoint list (id, url, events, secret, active) |
 | `webhook_log` | json | last 25 deliveries (event, ok, status, error, attempts, at) |
 | `published_at` | date | when the current version was verified |
@@ -113,6 +165,29 @@ schema predates a field the gateway now needs:
 | `verified` | boolean | verified versions are served; unverified ones are not |
 | `verified_at` | date | |
 | `notes` | text | free-form, from the upload form |
+
+### `workspace_requests`
+
+| field | type | notes |
+| --- | --- | --- |
+| `user_id` / `email` | string | the requester |
+| `name` / `slug` | string | display name and the uid the app will get |
+| `description` / `platform` | text | what they asked for |
+| `status` | enum | `pending` → `approved` / `rejected` |
+| `admin_note` | text | shown to the requester |
+| `app_uid` | string | the provisioned app |
+| `decided_at` | date | |
+
+### `complaints`
+
+| field | type | notes |
+| --- | --- | --- |
+| `user_id` / `email` | string | who raised it |
+| `subject` / `message` | text | |
+| `category` / `severity` | string | `bug`, `licence`, `delivery`, `billing`, `other` / `low`, `normal`, `high` |
+| `app_uid` | string | optional workspace the ticket is about |
+| `status` | enum | `open`, `in_progress`, `resolved`, `closed` |
+| `admin_note` | text | the team's response |
 
 ## Verification model
 
@@ -136,12 +211,27 @@ gateway default, which lets one gateway serve several prod APKs built with diffe
 
 ## HTTP API
 
-Admin routes (`/api/apps/**`) require `Authorization: Bearer $GATEWAY_ADMIN_TOKEN`; the
-workspace routes are public because a handset has no credentials — verification state is what
-gates them.
+Admin routes (`/api/apps/**`, `/api/admin/**`) accept either the `apex_session` cookie of an
+admin user or `Authorization: Bearer $GATEWAY_ADMIN_TOKEN`. `/api/me/**` requires a session. The
+workspace routes are public because a handset has no credentials — verification, expiry and
+revocation are what gate them.
 
 | method | path | auth | purpose |
 | --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | – | create an ApexKit user, set the session cookie |
+| `POST` | `/api/auth/login` | – | credentials → session cookie |
+| `POST` | `/api/auth/logout` | session | clear the cookie |
+| `GET` | `/api/auth/me` | – | the signed-in user, or `null` |
+| `GET` | `/api/me/overview` | session | workspace/request/ticket counts |
+| `GET` | `/api/me/workspaces` | session | owned workspaces with status and days left |
+| `GET`/`POST` | `/api/me/requests` | session | list / raise a workspace request |
+| `GET`/`POST` | `/api/me/complaints` | session | list / raise a ticket |
+| `PATCH` | `/api/apps/:uid/license` | admin | owner, expiry, revoke, plan |
+| `GET` | `/api/admin/users` | admin | ApexKit accounts |
+| `GET` | `/api/admin/requests` | admin | every request |
+| `POST` | `/api/admin/requests/:id/decide` | admin | `{status, note?, expiresAt?}` → provisions the app |
+| `GET` | `/api/admin/complaints` | admin | every ticket |
+| `PATCH` | `/api/admin/complaints/:id` | admin | `{status?, note?}` |
 | `GET` | `/api/health` | – | liveness + ApexKit reachability + key status |
 | `GET` | `/api/apps` | admin | apps with `schemaCount` and delivery URLs |
 | `POST` | `/api/apps` | admin | create `{uid, name, description?, manifestId?, workspaceKey?}` |
@@ -213,17 +303,39 @@ diagnose one.
 
 ## Dashboard
 
-React + Vite, built into `public/` and served by the same Nitro process (no CORS, no second
-origin). `pnpm build:client` for a standalone build, `pnpm dev:client` for HMR against a
-running gateway on `:3100` (Vite proxies `/api`).
+React + Vite, built into `public/` (Node) or `dist/` (Cloudflare) and served by the same Nitro
+process — no CORS, no second origin. `pnpm build:client` for a standalone build, `pnpm dev:client`
+for HMR against a running gateway on `:3100` (Vite proxies `/api`).
 
-- token gate (stored in `localStorage`, sent as the bearer token)
-- app list + create, per-app publish state
-- upload (version auto-filled from `manifest.version`), verify / reject / delete, download
-- delivery endpoints with copy buttons for the catalogue, `index.json`, `workspace.bin` and share
-- webhook endpoints (add, reveal secret, test, remove) and the delivery log
+- **sign in / create account** against ApexKit, then a session cookie
+- **overview**: workspace, request and ticket counts, recent activity
+- **workspaces**: licensed cards with status, expiry countdown and download/QR actions
+- **requests** and **complaints**: raise them, track the decision and the team's response
+- **admin console** (admins only): apps table, per-app licence editor (owner, expiry, revoke,
+  plan), upload (version auto-filled from `manifest.version`), verify / reject / delete,
+  delivery URLs, webhook endpoints and the delivery log, plus request approval and ticket triage
 
 ## Deploy
+
+### Cloudflare Pages (workerd)
+
+```bash
+pnpm -C apps/gateway build:cf           # vite build + nitro build --preset cloudflare-pages -> dist/
+pnpm -C apps/gateway preview:cf         # wrangler pages dev dist (reads .dev.vars)
+pnpm -C apps/gateway deploy:cf          # wrangler pages deploy dist
+```
+
+`wrangler.toml` pins `pages_build_output_dir = "dist"`, `compatibility_date` and the
+`nodejs_compat` flag (Nitro/h3 reference a few Node shims; the gateway itself does not). Set the
+secrets once with `wrangler pages secret put <NAME>` — the same names as the env table above.
+ApexKit must be reachable over https from the worker; it cannot be `127.0.0.1`.
+
+Nothing in the request path is Node-specific: `runtime.ts` holds the WebCrypto/SHA-256/HMAC/uuid
+primitives, the sealer uses `CompressionStream`, and webhooks are awaited with `waitUntil` when
+the platform provides it. `scripts/e2e-cloudflare.mjs` proves it against the built worker —
+register, approve, publish, decrypt the sealed `.bin` with Node's crypto, expire, revoke, restore.
+
+### Node
 
 ```bash
 pnpm -C apps/gateway run build          # vite build + nitro build -> .output/
@@ -262,9 +374,11 @@ The volume `apexkit-data` is the system of record: back it up, and keep it acros
 ## Tests
 
 ```bash
-pnpm -C apps/gateway test          # vitest: client, service, webhook delivery (20 tests)
+pnpm -C apps/gateway test          # vitest: service, licensing, sessions, webhooks, bin compat
 pnpm -C apps/gateway typecheck     # tsc --noEmit
-pnpm -C apps/gateway e2e           # against a running stack (see scripts/e2e.mjs)
+pnpm -C apps/gateway e2e           # against a running Node stack (scripts/e2e.mjs)
+pnpm -C apps/gateway build:cf && pnpm -C apps/gateway preview:cf &
+node apps/gateway/scripts/e2e-cloudflare.mjs   # the same flow against the worker
 ```
 
 `scripts/e2e.mjs` drives the real HTTP surface: create app → upload → assert `404` while
@@ -277,14 +391,18 @@ assert the catalogue lists it → assert the signed webhook arrived → reject �
 apps/gateway
 ├── server/
 │   ├── middleware/gateway.ts      context per request + admin gate
-│   ├── routes/api/**              health, apps, schemas, webhooks, workspaces
+│   ├── routes/api/**              auth, me, admin, apps, schemas, webhooks, workspaces
 │   └── utils/
 │       ├── apexkit.ts             ApexKit REST client (auth cache, pagination, storage)
-│       ├── repo.ts                ApexKitRepository: apps + json_schemas
-│       ├── service.ts             publish/verify/serve/catalogue rules
+│       ├── repo.ts                ApexKitRepository: apps, schemas, requests, complaints
+│       ├── service.ts             publish/verify/serve, licensing, requests rules
+│       ├── auth.ts, session.ts    registration, roles, HMAC session cookie
+│       ├── runtime.ts             Web-API primitives (sha256, hmac, uuid, hex)
 │       ├── webhooks.ts            signed delivery + retries + log
 │       ├── env.ts, http.ts, types.ts, context.ts
-├── client/                        React dashboard (Vite)
-├── scripts/                       fetch-apexkit.sh, dev.sh, e2e.mjs
+├── client/src/                    React dashboard: pages/ (overview, workspaces, requests,
+│                                  complaints, admin) + components/ (auth, ui, panels)
+├── scripts/                       fetch-apexkit.sh, dev.sh, e2e.mjs, e2e-cloudflare.mjs
+├── wrangler.toml                  Cloudflare Pages project + nodejs_compat
 └── tests/                         vitest suites + in-memory repository
 ```

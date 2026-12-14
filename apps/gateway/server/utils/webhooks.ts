@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { hmacSha256Hex, randomHex, uuid } from './runtime'
 import type { AppRecord, WebhookDelivery, WebhookEndpoint } from './types'
 
 /** Every event the gateway emits. Subscribers list the subset they want. */
@@ -22,8 +22,8 @@ export function isWebhookEvent(value: string): value is WebhookEvent {
 }
 
 /** `sha256=<hex>` over the exact request body, so a receiver can verify before parsing. */
-export function signWebhook(secret: string, body: string): string {
-  return `sha256=${createHmac('sha256', secret).update(body, 'utf8').digest('hex')}`
+export async function signWebhook(secret: string, body: string): Promise<string> {
+  return `sha256=${await hmacSha256Hex(secret, body)}`
 }
 
 export function newWebhookEndpoint(input: {
@@ -33,10 +33,10 @@ export function newWebhookEndpoint(input: {
   now?: Date
 }): WebhookEndpoint {
   return {
-    id: `wh_${randomBytes(8).toString('hex')}`,
+    id: `wh_${randomHex(8)}`,
     url: input.url,
     events: input.events?.length ? input.events : [...WEBHOOK_EVENTS],
-    secret: input.secret?.trim() || `whsec_${randomBytes(24).toString('hex')}`,
+    secret: input.secret?.trim() || `whsec_${randomHex(24)}`,
     active: true,
     createdAt: (input.now ?? new Date()).toISOString(),
   }
@@ -62,7 +62,8 @@ export class WebhookDispatcher {
   constructor(private readonly options: WebhookDispatcherOptions = {}) {}
 
   private get fetchImpl(): typeof fetch {
-    return this.options.fetchImpl ?? fetch
+    const impl = this.options.fetchImpl
+    return impl ? (input, init) => impl(input, init) : (input, init) => globalThis.fetch(input, init)
   }
 
   private get now(): Date {
@@ -83,7 +84,7 @@ export class WebhookDispatcher {
     app: AppRecord,
     data: unknown,
   ): Promise<WebhookDelivery> {
-    const deliveryId = `evt_${randomUUID()}`
+    const deliveryId = `evt_${uuid()}`
     const body = JSON.stringify({
       id: deliveryId,
       event,
@@ -105,7 +106,7 @@ export class WebhookDispatcher {
             'user-agent': 'apex-gateway/0.1',
             'x-apex-event': event,
             'x-apex-delivery': deliveryId,
-            'x-apex-signature': signWebhook(endpoint.secret, body),
+            'x-apex-signature': await signWebhook(endpoint.secret, body),
           },
           body,
           signal: AbortSignal.timeout(this.options.timeoutMs ?? 5000),

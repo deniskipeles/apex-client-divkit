@@ -13,6 +13,11 @@ const app = (webhooks: AppRecord['webhooks']): AppRecord => ({
   verified: false,
   manifestId: 'owner_pos',
   workspaceKey: null,
+  ownerId: null,
+  ownerEmail: null,
+  expiresAt: null,
+  revoked: false,
+  plan: 'standard',
   webhooks,
   webhookLog: [],
   publishedAt: null,
@@ -65,7 +70,7 @@ describe('webhook delivery', () => {
     expect(deliveries[0]).toMatchObject({ ok: true, status: 204, event: 'schema.verified', attempts: 1 })
     expect(received).toHaveLength(1)
     expect(received[0].headers['x-apex-event']).toBe('schema.verified')
-    expect(received[0].headers['x-apex-signature']).toBe(signWebhook('whsec_test', received[0].body))
+    expect(received[0].headers['x-apex-signature']).toBe(await signWebhook('whsec_test', received[0].body))
     expect(JSON.parse(received[0].body)).toMatchObject({
       event: 'schema.verified',
       app: { uid: 'owner-pos', manifestId: 'owner_pos' },

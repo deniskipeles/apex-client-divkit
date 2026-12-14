@@ -115,7 +115,7 @@ try {
   const bin = await fetch(`${gateway}/api/workspaces/${slug}/workspace.bin`)
   const blob = Buffer.from(await bin.arrayBuffer())
   check('workspace.bin is an APXW container', blob.subarray(0, 4).toString('ascii') === 'APXW')
-  check('workspace.bin decrypts to the upload', decodeWorkspaceBin(blob, key) === body)
+  check('workspace.bin decrypts to the upload', (await decodeWorkspaceBin(blob, key)) === body)
 
   const catalogueAfter = JSON.parse((await call('/api/workspaces/index.json')).text)
   check(

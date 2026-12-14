@@ -4,7 +4,7 @@ import { background } from '../../../../../utils/http'
 import { deleteSchema } from '../../../../../utils/service'
 
 export default defineEventHandler(async (event) => {
-  const ctx = gatewayContext()
+  const ctx = gatewayContext(event)
   const { notify } = await deleteSchema(
     ctx,
     getRouterParam(event, 'uid') ?? '',

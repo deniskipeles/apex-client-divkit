@@ -4,7 +4,7 @@ import { removeWebhook } from '../../../../../utils/service'
 
 export default defineEventHandler(async (event) => {
   return removeWebhook(
-    gatewayContext(),
+    gatewayContext(event),
     getRouterParam(event, 'uid') ?? '',
     getRouterParam(event, 'hid') ?? '',
   )

@@ -4,6 +4,6 @@ import { appDetail } from '../../../../../utils/service'
 import { WEBHOOK_EVENTS } from '../../../../../utils/webhooks'
 
 export default defineEventHandler(async (event) => {
-  const detail = await appDetail(gatewayContext(), getRouterParam(event, 'uid') ?? '')
+  const detail = await appDetail(gatewayContext(event), getRouterParam(event, 'uid') ?? '')
   return { webhooks: detail.webhooks, deliveries: detail.deliveries, events: WEBHOOK_EVENTS }
 })

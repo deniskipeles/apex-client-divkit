@@ -235,9 +235,10 @@ The publish path for workspace bundles: plain JSON in, verified `APXW` out. Stor
 The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `public/`).
 
 - Collections: `apps` (uid, name, description, version, schema_id, verified, manifest_id,
-  workspace_key, webhooks, webhook_log, published_at) and `json_schemas` (app_id, name,
-  version, json_file, sha256, size, verified, verified_at, notes). `ensureCollections`
-  creates them and adds fields a stored schema predates; a field that exists is never rewritten.
+  workspace_key, owner_id, owner_email, expires_at, revoked, plan, webhooks, webhook_log,
+  published_at), `json_schemas` (app_id, name, version, json_file, sha256, size, verified,
+  verified_at, notes), `workspace_requests` and `complaints`. `ensureCollections` creates them
+  and adds fields a stored schema predates; a field that exists is never rewritten.
 - Verification is the publish gate. `POST /api/apps/:uid/schemas` stores bytes + a row with
   `verified: false`; nothing is served until `POST .../schemas/:id/verify`. Unverified versions
   answer `404` from `index.json`/`workspace.bin` and are absent from `/api/workspaces/index.json`.
@@ -245,8 +246,16 @@ The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `publ
 - `workspace.bin` is sealed on read with `@apex/workspace-bin` (same `APXW` layout as
   `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
   beats `APEX_WORKSPACE_KEY`.
-- Admin routes (`/api/apps/**`) fail closed without `GATEWAY_ADMIN_TOKEN`; `/api/workspaces/**`
-  is public because a handset has no credentials — verification state is the access control.
+- Accounts are **ApexKit users**: `register` creates them through the admin API, `login` trades
+  credentials for a signed `apex_session` cookie (HMAC over `SESSION_SECRET`, HttpOnly, 7 days).
+  The worker keeps no session store, so the cookie is the session. Admin = email in
+  `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin` role; `GATEWAY_ADMIN_TOKEN` still works for CI.
+- Licensing is evaluated at read time (`appStatus`): `revoked` → 403, `expires_at` in the past →
+  410, both absent from the catalogue. `PATCH /api/apps/:uid/license` owns owner/expiry/revoke/plan.
+  A request approval provisions the app with the requester as owner and a 30-day licence.
+- Admin routes (`/api/apps/**`, `/api/admin/**`) accept an admin session or
+  `GATEWAY_ADMIN_TOKEN`; `/api/workspaces/**` is public because a handset has no credentials —
+  verification, expiry and revocation are the access control.
 - Webhooks: `app.created|updated|deleted`, `schema.uploaded|verified|rejected|deleted`, plus
   `ping` from the dashboard test button. `x-apex-signature: sha256=<hmac of raw body>`, three
   attempts, last 25 deliveries on the app. Fan-out runs after the response.
@@ -255,9 +264,21 @@ The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `publ
 
 ```bash
 pnpm apexkit:fetch && pnpm apexkit:dev     # ApexKit :8090 + gateway :3100
-pnpm test:gateway                          # vitest (20)
+pnpm test:gateway                          # vitest (34)
 pnpm -C apps/gateway e2e                   # real stack: upload → verify → .bin decrypt → webhook
 ```
+
+**Cloudflare Pages (workerd).** `pnpm -C apps/gateway build:cf` runs the Nitro
+`cloudflare-pages` preset into `dist/` (`_worker.js` + `_routes.json` + the SPA);
+`wrangler.toml` pins `nodejs_compat`. Nothing on the request path may import `node:crypto` or
+`node:zlib`: `server/utils/runtime.ts` holds the WebCrypto SHA-256/HMAC/base64url/uuid helpers,
+`@apex/workspace-bin` seals with `CompressionStream` (its `encodeWorkspaceBin` is **async**), and
+`env.ts` reads the worker `env` bindings first, `process.env` second. Two workerd-only traps,
+both fixed and worth keeping fixed: a route handler that calls `gatewayContext(event)` must
+declare `event`, and `fetch` must never be called with a non-global `this` (always wrap an
+injected `fetchImpl`). Verify with `pnpm -C apps/gateway preview:cf` +
+`node apps/gateway/scripts/e2e-cloudflare.mjs` (22 checks incl. Node decrypting a worker-sealed
+`workspace.bin`).
 
 Point the dev APK at `GATEWAY_URL=<origin>/api/workspaces`; the routes are the same three
 documents `DevWorkspaceImport` / `WorkspaceUpdate` already fetch.
