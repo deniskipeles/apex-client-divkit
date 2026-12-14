@@ -100,6 +100,14 @@ and the Android `CapabilityContractTest` both assert this.
   `libsqlite3`, so `libsqlite3-dev` (for `sqlite3.h`) must be installed. A Swift 6.x toolchain
   plus `libncurses6` are required; download from swift.org and add its `usr/bin` to `PATH`.
 
+  Linux portability that bites (Swift 6.2 + glibc 2.41): `SOCK_STREAM` is typed
+  `__socket_type`, so `addrinfo.ai_socktype` needs `Int32(SOCK_STREAM.rawValue)`; corelibs
+  foundation has no `URLSession.bytes`, so `RealtimeWsTool` reads SSE with
+  `session.data(for:)` under `#if canImport(FoundationNetworking)` and feeds the shared
+  `EventStreamParser`; `URLSession` needs `import FoundationNetworking`; a default argument
+  cannot reference another parameter (`publicClientId` defaults to `nil` and is derived in
+  the initialiser).
+
 
 ## Workspace packages (dev / prod channels)
 
@@ -226,6 +234,62 @@ so open the dev-server over the workstation's LAN address. On the handset, launc
 normalises the scanned text (`WorkspaceShareLink`), follows a `share` document once, and
 materialises the bundle under `filesDir/workspaces/<id>`; the workspace then reloads in place.
 A scanned bundle names its own workspace, so the dialog's target selection is not involved.
+
+### Workspace gateway (`apps/gateway`)
+
+The publish path for workspace bundles: plain JSON in, verified `APXW` out. Storage is
+**ApexKit** (BaaS: collections + records + file storage) — run the **prebuilt binary**
+(`pnpm apexkit:fetch` → `artifacts/apexkit/apexkit`); never build the Rust workspace here.
+The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `public/`).
+
+- Collections: `apps` (uid, name, description, version, schema_id, verified, manifest_id,
+  workspace_key, owner_id, owner_email, expires_at, revoked, plan, webhooks, webhook_log,
+  published_at), `json_schemas` (app_id, name, version, json_file, sha256, size, verified,
+  verified_at, notes), `workspace_requests` and `complaints`. `ensureCollections` creates them
+  and adds fields a stored schema predates; a field that exists is never rewritten.
+- Verification is the publish gate. `POST /api/apps/:uid/schemas` stores bytes + a row with
+  `verified: false`; nothing is served until `POST .../schemas/:id/verify`. Unverified versions
+  answer `404` from `index.json`/`workspace.bin` and are absent from `/api/workspaces/index.json`.
+  Rejecting the published version unpublishes the app; a published version cannot be deleted.
+- `workspace.bin` is sealed on read with `@apex/workspace-bin` (same `APXW` layout as
+  `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
+  beats `APEX_WORKSPACE_KEY`.
+- Accounts are **ApexKit users**: `register` creates them through the admin API, `login` trades
+  credentials for a signed `apex_session` cookie (HMAC over `SESSION_SECRET`, HttpOnly, 7 days).
+  The worker keeps no session store, so the cookie is the session. Admin = email in
+  `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin` role; `GATEWAY_ADMIN_TOKEN` still works for CI.
+- Licensing is evaluated at read time (`appStatus`): `revoked` → 403, `expires_at` in the past →
+  410, both absent from the catalogue. `PATCH /api/apps/:uid/license` owns owner/expiry/revoke/plan.
+  A request approval provisions the app with the requester as owner and a 30-day licence.
+- Admin routes (`/api/apps/**`, `/api/admin/**`) accept an admin session or
+  `GATEWAY_ADMIN_TOKEN`; `/api/workspaces/**` is public because a handset has no credentials —
+  verification, expiry and revocation are the access control.
+- Webhooks: `app.created|updated|deleted`, `schema.uploaded|verified|rejected|deleted`, plus
+  `ping` from the dashboard test button. `x-apex-signature: sha256=<hmac of raw body>`, three
+  attempts, last 25 deliveries on the app. Fan-out runs after the response.
+- `:slug` resolves an app `uid` **or** its `manifest.id`, so the handset's `owner_pos` and the
+  gateway's `owner-pos` both work.
+
+```bash
+pnpm apexkit:fetch && pnpm apexkit:dev     # ApexKit :8090 + gateway :3100
+pnpm test:gateway                          # vitest (34)
+pnpm -C apps/gateway e2e                   # real stack: upload → verify → .bin decrypt → webhook
+```
+
+**Cloudflare Pages (workerd).** `pnpm -C apps/gateway build:cf` runs the Nitro
+`cloudflare-pages` preset into `dist/` (`_worker.js` + `_routes.json` + the SPA);
+`wrangler.toml` pins `nodejs_compat`. Nothing on the request path may import `node:crypto` or
+`node:zlib`: `server/utils/runtime.ts` holds the WebCrypto SHA-256/HMAC/base64url/uuid helpers,
+`@apex/workspace-bin` seals with `CompressionStream` (its `encodeWorkspaceBin` is **async**), and
+`env.ts` reads the worker `env` bindings first, `process.env` second. Two workerd-only traps,
+both fixed and worth keeping fixed: a route handler that calls `gatewayContext(event)` must
+declare `event`, and `fetch` must never be called with a non-global `this` (always wrap an
+injected `fetchImpl`). Verify with `pnpm -C apps/gateway preview:cf` +
+`node apps/gateway/scripts/e2e-cloudflare.mjs` (22 checks incl. Node decrypting a worker-sealed
+`workspace.bin`).
+
+Point the dev APK at `GATEWAY_URL=<origin>/api/workspaces`; the routes are the same three
+documents `DevWorkspaceImport` / `WorkspaceUpdate` already fetch.
 
 ### Dev-server authoring (TypeScript-only)
 
@@ -795,6 +859,9 @@ pnpm build:web               # vite build + nitro build
 pnpm dev:dev-server          # Nitro dev server on :3000 (PORT overrides) + live schema API
 pnpm build:dev-server        # vite build + schema snapshots + nitro build (.output/)
 pnpm test:desktop            # cargo test (capability-routing guard)
+pnpm apexkit:fetch           # prebuilt ApexKit binary -> artifacts/apexkit/apexkit
+pnpm apexkit:dev             # ApexKit :8090 + workspace gateway :3100
+pnpm test:gateway            # vitest for apps/gateway
 pnpm check:desktop           # cargo check
 ```
 

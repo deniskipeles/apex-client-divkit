@@ -1,0 +1,8 @@
+{
+  "input": "nav://workspace/wskey_0123456789abcdef0123456789abcdef?card=chama_members",
+  "expected": {
+    "op": "workspace",
+    "key": "wskey_0123456789abcdef0123456789abcdef",
+    "cardId": "chama_members"
+  }
+}

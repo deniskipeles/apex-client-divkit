@@ -15,6 +15,9 @@ class NavigationRouter(
     var onSheetPresent: ((String, kotlinx.serialization.json.JsonObject) -> Unit)? = null
     var onSheetDismiss: (() -> Unit)? = null
 
+    /** `nav://workspace/<key>`: the host swaps the tenant, then pushes the optional card. */
+    var onWorkspaceSwitch: ((String, String?) -> Unit)? = null
+
     /** Invoked after any stack-mutating op so the host can recompose. */
     var onChange: (() -> Unit)? = null
 
@@ -41,6 +44,7 @@ class NavigationRouter(
                 onSheetPresent?.invoke(op.cardId, it)
             }
             is NavOp.SheetDismiss -> onSheetDismiss?.invoke()
+            is NavOp.SwitchWorkspace -> onWorkspaceSwitch?.invoke(op.key, op.cardId)
         }
         return true
     }

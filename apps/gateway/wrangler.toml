@@ -1,0 +1,15 @@
+# Cloudflare Pages project for the gateway.
+#
+# `NITRO_PRESET=cloudflare-pages` writes `dist/` with `_worker.js` + `_routes.json`; Pages
+# serves the built dashboard from that same directory. `nodejs_compat` is only needed for the
+# few Node shims Nitro and h3 reference — the gateway itself uses WebCrypto and
+# CompressionStream, never `node:crypto` or `node:zlib`.
+name = "apex-gateway"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-07-15"
+compatibility_flags = ["nodejs_compat"]
+
+# Secrets are set with `wrangler pages secret put` (or the dashboard):
+#   APEXKIT_URL, APEXKIT_EMAIL, APEXKIT_PASSWORD (or APEXKIT_TOKEN),
+#   GATEWAY_ADMIN_TOKEN, SESSION_SECRET, APEX_WORKSPACE_KEY, GATEWAY_ADMIN_EMAILS
+# GATEWAY_PUBLIC_URL is optional; the request origin is used when it is unset.

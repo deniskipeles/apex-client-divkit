@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import {
   color,
   buildCardModel,
+  display,
   luminance,
   parseHexColor,
   runActions,
@@ -239,6 +240,90 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             }}
           />
         </label>
+      )
+    }
+    case 'date_input': {
+      const value = display(variables[node.variable] ?? '')
+      const inputType = node.mode === 'time' ? 'time' : node.mode === 'datetime' ? 'datetime-local' : 'date'
+      const commit = (raw: string) => {
+        const formatted = formatPicked(raw, node.mode, node.format)
+        onSetVariable(node.variable, formatted)
+        if (formatted) fire(node.onChange)
+      }
+      return (
+        <label style={{ ...style, display: 'block' }}>
+          {node.label ? <span style={{ display: 'block', fontSize: 12, opacity: 0.7, marginBottom: 4 }}>{node.label}</span> : null}
+          <input
+            type={inputType}
+            value={toInputValue(value, node.mode)}
+            min={node.minDate}
+            max={node.maxDate}
+            aria-label={node.label ?? node.placeholder}
+            onChange={(event) => commit(event.target.value)}
+            style={{
+              width: '100%',
+              borderRadius: 10,
+              border: `1px solid ${color(isDark ? '#334155' : '#E6E8EF')}`,
+              background: color(nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
+              color: color(isDark ? '#F8FAFC' : '#111319'),
+              padding: '10px 12px',
+              fontSize: 14,
+            }}
+          />
+          {!value ? <span style={{ fontSize: 11, opacity: 0.55 }}>{node.placeholder}</span> : null}
+        </label>
+      )
+    }
+    case 'search_input': {
+      const value = display(variables[node.variable] ?? '')
+      const submit = () => fire(node.onSearch)
+      const schedule = () => {
+        if (node.debounceMs <= 0) return
+        const previous = debounceTimers.get(node.key)
+        if (previous) clearTimeout(previous)
+        debounceTimers.set(node.key, setTimeout(() => {
+          debounceTimers.delete(node.key)
+          submit()
+        }, node.debounceMs))
+      }
+      return (
+        <div style={{ ...style, position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <span style={{ position: 'absolute', left: 10, opacity: 0.55, fontSize: 13 }}>⌕</span>
+          <input
+            type="search"
+            value={value}
+            placeholder={node.placeholder}
+            onChange={(event) => {
+              onSetVariable(node.variable, event.target.value)
+              schedule()
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') submit()
+            }}
+            style={{
+              width: '100%',
+              borderRadius: 10,
+              border: `1px solid ${color(isDark ? '#334155' : '#E6E8EF')}`,
+              background: color(nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
+              color: color(isDark ? '#F8FAFC' : '#111319'),
+              padding: '10px 12px 10px 30px',
+              fontSize: 14,
+            }}
+          />
+          {value ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                onSetVariable(node.variable, '')
+                fire(node.onClear.length > 0 ? node.onClear : node.onSearch)
+              }}
+              style={{ position: 'absolute', right: 8, background: 'none', border: 'none', color: 'inherit', opacity: 0.6, cursor: 'pointer', fontSize: 15 }}
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
       )
     }
     case 'separator':
@@ -1095,3 +1180,25 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone: strin
     </div>
   )
 }
+
+/** Native pickers speak ISO; cards speak the block's `format`. */
+function toInputValue(value: string, mode: 'date' | 'time' | 'datetime'): string {
+  if (!value) return ''
+  if (mode === 'time') return value.slice(0, 5)
+  if (mode === 'datetime') return `${value.slice(0, 10)}T${value.slice(11, 16) || '00:00'}`
+  return value.slice(0, 10)
+}
+
+function formatPicked(raw: string, mode: 'date' | 'time' | 'datetime', pattern: string): string {
+  if (!raw) return ''
+  const [datePart, timePart] = raw.includes('T') ? raw.split('T') : ['', raw]
+  const [year = '', month = '', day = ''] = datePart.split('-')
+  const [hour = '', minute = ''] = timePart.split(':')
+  const tokens: Record<string, string> = { yyyy: year, MM: month, dd: day, HH: hour, mm: minute }
+  if (mode === 'time') return pattern.replace(/HH|mm/g, (token) => tokens[token] ?? token)
+  if (mode === 'date') return pattern.replace(/yyyy|MM|dd/g, (token) => tokens[token] ?? token)
+  return pattern.replace(/yyyy|MM|dd|HH|mm/g, (token) => tokens[token] ?? token)
+}
+
+/** Preview-only debounce handles, keyed by render path (the model is rebuilt each render). */
+const debounceTimers = new Map<string, ReturnType<typeof setTimeout>>()

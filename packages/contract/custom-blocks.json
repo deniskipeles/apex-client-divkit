@@ -25,6 +25,8 @@
     "donut_chart",
     "pie_chart",
     "sdui_signature",
-    "sdui_numpad"
+    "sdui_numpad",
+    "date_input",
+    "search_input"
   ]
 }

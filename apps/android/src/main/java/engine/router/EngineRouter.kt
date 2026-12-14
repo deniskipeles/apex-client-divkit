@@ -22,6 +22,7 @@ import kotlinx.serialization.json.*
  *  - `local-db://op/<name>` → engine registry (database operations)
  *  - `hardware://<capability>` → host-provided capability handlers
  *  - `icons://native/<name>` → bundled native POS icon catalog (resolves to a `user.*` variable)
+ *  - `date://<op>?…` → date arithmetic and the native picker (publishes `user.date_*`)
  *  - `workspace://clear_all` → nuclear workspace reset
  *  - `https://` → left to DivKit's built-in network action
  */
@@ -53,6 +54,7 @@ class EngineRouter(
         url.startsWith("hardware://") -> handleHardware(url, payload)
         url.startsWith("tools://") -> handleTools(url, payload ?: JsonObject(emptyMap()))
         url.startsWith("icons://") -> handleIcons(url, payload)
+        url.startsWith("date://") -> handleDate(url, payload)
         url.startsWith("nav://") || url.startsWith("sheet://") -> handleNavigation(url)
         url == "workspace://clear_all" -> handleClearAll()
         else -> ActionOutcome.Unhandled
@@ -221,6 +223,94 @@ class EngineRouter(
         EngineStateBridge.pushUpdate("user.icon_category", DivVariableValue.Str(icon.category.label))
         clearError()
         return ActionOutcome.Handled
+    }
+
+    /**
+     * `date://<op>?…` — the date plane DivKit lacks.
+     *
+     * Outputs are published as `user.date_<key>` so a card can bind any of them, and the op's
+     * primary result also lands in `out=` / `output.<key>` / `var` when the card names one.
+     * `pick` suspends on [com.example.date.DatePickerHost], which the host mounts an overlay for.
+     */
+    private suspend fun handleDate(url: String, payload: JsonObject?): ActionOutcome {
+        val body = payload ?: JsonObject(emptyMap())
+        val operation = url.removePrefix("date://")
+            .substringBefore('?')
+            .trim('/')
+            .substringBefore('/')
+            .ifBlank { "now" }
+        val options = linkedMapOf<String, String>()
+        DivActionUrl.params(url).forEach { (key, value) -> options[key] = value }
+        body["options"]?.jsonObject?.forEach { (key, value) ->
+            (value as? JsonPrimitive)?.contentOrNull?.let { options[key] = it }
+        }
+        body.forEach { (key, value) ->
+            if (value is JsonPrimitive) value.contentOrNull?.let { options[key] = it }
+        }
+
+        val result = if (operation.equals("pick", ignoreCase = true)) {
+            pickDate(options)
+        } else {
+            engine.date.DateOps.run(operation, options)
+        }
+
+        val primaryKey = when (operation.lowercase()) {
+            "parse" -> "epoch_ms"
+            "diff" -> "diff"
+            "compare" -> "relation"
+            else -> "date"
+        }
+        val target = body["output"]?.jsonObject?.get(primaryKey)?.jsonPrimitive?.contentOrNull
+            ?: options["out"]
+            ?: body["var"]?.jsonPrimitive?.contentOrNull
+            ?: body["result_var"]?.jsonPrimitive?.contentOrNull
+        val primary = result.outputs[primaryKey]
+        if (target != null && WorkspaceVariableScope.isValid(target) && primary != null) {
+            CardVariableSink.write(target, primary.toString())
+        }
+        result.outputs.forEach { (key, value) ->
+            if (value == null) return@forEach
+            val variable = "user.date_$key"
+            if (!WorkspaceVariableScope.isValid(variable)) return@forEach
+            EngineStateBridge.pushUpdate(variable, DivVariableValue.Str(value.toString()))
+        }
+        if (!result.ok) {
+            val message = result.outputs["error"]?.toString() ?: "date operation $operation failed"
+            emitError(message, body)
+            return ActionOutcome.Error(message)
+        }
+        clearError()
+        return ActionOutcome.Handled
+    }
+
+    private suspend fun pickDate(options: Map<String, String>): engine.date.DateOps.Result {
+        val zone = com.example.date.DatePickerHost.zone()
+        val mode = options["mode"] ?: "date"
+        val picked = com.example.date.DatePickerHost.pick(
+            com.example.date.DatePickerHost.Request(
+                mode = mode,
+                initialMillis = options["value"]?.let { engine.date.DateOps.parseValue(it, zone, options["input_format"]) },
+                minMillis = options["min"]?.let { engine.date.DateOps.parseValue(it, zone, null) },
+                maxMillis = options["max"]?.let { engine.date.DateOps.parseValue(it, zone, null) }
+            )
+        )
+        if (picked == null || picked.cancelled) {
+            return engine.date.DateOps.Result(
+                "CANCELLED",
+                mapOf("status" to "CANCELLED", "error" to "date picker cancelled")
+            )
+        }
+        val pattern = options["format"] ?: engine.date.DateOps.defaultFormat(mode)
+        val at = java.time.Instant.ofEpochMilli(picked.epochMillis).atZone(zone)
+        return engine.date.DateOps.Result(
+            "PICKED",
+            mapOf(
+                "date" to engine.date.DateOps.formatAt(at, pattern),
+                "iso" to at.toInstant().toString(),
+                "epoch_ms" to picked.epochMillis,
+                "status" to "PICKED"
+            )
+        )
     }
 
     private suspend fun handleClearAll(): ActionOutcome {

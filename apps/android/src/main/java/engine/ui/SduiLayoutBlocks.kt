@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -29,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.graphics.Color
@@ -254,6 +258,72 @@ object SduiLayoutBlocks {
             placeholder = { if (placeholder.isNotBlank()) Text(placeholder) },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
+            modifier = modifier.fillMaxWidth()
+        )
+    }
+
+    /**
+     * A native date/time picker. DivKit 33 has only a text `input`, so the block renders the
+     * chosen value and hands the tap to `date://pick`, which suspends on `DatePickerHost`.
+     */
+    @Composable
+    fun DateInputBlock(
+        label: String,
+        variable: String,
+        placeholder: String,
+        modifier: Modifier = Modifier,
+        onPick: () -> Unit
+    ) {
+        val current = EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
+        Column(modifier = modifier.fillMaxWidth()) {
+            if (label.isNotBlank()) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(bottom = gap(1))
+                )
+            }
+            OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth()) {
+                Text(current.ifBlank { placeholder.ifBlank { "Select date" } })
+            }
+        }
+    }
+
+    /** Search field with an inline clear button; DivKit's `input` has no clear affordance. */
+    @Composable
+    fun SearchInputBlock(
+        variable: String,
+        placeholder: String,
+        modifier: Modifier = Modifier,
+        onSearch: () -> Unit,
+        onClear: () -> Unit
+    ) {
+        val current = EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
+        var value by remember(variable) { mutableStateOf(current) }
+        OutlinedTextField(
+            value = value,
+            onValueChange = { next ->
+                value = next
+                if (WorkspaceVariableScope.isValid(variable)) {
+                    EngineStateBridge.pushUpdate(variable, DivVariableValue.Str(next))
+                }
+            },
+            placeholder = { Text(placeholder) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            trailingIcon = {
+                if (value.isNotEmpty()) {
+                    TextButton(onClick = {
+                        value = ""
+                        if (WorkspaceVariableScope.isValid(variable)) {
+                            EngineStateBridge.pushUpdate(variable, DivVariableValue.Str(""))
+                        }
+                        onClear()
+                    }) { Text("Clear") }
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
             modifier = modifier.fillMaxWidth()
         )
     }

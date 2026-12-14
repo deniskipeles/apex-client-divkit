@@ -39,6 +39,7 @@ import com.example.camera.CameraHost
 import com.example.auth.CredentialGate
 import com.example.auth.CredentialGateOverlay
 import com.example.camera.CameraHostOverlay
+import com.example.date.DatePickerHostOverlay
 import com.example.camera.CameraMode
 import com.example.camera.CameraOutcome
 import com.example.camera.ImageSourceChoice
@@ -461,6 +462,8 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
     CameraHostOverlay()
     ImageSourceOverlay()
     CredentialGateOverlay()
+    // `date://pick` parks a request here; the platform date/time dialog answers it.
+    DatePickerHostOverlay()
 
 }
 

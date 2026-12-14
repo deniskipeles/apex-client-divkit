@@ -9,6 +9,8 @@ public enum NavigationOp: Equatable {
     case reset(cardId: String)
     case sheetPresent(cardId: String)
     case sheetDismiss
+    /// Switch the whole terminal to another installed workspace (`nav://workspace/<key>`).
+    case workspace(key: String, cardId: String?)
 
     /// The fixture-facing encoding: `{"op": "...", "cardId": "..."}`, omitting `cardId`
     /// for the parameterless ops. Used by NavigationContractTests to compare against fixtures.
@@ -20,6 +22,10 @@ public enum NavigationOp: Equatable {
         case let .reset(cardId): return ["op": "reset", "cardId": cardId]
         case let .sheetPresent(cardId): return ["op": "sheet-present", "cardId": cardId]
         case .sheetDismiss: return ["op": "sheet-dismiss"]
+        case let .workspace(key, cardId):
+            var object = ["op": "workspace", "key": key]
+            if let cardId { object["cardId"] = cardId }
+            return object
         }
     }
 }
@@ -46,6 +52,11 @@ public enum NavigationUrl {
             case "pop": return .pop
             case "replace": return param("id").map { .replace(cardId: $0) }
             case "reset": return param("id").map { .reset(cardId: $0) }
+            case "workspace":
+                let path = comps.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                let key = path.isEmpty ? (param("key") ?? param("id")) : path.removingPercentEncoding
+                guard let key, !key.isEmpty else { return nil }
+                return .workspace(key: key, cardId: param("card"))
             default: return nil
             }
         case "sheet":

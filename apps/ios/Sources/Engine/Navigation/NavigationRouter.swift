@@ -13,6 +13,8 @@ public final class NavigationRouter<View: AnyObject> {
     /// Invoked when a sheet should present, with the resolved card id and its payload.
     public var onSheetPresent: ((String, JsonValue) -> Void)?
     public var onSheetDismiss: (() -> Void)?
+    /// `nav://workspace/<key>`: the host swaps the tenant, then pushes the optional card.
+    public var onWorkspaceSwitch: ((String, String?) -> Void)?
     /// Invoked after any stack-mutating op (push/pop/replace/reset) so the host can re-sync.
     public var onChange: (() -> Void)?
 
@@ -50,6 +52,8 @@ public final class NavigationRouter<View: AnyObject> {
             }
         case .sheetDismiss:
             onSheetDismiss?()
+        case let .workspace(key, cardId):
+            onWorkspaceSwitch?(key, cardId)
         }
         return true
     }

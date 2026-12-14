@@ -17,6 +17,7 @@ import {
   encodeWorkspaceBin,
   isEncryptedWorkspaceBin,
   workspaceKeyFrom,
+  toHex,
 } from '../server/utils/workspaceBin.ts'
 import { WORKSPACES } from '../workspaces/core/registry.ts'
 import { appId, clientId, workspaceKey } from '../server/utils/workspaceIdentity.ts'
@@ -103,46 +104,46 @@ describe('workspace gateway payloads', () => {
     expect(workspacePayloadFor('nope')).toBeUndefined()
   })
 
-  it('seals an APXW container the device can decrypt', () => {
+  it('seals an APXW container the device can decrypt', async () => {
     const key = workspaceKeyFrom(KEY)
     expect(key).not.toBeNull()
     const payload = workspacePayloadFor('owner-pos')!
-    const blob = encodeWorkspaceBin(JSON.stringify(payload), key!)
+    const blob = await encodeWorkspaceBin(JSON.stringify(payload), key!)
     expect(isEncryptedWorkspaceBin(blob)).toBe(true)
-    expect(blob.subarray(0, 4).toString('ascii')).toBe('APXW')
+    expect(new TextDecoder().decode(blob.subarray(0, 4))).toBe('APXW')
     expect(blob[4]).toBe(1)
-    const restored = JSON.parse(decodeWorkspaceBin(blob, key!))
+    const restored = JSON.parse(await decodeWorkspaceBin(blob, key!))
     expect(restored.manifest.id).toBe('owner_pos')
     expect(Object.keys(restored.cards).length).toBe(Object.keys(payload.cards).length)
   })
 
   it('mirrors WorkspaceCipher.keyFrom for hex, base64 and passphrase keys', () => {
     const hex = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
-    expect(workspaceKeyFrom(hex)?.toString('hex')).toBe(hex)
+    expect(toHex(workspaceKeyFrom(hex)!)).toBe(hex)
     const base64 = Buffer.from(hex, 'hex').toString('base64')
     expect(base64).toMatch(/^[A-Za-z0-9+/]{43}=$/)
-    expect(workspaceKeyFrom(base64)?.toString('hex')).toBe(hex)
+    expect(toHex(workspaceKeyFrom(base64)!)).toBe(hex)
     expect(workspaceKeyFrom('short passphrase')?.length).toBe(32)
     expect(workspaceKeyFrom('   ')).toBeNull()
   })
 
-  it('only publishes workspace.bin when a key is configured', () => {
+  it('only publishes workspace.bin when a key is configured', async () => {
     expect(workspaceBinConfigured('')).toBe(false)
-    expect(workspaceBinFor('owner-pos', '')).toBeNull()
-    expect(workspaceBinFor('nope', KEY)).toBeNull()
+    expect(await workspaceBinFor('owner-pos', '')).toBeNull()
+    expect(await workspaceBinFor('nope', KEY)).toBeNull()
     expect(workspaceBinConfigured(KEY)).toBe(true)
-    expect(isEncryptedWorkspaceBin(workspaceBinFor('owner-pos', KEY)!)).toBe(true)
+    expect(isEncryptedWorkspaceBin((await workspaceBinFor('owner-pos', KEY))!)).toBe(true)
   })
 
-  it('stamps a per-request licence into the sealed manifest', () => {
+  it('stamps a per-request licence into the sealed manifest', async () => {
     const key = workspaceKeyFrom(KEY)!
-    const plain = decodeWorkspaceBin(workspaceBinFor('owner-pos', KEY)!, key)
+    const plain = await decodeWorkspaceBin((await workspaceBinFor('owner-pos', KEY))!, key)
     const manifest = JSON.parse(plain).manifest
     // A shipped workspace is open by default; nothing is injected unless the caller asks.
     expect(manifest.access).toBeUndefined()
 
-    const licensed = decodeWorkspaceBin(
-      workspaceBinFor('owner-pos', KEY, { ttlDays: 1, pinnedAppIds: ['app_abc', 'app_def'] })!,
+    const licensed = await decodeWorkspaceBin(
+      (await workspaceBinFor('owner-pos', KEY, { ttlDays: 1, pinnedAppIds: ['app_abc', 'app_def'] }))!,
       key,
     )
     const access = JSON.parse(licensed).manifest.access
@@ -209,7 +210,7 @@ describe('workspace gateway routes', () => {
     expect(res.headers.get('content-type')).toContain('application/octet-stream')
     const blob = Buffer.from(await res.arrayBuffer())
     expect(isEncryptedWorkspaceBin(blob)).toBe(true)
-    const bundle = JSON.parse(decodeWorkspaceBin(blob, workspaceKeyFrom(KEY)!))
+    const bundle = JSON.parse(await decodeWorkspaceBin(blob, workspaceKeyFrom(KEY)!))
     expect(bundle.manifest.id).toBe('owner_pos')
   })
 

@@ -33,6 +33,7 @@ internal object EngineActionSchemes {
         "tools://",
         "local-db://",
         "icons://",
+        "date://",
         "hardware://",
         "workspace://",
         "nav://",

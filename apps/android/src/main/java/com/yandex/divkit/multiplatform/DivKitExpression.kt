@@ -3,6 +3,12 @@ package com.yandex.divkit.multiplatform
 import engine.state.DivVariableValue
 import java.math.BigDecimal
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
@@ -285,11 +291,46 @@ private class ExpressionParser(
                 val pattern = divExpressionDisplay(args.getOrNull(1)).ifBlank { "yyyy-MM-dd HH:mm:ss" }
                 SimpleDateFormat(pattern, Locale.US).format(Date(millis))
             }
+            "formatdateasutc", "format_date_as_utc" -> {
+                val millis = number(args.getOrNull(0)).toLong()
+                val pattern = divExpressionDisplay(args.getOrNull(1)).ifBlank { "yyyy-MM-dd HH:mm:ss" }
+                DateTimeFormatter.ofPattern(pattern, Locale.US)
+                    .withZone(ZoneOffset.UTC)
+                    .format(Instant.ofEpochMilli(millis))
+            }
+            "parseunixtime", "parse_unix_time" -> parseUnixTime(args.getOrNull(0), utc = true)
+            "parseunixtimeaslocal", "parse_unix_time_as_local" -> parseUnixTime(args.getOrNull(0), utc = false)
+            "addmillis", "add_millis" -> number(args.getOrNull(0)) + number(args.getOrNull(1))
+            "getyear" -> zoned(number(args.getOrNull(0)).toLong()).year
+            "getmonth" -> zoned(number(args.getOrNull(0)).toLong()).monthValue
+            "getday" -> zoned(number(args.getOrNull(0)).toLong()).dayOfMonth
+            "getdayofweek" -> zoned(number(args.getOrNull(0)).toLong()).dayOfWeek.value
+            "gethours" -> zoned(number(args.getOrNull(0)).toLong()).hour
+            "getminutes" -> zoned(number(args.getOrNull(0)).toLong()).minute
+            "getseconds" -> zoned(number(args.getOrNull(0)).toLong()).second
+            "setyear" -> zoned(number(args.getOrNull(0)).toLong())
+                .withYear(number(args.getOrNull(1)).toInt()).toInstant().toEpochMilli()
+            "setmonth" -> zoned(number(args.getOrNull(0)).toLong())
+                .withMonth(number(args.getOrNull(1)).toInt()).toInstant().toEpochMilli()
+            "setday" -> zoned(number(args.getOrNull(0)).toLong())
+                .withDayOfMonth(number(args.getOrNull(1)).toInt()).toInstant().toEpochMilli()
             "if" -> if (truthy(args.getOrNull(0))) args.getOrNull(1) else args.getOrNull(2)
             "coalesce" -> args.firstOrNull { it != null && divExpressionDisplay(it).isNotEmpty() }
             else -> ""
         }
     }
+
+    /** DivKit's `parseUnixTime` input is `yyyy-MM-dd HH:mm:ss`, UTC unless [utc] is false. */
+    private fun parseUnixTime(value: Any?, utc: Boolean): Long {
+        val text = divExpressionDisplay(value).trim()
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.US)
+        val zone = if (utc) ZoneOffset.UTC else ZoneId.systemDefault()
+        return runCatching { LocalDateTime.parse(text, formatter).atZone(zone).toInstant().toEpochMilli() }
+            .getOrDefault(0L)
+    }
+
+    private fun zoned(millis: Long): ZonedDateTime =
+        ZonedDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
 
     private fun arrayElement(args: List<Any?>, optional: Boolean): Any? {
         val list = args.getOrNull(0)

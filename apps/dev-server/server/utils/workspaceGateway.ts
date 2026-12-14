@@ -74,11 +74,11 @@ export interface WorkspaceBinAccessOverride {
 }
 
 /** `APXW` container for the prod update path, or `null` when no key is configured. */
-export function workspaceBinFor(
+export async function workspaceBinFor(
   id: string | undefined,
   keyText = process.env.APEX_WORKSPACE_KEY,
   accessOverride?: WorkspaceBinAccessOverride,
-): Buffer | null {
+): Promise<Uint8Array | null> {
   const key = workspaceKeyFrom(keyText)
   const payload = workspacePayloadFor(id)
   if (!key || !payload) return null
@@ -97,7 +97,7 @@ export function workspaceBinFor(
       ...(pinned && pinned.length > 0 ? { pinnedAppIds: pinned } : {}),
     }
   }
-  return encodeWorkspaceBin(JSON.stringify(payload), key)
+  return await encodeWorkspaceBin(JSON.stringify(payload), key)
 }
 
 export function workspaceBinConfigured(keyText = process.env.APEX_WORKSPACE_KEY): boolean {
