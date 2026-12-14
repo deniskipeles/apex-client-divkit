@@ -67,8 +67,15 @@ export function UploadCard({
     if (!picked || version) return
     try {
       const parsed = JSON.parse(await picked.text())
-      const fromManifest = parsed?.manifest?.version
-      if (typeof fromManifest === 'string') setVersion(fromManifest)
+      const manifestVersion = parsed?.manifest?.version
+      const metaVersion = parsed?.meta?.version
+      const derived =
+        (typeof manifestVersion === 'string' && manifestVersion) ||
+        (typeof parsed?.version === 'string' && parsed.version) ||
+        (metaVersion && typeof metaVersion.major === 'number'
+          ? `${metaVersion.major}.${metaVersion.minor ?? 0}.${metaVersion.patch ?? 0}`
+          : '')
+      if (derived) setVersion(derived)
     } catch {
       /* the server reports invalid JSON with a precise message */
     }

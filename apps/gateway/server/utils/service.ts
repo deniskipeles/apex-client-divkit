@@ -75,6 +75,22 @@ export function parseDocument(bytes: Buffer): { text: string; parsed: Record<str
   return { text, parsed: parsed as Record<string, unknown> }
 }
 
+/**
+ * The bundle's own version, for uploads that do not carry one: `manifest.version` when it is a
+ * string, else the dev-server's `meta.version: { major, minor, patch }`.
+ */
+export function versionOf(parsed: Record<string, unknown>): string | null {
+  const manifest = parsed.manifest as Record<string, unknown> | undefined
+  const direct = manifest?.version ?? parsed.version
+  if (typeof direct === 'string' && direct.trim()) return direct.trim()
+  const meta = (parsed.meta as Record<string, unknown> | undefined)?.version
+  const parts = (meta ?? direct) as Record<string, unknown> | undefined
+  if (parts && typeof parts === 'object' && typeof parts.major === 'number') {
+    return `${parts.major}.${Number(parts.minor ?? 0)}.${Number(parts.patch ?? 0)}`
+  }
+  return null
+}
+
 /** `manifest.id` is the workspace id the handset stores the bundle under. */
 export function manifestIdOf(parsed: Record<string, unknown>): string | null {
   const manifest = parsed.manifest
@@ -212,8 +228,8 @@ export async function publishSchema(
   input: { bytes: Buffer; version: unknown; name?: unknown; notes?: unknown },
 ) {
   const app = await requireApp(ctx, uid)
-  const version = assertVersion(input.version)
   const { parsed } = parseDocument(input.bytes)
+  const version = assertVersion(input.version || versionOf(parsed) || '')
   const digest = sha256(input.bytes)
 
   const existing = (await ctx.repo.listSchemas(uid)).find((schema) => schema.version === version)

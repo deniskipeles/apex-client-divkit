@@ -255,7 +255,7 @@ The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `publ
 
 ```bash
 pnpm apexkit:fetch && pnpm apexkit:dev     # ApexKit :8090 + gateway :3100
-pnpm test:gateway                          # vitest (19)
+pnpm test:gateway                          # vitest (20)
 pnpm -C apps/gateway e2e                   # real stack: upload → verify → .bin decrypt → webhook
 ```
 

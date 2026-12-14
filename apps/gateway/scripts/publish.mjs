@@ -49,8 +49,17 @@ try {
   process.exit(2)
 }
 
-const uid = String(app === true || app === undefined ? manifest.id ?? '' : app)
-const version = String(flag('version', manifest.version ?? ''))
+const parsed = JSON.parse(text)
+const metaVersion = parsed?.meta?.version
+const derived =
+  (typeof parsed?.manifest?.version === 'string' && parsed.manifest.version) ||
+  (typeof parsed?.version === 'string' && parsed.version) ||
+  (metaVersion && typeof metaVersion.major === 'number'
+    ? `${metaVersion.major}.${metaVersion.minor ?? 0}.${metaVersion.patch ?? 0}`
+    : '')
+
+const uid = String(app === true || app === undefined ? manifest.id ?? parsed?.meta?.slug ?? '' : app)
+const version = String(flag('version', derived))
 if (!uid || !version) {
   console.error('app uid and version are required (pass --app/--version when the bundle lacks them)')
   process.exit(2)

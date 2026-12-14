@@ -14,6 +14,7 @@ import {
   workspaceDocument,
   deleteSchema,
   appDetail,
+  versionOf,
   type GatewayContext,
 } from '../server/utils/service'
 
@@ -167,6 +168,28 @@ describe('publish → verify → serve', () => {
     await expect(
       publishSchema(ctx, 'strict', { bytes: bundle('strict', '1.0.0'), version: 'bad version!' }),
     ).rejects.toMatchObject({ statusCode: 422 })
+  })
+
+  it('derives the version from the dev-server bundle when the upload omits one', async () => {
+    await createAppRecord(ctx, { uid: 'derived', name: 'Derived' })
+    const document = {
+      meta: { slug: 'derived', manifestId: 'derived_ws', version: { major: 1, minor: 7, patch: 0 } },
+      manifest: { format: 'apex.workspace/1', id: 'derived_ws', title: 'Derived' },
+      hub: { card: { type: 'container', items: [] } },
+    }
+    expect(versionOf(document)).toBe('1.7.0')
+    expect(versionOf({ manifest: { version: '2.0.0' } })).toBe('2.0.0')
+    expect(versionOf({})).toBeNull()
+
+    const { schema } = await publishSchema(ctx, 'derived', {
+      bytes: Buffer.from(JSON.stringify(document), 'utf8'),
+      version: '',
+    })
+    expect(schema.version).toBe('1.7.0')
+
+    await verifySchema(ctx, 'derived', schema.id)
+    const byManifest = await resolvePublished(ctx, 'derived_ws')
+    expect(byManifest.app.uid).toBe('derived')
   })
 
   it('rejects invalid app ids', async () => {

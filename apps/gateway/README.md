@@ -60,8 +60,10 @@ GATEWAY_ADMIN_TOKEN=… pnpm gateway:publish -- \
   --app owner-pos --bundle http://localhost:3000/api/workspaces/owner-pos/index.json --verify
 ```
 
-`--bundle` also takes a file; `--version` defaults to `manifest.version`. Without `--verify` the
-upload stays unpublished, which is the review state the dashboard shows.
+`--bundle` also takes a file. `--version` defaults to `manifest.version`, else the dev-server's
+`meta.version` (`1.7.0` from `{major, minor, patch}`), and can be omitted entirely for bundles that
+carry one. Without `--verify` the upload stays unpublished, which is the review state the dashboard
+shows.
 
 ### Environment
 
@@ -260,7 +262,7 @@ The volume `apexkit-data` is the system of record: back it up, and keep it acros
 ## Tests
 
 ```bash
-pnpm -C apps/gateway test          # vitest: client, service, webhook delivery (19 tests)
+pnpm -C apps/gateway test          # vitest: client, service, webhook delivery (20 tests)
 pnpm -C apps/gateway typecheck     # tsc --noEmit
 pnpm -C apps/gateway e2e           # against a running stack (see scripts/e2e.mjs)
 ```
