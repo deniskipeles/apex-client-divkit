@@ -125,6 +125,11 @@ apps/dev-server/                            # Boda DivKit playground: Nitro API 
   server/utils/schemas/                     # Pure-JS DivKit card generators (boda-driver, waiter-terminal, custom-components-demo)
   scripts/                                  # ensure-client (dev boot guard) + build-schemas (static snapshots)
 
+apps/gateway/                               # Nitro + React workspace gateway (ApexKit-backed publish/verify/licence)
+  server/                                   # h3 routes, ApexKit client, sessions, licensing, webhooks, APXW sealer
+  client/src/                               # Vite + React dashboard (workspaces, requests, complaints, admin)
+  wrangler.toml                             # Cloudflare Pages config; wrangler.worker.toml for Workers
+
 packages/pos-ui/                            # Shared DivKit render layer consumed by both apps
   src/DivKitView.tsx                        # @divkitframework/react wrapper + tools:// dispatch
   src/customBlocks/                         # sdui_chart / sdui_signature / sdui_numpad blocks
@@ -136,6 +141,19 @@ packages/contract/                          # Shared contract (no executable cod
   docs/                                     # canonical-json, envelope, sync-batch, schema, variables, tools, api-surface
   custom-blocks.json                        # DivCustom block names every host implements
 ```
+
+## Gateway deployment
+
+The workspace publishing gateway lives in `apps/gateway` (Nitro + React dashboard, backed by
+ApexKit). It serves verified `index.json` bundles to the dev channel and `APXW` sealed
+`workspace.bin` bundles to the prod APK. Deployment guides for Render, Vercel, Cloudflare Pages,
+Cloudflare Workers and Netlify are in
+[`docs/deployment/gateway.md`](docs/deployment/gateway.md); the repository ships `render.yaml`,
+`apps/gateway/vercel.json`, `apps/gateway/netlify.toml` and `apps/gateway/wrangler.worker.toml`.
+
+The installed Android `applicationId` is `io.apexkit.client.terminal`; the Kotlin namespace stays
+`com.example`, so the launcher component is
+`io.apexkit.client.terminal/com.example.MainActivity`.
 
 ## Workspace packages: dev and production channels
 

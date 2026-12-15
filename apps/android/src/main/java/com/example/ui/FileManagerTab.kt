@@ -38,6 +38,7 @@ import java.util.Locale
  * When [initialFolderId] is supplied (e.g. from an open tenant's overflow menu) the browser
  * jumps straight into that workspace's folder instead of showing the folder list.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FileManagerTab(
     uiState: SduiEngineUiState,
@@ -61,8 +62,10 @@ fun FileManagerTab(
     var showNewFileDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<FsEntry?>(null) }
     var deleteTarget by remember { mutableStateOf<FsEntry?>(null) }
+    var showBackupSheet by remember { mutableStateOf(false) }
 
     val folder = uiState.fileBrowserFolder
+    val backupSpec = folder?.let { f -> uiState.workspaces.firstOrNull { it.tenantId == f.workspaceId } }
     // File actions used to write into `statusBannerMessage`, a launcher-wide line, so the tab
     // showed "Select a workspace to open it" in a dark box that had nothing to do with files.
     val snackbarHostState = remember { SnackbarHostState() }
@@ -88,7 +91,8 @@ fun FileManagerTab(
                     if (folder == null) viewModel.refreshWorkspaceFolders()
                     else viewModel.openWorkspaceFolder(folder)
                 },
-                onReclaim = viewModel::reclaimStorage
+                onReclaim = viewModel::reclaimStorage,
+                onBackup = backupSpec?.let { { showBackupSheet = true } }
             )
 
             // The full partition is what makes the Android Settings figures add up: every bucket
@@ -183,6 +187,12 @@ fun FileManagerTab(
     uiState.filePreview?.let { preview ->
         FilePreviewDialog(preview = preview, onDismiss = { viewModel.closeFilePreview() })
     }
+
+    if (showBackupSheet && backupSpec != null) {
+        ModalBottomSheet(onDismissRequest = { showBackupSheet = false }) {
+            WorkspaceBackupSheet(spec = backupSpec, viewModel = viewModel)
+        }
+    }
 }
 
 @Composable
@@ -191,7 +201,8 @@ private fun FileManagerHeader(
     folders: List<WorkspaceFolder>,
     report: AppStorageReport?,
     onRefresh: () -> Unit,
-    onReclaim: () -> Unit
+    onReclaim: () -> Unit,
+    onBackup: (() -> Unit)? = null
 ) {
     val totalBytes = folders.sumOf { it.sizeBytes }
     Surface(
@@ -253,6 +264,18 @@ private fun FileManagerHeader(
             }
             // A trash can here read as "delete every workspace"; the action only frees cache
             // and checkpoints the WAL.
+            if (onBackup != null) {
+                IconButton(
+                    onClick = onBackup,
+                    modifier = Modifier.testTag("file_manager_backup_workspace")
+                ) {
+                    Icon(
+                        Icons.Default.Save,
+                        contentDescription = "Backup workspace",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             IconButton(onClick = onReclaim, modifier = Modifier.testTag("file_manager_reclaim_storage")) {
                 Icon(
                     Icons.Default.CleaningServices,

@@ -78,7 +78,9 @@ private enum class ActiveHostOverlay {
     WORKSPACE_SETTINGS,
     DEVELOPER_DIAGNOSTICS,
     FILES,
-    NOTIFICATIONS
+    NOTIFICATIONS,
+    SHARE_WORKSPACE,
+    WORKSPACE_BACKUP
 }
 
 /**
@@ -473,6 +475,26 @@ fun PosTerminalTab(
                                         }
                                     )
                                     DropdownMenuItem(
+                                        text = { Text("Share workspace", fontWeight = FontWeight.Medium) },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.Share, contentDescription = null)
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            activeOverlay = ActiveHostOverlay.SHARE_WORKSPACE
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Backup / restore workspace", fontWeight = FontWeight.Medium) },
+                                        leadingIcon = {
+                                            Icon(Icons.Default.Save, contentDescription = null)
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            activeOverlay = ActiveHostOverlay.WORKSPACE_BACKUP
+                                        }
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text("Developer diagnostics") },
                                         leadingIcon = { Icon(Icons.Default.Build, contentDescription = null) },
                                         onClick = {
@@ -557,6 +579,10 @@ fun PosTerminalTab(
                                 "Workspace Files (${spec.tenantId})"
                             ActiveHostOverlay.NOTIFICATIONS ->
                                 "Workspace Notifications"
+                            ActiveHostOverlay.SHARE_WORKSPACE ->
+                                "Share workspace (${spec.tenantId})"
+                            ActiveHostOverlay.WORKSPACE_BACKUP ->
+                                "Backup & restore (${spec.tenantId})"
                             else -> ""
                         },
                         fontWeight = FontWeight.Bold,
@@ -587,6 +613,14 @@ fun PosTerminalTab(
                         uiState = uiState,
                         viewModel = viewModel,
                         showHeader = false
+                    )
+                    ActiveHostOverlay.SHARE_WORKSPACE -> WorkspaceShareSheet(
+                        spec = spec,
+                        viewModel = viewModel
+                    )
+                    ActiveHostOverlay.WORKSPACE_BACKUP -> WorkspaceBackupSheet(
+                        spec = spec,
+                        viewModel = viewModel
                     )
                     else -> Unit
                 }

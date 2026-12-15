@@ -1,5 +1,7 @@
 package com.example.enginehost
 
+import android.content.Context
+
 import engine.config.EngineConfig
 import engine.crypto.PayloadVerifier
 import engine.crypto.SigningKeyPair
@@ -78,7 +80,12 @@ data class TenantWorkspaceSpec(
     /** Tool card names in render order; null uses the default showcase order. */
     val toolCardOrder: List<String>? = null,
     /** Offline licence verdict from the bundle's `access` block; see [engine.workspace.WorkspaceAccessPolicy]. */
-    val access: engine.workspace.WorkspaceAccessStatus = engine.workspace.WorkspaceAccessStatus.Granted()
+    val access: engine.workspace.WorkspaceAccessStatus = engine.workspace.WorkspaceAccessStatus.Granted(),
+    /**
+     * Data-migration contract from the bundle's `migration` block. Null means this workspace
+     * inherits nothing; see [engine.workspace.WorkspaceMigration].
+     */
+    val migration: JsonObject? = null
 )
 
 data class SeedProduct(
@@ -185,7 +192,8 @@ object WorkspaceProvisioner {
             ),
             demoRoot = "demo/$id",
             toolCardOrder = cardNames,
-            access = engine.workspace.WorkspaceAccessPolicy.evaluate(manifest, appId, now, watermark)
+            access = engine.workspace.WorkspaceAccessPolicy.evaluate(manifest, appId, now, watermark),
+            migration = manifest["migration"] as? JsonObject
         )
     }
 
@@ -232,22 +240,41 @@ object WorkspaceProvisioner {
     fun ensureTenantSchemaAndSeed(
         db: WorkspaceDatabase,
         spec: TenantWorkspaceSpec,
-        registry: EngineRegistry
-    ) {
+        registry: EngineRegistry,
+        sourceDb: WorkspaceDatabase? = null,
+        sourceId: String? = null,
+        context: Context? = null
+    ): engine.workspace.WorkspaceMigration.Outcome? {
         val ws = spec.tenantId
-        val apexEngine = engine.db.ApexKitDatabaseEngine(db.driver)
 
-        // Collections are INSERT OR REPLACE'd by import, which would cascade-delete
-        // existing records, so only import when the tenant schema is absent.
         val demoCollections = spec.collections.takeIf { it.isNotEmpty() }
             ?: DemoCollectionRepository.load(spec.tenantId)?.let { loaded ->
                 loaded.schemaPayload["schema"]!!.jsonObject["collections"]!!.jsonArray
                     .mapNotNull { it as? JsonObject }
             }
-        val collectionNames = demoCollections?.mapNotNull { (it["name"] as? JsonPrimitive)?.contentOrNull }.orEmpty()
-        val missingCollection = demoCollections != null &&
-            collectionNames.any { apexEngine.getCollection(it) == null }
-        if (demoCollections != null && missingCollection) {
+
+        val migration = engine.workspace.WorkspaceMigration.Config.parse(spec.migration)
+        if (
+            demoCollections != null && migration != null && sourceDb != null &&
+            sourceId != null && context != null &&
+            engine.workspace.WorkspaceMigration.shouldRun(db, migration, ws, sourceId)
+        ) {
+            return engine.workspace.WorkspaceMigration.run(
+                target = db,
+                targetId = ws,
+                targetCollections = demoCollections,
+                config = migration,
+                sourceId = sourceId,
+                source = sourceDb,
+                context = context
+            )
+        }
+
+        if (demoCollections != null) {
+            // Import is now non-destructive: an existing collection is UPDATEd in place, so its
+            // `collections.id` (and every record's foreign key to it) survives a schema sync.
+            // Running it on every provision keeps a newly added collection, a changed schema and
+            // a changed seed set in step with the bundle.
             registry.execute(
                 "db.import_schema",
                 db,
@@ -258,16 +285,10 @@ object WorkspaceProvisioner {
                     }
                 }
             )
-        } else if (demoCollections != null) {
-            // Import is skipped on an existing database, so a stale schema-generated index (from
-            // an older collection layout) would never be reconciled and would reject a legal
-            // insert. `ensureIndexes` is idempotent: it creates, drops and prunes in one pass.
-            apexEngine.ensureIndexes(apexEngine.listCollections())
+            return null
         }
 
         // Workspaces that declare collection seeds need no Kotlin-side demo data.
-        if (demoCollections != null) return
-
         val invCount = (registry.execute(
             "db.count",
             db,
@@ -326,6 +347,7 @@ object WorkspaceProvisioner {
                 )
             }
         }
+        return null
     }
 
     /**

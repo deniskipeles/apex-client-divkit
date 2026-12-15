@@ -12,7 +12,7 @@ SAMPLE = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
   <node index="0" text="" resource-id="" class="android.widget.FrameLayout"
         package="com.example" content-desc="" clickable="false" enabled="true"
         focused="false" selected="false" bounds="[0,0][1080,1920]">
-    <node index="0" text="Web Crypto" resource-id="com.example:id/nav_crypto"
+    <node index="0" text="Libsignal E2EE" resource-id="com.example:id/nav_crypto"
           class="android.widget.Button" package="com.example" content-desc="Open card"
           clickable="true" enabled="true" focused="false" selected="false"
           bounds="[100,200][500,300]" />
@@ -71,13 +71,13 @@ class UiParserTest(unittest.TestCase):
 
 
 class ApkBadgingTest(unittest.TestCase):
-    SAMPLE = """package: name='com.aistudio.sduiposengine.kmpdiv' versionCode='42' versionName='1.2.3'
+    SAMPLE = """package: name='io.apexkit.client.terminal' versionCode='42' versionName='1.2.3'
 launchable-activity: name='com.example.MainActivity'  label='' icon=''
 """
 
     def test_parses_package_activity_and_version(self):
         info = parse_badging(self.SAMPLE, "app.apk")
-        self.assertEqual("com.aistudio.sduiposengine.kmpdiv", info.package)
+        self.assertEqual("io.apexkit.client.terminal", info.package)
         self.assertEqual("com.example.MainActivity", info.activity)
         self.assertEqual("1.2.3", info.version_name)
         self.assertEqual("42", info.version_code)

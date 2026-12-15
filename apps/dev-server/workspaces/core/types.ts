@@ -33,6 +33,34 @@ export interface WorkspaceMeta {
   unread?: number
   /** Offline licence: lifetime and/or device pinning, enforced by the handset engine. */
   access?: WorkspaceAccess
+  /** Data inheritance from an earlier workspace, applied once by the handset engine. */
+  migration?: WorkspaceMigration
+}
+
+/**
+ * The `migration` block inside `workspace.json`.
+ *
+ * The engine copies rows by collection *name*; nothing here is a Kotlin special case. The block
+ * only runs while the target workspace is empty and has no audit row, so a later update of the
+ * same workspace syncs schema without re-copying records.
+ */
+export interface WorkspaceMigration {
+  /** Candidate source workspace ids on the device; the first existing database wins. */
+  from: string[]
+  /** `once_if_empty` is the only supported mode. */
+  mode?: 'once_if_empty'
+  /** Skip the target's demo seed rows for collections the source already has data for. */
+  replace_seeds?: boolean
+  /** Copy `files/workspaces/<source>` (media, exports) into the target sandbox. */
+  copy_files?: boolean
+  /** `keep` (default), `disconnect` or `archive` — what happens to the source afterwards. */
+  retire_source?: 'keep' | 'disconnect' | 'archive'
+  /** target collection name -> source collection name. */
+  collection_map?: Record<string, string>
+  /** target collection name -> old field -> new field. */
+  field_map?: Record<string, Record<string, string>>
+  /** target collection name -> field -> value used when the migrated row lacks it. */
+  defaults?: Record<string, Record<string, unknown>>
 }
 
 /**

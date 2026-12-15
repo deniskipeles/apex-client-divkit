@@ -46,6 +46,25 @@ class TenantUsageStore(context: Context) {
         if (lastOpenedTenantId() == tenantId) setLastOpened(null, workspaceOpen = false)
     }
 
+    /**
+     * Carries visit history to a migrated workspace so the launcher order and "last opened"
+     * resume follow the data instead of pointing at the retired source.
+     */
+    fun copyHistory(fromTenantId: String, toTenantId: String) {
+        if (fromTenantId == toTenantId) return
+        val current = usage()
+        val source = current[fromTenantId] ?: return
+        val target = current[toTenantId]
+        val merged = TenantUsage(
+            visitCount = maxOf(source.visitCount, target?.visitCount ?: 0),
+            lastUsedEpochMs = maxOf(source.lastUsedEpochMs, target?.lastUsedEpochMs ?: 0L)
+        )
+        write(current + (toTenantId to merged))
+        if (lastOpenedTenantId() == fromTenantId) {
+            setLastOpened(toTenantId, wasWorkspaceOpen())
+        }
+    }
+
     fun lastOpenedTenantId(): String? = prefs.getString(KEY_LAST_TENANT, null)
 
     fun wasWorkspaceOpen(): Boolean = prefs.getBoolean(KEY_WORKSPACE_OPEN, false)

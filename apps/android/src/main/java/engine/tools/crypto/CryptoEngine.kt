@@ -491,6 +491,17 @@ object CryptoEngine {
         return out.toByteArray().copyOf(length)
     }
 
+    /**
+     * PBKDF2-HMAC-SHA256 key derivation for portable backups. Kept internal so the backup
+     * archive uses the same primitive as `tools://crypto/pbkdf2` without going through strings.
+     */
+    internal fun deriveBackupKey(
+        password: ByteArray,
+        salt: ByteArray,
+        iterations: Int = 100_000,
+        length: Int = 32
+    ): ByteArray = pbkdf2Bytes("SHA-256", password, salt, iterations, length)
+
     private fun pbkdf2Bytes(hash: String, password: ByteArray, salt: ByteArray, iterations: Int, length: Int): ByteArray {
         val hLen = MessageDigest.getInstance(hash).digestLength
         val out = ByteArrayOutputStream()

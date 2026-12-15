@@ -249,18 +249,36 @@ object SduiCustomBlocks {
                 variable = props.text("variable"),
                 placeholder = text("placeholder"),
                 modifier = sized,
+                currentValue = resolveVariable(variables, props.text("variable"))?.asDisplayString().orEmpty(),
                 onPick = {
                     // `date://pick` parks the request in DatePickerHost and writes the result
                     // back to `out`, so the block never owns dialog state.
                     val mode = props.text("mode").ifBlank { "date" }
-                    val format = props.text("format")
+                    val format = text("format")
                     val target = props.text("variable")
+                    val initial = text("initial").ifBlank {
+                        resolveVariable(variables, target)?.asDisplayString().orEmpty()
+                    }
+                    val min = text("min_date")
+                    val max = text("max_date")
                     val query = buildString {
                         append("date://pick?mode=").append(mode)
-                        if (format.isNotBlank()) append("&format=").append(format)
-                        if (target.isNotBlank()) append("&out=").append(target)
+                        if (format.isNotBlank()) append("&format=").append(encodeArg(format))
+                        if (target.isNotBlank()) append("&out=").append(encodeArg(target))
+                        if (initial.isNotBlank()) append("&value=").append(encodeArg(initial))
+                        if (min.isNotBlank()) append("&min=").append(encodeArg(min))
+                        if (max.isNotBlank()) append("&max=").append(encodeArg(max))
                     }
-                    scope.launch { send(query, null) }
+                    scope.launch {
+                        send(query, null)
+                        val status = EngineStateBridge.getVariable("user.date_status")?.asDisplayString()
+                        if (status == "PICKED") {
+                            val onChange = actionsOf("on_change")
+                            if (onChange.isNotEmpty()) {
+                                dispatchAllActions(onChange, variables, rowContext, send)
+                            }
+                        }
+                    }
                 }
             )
 
@@ -268,8 +286,13 @@ object SduiCustomBlocks {
                 variable = props.text("variable"),
                 placeholder = text("placeholder").ifBlank { "Search..." },
                 modifier = sized,
+                initialValue = resolveVariable(variables, props.text("variable"))?.asDisplayString().orEmpty(),
+                debounceMs = props.text("debounce_ms").toIntOrNull() ?: 0,
                 onSearch = { run(actionsOf("on_search")) },
-                onClear = { run(actionsOf("on_clear")) },
+                onClear = {
+                    val clear = actionsOf("on_clear")
+                    run(if (clear.isNotEmpty()) clear else actionsOf("on_search"))
+                },
             )
 
             "scan_chips" -> SduiLayoutBlocks.ScanChips(
@@ -750,3 +773,7 @@ private fun rewriteScanActions(actions: List<JsonObject>, raw: String): List<Jso
         }.getOrNull()
     }
 
+
+/** Percent-encodes a `date://` argument; `DivActionUrl` decodes `%20` but leaves `+` alone. */
+private fun encodeArg(value: String): String =
+    java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")

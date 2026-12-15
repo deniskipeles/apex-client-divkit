@@ -73,6 +73,8 @@ apps/android/src/dev/resources/demo/
 # apex gateway (Nitro + Vite dashboard, ApexKit local data)
 apps/gateway/.nitro
 apps/gateway/.output
+apps/gateway/.vercel
+apps/gateway/.netlify
 apps/gateway/public
 apps/gateway/.data
 apps/gateway/dist

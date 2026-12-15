@@ -33,6 +33,22 @@
       }
     },
     {
+      "slug": "client-1-pos",
+      "manifestId": "client_1_pos",
+      "title": "Client 1 POS",
+      "subtitle": "POS, stock & handoff · migrated",
+      "accent": "#6D4AFF",
+      "terminal": "POS-001",
+      "cardCount": 3,
+      "collectionCount": 3,
+      "android": true,
+      "version": {
+        "major": 1,
+        "minor": 0,
+        "patch": 0
+      }
+    },
+    {
       "slug": "customer-pos",
       "manifestId": "customer_pos",
       "title": "APEX Customer",

@@ -1,0 +1,16 @@
+# Cloudflare Workers deployment for the gateway (Nitro `cloudflare-module` preset).
+#
+# Build first:  pnpm -C apps/gateway build:cf-worker
+# Preview:      pnpm -C apps/gateway preview:cf-worker
+# Deploy:       pnpm -C apps/gateway deploy:cf-worker
+#
+# `ASSETS` is the binding the Nitro worker reads for the built React dashboard. Set secrets with
+# `npx wrangler secret put <NAME> --config apps/gateway/wrangler.worker.toml`.
+name = "apex-gateway-worker"
+main = ".output/server/index.mjs"
+compatibility_date = "2025-07-15"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".output/public"
+binding = "ASSETS"

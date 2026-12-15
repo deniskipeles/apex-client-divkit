@@ -1,0 +1,27 @@
+{
+  "title": "APEX Owner",
+  "subtitle": "Checkout, stock and sales history",
+  "entries": [
+    {
+      "file": "owner_pos",
+      "label": "POS",
+      "icon": "pos",
+      "accent_color": "#6D4AFF",
+      "subtitle": "Quick checkout"
+    },
+    {
+      "file": "owner_inventory",
+      "label": "Inventory",
+      "icon": "stock",
+      "accent_color": "#2563EB",
+      "subtitle": "Stock levels and restock"
+    },
+    {
+      "file": "owner_sales",
+      "label": "Sales history",
+      "icon": "receipt",
+      "accent_color": "#059669",
+      "subtitle": "Receipts, refunds and Z-report"
+    }
+  ]
+}
