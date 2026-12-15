@@ -13,6 +13,9 @@ Repository-specific knowledge for the Apex Client DivKit SDUI POS app.
   now enforced by shared fixtures + mirrored implementations under `packages/contract/`
   (Android tests, iOS `Sources/Contract`, Web `src/contract`), not by shared Kotlin.
 - Toolchain: Gradle 9.3.1, AGP 9.1.1, Kotlin 2.2.10, compileSdk/targetSdk 36, minSdk 24, Java 11.
+- The installed `applicationId` is `io.apexkit.client.terminal`. The Kotlin `namespace` stays
+  `com.example`, so adb and UI scenarios use
+  `io.apexkit.client.terminal/com.example.MainActivity`; do not replace the namespace.
 - `./gradlew` runs are slow (30s–2min). Prefer running them in the background and
   polling a log file; foreground commands are capped below the idle timeout.
 
@@ -158,6 +161,48 @@ in the repository.
   `schemaVersion` string still parses) carries into the chip, the launcher pill and the update
   outcome, so bumping it in TypeScript is the version handshake.
 
+### Workspace data migration (`workspace.json` → `migration`)
+
+A custom workspace can inherit an existing one's records without copying SQLite files. The
+contract is data in the **target** bundle's `workspace.json`:
+
+```json
+"migration": {
+  "from": ["owner_pos"], "mode": "once_if_empty",
+  "replace_seeds": true, "copy_files": true, "retire_source": "keep",
+  "collection_map": { "inventory": "inventory" },
+  "field_map": { "inventory": { "old_col": "new_col" } },
+  "defaults": { "inventory": { "tax_code": "VAT16" } }
+}
+```
+
+`engine/workspace/WorkspaceMigration.kt` copies rows **by collection name** (never by the
+source's numeric `collection_id`), applies field renames/defaults, rewrites
+`workspaces/<source>/` inside every string value (including packed JSON), copies the source
+sandbox, and rebuilds `_relations` through `ApexKitDatabaseEngine.importRecord`. One target
+transaction covers schema import, rows and the audit row; a unique/constraint failure rolls
+the target back and leaves the source untouched. `importRecord` applies the schema's own field
+defaults and aborts when a required field is still missing, so a bad map fails the whole copy
+instead of writing a partial row. `_workspace_migrations` is the idempotency
+guard, so a later `Update workspace` only syncs schema and new collections.
+
+Seeds are deliberately inserted **after** the row copy and after `_record_id_sequence` is
+advanced, otherwise a new collection's demo rows would take ids 1..N and collide with the
+source's preserved numeric ids. `WorkspaceProvisioner.ensureTenantSchemaAndSeed` resolves the
+first configured source whose `workspace_<id>.db` exists, and `SduiEngineViewModel` carries
+visit history to the target and forgets the source's usage for `disconnect`/`archive`;
+deleting the source bundle itself remains an operator action, so `keep` is the shipped example.
+
+Cross-device moves use `engine/workspace/WorkspaceDataSnapshot.kt`: an
+`apex.workspace.data/1` JSON document (`{sourceId, exportedAt, collections, files}`) sealed
+with `WorkspaceCipher` and imported through the same `copyInto` transform.
+
+`workspaces/client-1-pos/` is the worked example (`manifest.id = client_1_pos`, migration
+from `owner_pos`, `retire_source: "keep"` so the operator can verify before disconnecting).
+`ApexKitDatabaseEngine.importTenantSchema` updates an existing collection in place; it must
+never return to `INSERT OR REPLACE`, which cascade-deletes every record via
+`records.collection_id`.
+
 ### Identity, pairing and the workspace key
 
 Nothing identifies an install by hardware id, and no id is hard-coded in Kotlin.
@@ -274,7 +319,16 @@ The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `publ
 pnpm apexkit:fetch && pnpm apexkit:dev     # ApexKit :8090 + gateway :3100
 pnpm test:gateway                          # vitest (34)
 pnpm -C apps/gateway e2e                   # real stack: upload → verify → .bin decrypt → webhook
+pnpm -C apps/gateway run build:render      # Node/Render; also build:vercel, build:netlify,
+                                           # build:cf (Pages) and build:cf-worker (Workers)
 ```
+
+**Deployment targets.** The full guide for Render, Vercel, Cloudflare Pages, Cloudflare Workers
+and Netlify is [`docs/deployment/gateway.md`](docs/deployment/gateway.md). Platform settings live
+in `render.yaml`, `apps/gateway/vercel.json`, `apps/gateway/netlify.toml`,
+`apps/gateway/wrangler.worker.toml` and the existing Pages `wrangler.toml`; build scripts are
+`build:render`, `build:vercel`, `build:netlify`, `build:cf` and `build:cf-worker`. ApexKit is
+always the stateful service; the gateway itself is stateless.
 
 **Cloudflare Pages (workerd).** `pnpm -C apps/gateway build:cf` runs the Nitro
 `cloudflare-pages` preset into `dist/` (`_worker.js` + `_routes.json` + the SPA);
@@ -290,6 +344,41 @@ injected `fetchImpl`). Verify with `pnpm -C apps/gateway preview:cf` +
 
 Point the dev APK at `GATEWAY_URL=<origin>/api/workspaces`; the routes are the same three
 documents `DevWorkspaceImport` / `WorkspaceUpdate` already fetch.
+
+### Peer workspace share (`⋮ → Share workspace`)
+
+The in-tenant share sheet moves a sealed `workspace.bin` between handsets without a gateway.
+The receiver runs the same licence check the packaged path uses, **before** anything is written.
+
+- `engine/workspace/WorkspaceSharePackager` — `exportBin` seals the active bundle
+  (`WorkspaceUpdate.updatedBundle → importedBundle → packagedBundle`) with `WorkspaceCipher`;
+  `verify` checks the `APXW` magic, decrypts, decodes and evaluates `WorkspaceAccessPolicy`.
+  A `WrongDevice` / `Expired` / `Unreadable` verdict bounces with a reason and never reaches
+  `WorkspaceUpdate.store`. `manifest.access.allowPeerShare = false` opts a workspace out.
+  Prod seals with `WORKSPACE_KEY`; a dev build (empty key) uses an ephemeral transfer key that
+  travels in the QR as `key` — never enabled in prod.
+- `engine/share/PeerShareEngine` — Ktor CIO serves `GET /share/meta`,
+  `GET /share/workspace.bin`, `POST /share/bounce`; NSD advertises `_apexws._tcp.` on a shared
+  LAN, `startLocalOnlyHotspot` (API 26+) serves the offline QR, Wi-Fi Direct is the OEM
+  fallback. The receiver binds a `WifiNetworkSpecifier` (API 29+) or a legacy
+  `WifiConfiguration`, verifies SHA-256, and reports a bounce back to the sender. Teardown
+  (`PeerShareEngine.stop()`) closes the hotspot/NSD/network callback and stops the server.
+- `com/example/share/ShareProtocolGate` — pure permission/radio matrix (API 33+, 31–32, ≤30)
+  rendered as status pills with one-tap fixes in `com/example/ui/WorkspaceShareSheet`.
+
+### Date and search inputs (`date_input`, `search_input`)
+
+Both are `DivCustom` blocks in `packages/contract/custom-blocks.json`, with kit builders
+`dateInput` / `searchInput` in `workspaces/core/kit/custom.ts`.
+
+- Android `date_input` dispatches `date://pick` with `mode`, `format`, `out`, `value` (initial),
+  `min` and `max`, so `DatePickerHost` owns the dialog and `CardVariableSink` owns the write;
+  `on_change` runs only on `PICKED`. `search_input` writes every keystroke through
+  `CardVariableSink` (card-local names included), debounces `on_search` when `debounce_ms > 0`,
+  and falls back to `on_search` when `on_clear` is absent.
+- The browser preview mirrors both in `renderModel.ts` + `AndroidCard.tsx`; `validate.ts`
+  requires `variable`. Card-local names reach DivKit's controller through `CardVariableSink`;
+  `EngineRouter.handleDate` no longer gates the `out` write on `WorkspaceVariableScope`.
 
 ### Dev-server authoring (TypeScript-only)
 
@@ -749,6 +838,37 @@ Adding a notification source = feed items through `NotificationCenter.add` into
 `setNotifications`, or add a seed in `NotificationSeed`. New notification kinds add a
 `NotificationType` whose `icon` names an existing catalog icon. Reference:
 `docs/tools/notifications-tray.md`.
+
+## Workspace backup and restore (`.zip` / `.apxbak`)
+
+`engine/workspace/WorkspaceBackupManager.kt` packs a workspace as
+`backup.json` + `db/workspace.db` + `files/` + optional `offline_cache/` + optional `update/`.
+The database is a `VACUUM INTO` snapshot taken through `WorkspaceManager.vacuumInto`, so a
+background card action cannot leave a torn file or a `-wal` sidecar in the archive.
+
+- **Plain vs encrypted.** `plain = true` writes a normal `.zip` (dev only). Otherwise the zip is
+  wrapped as `APXB | 1 | salt (16) | nonce (12) | AES-256-GCM(zip)`. A non-blank passphrase
+  derives the key with PBKDF2-HMAC-SHA256 (100k iterations); a blank one uses
+  `WorkspaceRepository.key()`. `inspect` and `restore` try the supplied passphrase first, then
+  the build key, so a device-key backup restores without asking again.
+- **Restore is validated before it touches live data.** `unpack` rejects Zip Slip entries and
+  caps the uncompressed total at 250 MB; every `sha256s` entry is verified; `PRAGMA quick_check`
+  must return `ok`; a `user_version` newer than `WorkspaceDatabase.Schema.version` is rejected;
+  and an `update/workspace.bin` must decrypt and pass `WorkspaceAccessPolicy` before it is
+  installed. `overwrite` is required when `workspace_<id>.db` already exists.
+- **Atomic swap.** `WorkspaceManager.replaceFromBackup` closes the live driver, moves the old
+  database/sandbox/offline cache/update to `files/restore_bak/<id>/`, installs the staged copy,
+  reopens through `driverFactory.create` (which migrates an older schema), and only then deletes
+  the rollback. Any failure restores the rollback and rethrows, so a bad archive never empties a
+  workspace. `WorkspaceBackupManager` then rewrites `file://…/files/workspaces/<id>/` strings
+  in `records.data` (and the offline cache) to the current `filesDir`, covering a different
+  `/data/user/<n>/` profile.
+- **Where it lives.** `WorkspaceBackupSheet` is opened from the workspace `⋮` menu and the Files
+  tab's backup icon. `com.example.fs.PublicDownloadHost` writes to public
+  `Downloads/ApexClient/` through `MediaStore.Downloads` on API 29+, falls back to
+  `CreateDocument` on 24–28, and uses `OpenDocument` for restore. Its overlay is mounted once in
+  `MainActivity`. `WorkspaceBackupTest` covers round-trip, wrong passphrase, checksum tamper,
+  newer/older schema, Zip Slip and absolute-path rewriting.
 
 ## Storage accounting (Files tab) and the collapsed pill
 

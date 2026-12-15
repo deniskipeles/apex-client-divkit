@@ -317,6 +317,23 @@ for HMR against a running gateway on `:3100` (Vite proxies `/api`).
 
 ## Deploy
 
+The full platform guide — Render, Vercel, Cloudflare Pages, Cloudflare Workers and Netlify —
+is [`docs/deployment/gateway.md`](../../docs/deployment/gateway.md). It covers the shared
+ApexKit requirement, environment variables, per-platform build commands, persistent-storage
+caveats and a post-deploy smoke test.
+
+| target | build | output |
+| --- | --- | --- |
+| Render | `pnpm -C apps/gateway build:render` | `.output/` |
+| Vercel | `pnpm -C apps/gateway build:vercel` | `.vercel/output/` |
+| Cloudflare Pages | `pnpm -C apps/gateway build:cf` | `dist/` |
+| Cloudflare Workers | `pnpm -C apps/gateway build:cf-worker` | `.output/` |
+| Netlify | `pnpm -C apps/gateway build:netlify` | `dist/` + `.netlify/functions-internal/` |
+
+`render.yaml` (repository root), `vercel.json`, `netlify.toml` and `wrangler.worker.toml`
+(in this directory) hold the platform settings. ApexKit is always the stateful service; the
+gateway itself needs no disk.
+
 ### Cloudflare Pages (workerd)
 
 ```bash
@@ -404,5 +421,8 @@ apps/gateway
 │                                  complaints, admin) + components/ (auth, ui, panels)
 ├── scripts/                       fetch-apexkit.sh, dev.sh, e2e.mjs, e2e-cloudflare.mjs
 ├── wrangler.toml                  Cloudflare Pages project + nodejs_compat
+├── wrangler.worker.toml           Cloudflare Workers project + ASSETS binding
+├── vercel.json                    Vercel Build Output API build
+├── netlify.toml                   Netlify function + static dashboard build
 └── tests/                         vitest suites + in-memory repository
 ```

@@ -162,6 +162,78 @@ export const textField = (opts: {
   return node
 }
 
+export type DateInputMode = 'date' | 'time' | 'datetime'
+
+const DEFAULT_DATE_FORMAT: Record<DateInputMode, string> = {
+  date: 'yyyy-MM-dd',
+  time: 'HH:mm',
+  datetime: 'yyyy-MM-dd HH:mm',
+}
+
+/** Actions may be authored as one action, an array, or already wrapped for `actionListOf`. */
+const actionList = (value: DivAction | DivAction[]): { actions: DivAction[] } =>
+  Array.isArray(value) ? { actions: value } : { actions: [value] }
+
+export interface DateInputOptions {
+  variable: string
+  label?: string
+  mode?: DateInputMode
+  /** `SimpleDateFormat`/`java.time` pattern; defaults per mode. */
+  format?: string
+  /** ISO `yyyy-MM-dd` or epoch milliseconds. */
+  minDate?: string | number
+  maxDate?: string | number
+  placeholder?: string
+  /** Dispatched after the picker returns a value (`PICKED`, not on cancel). */
+  on_change?: DivAction | DivAction[]
+  id?: string
+}
+
+/** Native date/time field bound to a variable (`date://pick` on Android). */
+export const dateInput = (opts: DateInputOptions): DivNode => {
+  if (!opts.variable) throw new Error('dateInput: variable is required')
+  const mode = opts.mode ?? 'date'
+  const props: Record<string, unknown> = {
+    variable: opts.variable,
+    mode,
+    format: opts.format ?? DEFAULT_DATE_FORMAT[mode],
+    placeholder: opts.placeholder ?? (mode === 'time' ? 'Select time' : 'Select date'),
+  }
+  if (opts.label) props.label = opts.label
+  if (opts.minDate !== undefined) props.min_date = opts.minDate
+  if (opts.maxDate !== undefined) props.max_date = opts.maxDate
+  if (opts.on_change) props.on_change = actionList(opts.on_change)
+  const node: DivNode = { type: 'custom', custom_type: 'date_input', custom_props: props }
+  if (opts.id) node.id = opts.id
+  return node
+}
+
+export interface SearchInputOptions {
+  variable: string
+  placeholder?: string
+  /** `0` submits on IME Search only; `> 0` also fires `on_search` after typing settles. */
+  debounceMs?: number
+  on_search?: DivAction | DivAction[]
+  /** Defaults to `on_search` when omitted. */
+  on_clear?: DivAction | DivAction[]
+  id?: string
+}
+
+/** Search field bound to a variable; every keystroke writes the variable. */
+export const searchInput = (opts: SearchInputOptions): DivNode => {
+  if (!opts.variable) throw new Error('searchInput: variable is required')
+  const props: Record<string, unknown> = {
+    variable: opts.variable,
+    placeholder: opts.placeholder ?? 'Search...',
+  }
+  if (opts.debounceMs !== undefined) props.debounce_ms = opts.debounceMs
+  if (opts.on_search) props.on_search = actionList(opts.on_search)
+  if (opts.on_clear) props.on_clear = actionList(opts.on_clear)
+  const node: DivNode = { type: 'custom', custom_type: 'search_input', custom_props: props }
+  if (opts.id) node.id = opts.id
+  return node
+}
+
 export const scanChips = (opts: { chunksVar?: string; expected: number; id?: string }): DivNode => {
   const node: DivNode = {
     type: 'custom',

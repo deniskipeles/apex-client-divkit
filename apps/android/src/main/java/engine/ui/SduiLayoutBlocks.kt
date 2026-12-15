@@ -22,7 +22,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,9 +40,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -55,9 +59,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import engine.state.CardVariableSink
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -272,9 +278,12 @@ object SduiLayoutBlocks {
         variable: String,
         placeholder: String,
         modifier: Modifier = Modifier,
+        currentValue: String = "",
         onPick: () -> Unit
     ) {
-        val current = EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
+        val current = currentValue.ifBlank {
+            EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
+        }
         Column(modifier = modifier.fillMaxWidth()) {
             if (label.isNotBlank()) {
                 Text(
@@ -295,31 +304,50 @@ object SduiLayoutBlocks {
         variable: String,
         placeholder: String,
         modifier: Modifier = Modifier,
+        initialValue: String = "",
+        debounceMs: Int = 0,
         onSearch: () -> Unit,
         onClear: () -> Unit
     ) {
-        val current = EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
-        var value by remember(variable) { mutableStateOf(current) }
+        var value by remember(variable) {
+            mutableStateOf(
+                initialValue.ifBlank {
+                    EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
+                }
+            )
+        }
+        var armed by remember(variable) { mutableStateOf(false) }
+        val currentSearch by rememberUpdatedState(onSearch)
+
+        LaunchedEffect(value, debounceMs) {
+            if (debounceMs > 0 && armed) {
+                delay(debounceMs.toLong())
+                currentSearch()
+            }
+        }
+
         OutlinedTextField(
             value = value,
             onValueChange = { next ->
                 value = next
-                if (WorkspaceVariableScope.isValid(variable)) {
-                    EngineStateBridge.pushUpdate(variable, DivVariableValue.Str(next))
-                }
+                CardVariableSink.write(variable, DivVariableValue.Str(next))
+                armed = true
             },
             placeholder = { Text(placeholder) },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
+            leadingIcon = {
+                Icon(Icons.Default.Search, contentDescription = null)
+            },
             trailingIcon = {
                 if (value.isNotEmpty()) {
-                    TextButton(onClick = {
+                    IconButton(onClick = {
                         value = ""
-                        if (WorkspaceVariableScope.isValid(variable)) {
-                            EngineStateBridge.pushUpdate(variable, DivVariableValue.Str(""))
-                        }
+                        CardVariableSink.write(variable, DivVariableValue.Str(""))
                         onClear()
-                    }) { Text("Clear") }
+                    }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                    }
                 }
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

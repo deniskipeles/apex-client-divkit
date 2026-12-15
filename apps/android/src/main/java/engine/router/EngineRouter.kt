@@ -265,7 +265,8 @@ class EngineRouter(
             ?: body["var"]?.jsonPrimitive?.contentOrNull
             ?: body["result_var"]?.jsonPrimitive?.contentOrNull
         val primary = result.outputs[primaryKey]
-        if (target != null && WorkspaceVariableScope.isValid(target) && primary != null) {
+        if (target != null && primary != null) {
+            // Scoped names go through the bridge; a card-local name reaches DivKit's controller.
             CardVariableSink.write(target, primary.toString())
         }
         result.outputs.forEach { (key, value) ->

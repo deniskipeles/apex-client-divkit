@@ -23,15 +23,34 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
         var importedCount = 0
         for (col in schemaPackage.collections) {
             val schemaStr = col.schema?.let { json.encodeToString(CollectionSchema.serializer(), it) }
-            driver.executeUpdate(
-                null,
-                "INSERT OR REPLACE INTO collections (id, name, schema, index_key) VALUES (?, ?, ?, ?)",
-                4
-            ) {
-                bindLong(0, col.id)
-                bindString(1, col.name)
-                if (schemaStr != null) bindString(2, schemaStr) else bindNull(2)
-                if (col.index != null) bindString(3, col.index) else bindNull(3)
+            // `INSERT OR REPLACE` deletes the old row first, and `records.collection_id` cascades
+            // from it — every existing record in the collection vanished on a schema sync. An
+            // existing collection is updated in place; only a genuinely new name is inserted.
+            val existing = getCollection(col.name)
+            if (existing != null) {
+                driver.executeUpdate(
+                    null,
+                    "UPDATE collections SET schema = ?, index_key = ? WHERE id = ?",
+                    3
+                ) {
+                    if (schemaStr != null) bindString(0, schemaStr) else bindNull(0)
+                    val indexKey = if (col.index == null) existing.index else uniqueIndexKey(col.index, existing.id)
+                    if (indexKey != null) bindString(1, indexKey) else bindNull(1)
+                    bindLong(2, existing.id)
+                }
+            } else {
+                val id = allocateCollectionId(col.id)
+                driver.executeUpdate(
+                    null,
+                    "INSERT INTO collections (id, name, schema, index_key) VALUES (?, ?, ?, ?)",
+                    4
+                ) {
+                    bindLong(0, id)
+                    bindString(1, col.name)
+                    if (schemaStr != null) bindString(2, schemaStr) else bindNull(2)
+                    val indexKey = uniqueIndexKey(col.index, id)
+                    if (indexKey != null) bindString(3, indexKey) else bindNull(3)
+                }
             }
             importedCount++
             if (col.seed.isNotEmpty()) {
@@ -43,6 +62,32 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
         }
         ensureIndexes(listCollections())
         return importedCount
+    }
+
+    /** The bundle's numeric id when free, otherwise the next free id. */
+    private fun allocateCollectionId(preferred: Long): Long {
+        if (preferred > 0 && !collectionIdExists(preferred)) return preferred
+        return driver.executeQuery(null, "SELECT COALESCE(MAX(id), 0) + 1 FROM collections", 0)
+            .use { c -> if (c.next().value) (c.getLong(0) ?: 0L).coerceAtLeast(1L) else 1L }
+    }
+
+    private fun collectionIdExists(id: Long): Boolean =
+        driver.executeQuery(null, "SELECT 1 FROM collections WHERE id = ? LIMIT 1", 1) {
+            bindLong(0, id)
+        }.use { it.next().value }
+
+    /**
+     * `collections.index_key` is UNIQUE. A custom bundle may reuse the key of a collection it
+     * does not own, so a taken key is dropped rather than failing the whole schema import.
+     */
+    private fun uniqueIndexKey(preferred: String?, collectionId: Long): String? {
+        if (preferred.isNullOrBlank()) return null
+        val owner = driver.executeQuery(
+            null,
+            "SELECT id FROM collections WHERE index_key = ? LIMIT 1",
+            1
+        ) { bindString(0, preferred) }.use { c -> if (c.next().value) c.getLong(0) else null }
+        return if (owner == null || owner == collectionId) preferred else null
     }
 
     fun importTenantSchemaJson(rawJson: String): Int {
@@ -387,9 +432,55 @@ class ApexKitDatabaseEngine(val driver: SqlDriver) {
     }
 
     /**
-     * Applies a shallow JSON merge to an existing record. Unspecified fields are preserved;
-     * the record id is immutable. Returns the record id so callers can chain another action.
+     * Copies a row verbatim, preserving its id and timestamps. Used by workspace migration:
+     * the caller supplies defaults and has already decided the row belongs here, so required
+     * fields and policies are not re-checked — but schema coercion and relation rows still run.
+     * The caller owns the transaction so a failed migration rolls the whole copy back.
      */
+    fun importRecord(
+        collectionName: String,
+        id: String,
+        data: JsonObject,
+        created: String,
+        updated: String
+    ): String {
+        val col = getCollection(collectionName) ?: error("Collection '$collectionName' not found in schema.")
+        val schema = col.schema ?: CollectionSchema()
+        val coerced = coerceDataToSchema(schema, data)
+        val withDefaults = LinkedHashMap<String, JsonElement>(coerced.size + schema.fields.size)
+        schema.fields.forEach { (name, def) -> def.default?.let { withDefaults[name] = it } }
+        withDefaults.putAll(coerced)
+        val missing = schema.fields.filter { (name, def) ->
+            def.required && !def.auto && !withDefaults.containsKey(name)
+        }.keys
+        if (missing.isNotEmpty()) {
+            error("Record '$id' for collection '$collectionName' is missing required field(s): ${missing.joinToString()}")
+        }
+        val dataStr = json.encodeToString(JsonObject.serializer(), JsonObject(withDefaults))
+        try {
+            driver.executeUpdate(
+                null,
+                "INSERT INTO records (id, collection_id, data, created, updated) VALUES (?, ?, ?, ?, ?)",
+                5
+            ) {
+                bindString(0, id)
+                bindLong(1, col.id)
+                bindString(2, dataStr)
+                bindString(3, created)
+                bindString(4, updated)
+            }
+        } catch (e: Exception) {
+            throw translateConstraintError(e, schema, coerced, collectionName)
+        }
+        insertRelationRows(schema, id, JsonObject(withDefaults))
+        return id
+    }
+
+    fun hasRecord(id: String): Boolean =
+        driver.executeQuery(null, "SELECT 1 FROM records WHERE id = ? LIMIT 1", 1) {
+            bindString(0, id)
+        }.use { it.next().value }
+
     fun updateRecord(
         collectionName: String,
         recordId: String,

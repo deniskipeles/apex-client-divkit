@@ -1,6 +1,6 @@
 {
   "name": "owner_customer_handoff",
-  "package": "com.aistudio.sduiposengine.kmpdiv",
+  "package": "io.apexkit.client.terminal",
   "activity": "com.example.MainActivity",
   "steps": [
     { "action": "launch", "settle": 35, "clear_data": true },

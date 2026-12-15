@@ -17,7 +17,13 @@
     "e2e": "node scripts/e2e.mjs",
     "build:cf": "vite build && NITRO_PRESET=cloudflare-pages nitro build",
     "preview:cf": "npx wrangler pages dev dist --compatibility-flags=nodejs_compat",
-    "deploy:cf": "npx wrangler pages deploy dist"
+    "deploy:cf": "npx wrangler pages deploy dist",
+    "build:render": "vite build && NITRO_PRESET=render.com nitro build",
+    "build:vercel": "vite build && NITRO_PRESET=vercel nitro build",
+    "build:netlify": "vite build && NITRO_PRESET=netlify nitro build",
+    "build:cf-worker": "vite build && NITRO_PRESET=cloudflare-module nitro build",
+    "deploy:cf-worker": "npx wrangler deploy --config wrangler.worker.toml",
+    "preview:cf-worker": "npx wrangler dev --config wrangler.worker.toml"
   },
   "dependencies": {
     "@apex/workspace-bin": "workspace:*",

@@ -1,6 +1,6 @@
 {
   "name": "embedding-image-text",
-  "package": "com.aistudio.sduiposengine.kmpdiv",
+  "package": "io.apexkit.client.terminal",
   "activity": "com.example.MainActivity",
   "steps": [
     { "action": "launch", "settle": 25, "clear_data": true },

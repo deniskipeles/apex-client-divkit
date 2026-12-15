@@ -6,3 +6,6 @@ GATEWAY_ADMIN_TOKEN=dev-admin-token
 SESSION_SECRET=dev-session-secret-change-me
 APEX_WORKSPACE_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 GATEWAY_ADMIN_EMAILS=admin@apexkit.io
+
+# Public origin used in share links / QR codes (defaults to the request origin).
+# GATEWAY_PUBLIC_URL=http://localhost:8788

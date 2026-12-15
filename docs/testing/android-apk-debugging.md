@@ -35,8 +35,9 @@ python3 -m tools.android_ui_debug apk "$APK"
 aapt dump badging "$APK" | grep -E 'package:|launchable-activity'
 ```
 
-The Apex app is `com.aistudio.sduiposengine.kmpdiv`, launcher activity
-`com.example.MainActivity` (the manifest's namespace is `com.example`).
+The installed `applicationId` is `io.apexkit.client.terminal`; the launcher activity is
+`io.apexkit.client.terminal/com.example.MainActivity` because the Kotlin/manifest namespace
+remains `com.example`. Keep that distinction when copying adb commands or scenario files.
 
 `tools/android_ui_debug` discovers `adb` from `ADB`, `ANDROID_HOME`,
 `ANDROID_SDK_ROOT`, `~/.apex-toolchain/android-sdk/platform-tools/adb`, or `PATH`.
@@ -48,7 +49,7 @@ The Apex app is `com.aistudio.sduiposengine.kmpdiv`, launcher activity
 ```bash
 adb install -r -g "$APK"          # -g grants runtime permissions on install
 adb logcat -c
-adb shell am start -W -n com.aistudio.sduiposengine.kmpdiv/com.example.MainActivity
+adb shell am start -W -n io.apexkit.client.terminal/com.example.MainActivity
 ```
 
 Always clear logcat **before** launch. Otherwise a crash from a previous run is attributed
@@ -151,13 +152,13 @@ update a little later.
 
 ```bash
 adb logcat -d -b crash
-adb logcat -d --pid=$(adb shell pidof -s com.aistudio.sduiposengine.kmpdiv) '*:E'
+adb logcat -d --pid=$(adb shell pidof -s io.apexkit.client.terminal) '*:E'
 ```
 
 Look for:
 
-- `FATAL EXCEPTION` plus `Process: com.aistudio.sduiposengine.kmpdiv` — a Java/Kotlin crash.
-- `ANR in com.aistudio.sduiposengine.kmpdiv` — main-thread block.
+- `FATAL EXCEPTION` plus `Process: io.apexkit.client.terminal` — a Java/Kotlin crash.
+- `ANR in io.apexkit.client.terminal` — main-thread block.
 - `E/DivKit` / `E/EngineRouter` — action dispatch errors, including tool failures.
 - `UnsatisfiedLinkError` — a native library or TFLite JNI missing (unit tests cannot load it).
 - `NoSuchMethodException: <init> []` — a release-only R8 keep-rule bug; reproduce with a
@@ -237,7 +238,7 @@ Exit code is non-zero on failure, so the same command works in CI.
 ```json
 {
   "name": "embedding-demo",
-  "package": "com.aistudio.sduiposengine.kmpdiv",
+  "package": "io.apexkit.client.terminal",
   "activity": "com.example.MainActivity",
   "steps": [
     { "action": "launch", "settle": 25, "clear_data": true },

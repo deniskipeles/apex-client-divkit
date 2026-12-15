@@ -297,8 +297,23 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
      * with the card on screen.
      */
     private suspend fun ensureTenantProvisioned(spec: TenantWorkspaceSpec) {
-        workspaceManager.useDatabase(spec.tenantId) { db ->
-            WorkspaceProvisioner.ensureTenantSchemaAndSeed(db, spec, registry)
+        val target = engine.db.WorkspaceDatabase(workspaceManager.getDriver(spec.tenantId))
+        val sourceId = engine.workspace.WorkspaceMigration.firstAvailableSource(context, spec.migration)
+            ?.takeIf { it != spec.tenantId }
+        val source = sourceId?.let { engine.db.WorkspaceDatabase(workspaceManager.getDriver(it)) }
+        val outcome = WorkspaceProvisioner.ensureTenantSchemaAndSeed(
+            db = target,
+            spec = spec,
+            registry = registry,
+            sourceDb = source,
+            sourceId = sourceId,
+            context = context
+        )
+        if (outcome != null) {
+            usageStore.copyHistory(outcome.sourceId, spec.tenantId)
+            if (outcome.retireSource == "disconnect" || outcome.retireSource == "archive") {
+                usageStore.forget(outcome.sourceId)
+            }
         }
     }
 
