@@ -56,15 +56,14 @@ fun AppSettingsBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        contentWindowInsets = { WindowInsets.ime },
         containerColor = colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
+        SyncSheetDialogBars(colorScheme.surface)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // The sheet's last button sat under the gesture bar: the nav bar inset is inside
-                // the sheet's own window, so the content has to consume it.
-                .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -392,15 +391,14 @@ fun ConnectNewWorkspaceBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        contentWindowInsets = { WindowInsets.ime },
         containerColor = colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
+        SyncSheetDialogBars(colorScheme.surface)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // The sheet's last button sat under the gesture bar: the nav bar inset is inside
-                // the sheet's own window, so the content has to consume it.
-                .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -564,14 +562,15 @@ fun WorkspaceSettingsBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        contentWindowInsets = { WindowInsets.ime },
         containerColor = colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = Modifier.fillMaxHeight(0.92f)
     ) {
+        SyncSheetDialogBars(colorScheme.surface)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)

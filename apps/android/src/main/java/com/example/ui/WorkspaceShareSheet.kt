@@ -1,12 +1,9 @@
 package com.example.ui
 
-import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,31 +16,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,10 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.camera.CameraHost
-import com.example.camera.CameraMode
-import com.example.camera.CameraOutcome
-import com.example.enginehost.SduiEngineViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.example.enginehost.TenantWorkspaceSpec
 import com.example.share.ShareFix
 import com.example.share.ShareGateReport
@@ -65,41 +52,30 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import engine.share.PeerShareEngine
-import engine.share.ShareQr
-import engine.share.ShareTransport
 import engine.workspace.WorkspaceSharePackager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /**
- * Xender-style peer transfer for the active workspace: **Send** seals the `.bin` and serves it
- * over the LAN or an offline hotspot; **Receive** discovers a sender (or scans its QR), verifies
- * the container, and only then installs it.
- *
- * A pinned or expired workspace is bounced by [WorkspaceSharePackager.verify] before anything is
- * written, and the receiver reports the reason back to the sender's `/share/bounce` endpoint.
+ * Xender-style send sheet. Opening it starts the transfer immediately: the offline hotspot is
+ * preferred, with the active Wi-Fi LAN and Wi-Fi Direct as fallbacks. Receiving lives in
+ * [WorkspaceReceiveSheet] and is reached from the workspace QR scanners.
  */
 @Composable
-fun WorkspaceShareSheet(
-    spec: TenantWorkspaceSpec,
-    viewModel: SduiEngineViewModel
-) {
+fun WorkspaceShareSheet(spec: TenantWorkspaceSpec) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
-
-    var tab by remember { mutableIntStateOf(0) }
     var gate by remember { mutableStateOf(ShareProtocolGate.inspect(context)) }
-    var ttlDays by remember { mutableStateOf("") }
-    var pinnedAppId by remember { mutableStateOf("") }
-    var transport by remember { mutableStateOf(ShareTransport.LAN) }
+    var pkg by remember { mutableStateOf<WorkspaceSharePackager.Package?>(null) }
     var message by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
     val engineState by PeerShareEngine.stateFlow.collectAsState()
 
     fun recheck() {
         gate = ShareProtocolGate.inspect(context)
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        recheck()
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -119,72 +95,27 @@ fun WorkspaceShareSheet(
             }
             ShareFix.LOCATION ->
                 runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
-            ShareFix.BLUETOOTH ->
-                runCatching { context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
         }
     }
 
-    fun handleVerdict(verdict: WorkspaceSharePackager.Verdict) {
-        when (verdict) {
-            is WorkspaceSharePackager.Verdict.Bounced -> message = verdict.reason
-            is WorkspaceSharePackager.Verdict.Accepted -> scope.launch {
-                busy = true
-                val outcome = withContext(Dispatchers.IO) {
-                    WorkspaceSharePackager.install(verdict, context.filesDir)
-                }
-                busy = false
-                message = outcome.message
-                if (outcome.ok) {
-                    viewModel.reloadWorkspacePackages()
-                    viewModel.uiState.value.workspaces
-                        .firstOrNull { it.tenantId == verdict.bundle.id }
-                        ?.let { viewModel.openTenantWorkspace(it) }
-                }
-            }
-        }
-    }
-
-    fun receiveSender(sender: PeerShareEngine.Sender) {
-        busy = true
-        message = "Receiving ${sender.title}…"
-        PeerShareEngine.receiveFromSender(context, sender) { verdict ->
-            mainHandler.post {
-                busy = false
-                handleVerdict(verdict)
-            }
-        }
-    }
-
-    fun receiveQr(qr: ShareQr) {
-        busy = true
-        message = "Receiving ${qr.workspaceId}…"
-        PeerShareEngine.receiveFromQr(context, qr) { verdict ->
-            mainHandler.post {
-                busy = false
-                handleVerdict(verdict)
-            }
-        }
-    }
-
-    fun startSend() {
-        PeerShareEngine.stopDiscovery()
-        val bundle = WorkspaceSharePackager.activeBundle(spec.tenantId, context.filesDir)
-        if (bundle == null) {
-            message = "Workspace ${spec.tenantId} is not installed"
-            return
-        }
-        val restrictions = WorkspaceSharePackager.Restrictions(
-            ttlDays = ttlDays.trim().toIntOrNull(),
-            pinnedAppId = pinnedAppId.trim().takeIf { it.isNotBlank() }
-        )
-        val pkg = WorkspaceSharePackager.exportBin(bundle, restrictions).getOrElse {
-            message = it.message ?: "Could not seal ${spec.tenantId}"
-            return
-        }
+    LaunchedEffect(gate.ready, spec.tenantId) {
+        if (!gate.ready) return@LaunchedEffect
+        PeerShareEngine.stop()
+        pkg = null
         message = ""
-        PeerShareEngine.startSend(context, pkg, transport) { reason ->
-            mainHandler.post { message = "Receiver bounced: $reason" }
+        val result = withContext(Dispatchers.IO) {
+            WorkspaceSharePackager.loadShareableBin(spec.tenantId, context)
         }
+        result.fold(
+            onSuccess = { loaded ->
+                pkg = loaded
+                PeerShareEngine.startSend(context, loaded)
+            },
+            onFailure = { error ->
+                message = error.message
+                    ?: "Pull this workspace from the gateway first to get a signed workspace.bin."
+            }
+        )
     }
 
     DisposableEffect(Unit) {
@@ -195,99 +126,22 @@ fun WorkspaceShareSheet(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 16.dp)
     ) {
-        GateSection(gate, onFix = { fix(it) }, onRecheck = { recheck() })
-
-        TabRow(selectedTabIndex = tab) {
-            Tab(
-                selected = tab == 0,
-                onClick = {
-                    tab = 0
-                    PeerShareEngine.stopDiscovery()
-                },
-                text = { Text("Send") },
-                modifier = Modifier.testTag("share_tab_send")
-            )
-            Tab(
-                selected = tab == 1,
-                onClick = {
-                    tab = 1
-                    PeerShareEngine.startDiscovery(context)
-                },
-                text = { Text("Receive") },
-                modifier = Modifier.testTag("share_tab_receive")
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        if (tab == 0) {
+        if (!gate.ready) {
+            GateSection(gate, onFix = { fix(it) }, onRecheck = { recheck() })
+        } else {
             SendPanel(
                 spec = spec,
-                gateReady = gate.ready,
-                transport = transport,
-                onTransport = { transport = it },
-                ttlDays = ttlDays,
-                onTtlDays = { ttlDays = it.filter(Char::isDigit).take(3) },
-                pinnedAppId = pinnedAppId,
-                onPinnedAppId = { pinnedAppId = it.trim() },
+                pkg = pkg,
+                message = message,
                 qrJson = engineState.qrJson,
-                serverUrl = engineState.serverUrl,
-                ssid = engineState.ssid,
                 status = engineState.status,
-                onStart = { startSend() }
-            )
-        } else {
-            ReceivePanel(
-                gateReady = gate.ready,
-                senders = engineState.senders,
-                status = engineState.status,
-                onDiscover = { PeerShareEngine.startDiscovery(context) },
-                onReceive = { receiveSender(it) },
-                onScanQr = {
-                    scope.launch {
-                        when (val outcome = CameraHost.run(CameraMode.Scan, "back", 1280)) {
-                            is CameraOutcome.Scanned -> {
-                                val qr = ShareQr.parse(outcome.value)
-                                if (qr == null) {
-                                    message = "That QR is not an Apex share code"
-                                } else {
-                                    receiveQr(qr)
-                                }
-                            }
-                            is CameraOutcome.Failed -> message = outcome.message
-                            else -> Unit
-                        }
-                    }
-                }
+                lastBounce = engineState.lastBounce
             )
         }
-
-        if (busy) {
-            Spacer(Modifier.height(8.dp))
-            Text("Working…", style = MaterialTheme.typography.labelMedium)
-        }
-        if (message.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("share_message")
-            )
-        }
-        if (engineState.lastBounce != null) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = engineState.lastBounce.orEmpty(),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -309,7 +163,7 @@ private fun GateSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (gate.ready) "Ready to transfer" else "Finish setup to transfer",
+                text = "Finish setup to share",
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.titleSmall
             )
@@ -357,157 +211,69 @@ private fun GateSection(
 @Composable
 private fun SendPanel(
     spec: TenantWorkspaceSpec,
-    gateReady: Boolean,
-    transport: ShareTransport,
-    onTransport: (ShareTransport) -> Unit,
-    ttlDays: String,
-    onTtlDays: (String) -> Unit,
-    pinnedAppId: String,
-    onPinnedAppId: (String) -> Unit,
+    pkg: WorkspaceSharePackager.Package?,
+    message: String,
     qrJson: String?,
-    serverUrl: String?,
-    ssid: String?,
     status: String,
-    onStart: () -> Unit
+    lastBounce: String?
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            "Send ${spec.displayName} (${spec.versionLabel}) as an encrypted workspace.bin",
-            style = MaterialTheme.typography.bodyMedium
+            text = "${spec.displayName} · ${spec.versionLabel}" +
+                (pkg?.let { " · ${sizeLabel(it.bytes.size)}" } ?: ""),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
         )
-        OutlinedTextField(
-            value = ttlDays,
-            onValueChange = onTtlDays,
-            label = { Text("Expires after (days, optional)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            value = pinnedAppId,
-            onValueChange = onPinnedAppId,
-            label = { Text("Pin to App ID (optional)") },
-            placeholder = { Text("app_…") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = transport == ShareTransport.LAN,
-                onClick = { onTransport(ShareTransport.LAN) },
-                label = { Text("Shared Wi-Fi") }
+        if (message.isNotBlank()) {
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("share_message")
             )
-            FilterChip(
-                selected = transport == ShareTransport.HOTSPOT,
-                onClick = { onTransport(ShareTransport.HOTSPOT) },
-                label = { Text("Offline hotspot") }
-            )
-            FilterChip(
-                selected = transport == ShareTransport.WIFI_DIRECT,
-                onClick = { onTransport(ShareTransport.WIFI_DIRECT) },
-                label = { Text("Wi-Fi Direct") }
-            )
-        }
-        Button(
-            onClick = onStart,
-            enabled = gateReady,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("share_start_send")
-        ) {
-            Text(if (qrJson == null) "Start sharing" else "Restart sharing")
+            return@Column
         }
 
-        if (qrJson != null) {
-            val bitmap = remember(qrJson) { runCatching { qrBitmap(qrJson) }.getOrNull() }
-            bitmap?.let {
-                Image(
-                    bitmap = it.asImageBitmap(),
-                    contentDescription = "Workspace share QR",
-                    modifier = Modifier
-                        .size(240.dp)
-                        .align(Alignment.CenterHorizontally)
-                        .testTag("share_qr")
-                )
-            }
-            Text(
-                text = serverUrl ?: "",
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (!ssid.isNullOrBlank()) {
-                Text(
-                    text = "Hotspot: $ssid",
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-            Text(
-                "Scan this code on the receiving device, or find this workspace under Receive.",
-                style = MaterialTheme.typography.labelSmall
-            )
+        if (pkg == null) {
+            Text("Preparing the signed workspace.bin…", style = MaterialTheme.typography.bodySmall)
+            return@Column
         }
+
+        val bitmap = remember(qrJson) { qrJson?.let { runCatching { qrBitmap(it) }.getOrNull() } }
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Workspace share QR",
+                modifier = Modifier
+                    .size(240.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("share_qr")
+            )
+            Text(
+                text = "Scan this code using the QR button on the receiving device.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            Text("Starting the share…", style = MaterialTheme.typography.bodySmall)
+        }
+
         if (status.isNotBlank()) {
             Text(status, style = MaterialTheme.typography.labelSmall)
+        }
+        if (lastBounce != null) {
+            Text(
+                text = lastBounce,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelMedium
+            )
         }
     }
 }
 
-@Composable
-private fun ReceivePanel(
-    gateReady: Boolean,
-    senders: List<PeerShareEngine.Sender>,
-    status: String,
-    onDiscover: () -> Unit,
-    onReceive: (PeerShareEngine.Sender) -> Unit,
-    onScanQr: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = onScanQr,
-                enabled = gateReady,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("share_scan_qr")
-            ) { Text("Scan sender QR") }
-            OutlinedButton(
-                onClick = onDiscover,
-                enabled = gateReady,
-                modifier = Modifier.weight(1f)
-            ) { Text("Find nearby") }
-        }
-        if (status.isNotBlank()) {
-            Text(status, style = MaterialTheme.typography.labelSmall)
-        }
-        if (senders.isEmpty()) {
-            Text(
-                "No senders yet. Scan the sender's QR, or keep both devices on the same Wi-Fi.",
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-        senders.forEach { sender ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("share_sender_${sender.id}"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(sender.title, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        listOf(sender.versionLabel, if (sender.restricted) "restricted" else "")
-                            .filter { it.isNotBlank() }
-                            .joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-                Button(
-                    onClick = { onReceive(sender) },
-                    enabled = gateReady
-                ) { Text("Receive") }
-            }
-        }
-    }
+private fun sizeLabel(bytes: Int): String = when {
+    bytes >= 1_048_576 -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
+    bytes >= 1024 -> "${bytes / 1024} KB"
+    else -> "$bytes B"
 }
 
 /** Renders the share payload as a QR with a 4-module quiet zone. */

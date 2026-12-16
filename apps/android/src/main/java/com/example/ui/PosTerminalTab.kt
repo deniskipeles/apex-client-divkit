@@ -254,9 +254,11 @@ fun PosTerminalTab(
             ModalBottomSheet(
                 onDismissRequest = { viewModel.dismissSheet() },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                contentWindowInsets = { WindowInsets.ime },
                 containerColor = colorScheme.background,
                 modifier = Modifier.fillMaxHeight(0.85f)
             ) {
+                SyncSheetDialogBars(colorScheme.background)
                 CompositionLocalProvider(LocalInsideModalSheet provides true) {
                     Box(
                         modifier = Modifier
@@ -560,9 +562,12 @@ fun PosTerminalTab(
     if (activeOverlay != ActiveHostOverlay.NONE && activeOverlay != ActiveHostOverlay.WORKSPACE_SETTINGS) {
         ModalBottomSheet(
             onDismissRequest = { activeOverlay = ActiveHostOverlay.NONE },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            contentWindowInsets = { WindowInsets.ime },
             containerColor = colorScheme.background,
             modifier = Modifier.fillMaxHeight(0.92f)
         ) {
+            SyncSheetDialogBars(colorScheme.background)
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
@@ -614,10 +619,7 @@ fun PosTerminalTab(
                         viewModel = viewModel,
                         showHeader = false
                     )
-                    ActiveHostOverlay.SHARE_WORKSPACE -> WorkspaceShareSheet(
-                        spec = spec,
-                        viewModel = viewModel
-                    )
+                    ActiveHostOverlay.SHARE_WORKSPACE -> WorkspaceShareSheet(spec = spec)
                     ActiveHostOverlay.WORKSPACE_BACKUP -> WorkspaceBackupSheet(
                         spec = spec,
                         viewModel = viewModel

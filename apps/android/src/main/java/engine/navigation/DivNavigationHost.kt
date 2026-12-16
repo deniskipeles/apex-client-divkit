@@ -1,9 +1,12 @@
 package engine.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -16,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import com.example.ui.SyncSheetDialogBars
 import com.yandex.divkit.multiplatform.DivView
 import engine.ui.LocalInsideModalSheet
 
@@ -143,8 +147,10 @@ fun DivNavigationHost(
         ModalBottomSheet(
             onDismissRequest = { sheetCardId = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            contentWindowInsets = { WindowInsets.ime },
             modifier = Modifier.fillMaxWidth(),
         ) {
+            SyncSheetDialogBars(MaterialTheme.colorScheme.surface)
             CompositionLocalProvider(LocalInsideModalSheet provides true) {
                 DivView(
                     cardId = sheetId,

@@ -36,6 +36,7 @@ import engine.notifications.NotificationCenter
 import engine.notifications.NotificationSeed
 import engine.notifications.WorkspaceNotification
 import engine.router.EngineRouter
+import engine.share.ShareQr
 import engine.state.DivVariableValue
 import engine.state.CardVariables
 import engine.state.EngineStateBridge
@@ -47,10 +48,10 @@ import engine.workspace.DesktopPairing
 import engine.workspace.DevWorkspaceImport
 import engine.workspace.QrTarget
 import engine.workspace.WorkspaceAddress
-import engine.workspace.WorkspaceBundleCodec
 import engine.workspace.WorkspaceCipher
 import engine.workspace.WorkspaceQrResolver
 import engine.workspace.WorkspaceRepository
+import engine.workspace.WorkspaceSharePackager
 import engine.workspace.WorkspaceUpdate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,6 +125,8 @@ data class SduiEngineUiState(
     val lastWorkspaceUpdate: String = "",
     /** Desktop pairing payload a QR scan produced, waiting for the connect sheet to confirm it. */
     val pendingPairing: DesktopPairing? = null,
+    /** Peer share QR waiting for the receive sheet to join and verify it. */
+    val activeReceiveQr: ShareQr? = null,
     val opLogs: List<OpLogEntry> = emptyList(),
     val pendingSyncEntries: List<PendingSyncEntry> = emptyList(),
     val schemaTables: List<SchemaTableInfo> = emptyList(),
@@ -367,6 +370,18 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     fun handleScannedQr(raw: String) {
         val text = raw.trim()
         if (text.isEmpty()) return
+
+        val resolved = WorkspaceQrResolver.resolve(text)
+        if (resolved is QrTarget.PeerShare) {
+            _uiState.update {
+                it.copy(
+                    activeReceiveQr = resolved.qr,
+                    statusBannerMessage = "Peer workspace QR scanned — confirm the transfer"
+                )
+            }
+            return
+        }
+
         val installed = _uiState.value.workspaces.firstOrNull { spec ->
             spec.tenantId.equals(text, ignoreCase = true) ||
                 (spec.workspaceKey.isNotBlank() && spec.workspaceKey.equals(text, ignoreCase = true)) ||
@@ -377,7 +392,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             return
         }
 
-        when (val target = WorkspaceQrResolver.resolve(text)) {
+        when (val target = resolved) {
             is QrTarget.Pairing -> _uiState.update {
                 it.copy(
                     pendingPairing = target.pairing,
@@ -425,6 +440,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                     )
                 }
             }
+
+            is QrTarget.PeerShare -> Unit
         }
     }
 
@@ -468,24 +485,26 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         val dev = WorkspaceRepository.isDev()
 
         if (WorkspaceCipher.isEncrypted(bytes)) {
-            val key = WorkspaceRepository.key()
-                ?: return Result.failure(
-                    IllegalStateException("this build has no workspace key, so it cannot open workspace.bin")
-                )
-            val text = runCatching { WorkspaceCipher.decrypt(bytes, key).toString(Charsets.UTF_8) }
-                .getOrElse { return Result.failure(IllegalStateException("cannot decrypt: ${it.message}")) }
-            val bundle = runCatching { WorkspaceBundleCodec.decodeAny(text) }
-                .getOrElse { return Result.failure(IllegalStateException("not a workspace bundle: ${it.message}")) }
-            val stored = WorkspaceUpdate.store(
-                filesDir = filesDir,
-                id = bundle.id,
-                raw = bytes,
-                encrypted = true,
-                fetched = bundle,
+            val verdict = WorkspaceSharePackager.verify(
+                bytes = bytes,
+                key = WorkspaceRepository.key(),
+                appId = DeviceIdentity.appId(),
+                watermark = engine.workspace.WorkspaceAccessPolicy.watermark(context),
                 sourceUrl = sourceUrl
             )
-            return if (stored.ok) Result.success(bundle.id)
-            else Result.failure(IllegalStateException(stored.message))
+            return when (verdict) {
+                is WorkspaceSharePackager.Verdict.Bounced ->
+                    Result.failure(IllegalStateException(verdict.reason))
+                is WorkspaceSharePackager.Verdict.Accepted -> {
+                    val stored = WorkspaceSharePackager.install(verdict, filesDir)
+                    if (stored.ok) {
+                        reloadWorkspacePackages()
+                        Result.success(verdict.bundle.id)
+                    } else {
+                        Result.failure(IllegalStateException(stored.message))
+                    }
+                }
+            }
         }
 
         if (!dev) {
@@ -954,7 +973,9 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         val report = engine.workspace.WorkspaceRepository.loadAll(filesDir = context.filesDir)
         val now = System.currentTimeMillis()
         val watermark = engine.workspace.WorkspaceAccessPolicy.watermark(context, now)
-        val specs = report.bundles.map { WorkspaceProvisioner.run { it.toSpec(now = now, watermark = watermark) } }
+        val specs = report.bundles
+            .map { WorkspaceProvisioner.run { it.toSpec(now = now, watermark = watermark) } }
+            .sortedByUsage(usageStore.usage())
         if (specs.isEmpty()) return
         reloadWorkspaceIcons(report.bundles)
         _uiState.update { state ->
@@ -1128,6 +1149,21 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     /** Dismisses the presented `sheet://` card, if any. */
     fun dismissSheet() {
         _uiState.update { it.copy(presentedSheetCardId = null) }
+    }
+
+    fun dismissReceiveSheet() {
+        _uiState.update { it.copy(activeReceiveQr = null) }
+    }
+
+    /** Installs a verified peer `.bin`, then rebuilds the workspace specs. */
+    fun installVerifiedPeerShare(accepted: WorkspaceSharePackager.Verdict.Accepted): WorkspaceUpdate.Outcome {
+        val outcome = WorkspaceSharePackager.install(accepted, context.filesDir)
+        if (outcome.ok) reloadWorkspacePackages()
+        return outcome
+    }
+
+    fun openWorkspace(id: String) {
+        _uiState.value.workspaces.firstOrNull { it.tenantId == id }?.let(::openTenantWorkspace)
     }
 
     /** Pops the active card. No-op on the hub, so the landing card cannot be popped away. */
@@ -1430,7 +1466,13 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                             false,
                             "${spec.displayName} is not loaded, so it cannot be updated"
                         )
-                    engine.workspace.WorkspaceUpdate.apply(bundle, context.filesDir, gatewayBase)
+                    engine.workspace.WorkspaceUpdate.apply(
+                        bundle = bundle,
+                        filesDir = context.filesDir,
+                        baseUrlOverride = gatewayBase,
+                        appId = DeviceIdentity.appId(),
+                        watermark = engine.workspace.WorkspaceAccessPolicy.watermark(context)
+                    )
                 }.getOrElse {
                     engine.workspace.WorkspaceUpdate.Outcome(
                         false,
@@ -1566,6 +1608,11 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             return
         }
         usageStore.forget(tenantId)
+        val removed = current.firstOrNull { it.tenantId == tenantId }
+        if (removed != null && !removed.isBuiltInDemo) {
+            WorkspaceUpdate.clear(tenantId, context.filesDir)
+            WorkspaceRepository.unload(tenantId, context.filesDir)
+        }
         val remaining = current.filterNot { it.tenantId == tenantId }
         val nextActive = if (_uiState.value.activeWorkspace.tenantId == tenantId) {
             remaining.first()

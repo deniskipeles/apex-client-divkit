@@ -1,6 +1,7 @@
 package engine.workspace
 
 import engine.crypto.WorkspaceIdentity
+import engine.share.ShareQr
 
 /**
  * What a scanned QR / barcode turned out to be.
@@ -20,6 +21,9 @@ sealed class QrTarget {
 
     /** A bare `wskey_…`: the workspace's public key, which the gateway resolves to a bundle. */
     data class WorkspaceKey(val key: String) : QrTarget()
+
+    /** A peer share QR: hotspot credentials plus the sender's signed `.bin` address. */
+    data class PeerShare(val qr: ShareQr) : QrTarget()
 
     data class Unknown(val raw: String) : QrTarget()
 
@@ -45,6 +49,8 @@ object WorkspaceQrResolver {
         if (text.isEmpty()) return QrTarget.Unknown(raw)
 
         DesktopPairing.parse(text)?.let { return QrTarget.Pairing(it) }
+
+        ShareQr.parse(text)?.let { return QrTarget.PeerShare(it) }
 
         if (WorkspaceIdentity.isWorkspaceKey(text)) return QrTarget.WorkspaceKey(text)
 
