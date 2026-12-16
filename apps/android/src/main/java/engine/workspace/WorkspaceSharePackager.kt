@@ -1,53 +1,34 @@
 package engine.workspace
 
+import android.content.Context
 import com.example.enginehost.DeviceIdentity
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.contentOrNull
 import java.io.File
 import java.security.MessageDigest
-import java.security.SecureRandom
-import java.time.Instant
 
 /**
- * Peer-to-peer `.bin` sharing: seal the active workspace for another handset, and verify what
+ * Peer-to-peer `.bin` sharing: serve the gateway/build-signed workspace verbatim and verify what
  * the other handset sent before it can touch `workspace_updates/`.
  *
- * The transport is the same `APXW` container the gateway serves, so a peer transfer is
- * authenticated by AES-GCM and licensed by the bundle's own `access` block. Verification runs
- * before [WorkspaceUpdate.store]: a pinned or expired workspace is bounced with a reason and
- * never materialised, so a rejected share cannot leave a half-installed copy behind.
+ * The sender never re-encodes or re-keys a bundle. The bytes are the exact `APXW` document the
+ * gateway published (or the prod APK ships), so the receiver's normal licence check is the only
+ * authority that can accept or bounce it.
  */
 object WorkspaceSharePackager {
 
     /** `manifest.access.allowPeerShare = false` opts a workspace out of peer transfers. */
     const val PEER_SHARE_FLAG = "allowPeerShare"
 
-    data class Restrictions(
-        val ttlDays: Int? = null,
-        val ttlHours: Int? = null,
-        val pinnedAppId: String? = null
-    ) {
-        val isEmpty: Boolean
-            get() = ttlDays == null && ttlHours == null && pinnedAppId.isNullOrBlank()
-
-        companion object {
-            val NONE = Restrictions()
-        }
-    }
-
     data class Package(
-        val bundle: WorkspaceBundle,
+        val id: String,
+        val title: String,
+        val versionLabel: String,
         val bytes: ByteArray,
         val sha256: String,
-        val restricted: Boolean,
-        /**
-         * Dev-to-dev handoff only: the ephemeral key that sealed [bytes], so the sender's QR can
-         * carry it. Always null when the build has a real `WORKSPACE_KEY`.
-         */
-        val transferKeyHex: String? = null
+        val restricted: Boolean
     )
 
     sealed class Verdict {
@@ -65,12 +46,6 @@ object WorkspaceSharePackager {
         ) : Verdict()
     }
 
-    /** The active copy: applied update, then dev import, then the packaged bundle. */
-    fun activeBundle(id: String, filesDir: File?): WorkspaceBundle? =
-        WorkspaceUpdate.updatedBundle(id, filesDir)
-            ?: WorkspaceRepository.importedBundle(id, filesDir)
-            ?: WorkspaceRepository.packagedBundle(id)
-
     fun peerShareAllowed(bundle: WorkspaceBundle): Boolean {
         val access = bundle.manifest["access"] as? JsonObject ?: return true
         val flag = (access[PEER_SHARE_FLAG] as? JsonPrimitive)?.contentOrNull ?: return true
@@ -85,68 +60,69 @@ object WorkspaceSharePackager {
     }
 
     /**
-     * Seals [bundle] as an `APXW` document.
+     * Reads the existing signed `.bin` without modifying it.
      *
-     * A prod build seals with its `WORKSPACE_KEY`, so any receiver running the same key opens it
-     * without the key crossing the air. A dev build has no key, so it fails closed unless the
-     * caller explicitly allows an ephemeral transfer key — that key is returned in
-     * [Package.transferKeyHex] for the QR, and never exists in a prod build.
+     * An applied gateway update wins over the packaged asset. A dev import or a plaintext demo
+     * folder has no signed container, so it cannot be shared until it is pulled from a gateway.
      */
-    fun exportBin(
-        bundle: WorkspaceBundle,
-        restrictions: Restrictions = Restrictions.NONE,
-        key: ByteArray? = WorkspaceRepository.key(),
-        allowEphemeralKey: Boolean = WorkspaceRepository.isDev(),
-        now: Long = System.currentTimeMillis()
+    fun loadShareableBin(
+        id: String,
+        context: Context,
+        filesDir: File = context.filesDir,
+        key: ByteArray? = WorkspaceRepository.key()
     ): Result<Package> {
+        val updated = File(File(WorkspaceUpdate.directory(filesDir), id), "workspace.bin")
+        val bytes = if (updated.isFile) {
+            updated.readBytes()
+        } else {
+            runCatching {
+                context.assets.open("demo/$id/workspace.bin").use { it.readBytes() }
+            }.getOrNull()
+        } ?: return Result.failure(
+            IllegalStateException(
+                "No signed workspace.bin on device. Update from the gateway first to share this workspace."
+            )
+        )
+
+        if (!WorkspaceCipher.isEncrypted(bytes)) {
+            return Result.failure(
+                IllegalStateException("The stored workspace.bin is not an APXW container.")
+            )
+        }
+
+        val keyBytes = key ?: return Result.failure(
+            IllegalStateException(
+                "This build has no workspace key, so it cannot inspect the signed workspace.bin."
+            )
+        )
+        val bundle = runCatching {
+            val plain = WorkspaceCipher.decrypt(bytes, keyBytes)
+            WorkspaceBundleCodec.decodeAny(plain.toString(Charsets.UTF_8))
+        }.getOrElse {
+            return Result.failure(
+                IllegalStateException("Cannot read workspace.bin with this build's workspace key.")
+            )
+        }
+        if (bundle.id != id) {
+            return Result.failure(
+                IllegalStateException("workspace.bin belongs to '${bundle.id}', not '$id'.")
+            )
+        }
         if (!peerShareAllowed(bundle)) {
             return Result.failure(
                 SecurityException("This workspace does not permit peer sharing")
             )
         }
-        if (key == null && !allowEphemeralKey) {
-            return Result.failure(
-                IllegalStateException("This build has no workspace key, so it cannot seal a workspace.bin")
-            )
-        }
-        val sealedBundle = applyRestrictions(bundle, restrictions, now)
-        val plain = WorkspaceBundleCodec.encode(sealedBundle).toByteArray(Charsets.UTF_8)
-        val ephemeral = key == null
-        val sealKey = key ?: randomKey()
-        val bytes = WorkspaceCipher.encrypt(plain, sealKey)
         return Result.success(
             Package(
-                bundle = sealedBundle,
+                id = bundle.id,
+                title = bundle.title,
+                versionLabel = bundle.versionLabel,
                 bytes = bytes,
                 sha256 = sha256(bytes),
-                restricted = isRestricted(sealedBundle),
-                transferKeyHex = if (ephemeral) hex(sealKey) else null
+                restricted = isRestricted(bundle)
             )
         )
-    }
-
-    /** Copies [restrictions] into the manifest's `access` block without touching the cards. */
-    fun applyRestrictions(
-        bundle: WorkspaceBundle,
-        restrictions: Restrictions,
-        now: Long = System.currentTimeMillis()
-    ): WorkspaceBundle {
-        if (restrictions.isEmpty) return bundle
-        val access = ((bundle.manifest["access"] as? JsonObject)?.toMutableMap()) ?: mutableMapOf()
-        access["issuedAt"] = JsonPrimitive(Instant.ofEpochMilli(now).toString())
-        if (restrictions.ttlDays != null || restrictions.ttlHours != null) {
-            // The TTL the sender chose replaces any expiry the bundle already carried.
-            access.remove("expiresAt")
-            access.remove("ttlDays")
-            access.remove("ttlHours")
-            restrictions.ttlDays?.let { access["ttlDays"] = JsonPrimitive(it) }
-            restrictions.ttlHours?.let { access["ttlHours"] = JsonPrimitive(it) }
-        }
-        restrictions.pinnedAppId?.takeIf { it.isNotBlank() }?.let { appId ->
-            access["pinnedAppIds"] = buildJsonArray { add(JsonPrimitive(appId)) }
-        }
-        val manifest = bundle.manifest.toMutableMap().apply { put("access", JsonObject(access)) }
-        return bundle.copy(manifest = JsonObject(manifest))
     }
 
     /**
@@ -214,8 +190,4 @@ object WorkspaceSharePackager {
 
     fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
-    fun randomKey(): ByteArray = ByteArray(32).also { SecureRandom().nextBytes(it) }
-
-    fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 }

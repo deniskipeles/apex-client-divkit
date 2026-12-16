@@ -48,6 +48,8 @@ import com.example.camera.ImageSourceHost
 import com.example.camera.ImageSourceOverlay
 import com.example.screen.ScreenCaptureHost
 import com.example.ui.PosTerminalTab
+import com.example.ui.SyncSheetDialogBars
+import com.example.ui.WorkspaceReceiveSheet
 import com.example.ui.TenantLauncherScreen
 import com.example.ui.theme.MyApplicationTheme
 import com.google.zxing.BarcodeFormat
@@ -456,6 +458,22 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
             onClose = { showDevTools = false },
             onReload = { viewModel.reloadWorkspacePackages() }
         )
+    }
+
+    uiState.activeReceiveQr?.let { qr ->
+        ModalBottomSheet(
+            onDismissRequest = { viewModel.dismissReceiveSheet() },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            contentWindowInsets = { WindowInsets.ime },
+            containerColor = colorScheme.background
+        ) {
+            SyncSheetDialogBars(colorScheme.background)
+            WorkspaceReceiveSheet(
+                qr = qr,
+                viewModel = viewModel,
+                onDismiss = { viewModel.dismissReceiveSheet() }
+            )
+        }
     }
 
     // Live camera surface. Renders only while a tool has parked a capture/scan request, and sits

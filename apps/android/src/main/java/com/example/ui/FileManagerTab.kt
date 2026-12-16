@@ -189,7 +189,13 @@ fun FileManagerTab(
     }
 
     if (showBackupSheet && backupSpec != null) {
-        ModalBottomSheet(onDismissRequest = { showBackupSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showBackupSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            contentWindowInsets = { WindowInsets.ime },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            SyncSheetDialogBars(MaterialTheme.colorScheme.surface)
             WorkspaceBackupSheet(spec = backupSpec, viewModel = viewModel)
         }
     }

@@ -288,6 +288,13 @@ class WorkspacePackageTest {
         val gateway = WorkspaceQrResolver.resolve("https://gw.example/api/workspaces/owner-pos")
         assertTrue(gateway is QrTarget.Url && gateway.url.endsWith("/index.json"))
         assertEquals(QrTarget.Kind.GATEWAY, (gateway as QrTarget.Url).kind)
+        val peer = WorkspaceQrResolver.resolve(
+            """{"proto":"apex-p2p/1","url":"http://192.168.43.1:8089/share/workspace.bin","sha256":"abc","workspaceId":"acme_pos","title":"Acme POS","version":"v1.0.0","ssid":"AndroidShare","psk":"secret"}"""
+        )
+        assertTrue(peer is QrTarget.PeerShare)
+        val share = peer as QrTarget.PeerShare
+        assertEquals("acme_pos", share.qr.workspaceId)
+        assertEquals("AndroidShare", share.qr.ssid)
         assertTrue(WorkspaceQrResolver.resolve("hello world") is QrTarget.Unknown)
         assertTrue(WorkspaceQrResolver.resolve("   ") is QrTarget.Unknown)
     }

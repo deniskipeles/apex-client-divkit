@@ -1,5 +1,6 @@
 package engine.workspace
 
+import com.example.enginehost.DeviceIdentity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -37,6 +38,18 @@ object WorkspaceUpdate {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
     fun directory(filesDir: File): File = File(filesDir, UPDATE_DIR)
+
+    /** Ids with an applied update directory, encrypted or plaintext, sorted for stable UI. */
+    fun installedIds(filesDir: File?): List<String> {
+        val root = filesDir?.let { directory(it) } ?: return emptyList()
+        return root.listFiles()
+            ?.filter { dir ->
+                dir.isDirectory && (File(dir, ENCRYPTED).isFile || File(dir, PLAINTEXT).isFile)
+            }
+            ?.map { it.name }
+            ?.sorted()
+            .orEmpty()
+    }
 
     /** The revision label of the applied update (`v1.7.0`), or null when none was applied. */
     fun appliedVersion(id: String, filesDir: File?): String? {
@@ -121,10 +134,17 @@ object WorkspaceUpdate {
 
     /**
      * Downloads `workspace.bin` (encrypted, preferred) or `index.json` (dev gateway) for
-     * [bundle] and stores it as the applied update. Never throws: failures come back as an
-     * [Outcome] so the menu can report them.
+     * [bundle] and stores it as the applied update only when its access licence still grants
+     * this device. Never throws: failures come back as an [Outcome] so the menu can report them.
      */
-    fun apply(bundle: WorkspaceBundle, filesDir: File, baseUrlOverride: String? = null): Outcome {
+    fun apply(
+        bundle: WorkspaceBundle,
+        filesDir: File,
+        baseUrlOverride: String? = null,
+        appId: String? = DeviceIdentity.appId(),
+        now: Long = System.currentTimeMillis(),
+        watermark: Long = 0L
+    ): Outcome {
         val (defaultBase, slug) = endpoint(bundle)
         val base = baseUrlOverride?.trimEnd('/')?.takeIf { it.isNotBlank() } ?: defaultBase
         if (base.isBlank()) {
@@ -167,6 +187,22 @@ object WorkspaceUpdate {
             if (fetched.id.isNotBlank() && fetched.id != bundle.id) {
                 lastError = "$url: bundle is for '${fetched.id}', expected '${bundle.id}'"
                 continue
+            }
+            when (val access = WorkspaceAccessPolicy.evaluate(fetched.manifest, appId, now, watermark)) {
+                is WorkspaceAccessStatus.Granted -> Unit
+                is WorkspaceAccessStatus.Expired -> return Outcome(
+                    false,
+                    "update rejected: workspace licence expired on " +
+                        WorkspaceAccessPolicy.formatDate(access.expiresAt)
+                )
+                is WorkspaceAccessStatus.WrongDevice -> return Outcome(
+                    false,
+                    "update rejected: workspace is pinned to another device"
+                )
+                is WorkspaceAccessStatus.Unreadable -> return Outcome(
+                    false,
+                    "update rejected: workspace licence is unreadable"
+                )
             }
             return store(filesDir, bundle.id, bytes, encrypted, fetched, url)
         }

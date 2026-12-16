@@ -71,10 +71,17 @@ object WorkspaceRepository {
                 .onSuccess { bundles.add(it) }
                 .onFailure { failures.add(Failure(id, it.message ?: it::class.java.simpleName)) }
         }
-        if (isDev() && filesDir != null) {
-            importedIds(filesDir).filter { it !in ids }.forEach { id ->
-                importedBundle(id, filesDir)?.let { bundles.add(it) }
+        WorkspaceUpdate.installedIds(filesDir)
+            .filter { it !in ids }
+            .forEach { id ->
+                WorkspaceUpdate.updatedBundle(id, filesDir)?.let { bundles.add(it) }
             }
+        if (isDev() && filesDir != null) {
+            importedIds(filesDir)
+                .filter { id -> id !in ids && bundles.none { it.id == id } }
+                .forEach { id ->
+                    importedBundle(id, filesDir)?.let { bundles.add(it) }
+                }
         }
         return LoadReport(bundles, failures)
     }

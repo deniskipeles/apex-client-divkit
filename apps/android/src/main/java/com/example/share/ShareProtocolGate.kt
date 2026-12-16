@@ -1,7 +1,6 @@
 package com.example.share
 
 import android.Manifest
-import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
@@ -18,11 +17,8 @@ enum class ShareFix {
     /** Open the Wi-Fi panel / settings. */
     WIFI,
 
-    /** Open location-source settings (required for hotspot and Wi-Fi Direct discovery). */
-    LOCATION,
-
-    /** Ask the system to enable Bluetooth. */
-    BLUETOOTH
+    /** Open location-source settings (required below API 33 for hotspot discovery). */
+    LOCATION
 }
 
 data class ShareRequirement(
@@ -48,37 +44,23 @@ data class ShareGateReport(
  *
  * The evaluation is pure so it is unit-testable; [inspect] only reads the platform. Nothing is
  * requested from here — the sheet renders each failing [ShareRequirement] with a one-tap fix.
+ * Peer sharing is Wi-Fi-only; Bluetooth is deliberately absent even though the terminal keeps
+ * those manifest permissions for thermal printing.
  */
 object ShareProtocolGate {
 
-    fun requiredPermissions(sdkInt: Int = Build.VERSION.SDK_INT): List<String> = when {
-        sdkInt >= 33 -> listOf(
-            Manifest.permission.NEARBY_WIFI_DEVICES,
-            Manifest.permission.BLUETOOTH_SCAN,
-            Manifest.permission.BLUETOOTH_CONNECT,
-            Manifest.permission.BLUETOOTH_ADVERTISE,
-            Manifest.permission.CAMERA
-        )
-        sdkInt >= 31 -> listOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.BLUETOOTH_SCAN,
-            Manifest.permission.BLUETOOTH_CONNECT,
-            Manifest.permission.BLUETOOTH_ADVERTISE,
-            Manifest.permission.CAMERA
-        )
-        else -> listOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.CAMERA
-        )
-    }
+    fun requiredPermissions(sdkInt: Int = Build.VERSION.SDK_INT): List<String> =
+        if (sdkInt >= 33) {
+            listOf(Manifest.permission.NEARBY_WIFI_DEVICES)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
 
     fun evaluate(
         sdkInt: Int,
         granted: Set<String>,
         wifiEnabled: Boolean,
-        locationEnabled: Boolean,
-        bluetoothEnabled: Boolean,
-        bluetoothSupported: Boolean = true
+        locationEnabled: Boolean
     ): ShareGateReport {
         val required = requiredPermissions(sdkInt)
         val missingPermissions = required.filter { it !in granted }
@@ -101,36 +83,25 @@ object ShareProtocolGate {
                     id = "wifi",
                     label = if (wifiEnabled) "Wi-Fi is on" else "Wi-Fi is off",
                     satisfied = wifiEnabled,
-                    detail = if (wifiEnabled) "" else "Shared-LAN discovery and the offline hotspot both need Wi-Fi",
+                    detail = if (wifiEnabled) "" else "The offline hotspot and shared-LAN discovery both need Wi-Fi",
                     fix = if (wifiEnabled) null else ShareFix.WIFI
                 )
             )
-            add(
-                ShareRequirement(
-                    id = "location",
-                    label = if (locationEnabled) "Location services on" else "Location services off",
-                    satisfied = locationEnabled,
-                    detail = if (locationEnabled) {
-                        ""
-                    } else {
-                        "Android requires location for hotspot / Wi-Fi Direct discovery"
-                    },
-                    fix = if (locationEnabled) null else ShareFix.LOCATION
+            if (sdkInt < 33) {
+                add(
+                    ShareRequirement(
+                        id = "location",
+                        label = if (locationEnabled) "Location services on" else "Location services off",
+                        satisfied = locationEnabled,
+                        detail = if (locationEnabled) {
+                            ""
+                        } else {
+                            "Android requires location for hotspot discovery below API 33"
+                        },
+                        fix = if (locationEnabled) null else ShareFix.LOCATION
+                    )
                 )
-            )
-            add(
-                ShareRequirement(
-                    id = "bluetooth",
-                    label = when {
-                        !bluetoothSupported -> "Bluetooth not available"
-                        bluetoothEnabled -> "Bluetooth is on"
-                        else -> "Bluetooth is off"
-                    },
-                    satisfied = !bluetoothSupported || bluetoothEnabled,
-                    detail = if (bluetoothEnabled || !bluetoothSupported) "" else "Used for BLE discovery fallback",
-                    fix = if (bluetoothSupported && !bluetoothEnabled) ShareFix.BLUETOOTH else null
-                )
-            )
+            }
         }
         return ShareGateReport(sdkInt, requirements, missingPermissions)
     }
@@ -144,11 +115,12 @@ object ShareProtocolGate {
             sdkInt = sdkInt,
             granted = granted,
             wifiEnabled = wifiEnabled(context),
-            locationEnabled = locationEnabled(context),
-            bluetoothEnabled = bluetoothEnabled(context),
-            bluetoothSupported = bluetoothSupported(context)
+            locationEnabled = locationEnabled(context)
         )
     }
+
+    /** Receiving uses the same Wi-Fi-only gate; the camera is requested by the scanner. */
+    fun inspectReceive(context: Context): ShareGateReport = inspect(context)
 
     fun wifiEnabled(context: Context): Boolean =
         (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
@@ -159,11 +131,4 @@ object ShareProtocolGate {
             ?: return false
         return runCatching { LocationManagerCompat.isLocationEnabled(manager) }.getOrDefault(false)
     }
-
-    private fun adapter(context: Context) =
-        (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
-
-    fun bluetoothEnabled(context: Context): Boolean = adapter(context)?.isEnabled == true
-
-    fun bluetoothSupported(context: Context): Boolean = adapter(context) != null
 }

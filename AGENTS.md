@@ -144,6 +144,14 @@ in the repository.
   it from the gateway, re-signs the fetched hub card and rebuilds the specs, so the card and the
   `v…` chip move together. Deleting `workspace_updates/<id>` is how you go back to the built-in
   card.
+- `WorkspaceUpdate.installedIds(filesDir)` scans `workspace_updates/` for `workspace.bin` or
+  `workspace.json`, and `WorkspaceRepository.loadAll` appends ids the packaged index does not
+  list, so a peer- or gateway-installed workspace appears without a rebuild. In dev an
+  encrypted update still returns `null` because `WorkspaceRepository.key()` is blank, preserving
+  the plaintext-only boundary. Disconnecting a non-built-in workspace clears its update folder
+  and dev import so it cannot reappear on the next reload.
+- `WorkspaceUpdate.apply` evaluates `WorkspaceAccessPolicy` before `store(...)`, so an expired
+  or device-pinned gateway update cannot overwrite a working local workspace.
 - `GATEWAY_URL` (`.env`, gitignored; documented in `.env.example`) is the default authoring/
   update gateway. `WorkspaceUpdate.endpoint` reads `manifest.urls.updates.baseUrl` →
   `BuildConfig.GATEWAY_URL` → `urls.tunnel + /workspaces` (the shipped tunnel hosts are demo
@@ -347,24 +355,46 @@ documents `DevWorkspaceImport` / `WorkspaceUpdate` already fetch.
 
 ### Peer workspace share (`⋮ → Share workspace`)
 
-The in-tenant share sheet moves a sealed `workspace.bin` between handsets without a gateway.
+The in-tenant share sheet moves a signed `workspace.bin` between handsets without a gateway.
 The receiver runs the same licence check the packaged path uses, **before** anything is written.
 
-- `engine/workspace/WorkspaceSharePackager` — `exportBin` seals the active bundle
-  (`WorkspaceUpdate.updatedBundle → importedBundle → packagedBundle`) with `WorkspaceCipher`;
-  `verify` checks the `APXW` magic, decrypts, decodes and evaluates `WorkspaceAccessPolicy`.
-  A `WrongDevice` / `Expired` / `Unreadable` verdict bounces with a reason and never reaches
-  `WorkspaceUpdate.store`. `manifest.access.allowPeerShare = false` opts a workspace out.
-  Prod seals with `WORKSPACE_KEY`; a dev build (empty key) uses an ephemeral transfer key that
-  travels in the QR as `key` — never enabled in prod.
+- `engine/workspace/WorkspaceSharePackager` — `loadShareableBin` reads the existing
+  `workspace_updates/<id>/workspace.bin` (or the packaged `demo/<id>/workspace.bin`), decrypts
+  it only to inspect the manifest, and returns the **original bytes** unchanged. A plaintext
+  dev import/demo has no signed container, so Send fails with "No signed workspace.bin on
+  device"; a build with no `WORKSPACE_KEY` also refuses. `verify` checks `APXW`, decrypts,
+  decodes and evaluates `WorkspaceAccessPolicy`; a `WrongDevice` / `Expired` / `Unreadable`
+  verdict bounces with a reason and never reaches `WorkspaceUpdate.store`.
+  `manifest.access.allowPeerShare = false` opts a workspace out.
 - `engine/share/PeerShareEngine` — Ktor CIO serves `GET /share/meta`,
-  `GET /share/workspace.bin`, `POST /share/bounce`; NSD advertises `_apexws._tcp.` on a shared
-  LAN, `startLocalOnlyHotspot` (API 26+) serves the offline QR, Wi-Fi Direct is the OEM
-  fallback. The receiver binds a `WifiNetworkSpecifier` (API 29+) or a legacy
-  `WifiConfiguration`, verifies SHA-256, and reports a bounce back to the sender. Teardown
-  (`PeerShareEngine.stop()`) closes the hotspot/NSD/network callback and stops the server.
-- `com/example/share/ShareProtocolGate` — pure permission/radio matrix (API 33+, 31–32, ≤30)
-  rendered as status pills with one-tap fixes in `com/example/ui/WorkspaceShareSheet`.
+  `GET /share/workspace.bin`, `POST /share/bounce`. Opening **Share workspace** starts Send
+  automatically: `startLocalOnlyHotspot` (API 26+) first, resolving its IPv4 from the new
+  interface, then the shared Wi-Fi LAN + NSD (`_apexws._tcp.`), then Wi-Fi Direct as the OEM
+  fallback. There is no transport chip and no Start sharing button. The QR is
+  `apex-p2p/1` JSON with `url`, `sha256`, `workspaceId`, `title`, `version`, and the hotspot
+  `ssid`/`psk` when one is used. The receiver binds a `WifiNetworkSpecifier` (API 29+) or a
+  legacy `WifiConfiguration`, verifies SHA-256, reports a bounce, then releases the network in
+  `finally`. `ShareQr.parse` requires the protocol tag; `WorkspaceQrResolver` returns
+  `QrTarget.PeerShare`, which `handleScannedQr` turns into the root receive sheet instead of
+  trying to install the QR text as a URL. `fetchBytes`/`notifyBounce` open through
+  `boundNetwork` when the QR joined a hotspot; `notifyBounce` is awaited (1.5 s cap) before
+  `releaseNetwork()` so the sender sees the reason. `startSend`/`stopSend` serialize the Ktor
+  server through `serverMutex`, and a cancelled `awaitHotspot` closes the reservation.
+- `com/example/share/ShareProtocolGate` — pure permission/radio matrix (API 33+:
+  `NEARBY_WIFI_DEVICES`; API <33: `ACCESS_FINE_LOCATION` plus location services), Wi-Fi only.
+  Bluetooth is deliberately absent from the gate; the terminal keeps those manifest
+  permissions for printing. The sheet renders status pills with one-tap fixes and re-inspects
+  on `ON_RESUME`, so returning from Wi-Fi/Location settings starts the transfer without a
+  manual Recheck.
+- `com/example/ui/WorkspaceReceiveSheet` joins/downloads/verifies/installs and offers
+  **Open workspace** only after `Granted`. `WorkspaceShareSheet` is send-only and shows the QR
+  as soon as the server is reachable; receiving is entered from the workspace QR scanner
+  buttons, not from a second tab inside Share workspace.
+- **Bottom sheets** pass `contentWindowInsets = { WindowInsets.ime }` and call
+  `SyncSheetDialogBars(surfaceColor)` instead of adding `navigationBarsPadding()` inside the
+  content. Compose adds that inset through the sheet's window; adding it again left a grey
+  gap above the 3-button navigation bar. `SyncSheetDialogBars` also paints the dialog
+  navigation bar with the sheet colour and disables contrast enforcement.
 
 ### Date and search inputs (`date_input`, `search_input`)
 
