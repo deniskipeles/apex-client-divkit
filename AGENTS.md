@@ -368,18 +368,26 @@ The receiver runs the same licence check the packaged path uses, **before** anyt
   `manifest.access.allowPeerShare = false` opts a workspace out.
 - `engine/share/PeerShareEngine` — Ktor CIO serves `GET /share/meta`,
   `GET /share/workspace.bin`, `POST /share/bounce`. Opening **Share workspace** starts Send
-  automatically: `startLocalOnlyHotspot` (API 26+) first, resolving its IPv4 from the new
-  interface, then the shared Wi-Fi LAN + NSD (`_apexws._tcp.`), then Wi-Fi Direct as the OEM
-  fallback. There is no transport chip and no Start sharing button. The QR is
+  automatically: `startLocalOnlyHotspot` (API 26+) first, then the shared Wi-Fi LAN + NSD
+  (`_apexws._tcp.`), then Wi-Fi Direct as the OEM fallback. There is no transport chip and no
+  Start sharing button. `selectHotspotIpv4` snapshots the site-local addresses before the AP
+  starts, polls for 2.5 s, prefers a new `ap*`/`swlan*`/`softap*`/`wlan[1-9]`/`p2p*` interface,
+  and ignores `rmnet*`/`ccmni*`/`tun*`/`tap*`/`ppp*`/`dummy*`/`v4-*` and point-to-point links, so
+  a cellular/VPN address is never advertised in the QR. The QR is
   `apex-p2p/1` JSON with `url`, `sha256`, `workspaceId`, `title`, `version`, the hotspot
   `ssid`/`psk` when one is used, and `sec` (`open`, `wpa2`, `wpa3`) so a WPA3 hotspot is joined
   with `setWpa3Passphrase`. Sender credentials strip the literal quotes older Android versions
   put around `SSID`/`preSharedKey`; a protected hotspot with a blank passphrase is rejected and
   falls through to LAN/Wi-Fi Direct. The receiver binds a `WifiNetworkSpecifier` (API 29+) or a
-  legacy `WifiConfiguration`, verifies SHA-256, reports a bounce, then releases the network in
-  `finally`. Peer HTTP uses a raw `Socket` (pinned to `boundNetwork` when present), not
-  `HttpURLConnection`, so a prod build's `NetworkSecurityPolicy` never blocks the LAN transfer;
-  `RealtimeUrlPolicy.isLanAddress` still restricts it to loopback/RFC1918/link-local peers.
+  legacy `WifiConfiguration`, waits for `onLinkPropertiesChanged` to report an IPv4 address
+  before downloading (DHCP can lag `onAvailable`), verifies SHA-256, reports a bounce, then
+  releases the network in `finally`. The DHCP server/default gateway is remembered, and a failed
+  first download is retried once at `http://<gateway>:<port>/share/workspace.bin` so an OEM that
+  hides the AP interface name still works. `WorkspaceReceiveSheet` shows Wi-Fi-off gating and a
+  Retry button for `NO_NETWORK`/`DOWNLOAD_FAILED`. Peer HTTP uses a raw `Socket` (pinned to
+  `boundNetwork` when present), not `HttpURLConnection`, so a prod build's
+  `NetworkSecurityPolicy` never blocks the LAN transfer; `RealtimeUrlPolicy.isLanAddress` still
+  restricts it to loopback/RFC1918/link-local peers.
   `ShareQr.parse` requires the protocol tag; `WorkspaceQrResolver` returns
   `QrTarget.PeerShare`, which `handleScannedQr` turns into the root receive sheet instead of
   trying to install the QR text as a URL. `fetchBytes`/`notifyBounce` open through

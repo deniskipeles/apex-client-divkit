@@ -2,6 +2,7 @@ package engine.share
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -161,8 +162,12 @@ object PeerShareEngine {
     const val SERVICE_TYPE = "_apexws._tcp."
     const val DEFAULT_PORT = 8089
     private const val CONNECT_TIMEOUT_MS = 25_000L
-    private const val HOTSPOT_LOOKUP_ATTEMPTS = 15
+    private const val HOTSPOT_LOOKUP_ATTEMPTS = 25
     private const val HOTSPOT_LOOKUP_DELAY_MS = 100L
+    private val IGNORED_IFACE =
+        Regex("^(lo|rmnet.*|ccmni.*|tun.*|tap.*|ppp.*|dummy.*|v4-.*)$", RegexOption.IGNORE_CASE)
+    private val AP_IFACE =
+        Regex("^(ap|swlan|softap|wlan[1-9]|p2p).*", RegexOption.IGNORE_CASE)
 
     enum class Mode { IDLE, SENDING, DISCOVERING }
 
@@ -204,6 +209,7 @@ object PeerShareEngine {
     /** `WifiManager.LocalOnlyHotspotReservation` (API 26) held as [AutoCloseable]. */
     private var hotspot: AutoCloseable? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var hotspotGatewayIp: String? = null
     private var boundNetwork: Network? = null
     private var p2pManager: WifiP2pManager? = null
     private var p2pChannel: WifiP2pManager.Channel? = null
@@ -259,7 +265,7 @@ object PeerShareEngine {
             }
             update { it.copy(status = "Sharing ${pkg.title}…") }
 
-            val beforeIps = ipv4Addresses().map { it.address }.toSet()
+            val beforeIps = allSiteLocalIpv4().map { it.second }.toSet()
             var ssid: String? = null
             var psk: String? = null
             var sec: String? = null
@@ -520,16 +526,37 @@ object PeerShareEngine {
         url: String,
         expectedSha: String
     ): WorkspaceSharePackager.Verdict {
+        var targetUrl = url
         update { it.copy(status = "Downloading $url…") }
-        val bytes = runCatching { fetchBytes(url) }.getOrElse {
-            return WorkspaceSharePackager.Verdict.Bounced(
-                "Rejected: download failed (${it.message})",
-                "DOWNLOAD_FAILED",
-                400
-            )
+        val first = runCatching { fetchBytes(targetUrl) }
+        val bytes = first.getOrElse { firstError ->
+            val gateway = hotspotGatewayIp
+            val retryUrl = gateway?.let { gatewayHost ->
+                if (gatewayHost == runCatching { URL(url).host }.getOrNull()) {
+                    null
+                } else {
+                    peerUrlWithHost(url, gatewayHost)
+                }
+            }
+            if (retryUrl == null) {
+                return WorkspaceSharePackager.Verdict.Bounced(
+                    "Rejected: download failed (${firstError.message})",
+                    "DOWNLOAD_FAILED",
+                    400
+                )
+            }
+            update { it.copy(status = "Retrying via hotspot gateway ${URL(retryUrl).host}…") }
+            targetUrl = retryUrl
+            runCatching { fetchBytes(targetUrl) }.getOrElse { retryError ->
+                return WorkspaceSharePackager.Verdict.Bounced(
+                    "Rejected: download failed (${retryError.message})",
+                    "DOWNLOAD_FAILED",
+                    400
+                )
+            }
         }
         if (expectedSha.isNotBlank() && !WorkspaceSharePackager.sha256(bytes).equals(expectedSha, true)) {
-            notifyBounce(url, "checksum mismatch")
+            notifyBounce(targetUrl, "checksum mismatch")
             return WorkspaceSharePackager.Verdict.Bounced(
                 "Rejected: checksum mismatch",
                 "BAD_CHECKSUM",
@@ -541,14 +568,20 @@ object PeerShareEngine {
             key = WorkspaceRepository.key(),
             appId = DeviceIdentity.appId(),
             watermark = WorkspaceAccessPolicy.watermark(context),
-            sourceUrl = url
+            sourceUrl = targetUrl
         )
         if (verdict is WorkspaceSharePackager.Verdict.Bounced) {
-            notifyBounce(url, verdict.reason)
+            notifyBounce(targetUrl, verdict.reason)
             update { it.copy(lastBounce = verdict.reason) }
         }
         return verdict
     }
+
+    internal fun peerUrlWithHost(rawUrl: String, host: String): String? = runCatching {
+        val parsed = URL(rawUrl)
+        val port = if (parsed.port > 0) ":${parsed.port}" else ""
+        "http://$host$port${parsed.file.ifEmpty { "/" }}"
+    }.getOrNull()
 
     /** Best-effort report back to the sender's sheet, so its UI says why it bounced. */
     internal suspend fun notifyBounce(binUrl: String, reason: String) {
@@ -831,6 +864,9 @@ object PeerShareEngine {
                 if (cont.isActive) cont.resume(false)
                 return@suspendCancellableCoroutine
             }
+            networkCallback?.let { runCatching { manager.unregisterNetworkCallback(it) } }
+            networkCallback = null
+            hotspotGatewayIp = null
             val specifier = WifiNetworkSpecifier.Builder()
                 .setSsid(ssid)
                 .apply {
@@ -852,6 +888,20 @@ object PeerShareEngine {
                 override fun onAvailable(network: Network) {
                     manager.bindProcessToNetwork(network)
                     boundNetwork = network
+                }
+
+                override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                    if (boundNetwork != network) return
+                    val hasIpv4 = linkProperties.linkAddresses.any { it.address is Inet4Address }
+                    if (!hasIpv4) return
+                    val gateway = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        linkProperties.dhcpServerAddress?.hostAddress
+                    } else {
+                        null
+                    } ?: linkProperties.routes
+                        .firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }
+                        ?.gateway?.hostAddress
+                    hotspotGatewayIp = gateway
                     if (cont.isActive) cont.resume(true)
                 }
 
@@ -863,6 +913,7 @@ object PeerShareEngine {
                     if (boundNetwork == network) {
                         manager.bindProcessToNetwork(null)
                         boundNetwork = null
+                        hotspotGatewayIp = null
                     }
                 }
             }
@@ -963,35 +1014,47 @@ object PeerShareEngine {
         networkCallback = null
         runCatching { manager?.bindProcessToNetwork(null) }
         boundNetwork = null
+        hotspotGatewayIp = null
     }
 
     // ---- helpers ----------------------------------------------------------------------
 
-    private fun localIpv4(): String? = ipv4Addresses().firstOrNull()?.address
+    private fun localIpv4(): String? = allSiteLocalIpv4().firstOrNull()?.second
 
     private suspend fun resolveHotspotIpv4(before: Set<String>): String? {
         repeat(HOTSPOT_LOOKUP_ATTEMPTS) {
-            val fresh = ipv4Addresses().filter { it.address !in before }
-            val preferred = fresh.firstOrNull { isApInterface(it.interfaceName) }
-                ?: fresh.firstOrNull()
-            if (preferred != null) return preferred.address
+            selectHotspotIpv4(allSiteLocalIpv4(), before)?.let { return it }
             delay(HOTSPOT_LOOKUP_DELAY_MS)
         }
         return null
     }
 
-    private fun isApInterface(name: String): Boolean {
-        val lower = name.lowercase()
-        return lower.startsWith("ap") ||
-            lower.startsWith("swlan") ||
-            lower.startsWith("wlan1") ||
-            lower.startsWith("wlan2")
+    internal fun selectHotspotIpv4(
+        candidates: List<Pair<String, String>>,
+        before: Set<String>
+    ): String? {
+        val eligible = candidates.filterNot { IGNORED_IFACE.matches(it.first) }
+        eligible.firstOrNull { (name, ip) -> ip !in before && AP_IFACE.matches(name) }
+            ?.let { return it.second }
+        eligible.firstOrNull { (_, ip) -> ip !in before }
+            ?.let { return it.second }
+        eligible.firstOrNull { (name, ip) -> AP_IFACE.matches(name) && ip.endsWith(".1") }
+            ?.let { return it.second }
+        return null
     }
+
+    private fun allSiteLocalIpv4(): List<Pair<String, String>> = ipv4Addresses()
+        .map { it.interfaceName to it.address }
 
     private fun ipv4Addresses(): List<Ipv4Address> = runCatching {
         NetworkInterface.getNetworkInterfaces()
             .toList()
-            .filter { it.isUp && !it.isLoopback }
+            .filter {
+                it.isUp &&
+                    !it.isLoopback &&
+                    !it.isPointToPoint &&
+                    !IGNORED_IFACE.matches(it.name)
+            }
             .flatMap { network ->
                 network.inetAddresses.toList()
                     .filterIsInstance<Inet4Address>()

@@ -19,17 +19,12 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.concurrent.thread
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
 class PeerShareHttpTest {
 
     private var server: EmbeddedServer<*, *>? = null
@@ -121,6 +116,53 @@ class PeerShareHttpTest {
             """{"proto":"${PeerShareEngine.PROTO}","url":"http://192.168.49.1:8089/share/workspace.bin","sha256":"abc","workspaceId":"x"}"""
         )!!
         assertNull(legacy.sec)
+    }
+
+    @Test
+    fun hotspotSelectionIgnoresAnExistingCellularAddress() {
+        assertNull(
+            PeerShareEngine.selectHotspotIpv4(
+                listOf("wlan0" to "192.168.121.248"),
+                setOf("192.168.121.248")
+            )
+        )
+    }
+
+    @Test
+    fun hotspotSelectionPrefersANewApInterface() {
+        assertEquals(
+            "192.168.49.1",
+            PeerShareEngine.selectHotspotIpv4(
+                listOf(
+                    "rmnet_data0" to "10.20.30.40",
+                    "wlan0" to "192.168.121.248",
+                    "ap0" to "192.168.49.1"
+                ),
+                setOf("192.168.121.248")
+            )
+        )
+    }
+
+    @Test
+    fun hotspotSelectionUsesAnExistingApGateway() {
+        assertEquals(
+            "192.168.49.1",
+            PeerShareEngine.selectHotspotIpv4(
+                listOf("ap0" to "192.168.49.1", "wlan0" to "192.168.121.248"),
+                setOf("192.168.49.1", "192.168.121.248")
+            )
+        )
+    }
+
+    @Test
+    fun peerUrlRewriteKeepsThePortAndPath() {
+        assertEquals(
+            "http://192.168.49.1:8089/share/workspace.bin",
+            PeerShareEngine.peerUrlWithHost(
+                "http://192.168.121.248:8089/share/workspace.bin",
+                "192.168.49.1"
+            )
+        )
     }
 
     private var received: String = ""

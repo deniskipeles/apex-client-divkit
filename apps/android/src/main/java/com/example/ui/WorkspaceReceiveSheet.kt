@@ -69,6 +69,7 @@ fun WorkspaceReceiveSheet(
     var status by remember { mutableStateOf("Preparing to receive…") }
     var verdict by remember { mutableStateOf<WorkspaceSharePackager.Verdict?>(null) }
     var installOutcome by remember { mutableStateOf<WorkspaceUpdate.Outcome?>(null) }
+    var retryNonce by remember { mutableStateOf(0) }
 
     fun recheck() {
         gate = ShareProtocolGate.inspectReceive(context)
@@ -98,8 +99,13 @@ fun WorkspaceReceiveSheet(
         }
     }
 
-    LaunchedEffect(gate.ready, qr.url) {
+    LaunchedEffect(gate.ready, qr.url, retryNonce) {
         if (!gate.ready) return@LaunchedEffect
+        if (!ShareProtocolGate.wifiEnabled(context)) {
+            recheck()
+            status = "Wi-Fi is off"
+            return@LaunchedEffect
+        }
         busy = true
         verdict = null
         installOutcome = null
@@ -142,7 +148,7 @@ fun WorkspaceReceiveSheet(
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = listOf(qr.versionLabel, qr.ssid ?: "Local Wi-Fi")
+            text = listOf(qr.versionLabel, qr.ssid ?: "Local Wi-Fi", qr.url)
                 .filter { it.isNotBlank() }
                 .joinToString(" · "),
             style = MaterialTheme.typography.labelMedium,
@@ -187,6 +193,14 @@ fun WorkspaceReceiveSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.testTag("receive_error")
                     )
+                    if (result.code == "NO_NETWORK" || result.code == "DOWNLOAD_FAILED") {
+                        Button(
+                            onClick = { retryNonce++ },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("receive_retry")
+                        ) { Text("Retry") }
+                    }
                     TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Close") }
                 }
 
