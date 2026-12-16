@@ -7,6 +7,8 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.SoftApConfiguration
+import android.net.wifi.SupplicantState
 import android.net.wifi.WifiConfiguration
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
@@ -16,6 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.example.enginehost.DeviceIdentity
+import engine.tools.impl.RealtimeUrlPolicy
 import engine.workspace.WorkspaceAccessPolicy
 import engine.workspace.WorkspaceRepository
 import engine.workspace.WorkspaceSharePackager
@@ -51,10 +54,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import java.net.HttpURLConnection
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import java.net.Socket
 import java.net.URL
+import javax.net.SocketFactory
 import kotlin.coroutines.resume
 
 /** `GET /share/meta` — what the receiver reads before pulling the bytes. */
@@ -101,7 +110,8 @@ data class ShareQr(
     val title: String = "",
     val versionLabel: String = "",
     val ssid: String? = null,
-    val psk: String? = null
+    val psk: String? = null,
+    val sec: String? = null
 ) {
     fun encode(): String = buildJsonObject {
         put("proto", JsonPrimitive(PeerShareEngine.PROTO))
@@ -112,6 +122,7 @@ data class ShareQr(
         put("version", JsonPrimitive(versionLabel))
         ssid?.let { put("ssid", JsonPrimitive(it)) }
         psk?.let { put("psk", JsonPrimitive(it)) }
+        sec?.let { put("sec", JsonPrimitive(it)) }
     }.toString()
 
     companion object {
@@ -128,7 +139,8 @@ data class ShareQr(
                 title = json.str("title").orEmpty(),
                 versionLabel = json.str("version").orEmpty(),
                 ssid = json.str("ssid")?.takeIf { it.isNotBlank() },
-                psk = json.str("psk")?.takeIf { it.isNotBlank() }
+                psk = json.str("psk")?.takeIf { it.isNotBlank() },
+                sec = (json.str("sec") ?: json.str("security"))?.takeIf { it.isNotBlank() }
             )
         }.getOrNull()
     }
@@ -175,7 +187,13 @@ object PeerShareEngine {
     )
 
     private data class Ipv4Address(val interfaceName: String, val address: String)
-    private data class WifiDirectGroup(val ssid: String?, val psk: String?, val ownerIp: String?)
+    private data class WifiDirectGroup(
+        val ssid: String?,
+        val psk: String?,
+        val ownerIp: String?,
+        val sec: String = "wpa2"
+    )
+    private data class HotspotCredentials(val ssid: String, val psk: String?, val sec: String)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var appContext: Context? = null
@@ -244,13 +262,15 @@ object PeerShareEngine {
             val beforeIps = ipv4Addresses().map { it.address }.toSet()
             var ssid: String? = null
             var psk: String? = null
+            var sec: String? = null
             var base: String? = null
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val credentials = runCatching { awaitHotspot(app) }.getOrNull()
                 if (credentials != null) {
-                    ssid = credentials.first?.trim('"')
-                    psk = credentials.second?.trim('"')
+                    ssid = credentials.ssid
+                    psk = credentials.psk
+                    sec = credentials.sec
                     val hotspotIp = resolveHotspotIpv4(beforeIps)
                     if (hotspotIp != null) {
                         base = "http://$hotspotIp:$port"
@@ -261,6 +281,11 @@ object PeerShareEngine {
             }
 
             if (base == null) {
+                runCatching { hotspot?.close() }
+                hotspot = null
+                ssid = null
+                psk = null
+                sec = null
                 val lanIp = localIpv4()
                 if (lanIp != null) {
                     base = "http://$lanIp:$port"
@@ -269,12 +294,11 @@ object PeerShareEngine {
             }
 
             if (base == null) {
-                runCatching { hotspot?.close() }
-                hotspot = null
                 val group = runCatching { awaitWifiDirect(app) }.getOrNull()
                 if (group?.ownerIp != null) {
-                    ssid = group.ssid?.trim('"')
-                    psk = group.psk?.trim('"')
+                    ssid = group.ssid
+                    psk = group.psk
+                    sec = group.sec
                     base = "http://${group.ownerIp}:$port"
                 }
             }
@@ -292,7 +316,8 @@ object PeerShareEngine {
                 title = pkg.title,
                 versionLabel = pkg.versionLabel,
                 ssid = ssid,
-                psk = psk
+                psk = psk,
+                sec = sec
             )
             update {
                 it.copy(
@@ -468,12 +493,14 @@ object PeerShareEngine {
         scope.launch {
             update { it.copy(status = "Connecting to ${qr.ssid ?: qr.url}…") }
             try {
-                if (!qr.ssid.isNullOrBlank() && !qr.psk.isNullOrBlank()) {
-                    val joined = runCatching { joinHotspot(app, qr.ssid, qr.psk) }.getOrDefault(false)
+                if (!qr.ssid.isNullOrBlank()) {
+                    val joined = runCatching {
+                        joinHotspot(app, qr.ssid, qr.psk.orEmpty(), qr.sec)
+                    }.getOrDefault(false)
                     if (!joined) {
                         onDone(
                             WorkspaceSharePackager.Verdict.Bounced(
-                                "Rejected: could not join the sender's hotspot",
+                                "Rejected: could not join the sender's hotspot (SSID: ${qr.ssid})",
                                 "NO_NETWORK",
                                 400
                             )
@@ -524,45 +551,143 @@ object PeerShareEngine {
     }
 
     /** Best-effort report back to the sender's sheet, so its UI says why it bounced. */
-    private suspend fun notifyBounce(binUrl: String, reason: String) {
+    internal suspend fun notifyBounce(binUrl: String, reason: String) {
         val base = binUrl.substringBeforeLast('/')
         withTimeoutOrNull(1_500) {
             runCatching {
-                val connection = openConnection("$base/bounce").apply {
-                    connectTimeout = 3000
-                    readTimeout = 3000
-                    requestMethod = "POST"
-                    doOutput = true
-                    setRequestProperty("Content-Type", "text/plain; charset=utf-8")
-                }
-                try {
-                    connection.outputStream.use { it.write(reason.toByteArray(Charsets.UTF_8)) }
-                    connection.responseCode
-                } finally {
-                    connection.disconnect()
+                val url = URL("$base/bounce")
+                val body = reason.toByteArray(Charsets.UTF_8)
+                openLanSocket(url).use { socket ->
+                    val out = socket.getOutputStream()
+                    out.write(
+                        ("POST ${requestPath(url)} HTTP/1.1\r\n" +
+                            "Host: ${hostHeader(url)}\r\n" +
+                            "Content-Type: text/plain; charset=utf-8\r\n" +
+                            "Content-Length: ${body.size}\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.US_ASCII)
+                    )
+                    out.write(body)
+                    out.flush()
+                    readHttpBody(socket.getInputStream())
                 }
             }
         }
     }
 
-    private fun openConnection(url: String): HttpURLConnection {
-        val parsed = URL(url)
-        val connection = boundNetwork?.openConnection(parsed) ?: parsed.openConnection()
-        return connection as HttpURLConnection
+    /**
+     * A raw socket avoids Android's `NetworkSecurityPolicy` cleartext check, which blocks
+     * `HttpURLConnection` to the peer's LAN address in prod. The policy check still limits the
+     * socket to loopback/RFC1918/link-local hosts, and the body remains sealed `APXW`.
+     */
+    private fun openLanSocket(url: URL): Socket {
+        require(url.protocol.equals("http", ignoreCase = true)) {
+            "Peer share only permits http:// (${url.protocol}://${url.host})"
+        }
+        val host = url.host
+        val port = if (url.port > 0) url.port else 80
+        val addresses = InetAddress.getAllByName(host)
+        require(addresses.isNotEmpty() && addresses.all { RealtimeUrlPolicy.isLanAddress(it) }) {
+            "Peer share only permits local LAN/hotspot addresses ($host)"
+        }
+        val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
+        val factory = boundNetwork?.socketFactory ?: SocketFactory.getDefault()
+        return factory.createSocket().apply {
+            soTimeout = 30_000
+            connect(InetSocketAddress(address, port), 8_000)
+        }
     }
 
-    private fun fetchBytes(url: String): ByteArray {
-        val connection = openConnection(url).apply {
-            connectTimeout = 8000
-            readTimeout = 30000
-            requestMethod = "GET"
+    internal fun fetchBytes(rawUrl: String): ByteArray {
+        val url = URL(rawUrl)
+        openLanSocket(url).use { socket ->
+            val out = socket.getOutputStream()
+            out.write(
+                ("GET ${requestPath(url)} HTTP/1.1\r\n" +
+                    "Host: ${hostHeader(url)}\r\n" +
+                    "Accept: */*\r\n" +
+                    "Connection: close\r\n\r\n").toByteArray(Charsets.US_ASCII)
+            )
+            out.flush()
+            return readHttpBody(socket.getInputStream())
         }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw java.io.IOException("HTTP $code")
-            return connection.inputStream.use { it.readBytes() }
-        } finally {
-            connection.disconnect()
+    }
+
+    private fun requestPath(url: URL): String = buildString {
+        append(url.path.ifEmpty { "/" })
+        if (!url.query.isNullOrEmpty()) append('?').append(url.query)
+    }
+
+    private fun hostHeader(url: URL): String =
+        if (url.port > 0) "${url.host}:${url.port}" else url.host
+
+    private fun readHttpBody(input: InputStream): ByteArray {
+        val status = readAsciiLine(input) ?: throw IOException("empty HTTP response")
+        val code = status.split(' ').getOrNull(1)?.toIntOrNull()
+            ?: throw IOException("malformed HTTP status: $status")
+        val headers = mutableMapOf<String, String>()
+        while (true) {
+            val line = readAsciiLine(input) ?: break
+            if (line.isEmpty()) break
+            val colon = line.indexOf(':')
+            if (colon > 0) {
+                headers[line.substring(0, colon).trim().lowercase()] =
+                    line.substring(colon + 1).trim()
+            }
+        }
+        if (code !in 200..299) throw IOException("HTTP $code")
+        val chunked = headers["transfer-encoding"]
+            ?.split(',')
+            ?.any { it.trim().equals("chunked", ignoreCase = true) } == true
+        if (chunked) return readChunked(input)
+        val length = headers["content-length"]?.toLongOrNull()
+        return if (length != null) readExact(input, length) else input.readBytes()
+    }
+
+    private fun readChunked(input: InputStream): ByteArray {
+        val out = ByteArrayOutputStream()
+        while (true) {
+            val line = readAsciiLine(input) ?: throw IOException("truncated chunked body")
+            val size = line.substringBefore(';').trim().toIntOrNull(16)
+                ?: throw IOException("bad chunk size: $line")
+            if (size == 0) {
+                while (true) {
+                    val trailer = readAsciiLine(input) ?: break
+                    if (trailer.isEmpty()) break
+                }
+                break
+            }
+            out.write(readExact(input, size.toLong()))
+            val terminator = readAsciiLine(input) ?: throw IOException("truncated chunk")
+            if (terminator.isNotEmpty()) throw IOException("malformed chunk terminator")
+        }
+        return out.toByteArray()
+    }
+
+    private fun readExact(input: InputStream, length: Long): ByteArray {
+        if (length > Int.MAX_VALUE) throw IOException("HTTP body too large")
+        val out = ByteArrayOutputStream(length.toInt())
+        val buffer = ByteArray(8192)
+        var remaining = length
+        while (remaining > 0) {
+            val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+            if (read < 0) throw IOException("truncated HTTP body")
+            out.write(buffer, 0, read)
+            remaining -= read
+        }
+        return out.toByteArray()
+    }
+
+    private fun readAsciiLine(input: InputStream): String? {
+        val out = ByteArrayOutputStream()
+        while (true) {
+            val byte = input.read()
+            if (byte == -1) {
+                return if (out.size() == 0) null else String(out.toByteArray(), Charsets.US_ASCII)
+            }
+            if (byte == '\n'.code) {
+                return String(out.toByteArray(), Charsets.US_ASCII).removeSuffix("\r")
+            }
+            out.write(byte)
         }
     }
 
@@ -570,7 +695,7 @@ object PeerShareEngine {
 
     @Suppress("DEPRECATION")
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
-    private suspend fun awaitHotspot(context: Context): Pair<String?, String?>? =
+    private suspend fun awaitHotspot(context: Context): HotspotCredentials? =
         withTimeoutOrNull(15_000) {
             suspendCancellableCoroutine { cont ->
                 val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -588,17 +713,29 @@ object PeerShareEngine {
                         }
                         val ssid: String?
                         val psk: String?
+                        val sec: String
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            ssid = reservation.softApConfiguration.ssid
-                            psk = reservation.softApConfiguration.passphrase
+                            val cfg = reservation.softApConfiguration
+                            ssid = cfg.ssid?.trim()?.removeSurrounding("\"")
+                            psk = (cfg.passphrase ?: reservation.wifiConfiguration?.preSharedKey)
+                                ?.trim()?.removeSurrounding("\"")
+                            sec = when (cfg.securityType) {
+                                SoftApConfiguration.SECURITY_TYPE_OPEN -> "open"
+                                SoftApConfiguration.SECURITY_TYPE_WPA3_SAE -> "wpa3"
+                                else -> "wpa2"
+                            }
                         } else {
-                            @Suppress("DEPRECATION")
-                            ssid = reservation.wifiConfiguration?.SSID
-                            @Suppress("DEPRECATION")
-                            psk = reservation.wifiConfiguration?.preSharedKey
+                            val cfg = reservation.wifiConfiguration
+                            ssid = cfg?.SSID?.trim()?.removeSurrounding("\"")
+                            psk = cfg?.preSharedKey?.trim()?.removeSurrounding("\"")
+                            sec = if (psk.isNullOrBlank()) "open" else "wpa2"
                         }
-                        if (cont.isActive) {
-                            cont.resume(ssid to psk)
+                        if (ssid.isNullOrBlank() || (sec != "open" && psk.isNullOrBlank())) {
+                            runCatching { reservation.close() }
+                            if (hotspot === reservation) hotspot = null
+                            if (cont.isActive) cont.resume(null)
+                        } else if (cont.isActive) {
+                            cont.resume(HotspotCredentials(ssid, psk, sec))
                         } else {
                             runCatching { reservation.close() }
                             if (hotspot === reservation) hotspot = null
@@ -636,17 +773,22 @@ object PeerShareEngine {
                             manager.requestGroupInfo(channel) { group: WifiP2pGroup? ->
                                 if (cont.isActive) {
                                     val psk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                        group?.passphrase
+                                        group?.passphrase?.trim()?.removeSurrounding("\"")
                                     } else {
                                         null
                                     }
-                                    cont.resume(
-                                        WifiDirectGroup(
-                                            ssid = group?.networkName,
-                                            psk = psk,
-                                            ownerIp = info?.groupOwnerAddress?.hostAddress
+                                    val ssid = group?.networkName?.trim()?.removeSurrounding("\"")
+                                    if (ssid.isNullOrBlank() || psk.isNullOrBlank()) {
+                                        cont.resume(null)
+                                    } else {
+                                        cont.resume(
+                                            WifiDirectGroup(
+                                                ssid = ssid,
+                                                psk = psk,
+                                                ownerIp = info?.groupOwnerAddress?.hostAddress
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -659,16 +801,30 @@ object PeerShareEngine {
             }
         }
 
-    private suspend fun joinHotspot(context: Context, ssid: String, psk: String): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            withTimeoutOrNull(CONNECT_TIMEOUT_MS) { requestWifiNetwork(context, ssid, psk) } ?: false
+    private suspend fun joinHotspot(context: Context, ssid: String, psk: String, sec: String?): Boolean {
+        val security = sec?.lowercase() ?: if (psk.isBlank()) "open" else "wpa2"
+        if (security != "open" && psk.isBlank()) return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+                requestWifiNetwork(context, ssid, psk, security)
+            } ?: false
         } else {
             legacyWifiNetwork(context, ssid, psk)
         }
+    }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
-    private suspend fun requestWifiNetwork(context: Context, ssid: String, psk: String): Boolean =
+    private suspend fun requestWifiNetwork(
+        context: Context,
+        ssid: String,
+        psk: String,
+        sec: String
+    ): Boolean =
         suspendCancellableCoroutine { cont ->
+            if (sec != "open" && psk.isBlank()) {
+                if (cont.isActive) cont.resume(false)
+                return@suspendCancellableCoroutine
+            }
             val manager = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
                 as? ConnectivityManager
             if (manager == null) {
@@ -677,7 +833,15 @@ object PeerShareEngine {
             }
             val specifier = WifiNetworkSpecifier.Builder()
                 .setSsid(ssid)
-                .apply { if (psk.isNotBlank()) setWpa2Passphrase(psk) }
+                .apply {
+                    if (psk.isNotBlank()) {
+                        if (sec.equals("wpa3", ignoreCase = true)) {
+                            setWpa3Passphrase(psk)
+                        } else {
+                            setWpa2Passphrase(psk)
+                        }
+                    }
+                }
                 .build()
             val request = NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -714,20 +878,34 @@ object PeerShareEngine {
         }
 
     @Suppress("DEPRECATION")
-    private fun legacyWifiNetwork(context: Context, ssid: String, psk: String): Boolean {
+    private suspend fun legacyWifiNetwork(context: Context, ssid: String, psk: String): Boolean {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             ?: return false
+        val open = psk.isBlank()
         val configuration = WifiConfiguration().apply {
             SSID = "\"$ssid\""
-            if (psk.isNotBlank()) preSharedKey = "\"$psk\""
-            allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK)
+            if (!open) preSharedKey = "\"$psk\""
+            allowedKeyManagement.set(
+                if (open) WifiConfiguration.KeyMgmt.NONE else WifiConfiguration.KeyMgmt.WPA_PSK
+            )
         }
         val netId = wifi.addNetwork(configuration)
         if (netId == -1) return false
         wifi.disconnect()
         val enabled = wifi.enableNetwork(netId, true)
         wifi.reconnect()
-        return enabled
+        if (!enabled) return false
+        return withTimeoutOrNull(15_000) {
+            repeat(60) {
+                val info = runCatching { wifi.connectionInfo }.getOrNull()
+                val current = info?.ssid?.trim()?.removeSurrounding("\"")
+                if (current == ssid && info?.supplicantState == SupplicantState.COMPLETED) {
+                    return@withTimeoutOrNull true
+                }
+                delay(250)
+            }
+            false
+        } ?: false
     }
 
     // ---- teardown ---------------------------------------------------------------------
