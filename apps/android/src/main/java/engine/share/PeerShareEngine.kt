@@ -35,15 +35,17 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,8 +64,11 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import java.net.NoRouteToHostException
 import java.net.Socket
+import java.net.SocketException
 import java.net.URL
+import java.util.concurrent.atomic.AtomicLong
 import javax.net.SocketFactory
 import kotlin.coroutines.resume
 
@@ -112,7 +117,9 @@ data class ShareQr(
     val versionLabel: String = "",
     val ssid: String? = null,
     val psk: String? = null,
-    val sec: String? = null
+    val sec: String? = null,
+    /** Router-LAN address, so a failed hotspot join can fall back to the shared Wi-Fi. */
+    val lanUrl: String? = null
 ) {
     fun encode(): String = buildJsonObject {
         put("proto", JsonPrimitive(PeerShareEngine.PROTO))
@@ -124,6 +131,7 @@ data class ShareQr(
         ssid?.let { put("ssid", JsonPrimitive(it)) }
         psk?.let { put("psk", JsonPrimitive(it)) }
         sec?.let { put("sec", JsonPrimitive(it)) }
+        lanUrl?.let { put("lanUrl", JsonPrimitive(it)) }
     }.toString()
 
     companion object {
@@ -141,7 +149,8 @@ data class ShareQr(
                 versionLabel = json.str("version").orEmpty(),
                 ssid = json.str("ssid")?.takeIf { it.isNotBlank() },
                 psk = json.str("psk")?.takeIf { it.isNotBlank() },
-                sec = (json.str("sec") ?: json.str("security"))?.takeIf { it.isNotBlank() }
+                sec = (json.str("sec") ?: json.str("security"))?.takeIf { it.isNotBlank() },
+                lanUrl = json.str("lanUrl")?.takeIf { it.startsWith("http") }
             )
         }.getOrNull()
     }
@@ -161,9 +170,13 @@ object PeerShareEngine {
     const val PROTO = "apex-p2p/1"
     const val SERVICE_TYPE = "_apexws._tcp."
     const val DEFAULT_PORT = 8089
-    private const val CONNECT_TIMEOUT_MS = 25_000L
-    private const val HOTSPOT_LOOKUP_ATTEMPTS = 25
+    /** Scan → system "Connect to device?" prompt → user tap → DHCP can take tens of seconds. */
+    private const val CONNECT_TIMEOUT_MS = 45_000L
+    private const val SOCKET_CONNECT_TIMEOUT_MS = 8_000
+    private const val HOTSPOT_LOOKUP_ATTEMPTS = 50
     private const val HOTSPOT_LOOKUP_DELAY_MS = 100L
+    private const val FETCH_ATTEMPTS = 4
+    private const val FETCH_RETRY_DELAY_MS = 400L
     private val IGNORED_IFACE =
         Regex("^(lo|rmnet.*|ccmni.*|tun.*|tap.*|ppp.*|dummy.*|v4-.*)$", RegexOption.IGNORE_CASE)
     private val AP_IFACE =
@@ -200,6 +213,12 @@ object PeerShareEngine {
     )
     private data class HotspotCredentials(val ssid: String, val psk: String?, val sec: String)
 
+    /** Joining the sender's hotspot either yields a bound network or an actionable reason. */
+    private sealed class JoinOutcome {
+        data object Connected : JoinOutcome()
+        data class Failed(val reason: String, val code: String = "NO_NETWORK") : JoinOutcome()
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var appContext: Context? = null
     private var server: EmbeddedServer<*, *>? = null
@@ -208,12 +227,29 @@ object PeerShareEngine {
     private var discovery: NsdManager.DiscoveryListener? = null
     /** `WifiManager.LocalOnlyHotspotReservation` (API 26) held as [AutoCloseable]. */
     private var hotspot: AutoCloseable? = null
+
+    @Volatile
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    @Volatile
     private var hotspotGatewayIp: String? = null
+
+    @Volatile
+    private var hotspotLocalIp: String? = null
+
+    @Volatile
     private var boundNetwork: Network? = null
     private var p2pManager: WifiP2pManager? = null
     private var p2pChannel: WifiP2pManager.Channel? = null
     private val serverMutex = Mutex()
+
+    /** Bumped by [startSend]/[stopSend]; a stale sender job bails at its next checkpoint. */
+    private val sendGeneration = AtomicLong(0)
+    private var sendJob: Job? = null
+    private var stopJob: Job? = null
+
+    /** Bumped by every receive attempt, so an abandoned attempt's cleanup cannot unbind a newer one. */
+    private val receiveGeneration = AtomicLong(0)
 
     private val _state = MutableStateFlow(State())
     val stateFlow: StateFlow<State> = _state.asStateFlow()
@@ -230,15 +266,19 @@ object PeerShareEngine {
      * Starts the HTTP endpoints and picks a reachable transport automatically: the offline
      * hotspot first, then the active Wi-Fi LAN, then a Wi-Fi Direct group. [pkg] is already
      * the signed `.bin`; this function never rewrites it.
+     *
+     * Every start owns a generation, and the previous sender job is joined before the new one
+     * touches the server, so a teardown can never kill the server a later start brought up.
      */
     fun startSend(
         context: Context,
         pkg: WorkspaceSharePackager.Package,
         onBounce: ((String) -> Unit)? = null
     ) {
-        stopSend(stopServer = false)
         val app = context.applicationContext
         appContext = app
+        val generation = sendGeneration.incrementAndGet()
+        val previous = sendJob
         val meta = ShareMeta(
             proto = PROTO,
             workspaceId = pkg.id,
@@ -248,8 +288,11 @@ object PeerShareEngine {
             sha256 = pkg.sha256,
             restricted = pkg.restricted
         )
-        scope.launch {
-            val port = runCatching {
+        sendJob = scope.launch {
+            previous?.cancelAndJoin()
+            stopJob?.join()
+            teardownSenderTransports()
+            val port = runCatchingCancellable {
                 serverMutex.withLock {
                     stopServerLocked()
                     startServer(meta, pkg.bytes, onBounce)
@@ -263,6 +306,7 @@ object PeerShareEngine {
                 }
                 return@launch
             }
+            if (generation != sendGeneration.get()) return@launch
             update { it.copy(status = "Sharing ${pkg.title}…") }
 
             val beforeIps = allSiteLocalIpv4().map { it.second }.toSet()
@@ -272,12 +316,14 @@ object PeerShareEngine {
             var base: String? = null
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val credentials = runCatching { awaitHotspot(app) }.getOrNull()
+                val credentials = runCatchingCancellable { awaitHotspot(app) }.getOrNull()
+                if (generation != sendGeneration.get()) return@launch
                 if (credentials != null) {
                     ssid = credentials.ssid
                     psk = credentials.psk
                     sec = credentials.sec
                     val hotspotIp = resolveHotspotIpv4(beforeIps)
+                    if (generation != sendGeneration.get()) return@launch
                     if (hotspotIp != null) {
                         base = "http://$hotspotIp:$port"
                     } else {
@@ -292,7 +338,7 @@ object PeerShareEngine {
                 ssid = null
                 psk = null
                 sec = null
-                val lanIp = localIpv4()
+                val lanIp = lanIpv4Excluding()
                 if (lanIp != null) {
                     base = "http://$lanIp:$port"
                     registerService(app, port, meta)
@@ -300,7 +346,8 @@ object PeerShareEngine {
             }
 
             if (base == null) {
-                val group = runCatching { awaitWifiDirect(app) }.getOrNull()
+                val group = runCatchingCancellable { awaitWifiDirect(app) }.getOrNull()
+                if (generation != sendGeneration.get()) return@launch
                 if (group?.ownerIp != null) {
                     ssid = group.ssid
                     psk = group.psk
@@ -315,6 +362,14 @@ object PeerShareEngine {
             }
 
             val binUrl = "$base/share/workspace.bin"
+            val baseHost = base.substringAfter("://").substringBefore('/').substringBefore(':')
+            val lanFallback = if (ssid != null) {
+                lanIpv4Excluding(baseHost)
+                    ?.let { "http://$it:$port/share/workspace.bin" }
+                    ?.takeIf { it != binUrl }
+            } else {
+                null
+            }
             val qr = ShareQr(
                 url = binUrl,
                 sha256 = pkg.sha256,
@@ -323,7 +378,8 @@ object PeerShareEngine {
                 versionLabel = pkg.versionLabel,
                 ssid = ssid,
                 psk = psk,
-                sec = sec
+                sec = sec,
+                lanUrl = lanFallback
             )
             update {
                 it.copy(
@@ -340,7 +396,7 @@ object PeerShareEngine {
         }
     }
 
-    private fun startServer(
+    private suspend fun startServer(
         meta: ShareMeta,
         bytes: ByteArray,
         onBounce: ((String) -> Unit)?
@@ -378,12 +434,10 @@ object PeerShareEngine {
             }
             runCatching { engine.stop(0, 0) }
         }
-        server = started ?: error("could not bind a share port")
-        return runBlocking {
-            runCatching {
-                server?.engine?.resolvedConnectors()?.firstOrNull()?.port
-            }.getOrNull()
-        } ?: DEFAULT_PORT
+        val running = started ?: error("could not bind a share port")
+        server = running
+        return runCatching { running.engine.resolvedConnectors().firstOrNull()?.port }.getOrNull()
+            ?: DEFAULT_PORT
     }
 
     private fun registerService(context: Context, port: Int, meta: ShareMeta) {
@@ -492,68 +546,88 @@ object PeerShareEngine {
         }
     }
 
-    /** Joins the QR's hotspot (when it carries one), then pulls and verifies its bytes. */
-    fun receiveFromQr(context: Context, qr: ShareQr, onDone: (WorkspaceSharePackager.Verdict) -> Unit) {
+    /**
+     * Joins the QR's hotspot (when it carries one), then pulls and verifies its bytes.
+     *
+     * Suspending on purpose: the caller's `LaunchedEffect` owns the attempt, so Retry or a
+     * dismissed sheet cancels the join/download before the next attempt starts, and the
+     * `finally` only releases the network this call bound.
+     */
+    suspend fun receiveFromQrSuspending(
+        context: Context,
+        qr: ShareQr
+    ): WorkspaceSharePackager.Verdict = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         appContext = app
-        scope.launch {
-            update { it.copy(status = "Connecting to ${qr.ssid ?: qr.url}…") }
-            try {
-                if (!qr.ssid.isNullOrBlank()) {
-                    val joined = runCatching {
-                        joinHotspot(app, qr.ssid, qr.psk.orEmpty(), qr.sec)
-                    }.getOrDefault(false)
-                    if (!joined) {
-                        onDone(
-                            WorkspaceSharePackager.Verdict.Bounced(
-                                "Rejected: could not join the sender's hotspot (SSID: ${qr.ssid})",
-                                "NO_NETWORK",
-                                400
-                            )
+        val generation = receiveGeneration.incrementAndGet()
+        update { it.copy(status = "Connecting to ${qr.ssid ?: qr.url}…") }
+        try {
+            val joined = if (qr.ssid.isNullOrBlank()) {
+                JoinOutcome.Connected
+            } else {
+                runCatchingCancellable { joinHotspot(app, qr.ssid, qr.psk.orEmpty(), qr.sec) }
+                    .getOrElse { error ->
+                        JoinOutcome.Failed(
+                            "could not join the sender's hotspot (SSID: ${qr.ssid}): " +
+                                (error.message ?: error::class.java.simpleName)
                         )
-                        return@launch
+                    }
+            }
+            when (joined) {
+                JoinOutcome.Connected -> fetchAndVerify(
+                    context = app,
+                    url = qr.url,
+                    expectedSha = qr.sha256,
+                    extraUrls = listOfNotNull(qr.lanUrl),
+                    requireBoundNetwork = !qr.ssid.isNullOrBlank()
+                )
+
+                is JoinOutcome.Failed -> {
+                    val lan = qr.lanUrl
+                    if (lan == null) {
+                        update { it.copy(status = joined.reason) }
+                        WorkspaceSharePackager.Verdict.Bounced(
+                            "Rejected: ${joined.reason}",
+                            joined.code,
+                            400
+                        )
+                    } else {
+                        update { it.copy(status = "${joined.reason} — trying the shared Wi-Fi LAN…") }
+                        fetchAndVerify(app, qr.url, qr.sha256, extraUrls = listOf(lan))
                     }
                 }
-                onDone(fetchAndVerify(app, qr.url, qr.sha256))
-            } finally {
-                releaseNetwork()
             }
+        } finally {
+            if (generation == receiveGeneration.get()) releaseNetwork()
         }
     }
 
     private suspend fun fetchAndVerify(
         context: Context,
         url: String,
-        expectedSha: String
+        expectedSha: String,
+        extraUrls: List<String> = emptyList(),
+        requireBoundNetwork: Boolean = false
     ): WorkspaceSharePackager.Verdict {
-        var targetUrl = url
-        update { it.copy(status = "Downloading $url…") }
-        val first = runCatching { fetchBytes(targetUrl) }
-        val bytes = first.getOrElse { firstError ->
-            val gateway = hotspotGatewayIp
-            val retryUrl = gateway?.let { gatewayHost ->
-                if (gatewayHost == runCatching { URL(url).host }.getOrNull()) {
-                    null
-                } else {
-                    peerUrlWithHost(url, gatewayHost)
-                }
-            }
-            if (retryUrl == null) {
-                return WorkspaceSharePackager.Verdict.Bounced(
-                    "Rejected: download failed (${firstError.message})",
-                    "DOWNLOAD_FAILED",
-                    400
+        val candidates = candidateUrls(url, extra = extraUrls)
+        val download = downloadFromCandidates(candidates, requireBoundNetwork) { candidate ->
+            val host = runCatching { URL(candidate).host }.getOrDefault(candidate)
+            update {
+                it.copy(
+                    status = if (candidate == candidates.first()) {
+                        "Downloading from $host…"
+                    } else {
+                        "Retrying via $host…"
+                    }
                 )
             }
-            update { it.copy(status = "Retrying via hotspot gateway ${URL(retryUrl).host}…") }
-            targetUrl = retryUrl
-            runCatching { fetchBytes(targetUrl) }.getOrElse { retryError ->
-                return WorkspaceSharePackager.Verdict.Bounced(
-                    "Rejected: download failed (${retryError.message})",
-                    "DOWNLOAD_FAILED",
-                    400
-                )
-            }
+        }
+        val (targetUrl, bytes) = download.getOrElse { error ->
+            return WorkspaceSharePackager.Verdict.Bounced(
+                "Rejected: download failed (${error.message})",
+                "DOWNLOAD_FAILED",
+                400
+            )
         }
         if (expectedSha.isNotBlank() && !WorkspaceSharePackager.sha256(bytes).equals(expectedSha, true)) {
             notifyBounce(targetUrl, "checksum mismatch")
@@ -575,6 +649,89 @@ object PeerShareEngine {
             update { it.copy(lastBounce = verdict.reason) }
         }
         return verdict
+    }
+
+    /**
+     * Every address worth trying, in order: the QR's own URL, the hotspot gateway the platform
+     * reported, the gateway inferred from our own hotspot address, then any LAN fallback.
+     *
+     * A `WifiNetworkSpecifier` network has no default route, so a URL carrying a non-AP address
+     * (a stale `wlan0` IP) fails with `ENETUNREACH`; the later candidates are the ones that work.
+     */
+    internal fun candidateUrls(
+        url: String,
+        gatewayIp: String? = hotspotGatewayIp,
+        localIp: String? = hotspotLocalIp,
+        extra: List<String> = emptyList()
+    ): List<String> {
+        val hosts = buildList {
+            gatewayIp?.takeIf { it.isNotBlank() }?.let(::add)
+            localIp?.let(::inferSubnetGateway)?.let(::add)
+        }
+        return (listOf(url) + hosts.mapNotNull { peerUrlWithHost(url, it) } + extra)
+            .filter { it.startsWith("http") }
+            .distinct()
+    }
+
+    internal suspend fun downloadFromCandidates(
+        candidates: List<String>,
+        requireBoundNetwork: Boolean = false,
+        onAttempt: ((String) -> Unit)? = null
+    ): Result<Pair<String, ByteArray>> {
+        var last: Throwable? = null
+        for (candidate in candidates) {
+            onAttempt?.invoke(candidate)
+            val attempt = download(candidate, requireBoundNetwork)
+            attempt.getOrNull()?.let { return Result.success(candidate to it) }
+            last = attempt.exceptionOrNull()
+            if (requireBoundNetwork && boundNetwork == null) break
+        }
+        return Result.failure(last ?: IOException("no candidate address to download from"))
+    }
+
+    /**
+     * `netd` installs the per-network routing rule a few hundred milliseconds after
+     * `onLinkPropertiesChanged`, so the first connect can still answer `ENETUNREACH`.
+     */
+    private suspend fun download(rawUrl: String, requireBoundNetwork: Boolean): Result<ByteArray> {
+        var last: Throwable? = null
+        repeat(FETCH_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(FETCH_RETRY_DELAY_MS)
+            val result = runCatching { fetchBytes(rawUrl, requireBoundNetwork) }
+            result.getOrNull()?.let { return Result.success(it) }
+            val error = result.exceptionOrNull()
+            last = error
+            if (requireBoundNetwork && boundNetwork == null) {
+                return Result.failure(
+                    IOException("lost the sender's hotspot before the download completed")
+                )
+            }
+            if (!isTransient(error)) return result
+        }
+        return Result.failure(last ?: IOException("download failed"))
+    }
+
+    private fun isTransient(error: Throwable?): Boolean {
+        if (error == null) return false
+        if (error is NoRouteToHostException || error is SocketException) return true
+        val message = error.message ?: return false
+        return listOf(
+            "ENETUNREACH",
+            "EHOSTUNREACH",
+            "ECONNREFUSED",
+            "ECONNRESET",
+            "Network is unreachable",
+            "No route to host",
+            "Connection refused"
+        ).any { message.contains(it, ignoreCase = true) }
+    }
+
+    /** `192.168.43.17` → `192.168.43.1`; the SoftAP is always the first host of its subnet. */
+    internal fun inferSubnetGateway(address: String): String? {
+        val parts = address.split('.')
+        if (parts.size != 4) return null
+        if (parts.any { it.toIntOrNull() == null }) return null
+        return "${parts[0]}.${parts[1]}.${parts[2]}.1"
     }
 
     internal fun peerUrlWithHost(rawUrl: String, host: String): String? = runCatching {
@@ -611,8 +768,11 @@ object PeerShareEngine {
      * A raw socket avoids Android's `NetworkSecurityPolicy` cleartext check, which blocks
      * `HttpURLConnection` to the peer's LAN address in prod. The policy check still limits the
      * socket to loopback/RFC1918/link-local hosts, and the body remains sealed `APXW`.
+     *
+     * With [requireBoundNetwork] a missing binding is an error, never a silent fall back to the
+     * default (cellular) route — that is what produced `connect failed: ENETUNREACH` from `/::`.
      */
-    private fun openLanSocket(url: URL): Socket {
+    private fun openLanSocket(url: URL, requireBoundNetwork: Boolean = false): Socket {
         require(url.protocol.equals("http", ignoreCase = true)) {
             "Peer share only permits http:// (${url.protocol}://${url.host})"
         }
@@ -623,16 +783,20 @@ object PeerShareEngine {
             "Peer share only permits local LAN/hotspot addresses ($host)"
         }
         val address = addresses.firstOrNull { it is Inet4Address } ?: addresses.first()
-        val factory = boundNetwork?.socketFactory ?: SocketFactory.getDefault()
+        val network = boundNetwork
+        if (requireBoundNetwork && network == null) {
+            throw IOException("lost the sender's hotspot before the download completed")
+        }
+        val factory = network?.socketFactory ?: SocketFactory.getDefault()
         return factory.createSocket().apply {
             soTimeout = 30_000
-            connect(InetSocketAddress(address, port), 8_000)
+            connect(InetSocketAddress(address, port), SOCKET_CONNECT_TIMEOUT_MS)
         }
     }
 
-    internal fun fetchBytes(rawUrl: String): ByteArray {
+    internal fun fetchBytes(rawUrl: String, requireBoundNetwork: Boolean = false): ByteArray {
         val url = URL(rawUrl)
-        openLanSocket(url).use { socket ->
+        openLanSocket(url, requireBoundNetwork).use { socket ->
             val out = socket.getOutputStream()
             out.write(
                 ("GET ${requestPath(url)} HTTP/1.1\r\n" +
@@ -752,9 +916,11 @@ object PeerShareEngine {
                             ssid = cfg.ssid?.trim()?.removeSurrounding("\"")
                             psk = (cfg.passphrase ?: reservation.wifiConfiguration?.preSharedKey)
                                 ?.trim()?.removeSurrounding("\"")
-                            sec = when (cfg.securityType) {
-                                SoftApConfiguration.SECURITY_TYPE_OPEN -> "open"
-                                SoftApConfiguration.SECURITY_TYPE_WPA3_SAE -> "wpa3"
+                            sec = when {
+                                cfg.securityType == SoftApConfiguration.SECURITY_TYPE_OPEN -> "open"
+                                cfg.securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_OWE -> "open"
+                                cfg.securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_OWE_TRANSITION -> "open"
+                                cfg.securityType == SoftApConfiguration.SECURITY_TYPE_WPA3_SAE -> "wpa3"
                                 else -> "wpa2"
                             }
                         } else {
@@ -776,6 +942,7 @@ object PeerShareEngine {
                     }
 
                     override fun onFailed(reason: Int) {
+                        update { it.copy(status = hotspotFailure(reason)) }
                         if (cont.isActive) cont.resume(null)
                     }
 
@@ -789,6 +956,16 @@ object PeerShareEngine {
             }
         }
 
+    private fun hotspotFailure(reason: Int): String = when (reason) {
+        WifiManager.LocalOnlyHotspotCallback.ERROR_NO_CHANNEL ->
+            "Could not start hotspot (no Wi-Fi channel available)"
+        WifiManager.LocalOnlyHotspotCallback.ERROR_INCOMPATIBLE_MODE ->
+            "Turn off Mobile Hotspot / Tethering first so Peer Share can start"
+        WifiManager.LocalOnlyHotspotCallback.ERROR_TETHERING_DISALLOWED ->
+            "Hotspot is disallowed by device policy"
+        else -> "Could not start hotspot (enable Wi-Fi & Location and try again)"
+    }
+
     private suspend fun awaitWifiDirect(context: Context): WifiDirectGroup? =
         withTimeoutOrNull(15_000) {
             suspendCancellableCoroutine { cont ->
@@ -800,32 +977,42 @@ object PeerShareEngine {
                 val channel = manager.initialize(context.applicationContext, Looper.getMainLooper(), null)
                 p2pManager = manager
                 p2pChannel = channel
-                manager.createGroup(channel, object : WifiP2pManager.ActionListener {
-                    override fun onSuccess() {
-                        manager.requestConnectionInfo(channel) { info ->
-                            manager.requestGroupInfo(channel) { group: WifiP2pGroup? ->
-                                if (cont.isActive) {
-                                    val psk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                        group?.passphrase?.trim()?.removeSurrounding("\"")
-                                    } else {
-                                        null
-                                    }
-                                    val ssid = group?.networkName?.trim()?.removeSurrounding("\"")
-                                    if (ssid.isNullOrBlank() || psk.isNullOrBlank()) {
-                                        cont.resume(null)
-                                    } else {
-                                        cont.resume(
-                                            WifiDirectGroup(
-                                                ssid = ssid,
-                                                psk = psk,
-                                                ownerIp = info?.groupOwnerAddress?.hostAddress
-                                            )
-                                        )
-                                    }
-                                }
-                            }
+                val handler = Handler(Looper.getMainLooper())
+
+                // createGroup()'s onSuccess fires before the group is queryable, so retry the
+                // info requests instead of reading null once and giving up.
+                fun resolveConnection(group: WifiP2pGroup?) {
+                    manager.requestConnectionInfo(channel) { info ->
+                        if (!cont.isActive) return@requestConnectionInfo
+                        val ssid = group?.networkName?.trim()?.removeSurrounding("\"")
+                        val psk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            group?.passphrase?.trim()?.removeSurrounding("\"")
+                        } else {
+                            null
+                        }
+                        val ownerIp = info?.groupOwnerAddress?.hostAddress
+                        if (ssid.isNullOrBlank() || psk.isNullOrBlank() || ownerIp.isNullOrBlank()) {
+                            cont.resume(null)
+                        } else {
+                            cont.resume(WifiDirectGroup(ssid = ssid, psk = psk, ownerIp = ownerIp))
                         }
                     }
+                }
+
+                fun requestGroup(attempt: Int) {
+                    if (!cont.isActive) return
+                    manager.requestGroupInfo(channel) { group ->
+                        if (!cont.isActive) return@requestGroupInfo
+                        if (group == null && attempt < 10) {
+                            handler.postDelayed({ requestGroup(attempt + 1) }, 300)
+                        } else {
+                            resolveConnection(group)
+                        }
+                    }
+                }
+
+                manager.createGroup(channel, object : WifiP2pManager.ActionListener {
+                    override fun onSuccess() = requestGroup(0)
 
                     override fun onFailure(reason: Int) {
                         if (cont.isActive) cont.resume(null)
@@ -834,13 +1021,15 @@ object PeerShareEngine {
             }
         }
 
-    private suspend fun joinHotspot(context: Context, ssid: String, psk: String, sec: String?): Boolean {
+    private suspend fun joinHotspot(context: Context, ssid: String, psk: String, sec: String?): JoinOutcome {
         val security = sec?.lowercase() ?: if (psk.isBlank()) "open" else "wpa2"
-        if (security != "open" && psk.isBlank()) return false
+        if (security != "open" && psk.isBlank()) {
+            return JoinOutcome.Failed("the sender's hotspot ($ssid) needs a passphrase the QR did not carry")
+        }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
                 requestWifiNetwork(context, ssid, psk, security)
-            } ?: false
+            } ?: JoinOutcome.Failed("timed out waiting to connect to hotspot (SSID: $ssid)")
         } else {
             legacyWifiNetwork(context, ssid, psk)
         }
@@ -852,21 +1041,19 @@ object PeerShareEngine {
         ssid: String,
         psk: String,
         sec: String
-    ): Boolean =
+    ): JoinOutcome =
         suspendCancellableCoroutine { cont ->
-            if (sec != "open" && psk.isBlank()) {
-                if (cont.isActive) cont.resume(false)
-                return@suspendCancellableCoroutine
-            }
             val manager = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
                 as? ConnectivityManager
             if (manager == null) {
-                if (cont.isActive) cont.resume(false)
+                if (cont.isActive) cont.resume(JoinOutcome.Failed("network manager is unavailable on this device"))
                 return@suspendCancellableCoroutine
             }
             networkCallback?.let { runCatching { manager.unregisterNetworkCallback(it) } }
             networkCallback = null
+            boundNetwork = null
             hotspotGatewayIp = null
+            hotspotLocalIp = null
             val specifier = WifiNetworkSpecifier.Builder()
                 .setSsid(ssid)
                 .apply {
@@ -886,30 +1073,39 @@ object PeerShareEngine {
                 .build()
             val callback = object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
+                    if (networkCallback !== this) return
                     manager.bindProcessToNetwork(network)
                     boundNetwork = network
+                    update { it.copy(status = "Connected to $ssid — waiting for an address…") }
                 }
 
                 override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                    if (networkCallback !== this) return
+                    if (boundNetwork == null) boundNetwork = network
                     if (boundNetwork != network) return
-                    val hasIpv4 = linkProperties.linkAddresses.any { it.address is Inet4Address }
-                    if (!hasIpv4) return
-                    val gateway = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        linkProperties.dhcpServerAddress?.hostAddress
-                    } else {
-                        null
-                    } ?: linkProperties.routes
-                        .firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }
-                        ?.gateway?.hostAddress
-                    hotspotGatewayIp = gateway
-                    if (cont.isActive) cont.resume(true)
+                    val ipv4 = linkProperties.linkAddresses
+                        .firstOrNull { it.address is Inet4Address }
+                        ?.address?.hostAddress ?: return
+                    hotspotLocalIp = ipv4
+                    resolveWifiGateway(context, linkProperties)?.let { hotspotGatewayIp = it }
+                    update { it.copy(status = "Connected to $ssid — downloading…") }
+                    if (cont.isActive) cont.resume(JoinOutcome.Connected)
                 }
 
                 override fun onUnavailable() {
-                    if (cont.isActive) cont.resume(false)
+                    if (networkCallback !== this) return
+                    if (cont.isActive) {
+                        cont.resume(
+                            JoinOutcome.Failed(
+                                "could not join the sender's hotspot (SSID: $ssid). Ensure both " +
+                                    "phones have Wi-Fi & Location on and tap Connect on the system prompt."
+                            )
+                        )
+                    }
                 }
 
                 override fun onLost(network: Network) {
+                    if (networkCallback !== this) return
                     if (boundNetwork == network) {
                         manager.bindProcessToNetwork(null)
                         boundNetwork = null
@@ -918,20 +1114,82 @@ object PeerShareEngine {
                 }
             }
             networkCallback = callback
-            cont.invokeOnCancellation {
-                runCatching { manager.unregisterNetworkCallback(callback) }
-            }
-            val requested = runCatching {
+            cont.invokeOnCancellation { releaseNetwork(callback) }
+            try {
                 manager.requestNetwork(request, callback, CONNECT_TIMEOUT_MS.toInt())
-                true
-            }.getOrDefault(false)
-            if (!requested && cont.isActive) cont.resume(false)
+            } catch (error: SecurityException) {
+                releaseNetwork(callback)
+                if (cont.isActive) {
+                    cont.resume(
+                        JoinOutcome.Failed(
+                            "missing CHANGE_NETWORK_STATE or Wi-Fi permission: ${error.message}"
+                        )
+                    )
+                }
+            } catch (error: RuntimeException) {
+                releaseNetwork(callback)
+                if (cont.isActive) {
+                    cont.resume(
+                        JoinOutcome.Failed("could not request the hotspot network: ${error.message}")
+                    )
+                }
+            }
         }
 
+    /**
+     * A `WifiNetworkSpecifier` network has no default route, so `isDefaultRoute` is never true
+     * there; the DHCP server address, any gateway route, or the platform DHCP table names the
+     * peer, and [inferSubnetGateway] covers the rest.
+     */
     @Suppress("DEPRECATION")
-    private suspend fun legacyWifiNetwork(context: Context, ssid: String, psk: String): Boolean {
+    private fun resolveWifiGateway(context: Context, linkProperties: LinkProperties): String? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            linkProperties.dhcpServerAddress?.hostAddress?.let { return it }
+        }
+        linkProperties.routes.firstNotNullOfOrNull { route ->
+            val gateway = route.gateway
+            if (gateway is Inet4Address && !gateway.isAnyLocalAddress) gateway.hostAddress else null
+        }?.let { return it }
+        return runCatching {
+            val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            wifi?.dhcpInfo?.let { info -> intToIpv4(info.serverAddress) ?: intToIpv4(info.gateway) }
+        }.getOrNull()?.takeIf { sameSubnet(it, hotspotLocalIp) }
+    }
+
+    private fun sameSubnet(left: String?, right: String?): Boolean {
+        val a = left?.split('.') ?: return false
+        val b = right?.split('.') ?: return false
+        return a.size == 4 && b.size == 4 && a.take(3) == b.take(3)
+    }
+
+    private fun intToIpv4(value: Int): String? {
+        if (value == 0) return null
+        return "${value and 0xFF}.${(value shr 8) and 0xFF}.${(value shr 16) and 0xFF}.${(value shr 24) and 0xFF}"
+    }
+
+    /** API 21–28: bind the process so sockets never fall back to the cellular route. */
+    @Suppress("DEPRECATION")
+    private fun bindWifiNetworkLegacy(context: Context) {
+        val manager = context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? ConnectivityManager ?: return
+        val network = runCatching {
+            manager.allNetworks.firstOrNull { candidate ->
+                manager.getNetworkCapabilities(candidate)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            }
+        }.getOrNull() ?: return
+        boundNetwork = network
+        runCatching { manager.bindProcessToNetwork(network) }
+    }
+
+    /**
+     * API < 29 join. `SupplicantState.COMPLETED` only means the L2 association is up — the
+     * DHCP lease arrives later, and connecting before it exists throws `ENETUNREACH`.
+     */
+    @Suppress("DEPRECATION")
+    private suspend fun legacyWifiNetwork(context: Context, ssid: String, psk: String): JoinOutcome {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            ?: return false
+            ?: return JoinOutcome.Failed("Wi-Fi is unavailable on this device")
         val open = psk.isBlank()
         val configuration = WifiConfiguration().apply {
             SSID = "\"$ssid\""
@@ -940,39 +1198,53 @@ object PeerShareEngine {
                 if (open) WifiConfiguration.KeyMgmt.NONE else WifiConfiguration.KeyMgmt.WPA_PSK
             )
         }
-        val netId = wifi.addNetwork(configuration)
-        if (netId == -1) return false
-        wifi.disconnect()
-        val enabled = wifi.enableNetwork(netId, true)
-        wifi.reconnect()
-        if (!enabled) return false
-        return withTimeoutOrNull(15_000) {
-            repeat(60) {
-                val info = runCatching { wifi.connectionInfo }.getOrNull()
-                val current = info?.ssid?.trim()?.removeSurrounding("\"")
-                if (current == ssid && info?.supplicantState == SupplicantState.COMPLETED) {
-                    return@withTimeoutOrNull true
-                }
-                delay(250)
+        val netId = runCatching { wifi.addNetwork(configuration) }.getOrDefault(-1)
+        if (netId == -1) {
+            return JoinOutcome.Failed("could not register the sender's hotspot (SSID: $ssid)")
+        }
+        runCatching { wifi.disconnect() }
+        val enabled = runCatching { wifi.enableNetwork(netId, true) }.getOrDefault(false)
+        runCatching { wifi.reconnect() }
+        if (!enabled) {
+            return JoinOutcome.Failed("could not enable the sender's hotspot (SSID: $ssid)")
+        }
+        update { it.copy(status = "Connecting to $ssid…") }
+        val deadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            val info = runCatching { wifi.connectionInfo }.getOrNull()
+            val dhcp = runCatching { wifi.dhcpInfo }.getOrNull()
+            val current = info?.ssid?.trim()?.removeSurrounding("\"")
+            if (current == ssid &&
+                info?.supplicantState == SupplicantState.COMPLETED &&
+                dhcp != null &&
+                dhcp.ipAddress != 0
+            ) {
+                hotspotLocalIp = intToIpv4(dhcp.ipAddress)
+                hotspotGatewayIp = intToIpv4(dhcp.serverAddress) ?: intToIpv4(dhcp.gateway)
+                bindWifiNetworkLegacy(context)
+                update { it.copy(status = "Connected to $ssid — downloading…") }
+                return JoinOutcome.Connected
             }
-            false
-        } ?: false
+            delay(250)
+        }
+        return JoinOutcome.Failed("timed out waiting to connect to hotspot (SSID: $ssid)")
     }
 
     // ---- teardown ---------------------------------------------------------------------
 
+    /**
+     * Stops this sender. The generation bump makes a still-running [startSend] bail at its next
+     * checkpoint, and the server stop is serialised behind [startSend]'s own startup so a
+     * teardown can never close the server a later start just opened.
+     */
     fun stopSend(stopServer: Boolean = true) {
+        sendGeneration.incrementAndGet()
+        sendJob?.cancel()
+        sendJob = null
+        teardownSenderTransports()
         if (stopServer) {
-            scope.launch { serverMutex.withLock { stopServerLocked() } }
+            stopJob = scope.launch { serverMutex.withLock { stopServerLocked() } }
         }
-        runCatching { nsdManager?.let { manager -> registration?.let { manager.unregisterService(it) } } }
-        registration = null
-        runCatching { hotspot?.close() }
-        hotspot = null
-        runCatching { p2pManager?.removeGroup(p2pChannel, null) }
-        p2pManager = null
-        p2pChannel = null
-        releaseNetwork()
         update {
             it.copy(
                 mode = if (it.mode == Mode.DISCOVERING) Mode.DISCOVERING else Mode.IDLE,
@@ -981,6 +1253,17 @@ object PeerShareEngine {
                 ssid = null
             )
         }
+    }
+
+    /** Closes the hotspot, its NSD advertisement and any Wi-Fi Direct group. */
+    private fun teardownSenderTransports() {
+        runCatching { nsdManager?.let { manager -> registration?.let { manager.unregisterService(it) } } }
+        registration = null
+        runCatching { hotspot?.close() }
+        hotspot = null
+        runCatching { p2pManager?.removeGroup(p2pChannel, null) }
+        p2pManager = null
+        p2pChannel = null
     }
 
     /** Stops the Ktor server on an IO thread, serialised with [startSend]'s startup. */
@@ -992,6 +1275,12 @@ object PeerShareEngine {
         }
     }
 
+    /** Releases the receiver's bound Wi-Fi network without touching the sender's state. */
+    fun stopReceive() {
+        receiveGeneration.incrementAndGet()
+        releaseNetwork()
+    }
+
     fun stopDiscovery() {
         runCatching { nsdManager?.let { manager -> discovery?.let { manager.stopServiceDiscovery(it) } } }
         discovery = null
@@ -1000,47 +1289,66 @@ object PeerShareEngine {
 
     fun stop() {
         stopSend()
+        stopReceive()
         stopDiscovery()
-        releaseNetwork()
         update { State() }
     }
 
-    private fun releaseNetwork() {
-        val context = appContext ?: return
-        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        networkCallback?.let { callback ->
-            runCatching { manager?.unregisterNetworkCallback(callback) }
+    /**
+     * Only the callback that owns the binding may clear it: a late `onLost`/`finally` from an
+     * abandoned attempt used to unbind the network a newer Retry had just joined.
+     */
+    private fun releaseNetwork(expected: ConnectivityManager.NetworkCallback? = null) {
+        val active = networkCallback
+        if (expected != null && active !== expected) return
+        val manager = appContext?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (active != null) {
+            runCatching { manager?.unregisterNetworkCallback(active) }
+            if (networkCallback === active) networkCallback = null
         }
-        networkCallback = null
         runCatching { manager?.bindProcessToNetwork(null) }
         boundNetwork = null
         hotspotGatewayIp = null
+        hotspotLocalIp = null
     }
 
     // ---- helpers ----------------------------------------------------------------------
 
-    private fun localIpv4(): String? = allSiteLocalIpv4().firstOrNull()?.second
+    /** A router-LAN address, i.e. every site-local IPv4 that is not the hotspot's own. */
+    private fun lanIpv4Excluding(excluded: String? = null): String? =
+        allSiteLocalIpv4().map { it.second }.firstOrNull { it != excluded }
 
+    /**
+     * Polls for the SoftAP address. A generic (non-AP) interface is only accepted after the
+     * whole window expired: a `wlan0` that renews its router lease while the AP comes up is not
+     * the peer, and a receiver bound to the hotspot cannot route to it.
+     */
     private suspend fun resolveHotspotIpv4(before: Set<String>): String? {
         repeat(HOTSPOT_LOOKUP_ATTEMPTS) {
-            selectHotspotIpv4(allSiteLocalIpv4(), before)?.let { return it }
+            selectHotspotIpv4(allSiteLocalIpv4(), before, allowGenericFallback = false)?.let { return it }
             delay(HOTSPOT_LOOKUP_DELAY_MS)
         }
-        return null
+        return selectHotspotIpv4(allSiteLocalIpv4(), before)
     }
 
     internal fun selectHotspotIpv4(
         candidates: List<Pair<String, String>>,
-        before: Set<String>
+        before: Set<String>,
+        allowGenericFallback: Boolean = true
     ): String? {
         val eligible = candidates.filterNot { IGNORED_IFACE.matches(it.first) }
+        // 1. New IP on a dedicated AP/P2P interface (`ap*`, `swlan*`, `softap*`, `wlan[1-9]`, `p2p*`)
         eligible.firstOrNull { (name, ip) -> ip !in before && AP_IFACE.matches(name) }
             ?.let { return it.second }
-        eligible.firstOrNull { (_, ip) -> ip !in before }
-            ?.let { return it.second }
+        // 2. Existing AP interface `.1` gateway
         eligible.firstOrNull { (name, ip) -> AP_IFACE.matches(name) && ip.endsWith(".1") }
             ?.let { return it.second }
-        return null
+        // 3. Single-radio (non-DBS) devices reuse wlan0 as AP, usually with a new `.1` IP
+        eligible.firstOrNull { (_, ip) -> ip !in before && ip.endsWith(".1") }
+            ?.let { return it.second }
+        if (!allowGenericFallback) return null
+        // 4. Last-resort fallback only after polling window expires
+        return eligible.firstOrNull { (_, ip) -> ip !in before }?.second
     }
 
     private fun allSiteLocalIpv4(): List<Pair<String, String>> = ipv4Addresses()
@@ -1068,3 +1376,12 @@ object PeerShareEngine {
 
 private fun JsonObject.str(key: String): String? =
     (this[key] as? JsonPrimitive)?.contentOrNull
+
+/** `runCatching` for suspend blocks: cancellation must propagate, not look like a failure. */
+private inline fun <T> runCatchingCancellable(block: () -> T): Result<T> = try {
+    Result.success(block())
+} catch (error: CancellationException) {
+    throw error
+} catch (error: Throwable) {
+    Result.failure(error)
+}

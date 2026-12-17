@@ -371,19 +371,33 @@ The receiver runs the same licence check the packaged path uses, **before** anyt
   automatically: `startLocalOnlyHotspot` (API 26+) first, then the shared Wi-Fi LAN + NSD
   (`_apexws._tcp.`), then Wi-Fi Direct as the OEM fallback. There is no transport chip and no
   Start sharing button. `selectHotspotIpv4` snapshots the site-local addresses before the AP
-  starts, polls for 2.5 s, prefers a new `ap*`/`swlan*`/`softap*`/`wlan[1-9]`/`p2p*` interface,
-  and ignores `rmnet*`/`ccmni*`/`tun*`/`tap*`/`ppp*`/`dummy*`/`v4-*` and point-to-point links, so
-  a cellular/VPN address is never advertised in the QR. The QR is
+  starts, polls for 5 s, prefers a new `ap*`/`swlan*`/`softap*`/`wlan[1-9]`/`p2p*` interface,
+  then an existing AP `.1`, then a new `.1` (a single-radio device reuses `wlan0`), and only
+  after the whole window expires a generic new address — a `wlan0` that renews its router lease
+  while the AP comes up is *not* the peer, and a receiver bound to the hotspot cannot route to
+  it (`ENETUNREACH`). It ignores `rmnet*`/`ccmni*`/`tun*`/`tap*`/`ppp*`/`dummy*`/`v4-*` and
+  point-to-point links, so a cellular/VPN address is never advertised in the QR. The QR is
   `apex-p2p/1` JSON with `url`, `sha256`, `workspaceId`, `title`, `version`, the hotspot
-  `ssid`/`psk` when one is used, and `sec` (`open`, `wpa2`, `wpa3`) so a WPA3 hotspot is joined
-  with `setWpa3Passphrase`. Sender credentials strip the literal quotes older Android versions
-  put around `SSID`/`preSharedKey`; a protected hotspot with a blank passphrase is rejected and
-  falls through to LAN/Wi-Fi Direct. The receiver binds a `WifiNetworkSpecifier` (API 29+) or a
-  legacy `WifiConfiguration`, waits for `onLinkPropertiesChanged` to report an IPv4 address
-  before downloading (DHCP can lag `onAvailable`), verifies SHA-256, reports a bounce, then
-  releases the network in `finally`. The DHCP server/default gateway is remembered, and a failed
-  first download is retried once at `http://<gateway>:<port>/share/workspace.bin` so an OEM that
-  hides the AP interface name still works. `WorkspaceReceiveSheet` shows Wi-Fi-off gating and a
+  `ssid`/`psk` when one is used, `sec` (`open`, `wpa2`, `wpa3`) so a WPA3 hotspot is joined
+  with `setWpa3Passphrase`, and an optional `lanUrl` (the router LAN address) so a failed
+  hotspot join can still reach the sender over shared Wi-Fi. OWE security types carry no
+  passphrase and are advertised as `open`. Sender credentials strip the literal quotes older
+  Android versions put around `SSID`/`preSharedKey`; a protected hotspot with a blank
+  passphrase is rejected and falls through to LAN/Wi-Fi Direct. The receiver binds a
+  `WifiNetworkSpecifier` (API 29+, which needs `CHANGE_NETWORK_STATE`) or a legacy
+  `WifiConfiguration`, and both wait for a *leased* address: `onLinkPropertiesChanged` with an
+  IPv4 address on 29+, `supplicantState == COMPLETED` **and** `dhcpInfo.ipAddress != 0` plus a
+  `bindProcessToNetwork` on 21–28. `CONNECT_TIMEOUT_MS` is 45 s (scan → system prompt → tap →
+  DHCP). `requestWifiNetwork` reports `JoinOutcome.Failed` for `onUnavailable`, a timeout and a
+  `SecurityException` instead of swallowing it, and every callback is guarded by
+  `networkCallback === this`, so a late `onLost` cannot clear a newer attempt's binding.
+  Gateway resolution never relies on `isDefaultRoute` (a specifier network has none): DHCP
+  server address (API 30+) → any gateway route → `WifiManager.dhcpInfo` on the same subnet →
+  `inferSubnetGateway(<our ip>)`. `fetchAndVerify` tries the QR URL, that gateway, the inferred
+  subnet `.1` and the `lanUrl`, retrying transient `ENETUNREACH`/`ECONNREFUSED` four times
+  (400 ms apart) because `netd` installs the per-network route late; when the QR joined a
+  hotspot the socket requires `boundNetwork` and fails with "lost the sender's hotspot…" rather
+  than falling back to the cellular route. `WorkspaceReceiveSheet` shows Wi-Fi-off gating and a
   Retry button for `NO_NETWORK`/`DOWNLOAD_FAILED`. Peer HTTP uses a raw `Socket` (pinned to
   `boundNetwork` when present), not `HttpURLConnection`, so a prod build's
   `NetworkSecurityPolicy` never blocks the LAN transfer; `RealtimeUrlPolicy.isLanAddress` still
@@ -392,8 +406,16 @@ The receiver runs the same licence check the packaged path uses, **before** anyt
   `QrTarget.PeerShare`, which `handleScannedQr` turns into the root receive sheet instead of
   trying to install the QR text as a URL. `fetchBytes`/`notifyBounce` open through
   `boundNetwork` when the QR joined a hotspot; `notifyBounce` is awaited (1.5 s cap) before
-  `releaseNetwork()` so the sender sees the reason. `startSend`/`stopSend` serialize the Ktor
-  server through `serverMutex`, and a cancelled `awaitHotspot` closes the reservation.
+  `releaseNetwork()` so the sender sees the reason.
+- **One owner per session.** `startSend` bumps a `sendGeneration` and launches a `sendJob` that
+  joins the previous job and any queued `stopJob` before taking `serverMutex`, so a teardown
+  can never close the server a later start opened; `stopSend()` cancels the job, closes the
+  hotspot/NSD/Wi-Fi-Direct group and stops the server under the same lock. Receiving is the
+  suspending `receiveFromQrSuspending`, called straight from `WorkspaceReceiveSheet`'s
+  `LaunchedEffect`: Retry or a dismissed sheet cancels the join/download structurally, and a
+  `receiveGeneration` guard keeps an abandoned attempt's `finally` from unbinding the network a
+  newer attempt just joined. `stopSend()`/`stopReceive()` are separate — the share sheet's
+  `onDispose` must not tear down the receiver's binding (nor the reverse).
 - `com/example/share/ShareProtocolGate` — pure permission/radio matrix (API 33+:
   `NEARBY_WIFI_DEVICES`; API <33: `ACCESS_FINE_LOCATION` plus location services), Wi-Fi only.
   Bluetooth is deliberately absent from the gate; the terminal keeps those manifest
