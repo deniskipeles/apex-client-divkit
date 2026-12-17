@@ -255,15 +255,20 @@ fun requireWorkspaceKey(): String = workspaceKey().ifBlank {
 
 /**
  * The demo tenants are not committed twice: `apps/dev-server/client/public/workspaces` is the
- * only copy, and this task materialises the `src/dev/resources/demo` tree the dev flavour packs
- * as java resources (the prod channel encrypts the same tree). The folder is gitignored.
+ * only copy. This task materialises the `src/dev/resources/demo` tree the dev flavour packs as
+ * java resources; the folder is gitignored.
+ *
+ * Each channel ships the workspaces the catalogue marks for it (`targets.channels`), so the
+ * `acme_pos` showcase stays in dev builds and never reaches a production APK.
  */
 val demoResourcesDir = layout.projectDirectory.dir("src/dev/resources")
+val workspaceBundleDir = layout.projectDirectory.dir("../dev-server/client/public/workspaces")
 
 val syncDemoWorkspaces = tasks.register<SyncDemoWorkspacesTask>("syncDemoWorkspaces") {
     group = "build"
-    description = "Materialises the demo tenants from the dev-server workspace bundles."
-    sourceDir.set(layout.projectDirectory.dir("../dev-server/client/public/workspaces"))
+    description = "Materialises the dev channel's demo tenants from the workspace bundles."
+    sourceDir.set(workspaceBundleDir)
+    channel.set("dev")
     outputDir.set(demoResourcesDir)
 }
 
@@ -272,11 +277,12 @@ tasks.named("preBuild") { dependsOn(syncDemoWorkspaces) }
 
 val encryptWorkspaces = tasks.register<EncryptWorkspacesTask>("encryptWorkspaces") {
     group = "build"
-    description = "Encrypts the demo workspace folders for the production channel."
-    input.set(demoResourcesDir.dir("demo"))
+    description = "Encrypts the prod channel's workspace bundles."
+    // Reads the bundle tree, not the synced dev tree: the prod set is a different set.
+    input.set(workspaceBundleDir)
+    channel.set("prod")
     outputDir.set(layout.buildDirectory.dir("generated/workspace"))
     workspaceKey.set(requireWorkspaceKey())
-    dependsOn(syncDemoWorkspaces)
 }
 
 androidComponents {

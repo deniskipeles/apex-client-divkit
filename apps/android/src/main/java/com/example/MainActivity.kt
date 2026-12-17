@@ -49,6 +49,7 @@ import com.example.camera.ImageSourceOverlay
 import com.example.screen.ScreenCaptureHost
 import com.example.ui.PosTerminalTab
 import com.example.ui.SyncSheetDialogBars
+import com.example.ui.rememberMaxSheetHeight
 import com.example.ui.WorkspaceReceiveSheet
 import com.example.ui.TenantLauncherScreen
 import com.example.ui.theme.MyApplicationTheme
@@ -463,15 +464,16 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
     uiState.activeReceiveQr?.let { qr ->
         ModalBottomSheet(
             onDismissRequest = { viewModel.dismissReceiveSheet() },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            contentWindowInsets = { WindowInsets.ime },
+            sheetState = rememberModalBottomSheetState(),
+            contentWindowInsets = { BottomSheetDefaults.windowInsets },
             containerColor = colorScheme.background
         ) {
             SyncSheetDialogBars(colorScheme.background)
             WorkspaceReceiveSheet(
                 qr = qr,
                 viewModel = viewModel,
-                onDismiss = { viewModel.dismissReceiveSheet() }
+                onDismiss = { viewModel.dismissReceiveSheet() },
+                maxHeight = rememberMaxSheetHeight()
             )
         }
     }

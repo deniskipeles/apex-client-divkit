@@ -6,7 +6,7 @@
     "subtitle": "Driver shift, routes and expenses",
     "accent": "#059669",
     "terminal": "BODA-001",
-    "android": false,
+    "android": true,
     "version": {
       "major": 1,
       "minor": 1,

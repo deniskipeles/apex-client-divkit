@@ -131,6 +131,16 @@ in the repository.
   `encryptWorkspaces` (in `buildSrc`) runs for prod variants and fails without
   `-PapexWorkspaceKey=<64 hex>` / `APEX_WORKSPACE_KEY`; `BuildConfig.WORKSPACE_KEY` is empty in
   dev, and `WorkspaceRepository.loadEncrypted` fails closed when it is missing.
+- **A workspace declares its channels in the bundle**, `workspace.json`'s
+  `targets.channels` (`['dev']`, `['prod']`, or both — the default when the key is absent, which
+  keeps a bundle shipping until it says otherwise). The generator writes it from
+  `workspaces/<slug>/index.ts` (`targets: { android: true, channels: ['dev'] }`) or from
+  `src/workspace.ts`. Both Gradle tasks read the catalogue's `index.json` instead of listing the
+  tree, so the two channels ship different sets: `syncDemoWorkspaces` materialises the `dev` set
+  into `src/dev/resources/demo`, and `encryptWorkspaces` packs the `prod` set straight from the
+  bundle tree into `build/generated/workspace/demo` (it does not read the synced dev tree, which
+  would be the wrong set). `acme_pos` is the dev-only showcase; `motorbike` ships in both.
+  `WorkspaceCatalogue.kt` in `buildSrc` is the one parser both tasks use.
 - Tasks are channel-qualified: `testDevDebugUnitTest`, `assembleDevDebug`, `assembleProdDebug`
   (there is no `testDebugUnitTest`/`assembleDebug` any more).
 - Dev authoring lives in the launcher's `top_bar_dev_tools_button` dialog
@@ -426,11 +436,21 @@ The receiver runs the same licence check the packaged path uses, **before** anyt
   **Open workspace** only after `Granted`. `WorkspaceShareSheet` is send-only and shows the QR
   as soon as the server is reachable; receiving is entered from the workspace QR scanner
   buttons, not from a second tab inside Share workspace.
-- **Bottom sheets** pass `contentWindowInsets = { WindowInsets.ime }` and call
-  `SyncSheetDialogBars(surfaceColor)` instead of adding `navigationBarsPadding()` inside the
-  content. Compose adds that inset through the sheet's window; adding it again left a grey
-  gap above the 3-button navigation bar. `SyncSheetDialogBars` also paints the dialog
-  navigation bar with the sheet colour and disables contrast enforcement.
+- **Bottom sheets** take the default insets (`contentWindowInsets = { BottomSheetDefaults.windowInsets }`)
+  and call `SyncSheetDialogBars(surfaceColor)` instead of adding `navigationBarsPadding()` /
+  `imePadding()` inside the content. Compose adds those insets through the sheet's window; adding
+  them again left a grey gap above the 3-button navigation bar, and `{ WindowInsets.ime }` alone
+  dropped the status-bar inset so the sheet drew under it. `SyncSheetDialogBars` also paints the
+  dialog navigation bar with the sheet colour and disables contrast enforcement.
+- **A sheet's height is capped on its content, never on the sheet.** `rememberMaxSheetHeight()`
+  (87.5% of the window) on the body, with `rememberModalBottomSheetState()` and no
+  `skipPartiallyExpanded`: a `Modifier.fillMaxHeight(0.92f)` on `ModalBottomSheet` itself sizes the
+  container, and a sized container has no smaller anchor, so every sheet opened fully expanded and
+  the handle could not be dragged. The body then caps itself (`heightIn(max = …)` for a scrolling
+  column, `fillHeight = false` for `FileManagerTab` / `NotificationsTab` so their `weight` does not
+  demand the whole sheet), which leaves the sheet content-sized and half-expanded on open.
+  `SyncSheetDialogBars` no longer forces `setDecorFitsSystemWindows(window, false)` on the dialog
+  window — that bypassed the inset handling above.
 
 ### Date and search inputs (`date_input`, `search_input`)
 
@@ -474,9 +494,10 @@ dispatches on presence, so a `filter`/`orderBy`-only payload would take the v1 p
 `EngineRegistry`, so an uncompilable document fails the Android suite instead of rendering an
 empty list.
 
-`motorbike` is the v2 reference workspace and ships no Android demo copy: four cards (`home`,
-`trip`, `history`, `expenses`) over `routes` / `trips` / `expenses`, a styled `sdui_nav` footer,
-and only `icons://native/*` glyphs. Its top-5 route list is `orderBy(use_count.desc())`, and its
+`motorbike` is the v2 reference workspace and ships on both channels (`targets.channels:
+['dev','prod']`), so the dev demo tree and the encrypted prod bundle both carry it: four cards
+(`home`, `trip`, `history`, `expenses`) over `routes` / `trips` / `expenses`, a styled `sdui_nav`
+footer, and only `icons://native/*` glyphs. Its top-5 route list is `orderBy(use_count.desc())`, and its
 per-method / per-category totals are the worked example of a `groupBy` whose empty case is
 zero-filled by a one-row `@values` CTE plus a correlated `@query` (`coalesce` -> 0) — a grouped
 aggregate returns no row for a method that took no money. `apps/dev-server/tests/motorbike.test.ts`
@@ -983,8 +1004,16 @@ so the Files tab reports those same two figures plus a disjoint breakdown betwee
   `TenantLauncherCardUiTest` pins the pill, badge and tap target.
 - The search placeholder is a single-line `Text` with `softWrap = false`; a wrapping placeholder
   grew the field to two rows.
-- Every `ModalBottomSheet` body carries `navigationBarsPadding().imePadding()` before it scrolls,
-  or the last button lands under the gesture bar.
+- Every `ModalBottomSheet` takes `BottomSheetDefaults.windowInsets` and caps its body with
+  `rememberMaxSheetHeight()`; the inset handling is described under *Peer workspace share*.
+- **Launcher state lives in `TenantUsageStore`** (SharedPreferences), not in the ViewModel:
+  visit counts, `lastOpenedTenantId`, the Grid/List choice (`isGridView()` / `setGridView()`) and
+  the **disconnected ids** (`disconnectedIds()` / `markDisconnected()` / `clearDisconnected()`).
+  `SduiEngineUiState.isGridView` is seeded from the store, and `disconnectWorkspace` marks the id
+  so `initialWorkspaces` and `reloadWorkspacePackages` filter it out — otherwise a disconnected
+  packaged workspace respawned on the next launch, import, share or gateway update. Only an
+  explicit install (`clearDisconnected` at the install/receive paths) brings it back, and the
+  launcher renders its empty state when the last workspace is disconnected.
 
 The collapsed workspace pill is `WorkspaceStandoutPill` in `PosTerminalTab.kt`: the visible bar
 is 56x20 dp rendered at 65% opacity (fill, border and handle), and `clickable` sits *outside*
@@ -1154,6 +1183,17 @@ sdkmanager --sdk_root=$HOME/.apex-toolchain/android-sdk \
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-toolchain/android-sdk
 ```
 
+- Running Gradle by hand on a fresh sandbox: `apps/android/build-apks.sh` provisions the
+  toolchains into `~/.apex-toolchain`, so export them before `./gradlew` (it is not on `PATH`):
+
+  ```bash
+  export JAVA_HOME=$HOME/.apex-toolchain/jdk/current
+  export ANDROID_HOME=$HOME/.apex-toolchain/android-sdk
+  export PATH=$JAVA_HOME/bin:$PATH
+  ```
+
+  The first run also downloads the Gradle 9.3.1 distribution and every dependency, so it takes
+  several minutes; later runs are incremental.
 - The only expected compiler warnings are Compose `Icons.Filled.*` deprecation notices
   ("Use the AutoMirrored version"). Anything else is new and should be fixed.
 - Stateful tools must be registered as one instance. `NativeToolsSuite` owns `netTool` and

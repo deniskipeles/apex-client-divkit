@@ -39,10 +39,17 @@ import engine.notifications.NotificationGroup
 fun NotificationsTab(
     uiState: SduiEngineUiState,
     viewModel: SduiEngineViewModel,
-    showHeader: Boolean = true
+    showHeader: Boolean = true,
+    /** `false` inside a bottom sheet: the sheet caps the height, so the feed must not fill it. */
+    fillHeight: Boolean = true
 ) {
     val actions = rememberNotificationTrayActions(uiState, viewModel, onDismiss = {})
-    NotificationsTabContent(uiState = uiState, actions = actions, showHeader = showHeader)
+    NotificationsTabContent(
+        uiState = uiState,
+        actions = actions,
+        showHeader = showHeader,
+        fillHeight = fillHeight
+    )
 }
 
 /**
@@ -53,7 +60,8 @@ fun NotificationsTab(
 internal fun NotificationsTabContent(
     uiState: SduiEngineUiState,
     actions: NotificationTrayActions,
-    showHeader: Boolean = true
+    showHeader: Boolean = true,
+    fillHeight: Boolean = true
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 600
     val now = remember(uiState.notifications) { engine.crypto.currentTimeMillis() }
@@ -76,7 +84,7 @@ internal fun NotificationsTabContent(
         workspaceFilter?.let { id -> allGroups.filter { it.workspaceId == id } } ?: allGroups
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
         NotificationsTabHeader(
             totalUnread = uiState.totalUnreadNotifications,
             workspaceCount = allGroups.size,
@@ -114,8 +122,10 @@ internal fun NotificationsTabContent(
                 now = now,
                 compact = compact,
                 actions = actions,
+                // `fill = false` keeps the feed at its content height inside a sheet, where the
+                // parent's max height comes from `heightIn` rather than the window.
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = fillHeight)
                     .testTag("notifications_tab_list")
             )
         }

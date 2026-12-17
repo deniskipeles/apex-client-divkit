@@ -1,8 +1,9 @@
 import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -15,8 +16,9 @@ import java.io.File
  *
  * `apps/dev-server/client/public/workspaces/` is the only committed copy of a workspace. The
  * `demo/<id>/` tree the app reads from assets is generated here instead of being committed, so
- * a card is not duplicated in the repository. The per-workspace `index.json` is the SPA's
- * one-file fallback and is left out: it repeats the whole bundle.
+ * a card is not duplicated in the repository. Only the workspaces the catalogue marks for
+ * [channel] are copied (`acme-pos` is dev-only), and the per-workspace `index.json` is the SPA's
+ * one-file fallback: it repeats the whole bundle, so it is left out.
  */
 abstract class SyncDemoWorkspacesTask : DefaultTask() {
 
@@ -24,43 +26,37 @@ abstract class SyncDemoWorkspacesTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sourceDir: DirectoryProperty
 
+    /** Build channel whose workspaces this tree ships (`dev`). */
+    @get:Input
+    abstract val channel: Property<String>
+
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun sync() {
         val source = sourceDir.get().asFile
-        val catalogue = File(source, "index.json")
-        if (!catalogue.isFile) {
-            throw GradleException("missing workspace catalogue at $catalogue")
-        }
-        @Suppress("UNCHECKED_CAST")
-        val entries = (JsonSlurper().parse(catalogue) as? Map<String, Any?>)
-            ?.get("workspaces") as? List<Map<String, Any?>>
-            ?: throw GradleException("$catalogue has no `workspaces` list")
+        val entries = catalogueEntries(File(source, "index.json"), channel.get())
 
         val dest = outputDir.get().asFile
         dest.deleteRecursively()
         val ids = mutableListOf<String>()
         entries
-            .filter { it["android"] == true }
-            .sortedBy { it["manifestId"] as? String ?: "" }
+            .sortedBy { it.manifestId }
             .forEach { entry ->
-                val slug = entry["slug"] as? String ?: return@forEach
-                val id = entry["manifestId"] as? String ?: return@forEach
-                val from = File(source, slug)
+                val from = File(source, entry.slug)
                 if (!File(from, "workspace.json").isFile) {
-                    throw GradleException("$slug is marked android but has no workspace.json")
+                    throw GradleException("${entry.slug} is marked ${channel.get()} but has no workspace.json")
                 }
-                val to = File(dest, "demo/$id")
+                val to = File(dest, "demo/${entry.manifestId}")
                 from.copyRecursively(to, overwrite = true)
                 File(to, "index.json").delete()
-                ids.add(id)
+                ids.add(entry.manifestId)
             }
 
         File(dest, "demo/workspaces.json").writeText(
             JsonOutput.toJson(mapOf("workspaces" to ids.sorted()))
         )
-        logger.lifecycle("synced ${ids.size} demo workspace(s) -> $dest")
+        logger.lifecycle("synced ${ids.size} ${channel.get()} demo workspace(s) -> $dest")
     }
 }

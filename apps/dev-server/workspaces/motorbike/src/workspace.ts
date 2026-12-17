@@ -134,4 +134,5 @@ export const motorbike: WorkspaceDefinition = {
     file: `${collection.name}.json`,
     json: collection,
   })),
+  targets: { android: true, channels: ['dev', 'prod'] },
 }

@@ -242,5 +242,6 @@ export const acmePos: WorkspaceDefinition = {
     file,
     json: collections[file.replace(/\.json$/, '')],
   })),
-  targets: { android: true },
+  // Dev-only showcase: the prod channel ships the operator workspaces instead.
+  targets: { android: true, channels: ['dev'] },
 }

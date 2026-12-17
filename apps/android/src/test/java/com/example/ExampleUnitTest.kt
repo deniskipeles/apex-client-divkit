@@ -995,6 +995,44 @@ class ExampleUnitTest {
         assertNull(store.usage()["acme_pos"])
     }
 
+    @Test
+    fun tenantUsageStore_persistsTheLauncherLayoutMode() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val store = com.example.enginehost.TenantUsageStore(context)
+        store.setGridView(true)
+
+        // Grid is the shipped default, so a fresh install must not need a write to show it.
+        assertTrue(store.isGridView())
+        store.setGridView(false)
+        assertFalse(
+            "list view must survive a restart",
+            com.example.enginehost.TenantUsageStore(context).isGridView()
+        )
+        store.setGridView(true)
+        assertTrue(store.isGridView())
+    }
+
+    @Test
+    fun tenantUsageStore_remembersDisconnectedWorkspaces() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val store = com.example.enginehost.TenantUsageStore(context)
+        store.clearDisconnected("acme_pos")
+        store.clearDisconnected("owner_pos")
+
+        store.markDisconnected("acme_pos")
+        store.markDisconnected("owner_pos")
+        assertEquals(
+            setOf("acme_pos", "owner_pos"),
+            com.example.enginehost.TenantUsageStore(context).disconnectedIds()
+        )
+
+        // Re-adding a workspace is the only thing that clears the marker.
+        store.clearDisconnected("acme_pos")
+        assertEquals(setOf("owner_pos"), store.disconnectedIds())
+        store.clearDisconnected("owner_pos")
+        assertTrue(store.disconnectedIds().isEmpty())
+    }
+
     // ------------------------------------------------------------------
     // tools://net (Ktor) + tools://print (Bluetooth printer/POS)
     // ------------------------------------------------------------------

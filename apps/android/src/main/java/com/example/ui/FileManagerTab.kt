@@ -43,7 +43,9 @@ import java.util.Locale
 fun FileManagerTab(
     uiState: SduiEngineUiState,
     viewModel: SduiEngineViewModel,
-    initialFolderId: String? = null
+    initialFolderId: String? = null,
+    /** `false` inside a bottom sheet: the sheet caps the height, so the tab must not fill it. */
+    fillHeight: Boolean = true
 ) {
     LaunchedEffect(Unit) { viewModel.refreshWorkspaceFolders() }
 
@@ -75,10 +77,10 @@ fun FileManagerTab(
         viewModel.clearFileManagerMessage()
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .then(if (fillHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -191,12 +193,18 @@ fun FileManagerTab(
     if (showBackupSheet && backupSpec != null) {
         ModalBottomSheet(
             onDismissRequest = { showBackupSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            contentWindowInsets = { WindowInsets.ime },
+            sheetState = rememberModalBottomSheetState(),
+            contentWindowInsets = { BottomSheetDefaults.windowInsets },
             containerColor = MaterialTheme.colorScheme.surface
         ) {
             SyncSheetDialogBars(MaterialTheme.colorScheme.surface)
-            WorkspaceBackupSheet(spec = backupSpec, viewModel = viewModel)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = rememberMaxSheetHeight())
+            ) {
+                WorkspaceBackupSheet(spec = backupSpec, viewModel = viewModel)
+            }
         }
     }
 }

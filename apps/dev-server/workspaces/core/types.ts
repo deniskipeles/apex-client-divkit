@@ -127,7 +127,14 @@ export interface WorkspaceCollection {
 export interface WorkspaceTargets {
   /** Ship in the APK's demo resources; Gradle derives `demo/<manifestId>/` from the bundle. */
   android?: boolean
+  /**
+   * Android channels that bundle this workspace by default. Absent (or empty) means every
+   * channel, so a workspace that only names `android: true` ships in `dev` and `prod`.
+   */
+  channels?: WorkspaceChannel[]
 }
+
+export type WorkspaceChannel = 'dev' | 'prod'
 
 export interface WorkspaceDefinition {
   /** Dev-server slug (`apex-kiosk`); the URL segment, never the Android id. */
@@ -146,6 +153,8 @@ export interface WorkspaceBundle {
   slug: string
   manifestId: string
   android: boolean
+  /** Android channels that bundle this workspace; `['dev', 'prod']` when it targets Android. */
+  channels: WorkspaceChannel[]
   meta: WorkspaceMeta
   /** Relative path → JSON document, in write order. */
   files: Record<string, unknown>
@@ -162,5 +171,7 @@ export interface WorkspaceIndexEntry {
   cardCount: number
   collectionCount: number
   android: boolean
+  /** Present when the workspace targets Android: the channels that bundle it by default. */
+  channels?: WorkspaceChannel[]
   version: WorkspaceVersion
 }

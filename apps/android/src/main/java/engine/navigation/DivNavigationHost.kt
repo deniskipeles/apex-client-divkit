@@ -1,10 +1,10 @@
 package engine.navigation
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import com.example.ui.SyncSheetDialogBars
+import com.example.ui.rememberMaxSheetHeight
 import com.yandex.divkit.multiplatform.DivView
 import engine.ui.LocalInsideModalSheet
 
@@ -146,18 +147,24 @@ fun DivNavigationHost(
     if (sheetId != null && sheetCard != null) {
         ModalBottomSheet(
             onDismissRequest = { sheetCardId = null },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            contentWindowInsets = { WindowInsets.ime },
+            sheetState = rememberModalBottomSheetState(),
+            contentWindowInsets = { BottomSheetDefaults.windowInsets },
             modifier = Modifier.fillMaxWidth(),
         ) {
             SyncSheetDialogBars(MaterialTheme.colorScheme.surface)
             CompositionLocalProvider(LocalInsideModalSheet provides true) {
-                DivView(
-                    cardId = sheetId,
-                    jsonData = sheetCard.toString(),
-                    modifier = Modifier.fillMaxSize(),
-                    onAction = { url, _ -> router.handle(url) },
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = rememberMaxSheetHeight())
+                ) {
+                    DivView(
+                        cardId = sheetId,
+                        jsonData = sheetCard.toString(),
+                        modifier = Modifier.fillMaxSize(),
+                        onAction = { url, _ -> router.handle(url) },
+                    )
+                }
             }
         }
     }

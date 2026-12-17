@@ -21,17 +21,26 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Packs every `demo/<id>` folder into one JSON bundle and encrypts it with AES-256-GCM.
+ * Packs each production workspace bundle and encrypts it with AES-256-GCM.
  *
- * Output: `<outputDir>/demo/<id>/workspace.bin` plus `<outputDir>/demo/workspaces.json`.
+ * Input is the dev-server bundle tree (`client/public/workspaces`), not the synced dev tree: the
+ * two channels ship different sets, so a prod APK encrypts only the workspaces the catalogue
+ * marks `prod` and `acme-pos` (dev-only) never reaches it.
+ *
+ * Output: `<outputDir>/demo/<manifestId>/workspace.bin` plus `<outputDir>/demo/workspaces.json`.
  * The plaintext folders stay in the dev channel only, so a production APK cannot be edited
  * on device.
  */
 abstract class EncryptWorkspacesTask : DefaultTask() {
 
+    /** The dev-server bundle tree (`apps/dev-server/client/public/workspaces`). */
     @get:InputDirectory
     @get:Optional
     abstract val input: DirectoryProperty
+
+    /** Build channel whose workspaces are packed (`prod`). */
+    @get:Input
+    abstract val channel: Property<String>
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -58,12 +67,16 @@ abstract class EncryptWorkspacesTask : DefaultTask() {
             else -> MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
         }
         val root = input.get().asFile
+        val entries = catalogueEntries(File(root, "index.json"), channel.get())
         val dest = outputDir.get().asFile
         dest.deleteRecursively()
         dest.mkdirs()
         val ids = mutableListOf<String>()
-        root.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }?.forEach { dir ->
-            if (!File(dir, "workspace.json").isFile) return@forEach
+        entries.sortedBy { it.manifestId }.forEach { entry ->
+            val dir = File(root, entry.slug)
+            if (!File(dir, "workspace.json").isFile) {
+                throw GradleException("${entry.slug} is marked ${channel.get()} but has no workspace.json")
+            }
             val plain = JsonOutput.toJson(buildBundle(dir)).toByteArray(Charsets.UTF_8)
             val gz = ByteArrayOutputStream()
             GZIPOutputStream(gz).use { it.write(plain) }
@@ -71,11 +84,11 @@ abstract class EncryptWorkspacesTask : DefaultTask() {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, nonce))
             val sealed = cipher.doFinal(gz.toByteArray())
-            val out = File(dest, "demo/${dir.name}").apply { mkdirs() }
+            val out = File(dest, "demo/${entry.manifestId}").apply { mkdirs() }
             File(out, "workspace.bin").writeBytes(
                 "APXW".toByteArray(Charsets.US_ASCII) + byteArrayOf(1) + nonce + sealed
             )
-            ids.add(dir.name)
+            ids.add(entry.manifestId)
         }
         File(dest, "demo/workspaces.json").writeText(
             "{\"workspaces\":[" + ids.sorted().joinToString(",") { "\"$it\"" } + "]}"

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -61,7 +62,9 @@ import kotlinx.coroutines.withContext
 fun WorkspaceReceiveSheet(
     qr: ShareQr,
     viewModel: SduiEngineViewModel,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Cap supplied by the host sheet; the body scrolls inside it instead of forcing full height. */
+    maxHeight: Dp = Dp.Unspecified
 ) {
     val context = LocalContext.current
     var gate by remember { mutableStateOf(ShareProtocolGate.inspectReceive(context)) }
@@ -136,8 +139,8 @@ fun WorkspaceReceiveSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
             .verticalScroll(rememberScrollState())
-            .imePadding()
             .padding(horizontal = 16.dp)
             .testTag("workspace_receive_sheet"),
         verticalArrangement = Arrangement.spacedBy(10.dp)

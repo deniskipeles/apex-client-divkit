@@ -253,16 +253,19 @@ fun PosTerminalTab(
         if (sheetCardId != null && sheetCardJson != null) {
             ModalBottomSheet(
                 onDismissRequest = { viewModel.dismissSheet() },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                contentWindowInsets = { WindowInsets.ime },
-                containerColor = colorScheme.background,
-                modifier = Modifier.fillMaxHeight(0.85f)
+                // No `skipPartiallyExpanded`: the sheet opens half-way and the handle drags it up.
+                sheetState = rememberModalBottomSheetState(),
+                // `ime` alone skipped the status bar, so the card drew under it. The default
+                // insets (safe drawing, bottom side) include the IME.
+                contentWindowInsets = { BottomSheetDefaults.windowInsets },
+                containerColor = colorScheme.background
             ) {
                 SyncSheetDialogBars(colorScheme.background)
                 CompositionLocalProvider(LocalInsideModalSheet provides true) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(max = rememberMaxSheetHeight())
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                             .testTag("workspace_sheet_host")
                     ) {
@@ -562,13 +565,16 @@ fun PosTerminalTab(
     if (activeOverlay != ActiveHostOverlay.NONE && activeOverlay != ActiveHostOverlay.WORKSPACE_SETTINGS) {
         ModalBottomSheet(
             onDismissRequest = { activeOverlay = ActiveHostOverlay.NONE },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            contentWindowInsets = { WindowInsets.ime },
-            containerColor = colorScheme.background,
-            modifier = Modifier.fillMaxHeight(0.92f)
+            sheetState = rememberModalBottomSheetState(),
+            contentWindowInsets = { BottomSheetDefaults.windowInsets },
+            containerColor = colorScheme.background
         ) {
             SyncSheetDialogBars(colorScheme.background)
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = rememberMaxSheetHeight())
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -612,12 +618,14 @@ fun PosTerminalTab(
                     ActiveHostOverlay.FILES -> FileManagerTab(
                         uiState = uiState,
                         viewModel = viewModel,
-                        initialFolderId = spec.tenantId
+                        initialFolderId = spec.tenantId,
+                        fillHeight = false
                     )
                     ActiveHostOverlay.NOTIFICATIONS -> NotificationsTab(
                         uiState = uiState,
                         viewModel = viewModel,
-                        showHeader = false
+                        showHeader = false,
+                        fillHeight = false
                     )
                     ActiveHostOverlay.SHARE_WORKSPACE -> WorkspaceShareSheet(spec = spec)
                     ActiveHostOverlay.WORKSPACE_BACKUP -> WorkspaceBackupSheet(

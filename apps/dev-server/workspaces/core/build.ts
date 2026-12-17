@@ -1,11 +1,22 @@
 import type {
   WorkspaceBundle,
+  WorkspaceChannel,
   WorkspaceDefinition,
   WorkspaceIndexEntry,
   WorkspaceManifest,
 } from './types.ts'
 
 export const MANIFEST_ID_PATTERN = /^[a-z0-9_]{2,40}$/
+
+/** Android channels a bundle can target; `syncDemoWorkspaces` / `encryptWorkspaces` filter on it. */
+export const WORKSPACE_CHANNELS: WorkspaceChannel[] = ['dev', 'prod']
+
+/** The channels a definition ships in; every channel when it only says `android: true`. */
+export function targetChannels(def: WorkspaceDefinition): WorkspaceChannel[] {
+  if (def.targets?.android !== true) return []
+  const declared = def.targets.channels
+  return declared && declared.length > 0 ? declared : [...WORKSPACE_CHANNELS]
+}
 
 export class WorkspaceValidationError extends Error {
   readonly problems: string[]
@@ -57,6 +68,15 @@ export function validateWorkspace(def: WorkspaceDefinition): WorkspaceDefinition
 
   if (!MANIFEST_ID_PATTERN.test(def.manifestId)) {
     problems.push(`manifest id "${def.manifestId}" must match ${MANIFEST_ID_PATTERN}`)
+  }
+
+  for (const channel of def.targets?.channels ?? []) {
+    if (!WORKSPACE_CHANNELS.includes(channel)) {
+      problems.push(`unknown channel "${channel}" (expected ${WORKSPACE_CHANNELS.join(' or ')})`)
+    }
+  }
+  if (def.targets?.channels?.length && def.targets.android !== true) {
+    problems.push('channels is only meaningful with android: true')
   }
 
   const cardNames = def.cards.map((c) => c.name)
@@ -185,6 +205,7 @@ export function buildWorkspace(def: WorkspaceDefinition): WorkspaceBundle {
     slug: def.slug,
     manifestId: def.manifestId,
     android: def.targets?.android === true,
+    channels: targetChannels(def),
     meta: def.meta,
     files,
   }
@@ -238,6 +259,7 @@ export function indexEntry(bundle: WorkspaceBundle): WorkspaceIndexEntry {
     cardCount: Object.keys(bundle.files).filter((path) => path.startsWith('tools/')).length,
     collectionCount: Object.keys(bundle.files).filter((path) => path.startsWith('collections/') && path !== 'collections/index.json').length,
     android: bundle.android,
+    ...(bundle.android ? { channels: bundle.channels } : {}),
     version: bundle.meta.version,
   }
 }

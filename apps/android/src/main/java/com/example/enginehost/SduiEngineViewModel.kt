@@ -202,8 +202,14 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     /** Card stack for the active workspace: the entry hub at index 0, pushed cards on top. */
     private var navigator: DivCardNavigator? = null
 
-    private val initialWorkspaces =
-        WorkspaceProvisioner.defaultWorkspaces.sortedByUsage(usageStore.usage())
+    /**
+     * The workspaces this install still has connected. A disconnected id stays on disk (packaged
+     * or downloaded) but is filtered out of every load, so it cannot respawn on the next launch
+     * or on a reload triggered by an import, a share or a gateway update.
+     */
+    private val initialWorkspaces = WorkspaceProvisioner.defaultWorkspaces
+        .filterNot { it.tenantId in usageStore.disconnectedIds() }
+        .sortedByUsage(usageStore.usage())
 
     /** Tenant whose workspace should be re-opened on the next launch, if any. */
     private val resumeTenantId: String? = usageStore.lastOpenedTenantId()
@@ -221,6 +227,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             activeWorkspace = WorkspaceProvisioner.firstOrEmpty(initialWorkspaces),
             workspaceLoadError = WorkspaceProvisioner.lastLoadFailure,
             isRestoringSession = shouldResumeWorkspace,
+            isGridView = usageStore.isGridView(),
             appId = appIdentityLabel
         )
     )
@@ -241,21 +248,28 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             // state instead of letting the coroutine throw.
             try {
                 _uiState.update { it.copy(keyPair = keyPair) }
-                WorkspaceProvisioner.defaultWorkspaces.forEach { spec ->
+                initialWorkspaces.forEach { spec ->
                     ensureTenantProvisioned(spec)
                 }
                 val dbFiles = workspaceManager.activeDatabaseFileNames()
                 _uiState.update {
                     it.copy(
                         activeDbFiles = dbFiles,
-                        statusBannerMessage = "${WorkspaceProvisioner.defaultWorkspaces.size} workspaces ready"
+                        statusBannerMessage = if (initialWorkspaces.isEmpty()) {
+                            "No workspaces connected"
+                        } else {
+                            "${initialWorkspaces.size} workspaces ready"
+                        }
                     )
                 }
                 // Resume the previously opened tenant on relaunch; otherwise land on the launcher.
                 val resumeSpec = resumeTenantId?.let { id ->
-                    WorkspaceProvisioner.defaultWorkspaces.firstOrNull { it.tenantId == id }
+                    initialWorkspaces.firstOrNull { it.tenantId == id }
                 }
-                if (resumeSpec != null && shouldResumeWorkspace) {
+                val landingSpec = initialWorkspaces.firstOrNull()
+                if (landingSpec == null) {
+                    finishSessionRestore()
+                } else if (resumeSpec != null && shouldResumeWorkspace) {
                     switchWorkspace(
                         resumeSpec,
                         openDedicatedScreen = true,
@@ -265,7 +279,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                     )
                 } else {
                     switchWorkspace(
-                        WorkspaceProvisioner.defaultWorkspaces.first(),
+                        landingSpec,
                         openDedicatedScreen = false,
                         onlyWhileActive = landingTenantId
                     )
@@ -498,6 +512,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 is WorkspaceSharePackager.Verdict.Accepted -> {
                     val stored = WorkspaceSharePackager.install(verdict, filesDir)
                     if (stored.ok) {
+                        usageStore.clearDisconnected(verdict.bundle.id)
                         reloadWorkspacePackages()
                         Result.success(verdict.bundle.id)
                     } else {
@@ -517,6 +532,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
         val outcome = DevWorkspaceImport.importFromBytes("", bytes, filesDir)
         return if (outcome.ok) {
+            outcome.id?.let { usageStore.clearDisconnected(it) }
             reloadWorkspacePackages()
             Result.success(outcome.id.orEmpty())
         } else {
@@ -975,8 +991,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         val watermark = engine.workspace.WorkspaceAccessPolicy.watermark(context, now)
         val specs = report.bundles
             .map { WorkspaceProvisioner.run { it.toSpec(now = now, watermark = watermark) } }
+            .filterNot { it.tenantId in usageStore.disconnectedIds() }
             .sortedByUsage(usageStore.usage())
-        if (specs.isEmpty()) return
         reloadWorkspaceIcons(report.bundles)
         _uiState.update { state ->
             val active = specs.firstOrNull { it.tenantId == state.activeWorkspace.tenantId }
@@ -1158,7 +1174,11 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     /** Installs a verified peer `.bin`, then rebuilds the workspace specs. */
     fun installVerifiedPeerShare(accepted: WorkspaceSharePackager.Verdict.Accepted): WorkspaceUpdate.Outcome {
         val outcome = WorkspaceSharePackager.install(accepted, context.filesDir)
-        if (outcome.ok) reloadWorkspacePackages()
+        if (outcome.ok) {
+            // Receiving it again is an explicit re-add, so it must not stay hidden as disconnected.
+            usageStore.clearDisconnected(accepted.bundle.id)
+            reloadWorkspacePackages()
+        }
         return outcome
     }
 
@@ -1537,8 +1557,9 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     }
 
     fun toggleLauncherLayoutMode() {
+        val nextGrid = !_uiState.value.isGridView
+        usageStore.setGridView(nextGrid)
         _uiState.update {
-            val nextGrid = !it.isGridView
             it.copy(
                 isGridView = nextGrid,
                 statusBannerMessage = if (nextGrid) "2-Column Grid Launcher Active" else "List View Launcher Active"
@@ -1599,23 +1620,25 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         }
     }
 
+    /**
+     * Removes a workspace from the launcher for good.
+     *
+     * The id is remembered as disconnected, because the bundle itself is not always ours to
+     * delete: a packaged demo lives in the APK's assets and a gateway update can be re-fetched.
+     * Clearing the on-device copies as well means an updated or imported workspace disappears
+     * instead of reappearing from `workspace_updates/` on the next load. Disconnecting the last
+     * workspace is allowed — the launcher renders its empty state.
+     */
     fun disconnectWorkspace(tenantId: String) {
         val current = _uiState.value.workspaces
-        if (current.size <= 1) {
-            _uiState.update {
-                it.copy(statusBannerMessage = "At least one workspace must remain connected")
-            }
-            return
-        }
         usageStore.forget(tenantId)
-        val removed = current.firstOrNull { it.tenantId == tenantId }
-        if (removed != null && !removed.isBuiltInDemo) {
-            WorkspaceUpdate.clear(tenantId, context.filesDir)
-            WorkspaceRepository.unload(tenantId, context.filesDir)
-        }
+        usageStore.markDisconnected(tenantId)
+        WorkspaceUpdate.clear(tenantId, context.filesDir)
+        WorkspaceRepository.unload(tenantId, context.filesDir)
         val remaining = current.filterNot { it.tenantId == tenantId }
-        val nextActive = if (_uiState.value.activeWorkspace.tenantId == tenantId) {
-            remaining.first()
+        val closing = _uiState.value.activeWorkspace.tenantId == tenantId
+        val nextActive = if (closing) {
+            WorkspaceProvisioner.firstOrEmpty(remaining)
         } else {
             _uiState.value.activeWorkspace
         }
@@ -1626,6 +1649,10 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 isWorkspaceOpen = false,
                 statusBannerMessage = "Disconnected workspace $tenantId"
             )
+        }
+        if (remaining.isEmpty()) {
+            activeRouter = null
+            navigator = null
         }
     }
 
@@ -1713,6 +1740,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 SeedOrder("Signature Espresso", "CSP-01", 4.50, 1, "TERM-01", "OPEN")
             )
         )
+        usageStore.clearDisconnected(cleanId)
         _uiState.update { state ->
             val updatedList = state.workspaces.filterNot { it.tenantId == cleanId } + newSpec
             val updatedTools = state.tenantToolsMap.toMutableMap().apply {
@@ -1761,6 +1789,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 SeedOrder("Signature Espresso", "CSP-01", 4.50, 1, terminalCode.ifBlank { "TERM-01" }, "OPEN")
             )
         )
+        usageStore.clearDisconnected(cleanId)
         _uiState.update { state ->
             val updatedList = state.workspaces.filterNot { it.tenantId == cleanId } + newSpec
             val updatedTools = state.tenantToolsMap.toMutableMap().apply {
