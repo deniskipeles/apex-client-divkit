@@ -1,5 +1,9 @@
 package com.example
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -10,12 +14,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.example.enginehost.SduiEngineUiState
 import com.example.ui.NotificationTrayActions
 import com.example.ui.NotificationsTabContent
+import com.example.ui.rememberMaxSheetHeight
 import com.example.ui.theme.MyApplicationTheme
-import engine.notifications.NotificationSeed
-import engine.notifications.WorkspaceNotification
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,6 +28,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import engine.notifications.NotificationSeed
+import engine.notifications.WorkspaceNotification
 
 /**
  * Robolectric + Compose UI tests for the full-page Notifications tab.
@@ -63,14 +70,16 @@ class NotificationsTabUiTest {
     private fun render(
         uiState: SduiEngineUiState,
         actions: NotificationTrayActions = NotificationTrayActions(),
-        showHeader: Boolean = true
+        showHeader: Boolean = true,
+        fillHeight: Boolean = true
     ) {
         composeRule.setContent {
             MyApplicationTheme {
                 NotificationsTabContent(
                     uiState = uiState,
                     actions = actions,
-                    showHeader = showHeader
+                    showHeader = showHeader,
+                    fillHeight = fillHeight
                 )
             }
         }
@@ -187,6 +196,43 @@ class NotificationsTabUiTest {
         composeRule.onNodeWithTag("notifications_tab_mark_all_read").assertIsDisplayed()
         composeRule.onNodeWithTag("notifications_tab_settings_button").assertIsDisplayed()
         composeRule.onNodeWithTag("notification_group_marketing_ws").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the tab renders at its content height inside a sheet`() {
+        // The workspace bottom sheet caps the body with `heightIn(max = …)` instead of sizing the
+        // sheet, so the tab must not demand the whole window (`weight(1f)` on an unbounded parent
+        // would throw) and must keep its feed reachable.
+        composeRule.setContent {
+            MyApplicationTheme {
+                Box(modifier = Modifier.heightIn(max = rememberMaxSheetHeight())) {
+                    NotificationsTabContent(
+                        uiState = state(),
+                        actions = NotificationTrayActions(),
+                        showHeader = false,
+                        fillHeight = false
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("notifications_tab_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("notification_group_marketing_ws").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a sheet caps its body below the window height`() {
+        var screenDp = 0
+        var max: Dp? = null
+        composeRule.setContent {
+            MyApplicationTheme {
+                screenDp = LocalConfiguration.current.screenHeightDp
+                max = rememberMaxSheetHeight()
+            }
+        }
+        composeRule.waitForIdle()
+        // ⅞ leaves the ⅛ gap the sheet's own drag gesture needs at the top.
+        assertEquals((screenDp * 0.875f).dp, max!!)
+        assertTrue(max!! < screenDp.dp)
     }
 
     @Test

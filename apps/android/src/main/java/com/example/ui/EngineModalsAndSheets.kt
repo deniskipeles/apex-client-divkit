@@ -56,7 +56,8 @@ fun AppSettingsBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        contentWindowInsets = { WindowInsets.ime },
+        sheetState = rememberModalBottomSheetState(),
+        contentWindowInsets = { BottomSheetDefaults.windowInsets },
         containerColor = colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
@@ -64,7 +65,7 @@ fun AppSettingsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
+                .heightIn(max = rememberMaxSheetHeight())
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),
@@ -391,7 +392,8 @@ fun ConnectNewWorkspaceBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        contentWindowInsets = { WindowInsets.ime },
+        sheetState = rememberModalBottomSheetState(),
+        contentWindowInsets = { BottomSheetDefaults.windowInsets },
         containerColor = colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
@@ -399,7 +401,7 @@ fun ConnectNewWorkspaceBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
+                .heightIn(max = rememberMaxSheetHeight())
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),
@@ -562,16 +564,16 @@ fun WorkspaceSettingsBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        contentWindowInsets = { WindowInsets.ime },
+        sheetState = rememberModalBottomSheetState(),
+        contentWindowInsets = { BottomSheetDefaults.windowInsets },
         containerColor = colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        modifier = Modifier.fillMaxHeight(0.92f)
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         SyncSheetDialogBars(colorScheme.surface)
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
+                .fillMaxWidth()
+                .heightIn(max = rememberMaxSheetHeight())
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp)
                 .padding(bottom = 24.dp),

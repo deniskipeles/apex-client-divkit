@@ -166,6 +166,11 @@ The committed copy is `apps/dev-server/client/public/workspaces/<slug>/`. The AP
 `demo/<workspace-id>/` resources are generated from it by the `syncDemoWorkspaces` Gradle task,
 so the repository holds one copy and the app still ships the bundles.
 
+A workspace names the channels it ships in with `targets.channels` in its definition
+(`['dev']` for the `acme_pos` showcase, `['dev', 'prod']` for the operator workspaces, which is
+also the default). Both Gradle tasks read that catalogue entry, so `dev` and `prod` ship
+different sets: `acme_pos` never reaches a production APK, and `motorbike` ships in both.
+
 | channel | command | ships | runtime import |
 | --- | --- | --- | --- |
 | `dev` | `./gradlew assembleDevDebug` | plaintext JSON | DivKit card, collection schema, icon `.zip` |

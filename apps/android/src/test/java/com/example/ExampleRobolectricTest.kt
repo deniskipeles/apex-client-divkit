@@ -1,7 +1,10 @@
 package com.example
 
 import android.content.Context
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import com.example.enginehost.SduiEngineViewModel
+import com.example.enginehost.TenantUsageStore
 import com.example.enginehost.WorkspaceProvisioner
 import engine.crypto.Ed25519
 import engine.crypto.PayloadVerifier
@@ -20,11 +23,13 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -179,6 +184,50 @@ class ExampleRobolectricTest {
         assertEquals("ACM-101", firstRow["sku"]?.jsonPrimitive?.contentOrNull)
         assertNotNull(firstRow["price"])
         assertNotNull(firstRow["stock"])
+    }
+
+    @Test
+    fun `disconnecting the last workspace leaves an empty launcher and stays disconnected`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = TenantUsageStore(context)
+        val viewModel = SduiEngineViewModel(context)
+        val mainLooper = shadowOf(Looper.getMainLooper())
+
+        val ids = viewModel.uiState.value.workspaces.map { it.tenantId }
+        assertTrue("the packaged workspaces must load first: $ids", ids.isNotEmpty())
+
+        ids.forEach { viewModel.disconnectWorkspace(it) }
+        mainLooper.idle()
+
+        val state = viewModel.uiState.value
+        assertTrue("every workspace was disconnected: ${state.workspaces.map { it.tenantId }}", state.workspaces.isEmpty())
+        assertFalse(state.isWorkspaceOpen)
+        assertEquals("", state.activeWorkspace.tenantId)
+        assertEquals(ids.toSet(), store.disconnectedIds())
+
+        // A reload — an import, a share or a gateway update all end here — must not respawn them.
+        viewModel.reloadWorkspacePackages()
+        mainLooper.idle()
+        assertTrue(
+            "a disconnected workspace respawned on reload: ${viewModel.uiState.value.workspaces.map { it.tenantId }}",
+            viewModel.uiState.value.workspaces.isEmpty()
+        )
+
+        ids.forEach { store.clearDisconnected(it) }
+    }
+
+    @Test
+    fun `the launcher layout mode is read back from the store`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = TenantUsageStore(context)
+        store.setGridView(false)
+
+        val viewModel = SduiEngineViewModel(context)
+        assertFalse("list view must survive a restart", viewModel.uiState.value.isGridView)
+
+        viewModel.toggleLauncherLayoutMode()
+        assertTrue(viewModel.uiState.value.isGridView)
+        assertTrue(TenantUsageStore(context).isGridView())
     }
 
     @Test

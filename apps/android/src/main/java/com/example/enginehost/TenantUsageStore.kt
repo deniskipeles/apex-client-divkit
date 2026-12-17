@@ -76,6 +76,31 @@ class TenantUsageStore(context: Context) {
             .apply()
     }
 
+    fun isGridView(): Boolean = prefs.getBoolean(KEY_GRID_VIEW, true)
+
+    fun setGridView(isGrid: Boolean) {
+        prefs.edit().putBoolean(KEY_GRID_VIEW, isGrid).apply()
+    }
+
+    /**
+     * Tenants the operator disconnected. The packaged and downloaded bundles stay on disk, so
+     * this set is what keeps [WorkspaceRepository.loadAll] from respawning them on the next
+     * launch or on any later reload (an import, a share, a gateway update).
+     */
+    fun disconnectedIds(): Set<String> =
+        prefs.getStringSet(KEY_DISCONNECTED, emptySet())?.toSet() ?: emptySet()
+
+    fun markDisconnected(tenantId: String) {
+        prefs.edit().putStringSet(KEY_DISCONNECTED, disconnectedIds() + tenantId).apply()
+    }
+
+    fun clearDisconnected(tenantId: String) {
+        val current = disconnectedIds()
+        if (tenantId in current) {
+            prefs.edit().putStringSet(KEY_DISCONNECTED, current - tenantId).apply()
+        }
+    }
+
     private fun write(map: Map<String, TenantUsage>) {
         val encoded = map.entries.joinToString(";") { (id, u) ->
             "$id,${u.visitCount},${u.lastUsedEpochMs}"
@@ -88,6 +113,8 @@ class TenantUsageStore(context: Context) {
         const val KEY_USAGE = "tenant_usage"
         const val KEY_LAST_TENANT = "last_opened_tenant"
         const val KEY_WORKSPACE_OPEN = "last_workspace_open"
+        const val KEY_GRID_VIEW = "launcher_grid_view"
+        const val KEY_DISCONNECTED = "disconnected_tenants"
     }
 }
 
