@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,9 +49,8 @@ import engine.share.ShareQr
 import engine.workspace.WorkspaceSharePackager
 import engine.workspace.WorkspaceUpdate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 
 /**
  * Receiver half of a peer share. The QR is scanned by the existing launcher/workspace scanner;
@@ -70,6 +70,7 @@ fun WorkspaceReceiveSheet(
     var verdict by remember { mutableStateOf<WorkspaceSharePackager.Verdict?>(null) }
     var installOutcome by remember { mutableStateOf<WorkspaceUpdate.Outcome?>(null) }
     var retryNonce by remember { mutableStateOf(0) }
+    val engineState by PeerShareEngine.stateFlow.collectAsState()
 
     fun recheck() {
         gate = ShareProtocolGate.inspectReceive(context)
@@ -109,12 +110,11 @@ fun WorkspaceReceiveSheet(
         busy = true
         verdict = null
         installOutcome = null
-        status = "Connecting to hotspot…"
-        val received = suspendCancellableCoroutine<WorkspaceSharePackager.Verdict> { cont ->
-            PeerShareEngine.receiveFromQr(context, qr) { result ->
-                if (cont.isActive) cont.resume(result)
-            }
-        }
+        status = "Connecting to ${qr.ssid ?: qr.url}…"
+        // Let the sheet animation settle: requesting the network in the same frame the sheet
+        // opens makes some OEM ROMs auto-cancel the system "Connect to device?" prompt.
+        delay(350)
+        val received = PeerShareEngine.receiveFromQrSuspending(context, qr)
         verdict = received
         if (received is WorkspaceSharePackager.Verdict.Accepted) {
             status = "Installing…"
@@ -130,7 +130,7 @@ fun WorkspaceReceiveSheet(
     }
 
     DisposableEffect(Unit) {
-        onDispose { PeerShareEngine.stop() }
+        onDispose { PeerShareEngine.stopReceive() }
     }
 
     Column(
@@ -159,6 +159,14 @@ fun WorkspaceReceiveSheet(
             ReceiveGateSection(gate, onFix = { fix(it) }, onRecheck = { recheck() })
         } else {
             Text(status, style = MaterialTheme.typography.bodyMedium)
+            if (engineState.status.isNotBlank() && engineState.status != status) {
+                Text(
+                    engineState.status,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("receive_engine_status")
+                )
+            }
             when (val result = verdict) {
                 is WorkspaceSharePackager.Verdict.Accepted -> {
                     val outcome = installOutcome

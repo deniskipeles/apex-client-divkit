@@ -17,7 +17,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -40,6 +42,12 @@ class PeerShareHttpTest {
         server = embeddedServer(ServerCIO, port = 0) {
             routing {
                 get("/file") {
+                    call.respondBytes(
+                        "content-length body".toByteArray(),
+                        ContentType.Application.OctetStream
+                    )
+                }
+                get("/share/workspace.bin") {
                     call.respondBytes(
                         "content-length body".toByteArray(),
                         ContentType.Application.OctetStream
@@ -116,6 +124,22 @@ class PeerShareHttpTest {
             """{"proto":"${PeerShareEngine.PROTO}","url":"http://192.168.49.1:8089/share/workspace.bin","sha256":"abc","workspaceId":"x"}"""
         )!!
         assertNull(legacy.sec)
+        assertNull(legacy.lanUrl)
+    }
+
+    @Test
+    fun shareQrCarriesTheOptionalLanFallback() {
+        val qr = ShareQr(
+            url = "http://192.168.49.1:8089/share/workspace.bin",
+            sha256 = "abc",
+            workspaceId = "chama_ledger",
+            ssid = "AndroidShare_7004",
+            psk = "secret",
+            sec = "wpa2",
+            lanUrl = "http://192.168.121.248:8089/share/workspace.bin"
+        )
+        val parsed = ShareQr.parse(qr.encode())!!
+        assertEquals("http://192.168.121.248:8089/share/workspace.bin", parsed.lanUrl)
     }
 
     @Test
@@ -124,6 +148,30 @@ class PeerShareHttpTest {
             PeerShareEngine.selectHotspotIpv4(
                 listOf("wlan0" to "192.168.121.248"),
                 setOf("192.168.121.248")
+            )
+        )
+    }
+
+    @Test
+    fun hotspotSelectionIgnoresANewNonApAddressUntilPollingEnds() {
+        val candidates = listOf("wlan0" to "192.168.121.248", "rmnet_data0" to "10.20.30.40")
+        assertNull(
+            PeerShareEngine.selectHotspotIpv4(candidates, emptySet(), allowGenericFallback = false)
+        )
+        assertEquals(
+            "192.168.121.248",
+            PeerShareEngine.selectHotspotIpv4(candidates, emptySet(), allowGenericFallback = true)
+        )
+    }
+
+    @Test
+    fun hotspotSelectionAcceptsASingleRadioApThatReusesWlan0() {
+        assertEquals(
+            "192.168.43.1",
+            PeerShareEngine.selectHotspotIpv4(
+                listOf("wlan0" to "192.168.43.1"),
+                setOf("192.168.121.248"),
+                allowGenericFallback = false
             )
         )
     }
@@ -163,6 +211,80 @@ class PeerShareHttpTest {
                 "192.168.49.1"
             )
         )
+    }
+
+    @Test
+    fun inferredGatewayIsTheFirstHostOfTheSubnet() {
+        assertEquals("192.168.121.1", PeerShareEngine.inferSubnetGateway("192.168.121.45"))
+        assertEquals("192.168.43.1", PeerShareEngine.inferSubnetGateway("192.168.43.17"))
+        assertNull(PeerShareEngine.inferSubnetGateway("192.168.43"))
+        assertNull(PeerShareEngine.inferSubnetGateway("not-an-address"))
+    }
+
+    @Test
+    fun candidateUrlsTryTheAdvertisedAddressThenTheHotspotGateways() {
+        assertEquals(
+            listOf(
+                "http://192.168.121.248:8089/share/workspace.bin",
+                "http://192.168.43.1:8089/share/workspace.bin",
+                "http://192.168.1.5:8089/share/workspace.bin"
+            ),
+            PeerShareEngine.candidateUrls(
+                url = "http://192.168.121.248:8089/share/workspace.bin",
+                gatewayIp = "192.168.43.1",
+                localIp = "192.168.43.17",
+                extra = listOf("http://192.168.1.5:8089/share/workspace.bin")
+            )
+        )
+    }
+
+    @Test
+    fun candidateUrlsInferTheGatewayWhenThePlatformReportsNone() {
+        assertEquals(
+            listOf(
+                "http://192.168.43.7:8089/share/workspace.bin",
+                "http://192.168.43.1:8089/share/workspace.bin"
+            ),
+            PeerShareEngine.candidateUrls(
+                url = "http://192.168.43.7:8089/share/workspace.bin",
+                gatewayIp = null,
+                localIp = "192.168.43.17"
+            )
+        )
+    }
+
+    @Test
+    fun downloadFromCandidatesFallsBackPastAnUnreachableAddress() = runBlocking {
+        startServer()
+        val deadPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+        val attempted = mutableListOf<String>()
+        val result = PeerShareEngine.downloadFromCandidates(
+            candidates = listOf(
+                "http://127.0.0.1:$deadPort/share/workspace.bin",
+                "http://127.0.0.1:$port/share/workspace.bin"
+            ),
+            onAttempt = { attempted += it }
+        )
+        val (url, bytes) = result.getOrThrow()
+        assertEquals("http://127.0.0.1:$port/share/workspace.bin", url)
+        assertArrayEquals("content-length body".toByteArray(), bytes)
+        assertEquals(
+            listOf(
+                "http://127.0.0.1:$deadPort/share/workspace.bin",
+                "http://127.0.0.1:$port/share/workspace.bin"
+            ),
+            attempted
+        )
+    }
+
+    @Test
+    fun downloadFromCandidatesReportsTheLastFailure() = runBlocking {
+        val deadPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+        val result = PeerShareEngine.downloadFromCandidates(
+            listOf("http://127.0.0.1:$deadPort/share/workspace.bin")
+        )
+        assertTrue(result.isFailure)
+        assertNotNull(result.exceptionOrNull())
     }
 
     private var received: String = ""

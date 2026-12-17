@@ -100,7 +100,6 @@ fun WorkspaceShareSheet(spec: TenantWorkspaceSpec) {
 
     LaunchedEffect(gate.ready, spec.tenantId) {
         if (!gate.ready) return@LaunchedEffect
-        PeerShareEngine.stop()
         pkg = null
         message = ""
         val result = withContext(Dispatchers.IO) {
@@ -119,7 +118,7 @@ fun WorkspaceShareSheet(spec: TenantWorkspaceSpec) {
     }
 
     DisposableEffect(Unit) {
-        onDispose { PeerShareEngine.stop() }
+        onDispose { PeerShareEngine.stopSend() }
     }
 
     Column(
