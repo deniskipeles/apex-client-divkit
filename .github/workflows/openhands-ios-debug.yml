@@ -46,6 +46,7 @@ jobs:
   engine:
     name: Engine package (swift test)
     runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +71,7 @@ jobs:
   app:
     name: App target (simulator)
     runs-on: macos-15
+    timeout-minutes: 45
     needs: engine
     steps:
       - uses: actions/checkout@v4
@@ -176,7 +178,8 @@ jobs:
       - name: Upload the debug build
         uses: actions/upload-artifact@v4
         with:
-          name: apex-ios-debug-${{ github.ref_name }}-${{ env.APEX_CHANNEL }}
+          # `github.ref_name` contains a `/` on a branch, which an artifact name rejects.
+          name: apex-ios-debug-run${{ github.run_number }}-${{ env.APEX_CHANNEL }}
           path: apps/ios/build/artifacts/
           retention-days: 14
 
@@ -188,7 +191,7 @@ jobs:
             echo "- Channel: \`$APEX_CHANNEL\`"
             echo "- Simulator: ${{ steps.simulator.outputs.name }}"
             echo "- Workspaces: $(python3 -c "import json;print(', '.join(json.load(open('apps/ios/Workspaces/workspaces.json'))['workspaces']))")"
-            echo "- App: \`ApexClient.app\` (Debug, unsigned) in the \`apex-ios-debug-${{ github.ref_name }}-${{ env.APEX_CHANNEL }}\` artifact"
+            echo "- App: \`ApexClient.app\` (Debug, unsigned) in the \`apex-ios-debug-run${{ github.run_number }}-${{ env.APEX_CHANNEL }}\` artifact"
             echo
             echo "Install with: \`xcrun simctl install booted ApexClient.app\`."
           } >> "$GITHUB_STEP_SUMMARY"
