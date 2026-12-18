@@ -83,7 +83,7 @@ final class CardContainerView: UIView {
                 case .matchParent: return 0
                 case .wrapContent:
                     let childWidth = child.width.fixed ?? contentWidth
-                    return child.view.sizeThatFits(CGSize(width: childWidth, height: .greatestFiniteMagnitude)).height
+                    return child.view.sizeThatFits(CGSize(width: childWidth, height: CGFloat.greatestFiniteMagnitude)).height
                 }
             }
             let flexible = children.indices.filter { children[$0].height == .matchParent }
@@ -122,7 +122,7 @@ final class CardContainerView: UIView {
             case let .fixed(value): return value
             case .matchParent: return 0
             case .wrapContent:
-                return child.view.sizeThatFits(CGSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).width
+                return child.view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)).width
             }
         }
         let flexible = children.indices.filter { children[$0].width == .matchParent }
@@ -242,8 +242,8 @@ final class CardRenderer {
     private func textNode(_ node: JsonValue) -> UIView {
         let label = UILabel()
         label.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
-        label.font = UIFont(
-            systemFontOfSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14),
+        label.font = UIFont.systemFont(
+            ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14),
             weight: fontWeight(node["font_weight"]?.stringOrNull)
         )
         label.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
@@ -387,7 +387,7 @@ final class CardRenderer {
                let name = typed["variable_name"]?.stringOrNull {
                 let value = typed["value"]?["value"] ?? typed["value"] ?? .null
                 let resolved = DivExpression.resolvePayload(value, variables: variables)
-                onInput(name, resolved.contentOrNull)
+                onInput(name, resolved.contentOrNull ?? "")
                 return
             }
             onAction(CardAction(url: "", payload: nil, logID: action["log_id"]?.stringOrNull, typed: typed))
