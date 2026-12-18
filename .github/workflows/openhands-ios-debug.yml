@@ -105,6 +105,7 @@ jobs:
         working-directory: apps/ios
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \

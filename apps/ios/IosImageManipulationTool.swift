@@ -3,6 +3,7 @@ import UIKit
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import Vision
+import Engine
 
 /// Native iOS Image Manipulation Bridge implementing KMP ToolHandler
 /// Powered by Apple CoreImage and Vision framework (built into the OS)

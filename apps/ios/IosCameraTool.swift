@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import UIKit
+import Engine
 
 /// Native iOS Camera Hardware Bridge implementing KMP ToolHandler
 /// Listens to "tools://camera" and "hardware.camera@1" on iOS

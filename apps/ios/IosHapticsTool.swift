@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import AudioToolbox
+import Engine
 
 /// Native iOS Tactile Actuator implementing KMP ToolHandler
 /// Maps to "tools://haptics" and "hardware.haptics@1" on iOS
