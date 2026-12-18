@@ -9,20 +9,27 @@ public final class BiometricsTool: ToolHandler {
     public let capability = "auth.biometrics@1"
     public let requiredPermissions: Set<String> = ["NSFaceIDUsageDescription"]
 
+    /// The OS credential prompt, installed by the app (`LAContext.evaluatePolicy`). With no
+    /// sink the tool fails closed: a refund or void must never be "approved" by an unverified
+    /// PIN, which is what `pin.isNotBlank()` used to do.
+    public nonisolated(unsafe) static var sink: ((_ prompt: String) async -> Bool)?
+
     public init() {}
 
     public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
         let prompt = args["prompt"] ?? "Supervisor Authorization Required"
         let requiredRole = args["required_role"] ?? "SUPERVISOR"
-        let pin = args["pin"]
-        let authenticated = pin == nil || pin == "1234" || pin == "0000" || !(pin ?? "").isEmpty
-        let token = "bio_tok_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10))
-
+        guard let sink = BiometricsTool.sink else {
+            return .unsupported(tool: capability, reason: "No device-credential host is installed")
+        }
+        let authenticated = await sink(prompt)
         guard authenticated else {
             return .failed(tool: capability, message: "Supervisor authentication failed")
         }
+        let token = "bio_tok_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10))
         return ToolSupport.success([
             "state": "ok",
+            "status": "AUTHORIZED",
             "authenticated": true,
             "role": requiredRole,
             "auth_token": token,
@@ -46,7 +53,10 @@ public final class ClipboardTool: ToolHandler {
     public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
         let op = args["op"] ?? args["action"] ?? "copy"
         let text = args["text"] ?? args["content"] ?? ""
-        let current = ClipboardTool.sink?(op, text) ?? text
+        guard let sink = ClipboardTool.sink else {
+            return .unsupported(tool: capability, reason: "No pasteboard host is installed")
+        }
+        let current = sink(op, text) ?? text
         return ToolSupport.success([
             "state": "ok",
             "op": op,

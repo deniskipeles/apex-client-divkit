@@ -1,0 +1,68 @@
+# XcodeGen spec for the iOS host. The portable engine lives in the SwiftPM package beside this
+# file (`Sources/Engine`, `Sources/Contract`) and is linked as a local package, so the same code
+# runs in `swift test` on Linux and in the app on a simulator.
+#
+#   brew install xcodegen
+#   scripts/sync-workspaces.sh          # dev bundles -> Workspaces/
+#   xcodegen generate
+#   open ApexClient.xcodeproj
+name: ApexClient
+
+options:
+  bundleIdPrefix: io.apexkit.client
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  Engine:
+    path: .
+
+settings:
+  base:
+    # Swift 5 language mode: the host is UIKit code, and Swift 6's strict concurrency would
+    # demand `@MainActor` annotations the portable engine does not use.
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # The dev channel renders the plaintext bundles the dev-server authors, so a card edit is a
+    # resource copy rather than an engine rebuild. `APEX_CHANNEL=prod` seals them instead.
+    APEX_CHANNEL: dev
+    APEX_APP_KEY: ""
+    APEX_WORKSPACE_KEY: ""
+
+targets:
+  ApexClient:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: AppDelegate.swift
+      - path: IosBeeperTool.swift
+      - path: IosCameraTool.swift
+      - path: IosHapticsTool.swift
+      - path: IosImageManipulationTool.swift
+      - path: IosScannerTool.swift
+      - path: IosVectorizeTool.swift
+      - path: Workspaces
+        type: folder
+        optional: true
+    dependencies:
+      - package: Engine
+        product: Engine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.apexkit.client.terminal
+        PRODUCT_NAME: ApexClient
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    scheme:
+      testTargets: []
+      gatherCoverageData: false

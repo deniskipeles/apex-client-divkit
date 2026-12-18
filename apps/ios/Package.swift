@@ -27,6 +27,7 @@ let package = Package(
     ],
     targets: [
         .systemLibrary(name: "CSQLite", path: "CSQLite"),
+        .systemLibrary(name: "CZlib", path: "CZlib"),
         .target(
             name: "Contract",
             dependencies: [
@@ -36,7 +37,12 @@ let package = Package(
         ),
         .target(
             name: "Engine",
-            dependencies: ["Contract", "CSQLite"],
+            dependencies: [
+                "Contract",
+                "CSQLite",
+                "CZlib",
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
+            ],
             path: "Sources/Engine"
         ),
         .testTarget(

@@ -1,0 +1,584 @@
+import Foundation
+
+public struct WorkspacePage: Sendable, Equatable {
+    public let id: String
+    public let body: JsonValue
+
+    public init(id: String, body: JsonValue) {
+        self.id = id
+        self.body = body
+    }
+}
+
+public struct WorkspaceTab: Sendable, Equatable {
+    public let id: String
+    public let label: String
+    public let icon: String
+    public let actions: [JsonValue]
+
+    public init(id: String, label: String, icon: String = "", actions: [JsonValue] = []) {
+        self.id = id
+        self.label = label
+        self.icon = icon
+        self.actions = actions
+    }
+}
+
+/// A `bottom_sheet` block lifted out of the page. The host presents it while `isVisible`.
+public struct WorkspaceSheet: Sendable, Equatable {
+    public let id: String
+    public let title: String
+    public let document: JsonValue
+    public let dismissActions: [JsonValue]
+    public let isVisible: Bool
+
+    public init(id: String, title: String, document: JsonValue, dismissActions: [JsonValue], isVisible: Bool) {
+        self.id = id
+        self.title = title
+        self.document = document
+        self.dismissActions = dismissActions
+        self.isVisible = isVisible
+    }
+}
+
+/// A card document ready for DivKit, plus what the host needs to keep it live.
+public struct DivCardRenderResult: Sendable {
+    public let cardId: String
+    public let pageId: String
+    public let document: JsonValue
+    /// Variable declarations from the hub (`owner.pay_method` → `"M-Pesa"`).
+    public let declaredVariables: [String: String]
+    /// Variables whose change requires a re-render (`json_list` data, sheet guards, charts).
+    public let watchedVariables: Set<String>
+    public let tabs: [WorkspaceTab]
+    public let sheets: [WorkspaceSheet]
+    public let pageIds: [String]
+
+    public init(
+        cardId: String,
+        pageId: String,
+        document: JsonValue,
+        declaredVariables: [String: String],
+        watchedVariables: Set<String>,
+        tabs: [WorkspaceTab],
+        sheets: [WorkspaceSheet],
+        pageIds: [String]
+    ) {
+        self.cardId = cardId
+        self.pageId = pageId
+        self.document = document
+        self.declaredVariables = declaredVariables
+        self.watchedVariables = watchedVariables
+        self.tabs = tabs
+        self.sheets = sheets
+        self.pageIds = pageIds
+    }
+}
+
+/// Turns a workspace bundle into DivKit documents.
+///
+/// The bundles are authored for the terminal's block vocabulary (`sdui_nav`, `json_list`,
+/// `button`, `bottom_sheet`, `camera_viewfinder`, `sdui_chart`). DivKit renders standard nodes,
+/// so this renderer adapts the dialect: navigation pages become documents the host switches
+/// between, list rows are expanded from their `data_var`, buttons become tappable text nodes,
+/// sheets are lifted to the host, and charts become text bars. Nothing here is workspace
+/// specific, so any bundle renders.
+public final class DivCardRenderer {
+    public let bundle: WorkspaceBundle
+    public let workspaceId: String
+    public let pages: [WorkspacePage]
+    public let tabs: [WorkspaceTab]
+    public let initialPage: String
+    public let declaredVariables: [String: String]
+
+    private let hubTimers: JsonValue?
+
+    public init(bundle: WorkspaceBundle, workspaceId: String? = nil) {
+        self.bundle = bundle
+        self.workspaceId = workspaceId ?? bundle.id
+        let extracted = DivCardRenderer.extractPages(hub: bundle.hub)
+        pages = extracted.pages
+        tabs = extracted.tabs
+        initialPage = extracted.initial
+        declaredVariables = DivCardRenderer.declaredVariables(hub: bundle.hub)
+        hubTimers = bundle.hub["card"]?["timers"]
+    }
+
+    public var pageIds: [String] { pages.map(\.id) }
+
+    public func page(_ id: String?) -> WorkspacePage {
+        guard let id, let match = pages.first(where: { $0.id == id }) else {
+            return pages.first(where: { $0.id == initialPage }) ?? pages[0]
+        }
+        return match
+    }
+
+    /// Renders one page. `variables` is the current host state; it overrides the hub defaults.
+    public func render(pageId: String? = nil, variables: [String: String] = [:]) -> DivCardRenderResult {
+        let page = page(pageId)
+        return renderDocument(id: page.id, body: page.body, variables: variables, tabs: tabs)
+    }
+
+    /// Renders one of the bundle's tool cards (`cards/<name>.json`), the document a
+    /// `nav://push?card=<name>` action pushes. It shares the hub's variable declarations.
+    public func renderCard(named name: String, variables: [String: String] = [:]) -> DivCardRenderResult? {
+        guard let body = bundle.card(named: name) else { return nil }
+        return renderDocument(id: name, body: body, variables: variables, tabs: [])
+    }
+
+    private func renderDocument(
+        id: String,
+        body source: JsonValue,
+        variables: [String: String],
+        tabs: [WorkspaceTab]
+    ) -> DivCardRenderResult {
+        var merged = declaredVariables
+        for (key, value) in variables { merged[key] = value }
+
+        let state = TransformState(variables: merged)
+        let body = transform(source, state) ?? .object([("type", .string("container"))])
+        let logId = "\(workspaceId)_\(id)"
+
+        var cardPairs: [(String, JsonValue)] = [
+            ("log_id", .string(logId)),
+            ("states", .array([.object([
+                ("state_id", .int(0)),
+                ("div", body)
+            ])]))
+        ]
+        if let hubTimers { cardPairs.append(("timers", hubTimers)) }
+
+        let document = JsonValue.object([("card", .object(cardPairs))])
+        return DivCardRenderResult(
+            cardId: logId,
+            pageId: id,
+            document: document,
+            declaredVariables: declaredVariables,
+            watchedVariables: state.watched,
+            tabs: tabs,
+            sheets: state.sheets,
+            pageIds: pageIds
+        )
+    }
+
+    // MARK: - Page extraction
+
+    private static func extractPages(hub: JsonValue) -> (pages: [WorkspacePage], tabs: [WorkspaceTab], initial: String) {
+        let firstStateDiv = hub["card"]?["states"]?.arrayValue?.first?["div"]
+        guard let div = firstStateDiv else {
+            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
+        }
+        guard div["type"]?.stringOrNull == "custom", div["custom_type"]?.stringOrNull == "sdui_nav" else {
+            return ([WorkspacePage(id: "hub", body: div)], [], "hub")
+        }
+        let props = div["custom_props"] ?? .object([])
+        let pages = (props["cards"]?.arrayValue ?? []).compactMap { entry -> WorkspacePage? in
+            guard let id = entry["id"]?.stringOrNull, let body = entry["div"] else { return nil }
+            return WorkspacePage(id: id, body: body)
+        }
+        let tabs = (props["tabs"]?.arrayValue ?? []).compactMap { entry -> WorkspaceTab? in
+            guard let id = entry["id"]?.stringOrNull else { return nil }
+            return WorkspaceTab(
+                id: id,
+                label: entry["label"]?.stringOrNull ?? id,
+                icon: entry["icon"]?.stringOrNull ?? "",
+                actions: entry["actions"]?.arrayValue ?? []
+            )
+        }
+        let initial = props["initial"]?.stringOrNull
+            ?? pages.first?.id
+            ?? "hub"
+        if pages.isEmpty {
+            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
+        }
+        return (pages, tabs, initial)
+    }
+
+    private static func declaredVariables(hub: JsonValue) -> [String: String] {
+        var out: [String: String] = [:]
+        for entry in hub["card"]?["variables"]?.arrayValue ?? [] {
+            guard let name = entry["name"]?.stringOrNull else { continue }
+            out[name] = entry["value"]?.contentOrNull ?? ""
+        }
+        return out
+    }
+
+    // MARK: - Node transformation
+
+    private final class TransformState {
+        let variables: [String: String]
+        var watched: Set<String> = []
+        var sheets: [WorkspaceSheet] = []
+
+        init(variables: [String: String]) {
+            self.variables = variables
+        }
+    }
+
+    private func transform(_ node: JsonValue, _ state: TransformState) -> JsonValue? {
+        guard let pairs = node.objectPairs else { return node }
+
+        if node["type"]?.stringOrNull == "custom" {
+            let customType = node["custom_type"]?.stringOrNull ?? ""
+            let props = node["custom_props"] ?? .object([])
+            switch customType.lowercased() {
+            case "sdui_nav":
+                return nestedNav(node, state)
+            case "json_list":
+                return jsonList(node, props, state)
+            case "button":
+                return button(node, props)
+            case "bottom_sheet":
+                collectSheet(node, props, state)
+                return nil
+            case "camera_viewfinder", "viewfinder":
+                return viewfinder(node, props)
+            case "sdui_chart", "chart", "bar_chart", "line_chart", "area_chart", "donut_chart", "pie_chart", "bar", "line", "area", "donut", "pie":
+                return chart(node, props, state)
+            default:
+                return placeholder(node, label: "Unsupported block: \(customType.isEmpty ? "custom" : customType)")
+            }
+        }
+
+        var out: [(String, JsonValue)] = []
+        for (key, value) in pairs {
+            switch key {
+            case "items", "pages", "body":
+                if let array = value.arrayValue {
+                    out.append((key, .array(array.compactMap { transform($0, state) })))
+                } else {
+                    out.append((key, value))
+                }
+            case "states":
+                if let array = value.arrayValue {
+                    out.append((key, .array(array.map { entry -> JsonValue in
+                        guard let entryPairs = entry.objectPairs else { return entry }
+                        return .object(entryPairs.map { pair in
+                            pair.0 == "div" ? (pair.0, transform(pair.1, state) ?? .object([])) : pair
+                        })
+                    })))
+                } else {
+                    out.append((key, value))
+                }
+            default:
+                out.append((key, value))
+            }
+        }
+        return .object(out)
+    }
+
+    /// A nested `sdui_nav` renders its initial page; the outer navigation owns the tab bar.
+    private func nestedNav(_ node: JsonValue, _ state: TransformState) -> JsonValue? {
+        let props = node["custom_props"] ?? .object([])
+        let initial = props["initial"]?.stringOrNull
+        let page = (props["cards"]?.arrayValue ?? []).first { $0["id"]?.stringOrNull == initial }
+            ?? props["cards"]?.arrayValue?.first
+        guard let body = page?["div"] else { return nil }
+        return transform(body, state)
+    }
+
+    private func button(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
+        var out = basePairs(node)
+        out.append(("type", .string("text")))
+        if let text = props["text"] { out.append(("text", text)) }
+        for key in ["font_size", "font_weight", "text_color", "text_alignment_horizontal", "max_lines", "line_height"] {
+            if let value = props[key] { out.append((key, value)) }
+        }
+        if let background = props["background_color"]?.stringOrNull, !background.isEmpty {
+            out.append(("background", .array([.object([
+                ("type", .string("solid")),
+                ("color", .string(background))
+            ])])))
+        }
+        if let radius = props["corner_radius"]?.intOrNull {
+            out = out.filter { $0.0 != "border" }
+            out.append(("border", .object([("corner_radius", .int(radius))])))
+        }
+        return .object(out)
+    }
+
+    private func jsonList(_ node: JsonValue, _ props: JsonValue, _ state: TransformState) -> JsonValue {
+        let dataVar = props["data_var"]?.stringOrNull ?? ""
+        if !dataVar.isEmpty { state.watched.insert(dataVar) }
+        let rows = Self.rows(state.variables[dataVar])
+        let rowCard = props["row_card"]
+        let spacing = props["item_spacing"]?.intOrNull ?? 8
+
+        var out = basePairs(node)
+        out.append(("type", .string("container")))
+        out.append(("orientation", .string("vertical")))
+        out.append(("item_spacing", .int(spacing)))
+
+        if rows.isEmpty {
+            let empty = props["empty_text"]?.stringOrNull ?? "No records"
+            out.append(("items", .array([.object([
+                ("type", .string("text")),
+                ("text", .string(empty)),
+                ("font_size", .int(12)),
+                ("text_color", .string("#94A3B8")),
+                ("paddings", .object([
+                    ("top", .int(10)), ("bottom", .int(10)),
+                    ("left", .int(8)), ("right", .int(8))
+                ]))
+            ])])))
+        } else if let rowCard {
+            let items = rows.compactMap { row -> JsonValue? in
+                let substituted = RowSubstitution.apply(rowCard, row: row)
+                return transform(substituted, state)
+            }
+            out.append(("items", .array(items)))
+        } else {
+            out.append(("items", .array([])))
+        }
+        return .object(out)
+    }
+
+    private func chart(_ node: JsonValue, _ props: JsonValue, _ state: TransformState) -> JsonValue {
+        var points: [(label: String, value: Double, color: String?)] = []
+        if let inline = props["points"]?.arrayValue {
+            points = inline.map { point in
+                (
+                    point["label"]?.stringOrNull ?? "",
+                    point["value"]?.doubleOrNull ?? 0,
+                    point["color"]?.stringOrNull
+                )
+            }
+        } else if let dataVar = props["data_var"]?.stringOrNull {
+            state.watched.insert(dataVar)
+            let labelField = props["label_field"]?.stringOrNull ?? "label"
+            let valueField = props["value_field"]?.stringOrNull ?? "value"
+            points = Self.rows(state.variables[dataVar]).map { row in
+                (
+                    row[labelField]?.contentOrNull ?? "",
+                    row[valueField]?.doubleOrNull ?? 0,
+                    row["color"]?.stringOrNull
+                )
+            }
+        }
+
+        var out = basePairs(node)
+        out.append(("type", .string("container")))
+        out.append(("orientation", .string("vertical")))
+        out.append(("item_spacing", .int(6)))
+
+        let title = props["title"]?.stringOrNull ?? "Chart"
+        let subtitle = props["subtitle"]?.stringOrNull ?? ""
+        let prefix = props["value_prefix"]?.stringOrNull ?? ""
+        let accent = props["accent_hex"]?.stringOrNull ?? props["accent_color"]?.stringOrNull ?? "#0284C7"
+        let maximum = max(points.map(\.value).max() ?? 0, 1)
+
+        var items: [JsonValue] = [
+            .object([
+                ("type", .string("text")),
+                ("text", .string(title)),
+                ("font_size", .int(15)),
+                ("font_weight", .string("bold")),
+                ("text_color", .string(accent))
+            ])
+        ]
+        if !subtitle.isEmpty {
+            items.append(.object([
+                ("type", .string("text")),
+                ("text", .string(subtitle)),
+                ("font_size", .int(11)),
+                ("text_color", .string("#94A3B8"))
+            ]))
+        }
+        for point in points {
+            let filled = max(1, Int((Double(ChartWidth.bars) * point.value / maximum).rounded()))
+            let bar = String(repeating: "▇", count: filled)
+            items.append(.object([
+                ("type", .string("container")),
+                ("orientation", .string("horizontal")),
+                ("content_alignment_vertical", .string("center")),
+                ("items", .array([
+                    .object([
+                        ("type", .string("text")),
+                        ("text", .string(point.label)),
+                        ("font_size", .int(11)),
+                        ("width", .object([("type", .string("fixed")), ("value", .int(56))])),
+                        ("text_color", .string("#CBD5E1"))
+                    ]),
+                    .object([
+                        ("type", .string("text")),
+                        ("text", .string(bar)),
+                        ("font_size", .int(12)),
+                        ("text_color", .string(point.color ?? accent))
+                    ]),
+                    .object([
+                        ("type", .string("text")),
+                        ("text", .string(prefix + Self.format(point.value))),
+                        ("font_size", .int(11)),
+                        ("text_color", .string("#F8FAFC"))
+                    ])
+                ]))
+            ]))
+        }
+        out.append(("items", .array(items)))
+        return .object(out)
+    }
+
+    private func viewfinder(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
+        var out = basePairs(node)
+        out.append(("type", .string("container")))
+        out.append(("orientation", .string("vertical")))
+        out.append(("item_spacing", .int(4)))
+        let mode = props["mode"]?.stringOrNull ?? "scan"
+        let hint = props["hint"]?.stringOrNull ?? "Point the camera at the code"
+        let unavailable = props["unavailable_copy"]?.stringOrNull ?? "Camera viewfinder"
+        out.append(("items", .array([
+            .object([
+                ("type", .string("text")),
+                ("text", .string("◉ Camera viewfinder (\(mode))")),
+                ("font_size", .int(12)),
+                ("font_weight", .string("bold")),
+                ("text_color", .string("#38BDF8"))
+            ]),
+            .object([
+                ("type", .string("text")),
+                ("text", .string(hint)),
+                ("font_size", .int(11)),
+                ("text_color", .string("#CBD5E1"))
+            ]),
+            .object([
+                ("type", .string("text")),
+                ("text", .string(unavailable)),
+                ("font_size", .int(10)),
+                ("text_color", .string("#94A3B8"))
+            ])
+        ])))
+        return .object(out)
+    }
+
+    private func placeholder(_ node: JsonValue, label: String) -> JsonValue {
+        var out = basePairs(node)
+        out.append(("type", .string("text")))
+        out.append(("text", .string(label)))
+        out.append(("font_size", .int(11)))
+        out.append(("text_color", .string("#94A3B8")))
+        return .object(out)
+    }
+
+    private func collectSheet(_ node: JsonValue, _ props: JsonValue, _ state: TransformState) {
+        let visibleExpression = props["visible"]?.stringOrNull ?? "false"
+        for identifier in Self.identifiers(in: visibleExpression) { state.watched.insert(identifier) }
+        let visible = SimpleExpression.evaluateBoolean(visibleExpression, variables: state.variables) ?? false
+        let bodyItems = (props["body"]?.arrayValue ?? []).compactMap { transform($0, state) }
+        let sheetId = node["id"]?.stringOrNull ?? "sheet_\(state.sheets.count)"
+        let document = JsonValue.object([
+            ("card", .object([
+                ("log_id", .string("\(workspaceId)_\(sheetId)")),
+                ("states", .array([.object([
+                    ("state_id", .int(0)),
+                    ("div", .object([
+                        ("type", .string("container")),
+                        ("orientation", .string("vertical")),
+                        ("items", .array(bodyItems))
+                    ]))
+                ])]))
+            ]))
+        ])
+        state.sheets.append(WorkspaceSheet(
+            id: sheetId,
+            title: props["title"]?.stringOrNull ?? "",
+            document: document,
+            dismissActions: props["dismiss"]?.arrayValue ?? [],
+            isVisible: visible
+        ))
+    }
+
+    /// Node-level keys every replacement keeps: layout, margins, visibility and actions.
+    private func basePairs(_ node: JsonValue) -> [(String, JsonValue)] {
+        (node.objectPairs ?? []).filter { !["type", "custom_type", "custom_props"].contains($0.0) }
+    }
+
+    // MARK: - Values
+
+    private static func rows(_ raw: String?) -> [[String: JsonValue]] {
+        guard let raw, !raw.isEmpty, let parsed = JsonValue.parse(raw) else { return [] }
+        return (parsed.arrayValue ?? []).compactMap { $0.asDictionary.isEmpty ? nil : $0.asDictionary }
+    }
+
+    static func identifiers(in expression: String) -> [String] {
+        var out: [String] = []
+        let characters = Array(expression)
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            if character.isLetter || character == "_" {
+                var word = String(character)
+                var cursor = index + 1
+                while cursor < characters.count,
+                      characters[cursor].isLetter || characters[cursor].isNumber
+                        || characters[cursor] == "_" || characters[cursor] == "." {
+                    word.append(characters[cursor])
+                    cursor += 1
+                }
+                if word.contains("."), !["true", "false", "null"].contains(word) {
+                    out.append(word)
+                }
+                index = cursor
+            } else {
+                index += 1
+            }
+        }
+        return out
+    }
+
+    private static func format(_ value: Double) -> String {
+        if value == value.rounded() { return String(Int64(value)) }
+        return String(format: "%.2f", value)
+    }
+
+    private enum ChartWidth {
+        static let bars = 14
+    }
+}
+
+/// Substitutes `@{item.field}` references in a row template with the row's values.
+enum RowSubstitution {
+    static func apply(_ template: JsonValue, row: [String: JsonValue]) -> JsonValue {
+        switch template {
+        case let .string(text):
+            return .string(substitute(text, row: row))
+        case let .array(items):
+            return .array(items.map { apply($0, row: row) })
+        case let .object(pairs):
+            return .object(pairs.map { ($0.0, apply($0.1, row: row)) })
+        default:
+            return template
+        }
+    }
+
+    static func substitute(_ text: String, row: [String: JsonValue]) -> String {
+        let exact = try! NSRegularExpression(pattern: "^@\\{item\\.([A-Za-z0-9_]+)\\}$")
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        if let match = exact.firstMatch(in: text, range: range),
+           let fieldRange = Range(match.range(at: 1), in: text) {
+            return row[String(text[fieldRange])]?.contentOrNull ?? ""
+        }
+
+        var out = text
+        for (field, value) in row {
+            let literal = expressionLiteral(value)
+            for token in ["item.\(field)", "item['\(field)']", "item[\"\(field)\"]"] {
+                out = out.replacingOccurrences(of: token, with: literal)
+            }
+        }
+        return out
+    }
+
+    static func expressionLiteral(_ value: JsonValue) -> String {
+        switch value {
+        case let .string(text):
+            let escaped = text.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "'", with: "\\'")
+            return "'\(escaped)'"
+        case let .int(number): return String(number)
+        case let .double(number): return String(number)
+        case let .bool(flag): return flag ? "true" : "false"
+        case .null: return "''"
+        case .array, .object: return "'\(value.serialized.replacingOccurrences(of: "'", with: "\\'"))'"
+        }
+    }
+}

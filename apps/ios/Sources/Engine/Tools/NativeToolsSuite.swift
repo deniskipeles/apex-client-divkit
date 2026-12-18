@@ -233,9 +233,14 @@ public enum NativeToolsSuite {
         let startTime = ToolSupport.nowMs()
         let path = url.hasPrefix("tools://") ? String(url.dropFirst("tools://".count))
             : (url.hasPrefix("tool://") ? String(url.dropFirst("tool://".count)) : url)
-        let toolRaw = String(path.prefix(while: { $0 != "/" }))
-        let afterSlash = path.contains("/") ? String(path.drop(while: { $0 != "/" }).dropFirst()) : "default"
-        let operation = String(afterSlash.prefix(while: { $0 != "?" }))
+        // `tools://<tool>/<op>?a=b&out=<variable>`: split the query before the tool/operation
+        // split, then fold it into the flat options. Reading it after the split sent `image/source`
+        // to the scanner and dropped every URL argument.
+        let pathOnly = path.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? path
+        let query = path.contains("?") ? String(path.drop(while: { $0 != "?" }).dropFirst()) : ""
+        let toolRaw = String(pathOnly.prefix(while: { $0 != "/" }))
+        let afterSlash = pathOnly.contains("/") ? String(pathOnly.drop(while: { $0 != "/" }).dropFirst()) : "default"
+        let operation = afterSlash
 
         let toolId = normalizeToolId(toolRaw)
         let schema = registeredSchemas.first { $0.toolId.caseInsensitiveCompare(toolId) == .orderedSame }
@@ -245,7 +250,9 @@ public enum NativeToolsSuite {
         let effectiveOperation = ocrAlias ? "ocr" : operation
 
         var options = schema.defaultOptions
+        for (k, v) in parseQuery(query) { options[k] = v }
         if let optObj = payload["options"]?.objectPairs {
+            // `payload.options` wins over the query string, like `EngineRouter` on Android.
             for (k, v) in optObj { options[k] = v.contentOrNull ?? v.serialized }
         }
         var outputMapping = schema.defaultOutputMapping
@@ -268,9 +275,9 @@ public enum NativeToolsSuite {
         case "image-manipulation", "image-process", "image-filter", "vision.image_manipulation@1", "image-background-remove":
             outcome = await executeImageManipulation(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "clipboard":
-            outcome = executeClipboard(options: options, payload: payload)
+            outcome = await executeClipboard(options: options, payload: payload)
         case "biometrics":
-            outcome = executeBiometrics(options: options)
+            outcome = await executeBiometrics(options: options, payload: payload)
         case "crypto", "webcrypto":
             outcome = await executeCrypto(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "mobilenetv4-small", "mobilenetv4":
@@ -302,9 +309,18 @@ public enum NativeToolsSuite {
 
         for (toolField, stateVarName) in outputMapping {
             guard let value = outcome.dataMap[toolField] else { continue }
+            guard WorkspaceVariableScope.isValid(stateVarName) else { continue }
             let divVal = toDivValue(value)
             finalVariables[stateVarName] = divVal
             EngineState.shared.pushUpdate(name: stateVarName, value: divVal)
+        }
+        // `?out=` receives the tool's primary result as a card variable.
+        if let out = payload["out"]?.contentOrNull ?? options["out"],
+           WorkspaceVariableScope.isValid(out),
+           let primary = primaryValue(outcome.dataMap) {
+            let divVal = toDivValue(primary)
+            finalVariables[out] = divVal
+            EngineState.shared.pushUpdate(name: out, value: divVal)
         }
 
         return ToolExecutionOutcome(
@@ -349,7 +365,17 @@ public enum NativeToolsSuite {
             ?? payload["format"]?.contentOrNull ?? options["format"] ?? "both"
         let targetFormat = targetFormatRaw.trimmingCharacters(in: .whitespaces).lowercased()
         let rawValue = payload["raw_value"]?.contentOrNull ?? payload["simulated_code"]?.contentOrNull
-            ?? payload["code"]?.contentOrNull ?? options["simulated_code"] ?? "9780201633610"
+            ?? payload["code"]?.contentOrNull ?? options["simulated_code"] ?? options["code"] ?? options["raw_value"] ?? ""
+        guard !rawValue.isEmpty else {
+            // Never invent a scan. A card that asks for a scan with no code and no camera gets
+            // an explicit NO_INPUT it can render, not a fabricated EAN-13.
+            let data: [String: Any] = ["status": "NO_INPUT", "error": "No code supplied and no camera host available"]
+            return InternalToolResult(
+                summary: "Scan needs a code or a camera host",
+                dataMap: data,
+                resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
+            )
+        }
 
         let isUriOrMatrix = rawValue.contains("://") || rawValue.hasPrefix("{") || rawValue.contains("\n")
         let detectedFormat: String
@@ -445,15 +471,19 @@ public enum NativeToolsSuite {
         return internalFromToolResult(result, label: "Image manipulation", successSummary: "Image processing [\(operation)] completed")
     }
 
-    private static func executeClipboard(options: [String: String], payload: JsonValue) -> InternalToolResult {
-        let text = payload["text"]?.contentOrNull ?? ""
-        let data: [String: Any] = ["text": text, "status": "CLIPBOARD_OK"]
-        return InternalToolResult(summary: "Clipboard processed", dataMap: data, resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue)
+    private static func executeClipboard(options: [String: String], payload: JsonValue) async -> InternalToolResult {
+        var merged = options
+        merged["op"] = options["op"] ?? options["action"] ?? "copy"
+        for (k, v) in payload.asDictionary { merged[k] = v.contentOrNull ?? v.serialized }
+        let result = await ClipboardTool().invoke(args: ToolArgs(merged), ctx: ToolContext())
+        return internalFromToolResult(result, label: "Clipboard", successSummary: "Clipboard \(merged["op"] ?? "copy") completed")
     }
 
-    private static func executeBiometrics(options: [String: String]) -> InternalToolResult {
-        let data: [String: Any] = ["authenticated": true, "prompt": options["prompt"] ?? "Authorized"]
-        return InternalToolResult(summary: "Biometrics authorized", dataMap: data, resultJson: .object([("authenticated", .bool(true))]))
+    private static func executeBiometrics(options: [String: String], payload: JsonValue) async -> InternalToolResult {
+        var merged = options
+        for (k, v) in payload.asDictionary { merged[k] = v.contentOrNull ?? v.serialized }
+        let result = await BiometricsTool().invoke(args: ToolArgs(merged), ctx: ToolContext())
+        return internalFromToolResult(result, label: "Biometrics", successSummary: "Supervisor authorization granted")
     }
 
     private static func executeCrypto(operation: String, options: [String: String], payload: JsonValue, tenantId: String) async -> InternalToolResult {
@@ -465,35 +495,20 @@ public enum NativeToolsSuite {
     }
 
     private static func executeMobileNetV4(options: [String: String], payload: JsonValue, tenantId: String) -> InternalToolResult {
-        let topK = Int(options["top_k"] ?? "") ?? 3
-        let minConfidence = Double(options["min_confidence"] ?? "") ?? 0.40
-        let candidates: [(String, String, Double)] = [
-            ("Wagyu Smash Burger (Entree)", "ACM-101", 0.94),
-            ("Truffle Parmesan Fries", "ACM-102", 0.78),
-            ("Artisan Cold Brew", "ACM-204", 0.62)
-        ]
-        let accepted = candidates.filter { $0.2 >= minConfidence }.prefix(topK)
-        let top = accepted.first ?? candidates[0]
-        let data: [String: Any] = [
-            "status": "SUCCESS", "prediction_label": top.0, "prediction_sku": top.1,
-            "confidence": top.2, "candidates": accepted.map { "\($0.1):\($0.2)" }.joined(separator: "|"),
-            "tenant_id": tenantId, "timestamp": ToolSupport.nowMs()
-        ]
-        return InternalToolResult(
-            summary: "MobileNetV4 classified [\(top.0)] (\(Int(top.2 * 100))% confidence)",
-            dataMap: data,
-            resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
-        )
+        // No image classifier ships with the iOS build. Reporting a canned SKU would make a
+        // failed inference look successful, so refuse with a reason the card can render.
+        unsupported("Image classification", reason: "No on-device classifier is bundled on iOS")
     }
 
     private static func executeU2Net(options: [String: String]) -> InternalToolResult {
-        let cutoff = Double(options["saliency_cutoff"] ?? "") ?? 0.45
-        let maskUri = "content://com.example.provider/u2net_masks/mask_\(ToolSupport.nowMs()).png"
-        let data: [String: Any] = ["status": "SUCCESS", "mask_uri": maskUri, "confidence": 0.94, "saliency_cutoff": cutoff, "inference_ms": 22]
-        return InternalToolResult(
-            summary: "U-2-Net segmentation produced alpha matte (\(maskUri))",
-            dataMap: data,
-            resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
+        unsupported("Background removal", reason: "U-2-Net weights are not bundled on iOS; use image-manipulation/remove_background")
+    }
+
+    private static func unsupported(_ label: String, reason: String) -> InternalToolResult {
+        InternalToolResult(
+            summary: "\(label) unsupported: \(reason)",
+            dataMap: ["status": "UNSUPPORTED", "reason": reason],
+            resultJson: .object([("status", .string("UNSUPPORTED")), ("reason", .string(reason))])
         )
     }
 
@@ -572,8 +587,8 @@ public enum NativeToolsSuite {
     }
 
     private static func executeGenericFallback(toolId: String, operation: String, payload: JsonValue) -> InternalToolResult {
-        let data: [String: Any] = ["status": "SUCCESS", "tool": toolId, "op": operation]
-        return InternalToolResult(summary: "Executed \(toolId)/\(operation)", dataMap: data, resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue)
+        // An unknown id used to report SUCCESS, which made typos look like they had run.
+        unsupported("Tool \(toolId)", reason: "No handler for tool '\(toolId)'")
     }
 
     private static func toDivValue(_ value: Any) -> DivVariableValue {
@@ -617,4 +632,27 @@ public enum NativeToolsSuite {
             )
         }
     }
+    /// `?a=b&c=d` → `[a: b, c: d]`, percent-decoded and `+` treated as a space.
+    static func parseQuery(_ query: String) -> [String: String] {
+        guard !query.isEmpty else { return [:] }
+        var out: [String: String] = [:]
+        for pair in query.split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard let rawKey = parts.first else { continue }
+            let key = rawKey.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? String(rawKey)
+            let rawValue = parts.count > 1 ? String(parts[1]) : ""
+            out[key] = rawValue.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? rawValue
+        }
+        return out
+    }
+
+    /// The value `?out=` receives when the card did not name a field.
+    static func primaryValue(_ data: [String: Any]) -> Any? {
+        let preferred = ["value", "text", "code", "result", "raw_value", "payload_json", "url", "uri", "channels_json"]
+        for key in preferred {
+            if let value = data[key] { return value }
+        }
+        return data.sorted { $0.key < $1.key }.first?.value
+    }
+
 }

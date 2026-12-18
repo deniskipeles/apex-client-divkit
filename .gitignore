@@ -81,3 +81,7 @@ apps/gateway/dist
 apps/gateway/.wrangler
 apps/gateway/.dev.vars
 apps/gateway/.env
+apps/ios/Workspaces/*
+!apps/ios/Workspaces/.gitkeep
+apps/ios/ApexClient.xcodeproj
+apps/ios/build

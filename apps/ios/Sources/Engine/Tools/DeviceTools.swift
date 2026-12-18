@@ -193,6 +193,12 @@ public final class CameraTool: ToolHandler {
     public let capability = "vision.capture_photo@1"
     public let requiredPermissions: Set<String> = ["NSCameraUsageDescription"]
 
+    /// The real capture, installed by the app (`AVCapturePhotoOutput`). A capture with no host
+    /// must not report a made-up `content://` URI: that looked like a successful photo and
+    /// shipped a blank frame.
+    public nonisolated(unsafe) static var captureSink: ((_ facing: String) async -> [String: Any]?)?
+    public nonisolated(unsafe) static var torchSink: ((_ enabled: Bool) -> Bool)?
+
     public init() {}
 
     public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
@@ -200,28 +206,33 @@ public final class CameraTool: ToolHandler {
         switch op {
         case "capture", "take_photo":
             let facing = args["facing"] ?? args["lens"] ?? "back"
-            let imageId = "img_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8))
-            return ToolSupport.success([
-                "state": "ok",
-                "status": "SUCCESS",
-                "uri": "content://com.example.provider/photos/\(imageId).jpg",
-                "image_id": imageId,
-                "mime_type": "image/jpeg",
-                "width": 1280,
-                "height": 720,
-                "facing": facing,
-                "timestamp": ToolSupport.nowMs()
-            ])
+            guard let sink = CameraTool.captureSink else {
+                return .unsupported(tool: capability, reason: "No camera host is installed")
+            }
+            guard let capture = await sink(facing) else {
+                return .failed(tool: capability, message: "Capture cancelled")
+            }
+            var data = capture
+            data["state"] = "ok"
+            data["status"] = "SUCCESS"
+            data["facing"] = facing
+            data["timestamp"] = ToolSupport.nowMs()
+            return ToolSupport.success(data)
         case "torch", "torch_toggle":
             let enabled = args["torch"] == "true" || args["state"] == "on"
-            return ToolSupport.success(["torch_state": enabled, "status": "SUCCESS"])
+            guard let sink = CameraTool.torchSink else {
+                return .unsupported(tool: capability, reason: "No camera host is installed")
+            }
+            let applied = sink(enabled)
+            return ToolSupport.success(["torch_state": enabled, "applied": applied, "status": applied ? "SUCCESS" : "FAILED"])
         case "status", "capabilities":
+            let available = CameraTool.captureSink != nil
             return ToolSupport.success([
-                "available": true,
-                "has_back_camera": true,
-                "has_front_camera": true,
-                "has_flash": true,
-                "status": "READY"
+                "available": available,
+                "has_back_camera": available,
+                "has_front_camera": available,
+                "has_flash": available,
+                "status": available ? "READY" : "UNAVAILABLE"
             ])
         default:
             return .failed(tool: capability, message: "Unsupported operation '\(op)'")

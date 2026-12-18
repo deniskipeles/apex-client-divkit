@@ -1,0 +1,194 @@
+# iOS debug build for the `openhands/*` branches.
+#
+# Two layers run here:
+#   1. `swift test` — the portable Engine + Contract package (SQLite, query compiler, tools,
+#      renderer, expression evaluator). It runs on the runner's own Swift toolchain, so it is
+#      the fast, high-signal check.
+#   2. the Xcode app target — generated with XcodeGen, built for the simulator with the dev
+#      channel and launched once, so a card that renders on Android is exercised on iOS too.
+#
+# Everything expensive is cached (SwiftPM checkouts + build dir, Homebrew, DerivedData), so a
+# warm run is a compile + a simulator boot rather than a dependency fetch.
+name: iOS debug
+
+on:
+  push:
+    branches:
+      - 'openhands/**'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Workspace channel (dev ships the plaintext bundles)
+        default: dev
+        type: choice
+        options: [dev, prod]
+      app_key:
+        description: APEX_APP_KEY (blank derives no identity)
+        default: ''
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The dev channel is the authoring client: `apex_pos` / `owner_pos` / `motorbike` bundles with
+  # the full tool inventory wired, read straight from `apps/ios/Workspaces`.
+  APEX_CHANNEL: ${{ inputs.channel || 'dev' }}
+  APEX_APP_KEY: ${{ inputs.app_key || 'c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000' }}
+  SCHEME: ApexClient
+  PROJECT: ApexClient.xcodeproj
+
+jobs:
+  engine:
+    name: Engine package (swift test)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/.swiftpm
+          key: spm-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Test the engine and contract
+        working-directory: apps/ios
+        run: swift test --parallel
+
+  app:
+    name: App target (simulator)
+    runs-on: macos-15
+    needs: engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache SwiftPM, Homebrew and DerivedData
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Caches/Homebrew
+            /opt/homebrew/Cellar/xcodegen
+            ~/Library/Developer/Xcode/DerivedData
+          key: ios-app-${{ runner.os }}-${{ hashFiles('apps/ios/project.yml', 'apps/ios/Package.resolved', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/*.swift') }}
+          restore-keys: |
+            ios-app-${{ runner.os }}-
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Package the dev workspace bundles
+        run: ./apps/ios/scripts/sync-workspaces.sh
+
+      - name: Generate the Xcode project
+        working-directory: apps/ios
+        run: xcodegen generate
+
+      - name: Pick an available iPhone simulator
+        id: simulator
+        run: |
+          name=$(xcrun simctl list devices available \
+            | grep -oE 'iPhone [0-9]+( Pro)?( Max)?' \
+            | head -n1)
+          if [ -z "$name" ]; then
+            echo "no iPhone simulator available" >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Using simulator: $name"
+
+      - name: Build for the simulator
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.name }},OS=latest" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            APEX_CHANNEL="$APEX_CHANNEL" \
+            APEX_APP_KEY="$APEX_APP_KEY" \
+            build | tee build/xcodebuild.log \
+            | { if command -v xcbeautify >/dev/null; then xcbeautify; else cat; fi; } \
+            || { status=$?; tail -n 200 build/xcodebuild.log; exit $status; }
+
+      - name: Boot the simulator and launch the app
+        working-directory: apps/ios
+        run: |
+          set -x
+          udid=$(xcrun simctl list devices available \
+            | grep -F "${{ steps.simulator.outputs.name }} (" \
+            | head -n1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          app="build/DerivedData/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl launch "$udid" io.apexkit.client.terminal || true
+          sleep 8
+          xcrun simctl io "$udid" screenshot build/launcher.png
+          xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "ApexClient"' \
+            > build/app.log 2>&1 || true
+          # The launcher logs how many bundles it found: zero means the `Workspaces` folder
+          # reference did not reach the app bundle, which is exactly the regression a debug
+          # build exists to catch.
+          line=$(grep -o "ApexClient launcher: [0-9]* workspaces" build/app.log | tail -n1 || true)
+          echo "startup: ${line:-<none>}"
+          python3 - "$line" <<'PY'
+          import re, sys
+          match = re.search(r"launcher: (\d+) workspaces", sys.argv[1] if len(sys.argv) > 1 else "")
+          if not match or int(match.group(1)) < 1:
+              sys.exit("the app started with no packaged workspaces")
+          PY
+          xcrun simctl terminate "$udid" io.apexkit.client.terminal || true
+
+      - name: Package the app and logs
+        working-directory: apps/ios
+        run: |
+          mkdir -p build/artifacts
+          ditto -c -k --sequesterRsrc --keepParent \
+            "build/DerivedData/Build/Products/Debug-iphonesimulator/$SCHEME.app" \
+            "build/artifacts/$SCHEME-dev-simulator.zip"
+          cp build/xcodebuild.log build/artifacts/ || true
+          cp build/app.log build/artifacts/ || true
+          cp build/launcher.png build/artifacts/ || true
+
+      - name: Upload the debug build
+        uses: actions/upload-artifact@v4
+        with:
+          name: apex-ios-debug-${{ github.ref_name }}-${{ env.APEX_CHANNEL }}
+          path: apps/ios/build/artifacts/
+          retention-days: 14
+
+      - name: Job summary
+        run: |
+          {
+            echo "### iOS debug build"
+            echo
+            echo "- Channel: \`$APEX_CHANNEL\`"
+            echo "- Simulator: ${{ steps.simulator.outputs.name }}"
+            echo "- Workspaces: $(python3 -c "import json;print(', '.join(json.load(open('apps/ios/Workspaces/workspaces.json'))['workspaces']))")"
+            echo "- App: \`ApexClient.app\` (Debug, unsigned) in the \`apex-ios-debug-${{ github.ref_name }}-${{ env.APEX_CHANNEL }}\` artifact"
+            echo
+            echo "Install with: \`xcrun simctl install booted ApexClient.app\`."
+          } >> "$GITHUB_STEP_SUMMARY"
