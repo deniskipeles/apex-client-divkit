@@ -40,12 +40,6 @@ targets:
     sources:
       - path: App
       - path: AppDelegate.swift
-      - path: IosBeeperTool.swift
-      - path: IosCameraTool.swift
-      - path: IosHapticsTool.swift
-      - path: IosImageManipulationTool.swift
-      - path: IosScannerTool.swift
-      - path: IosVectorizeTool.swift
       - path: Workspaces
         type: folder
         optional: true

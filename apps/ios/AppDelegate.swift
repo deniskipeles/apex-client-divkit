@@ -37,13 +37,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
 
-        TerminalRegistry.shared.register(IosHapticsTool())
-        TerminalRegistry.shared.register(IosBeeperTool())
-        TerminalRegistry.shared.register(IosCameraTool())
-        TerminalRegistry.shared.register(IosScannerTool())
-        TerminalRegistry.shared.register(IosImageManipulationTool())
-        TerminalRegistry.shared.register(IosSignalTool())
-        TerminalRegistry.shared.register(IosVectorizeTool())
+        // Capabilities dispatch through `NativeToolsSuite`, whose handlers read these sinks.
+        // Nothing else is registered: the former `Ios*Tool` classes duplicated the engine and
+        // synthesised hardware results (a solid-colour "photo", an invented barcode).
         return true
     }
 
