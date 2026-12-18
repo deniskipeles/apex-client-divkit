@@ -60,7 +60,6 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm
             ~/.swiftpm
             ~/Library/Caches/Homebrew
-            /opt/homebrew/Cellar/xcodegen
             apps/ios/build/DerivedData
           key: ios-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/*.swift') }}
           restore-keys: |
@@ -77,15 +76,23 @@ jobs:
 
       - name: Install XcodeGen
         run: |
-          command -v xcodegen >/dev/null || brew install xcodegen
-          xcodegen --version
+          # A restored Cellar without its links leaves `brew install` claiming "already
+          # installed, just not linked" and `xcodegen` off PATH, so link explicitly and fall
+          # back to the Cellar binary.
+          brew list --versions xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew link --overwrite xcodegen >/dev/null 2>&1 || true
+          if ! command -v xcodegen >/dev/null; then
+            echo "XCODEGEN=$(ls -d /opt/homebrew/Cellar/xcodegen/*/bin/xcodegen | head -n1)" >> "$GITHUB_ENV"
+          fi
+          "${XCODEGEN:-xcodegen}" --version
 
       - name: Package the dev workspace bundles
         run: ./apps/ios/scripts/sync-workspaces.sh
 
       - name: Generate the Xcode project
         working-directory: apps/ios
-        run: xcodegen generate
+        run: |
+          "${XCODEGEN:-xcodegen}" generate
 
       - name: Pick an available iPhone simulator
         id: simulator
