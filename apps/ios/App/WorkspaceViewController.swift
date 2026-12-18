@@ -274,11 +274,11 @@ final class SheetViewController: UIViewController {
         body.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(body)
 
-        let close = UIButton(type: .system)
-        close.setTitle("Close", for: .normal)
-        close.addTarget(self, action: #selector(close), for: .touchUpInside)
-        close.frame = CGRect(x: 16, y: 20, width: 80, height: 32)
-        view.addSubview(close)
+        let closeButton = UIButton(type: .system)
+        closeButton.setTitle("Close", for: .normal)
+        closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
+        closeButton.frame = CGRect(x: 16, y: 20, width: 80, height: 32)
+        view.addSubview(closeButton)
     }
 
     @objc private func close() {
