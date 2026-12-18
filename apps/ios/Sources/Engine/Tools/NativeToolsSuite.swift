@@ -592,15 +592,12 @@ public enum NativeToolsSuite {
     }
 
     private static func toDivValue(_ value: Any) -> DivVariableValue {
-        switch value {
-        case let b as Bool: return .bool(b)
-        case let i as Int: return .intVal(Int64(i))
-        case let i as Int64: return .intVal(i)
-        case let d as Double:
+        if let b = ExactValue.bool(value) { return .bool(b) }
+        if let i = ExactValue.int(value) { return .intVal(i) }
+        if let d = ExactValue.double(value) {
             return (d == d.rounded() && !d.isInfinite) ? .intVal(Int64(d)) : .doubleVal(d)
-        case let f as Float: return .doubleVal(Double(f))
-        default: return .str("\(value)")
         }
+        return .str("\(value)")
     }
 
     private static func internalFromToolResult(_ result: ToolResult, label: String, successSummary: String) -> InternalToolResult {

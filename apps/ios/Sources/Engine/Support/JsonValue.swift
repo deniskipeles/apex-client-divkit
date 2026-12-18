@@ -1,4 +1,5 @@
 import Foundation
+import Contract
 
 /// Ordered JSON model mirroring kotlinx.serialization's `JsonElement` tree.
 ///
@@ -105,16 +106,12 @@ public extension JsonValue {
     /// Converts a runtime `Any` (as produced by tool result maps) into a typed `JsonValue`,
     /// preserving Bool/Int/Int64/Double/Float and falling back to a string.
     static func fromAny(_ value: Any) -> JsonValue {
-        switch value {
-        case let b as Bool: return .bool(b)
-        case let i as Int: return .int(Int64(i))
-        case let i as Int64: return .int(i)
-        case let d as Double: return .double(d)
-        case let f as Float: return .double(Double(f))
-        case let s as String: return .string(s)
-        case let j as JsonValue: return j
-        default: return .string("\(value)")
-        }
+        if let b = ExactValue.bool(value) { return .bool(b) }
+        if let i = ExactValue.int(value) { return .int(i) }
+        if let d = ExactValue.double(value) { return .double(d) }
+        if let s = ExactValue.string(value) { return .string(s) }
+        if type(of: value) == JsonValue.self, let j = value as? JsonValue { return j }
+        return .string("\(value)")
     }
 
     var isString: Bool { if case .string = self { return true }; return false }
