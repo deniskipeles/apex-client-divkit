@@ -3,6 +3,7 @@ import UIKit
 import Vision
 import NaturalLanguage
 import Engine
+import Contract
 
 public final class IosVectorizeTool: NSObject, ToolHandler {
     public let capability = "vectorize"

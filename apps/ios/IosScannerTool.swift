@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Engine
+import Contract
 
 /// Native iOS Optical Scanner implementing KMP ToolHandler
 /// Listens to "tools://scan" and "vision.scan_code@1" on iOS

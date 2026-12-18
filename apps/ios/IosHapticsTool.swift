@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import AudioToolbox
 import Engine
+import Contract
 
 /// Native iOS Tactile Actuator implementing KMP ToolHandler
 /// Maps to "tools://haptics" and "hardware.haptics@1" on iOS

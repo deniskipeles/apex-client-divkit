@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import Engine
+import Contract
 
 /// Native iOS Tone Audio Synthesizer implementing KMP ToolHandler
 /// Maps to "tools://beeper", "tools://audio", and "hardware.beeper@1" on iOS
