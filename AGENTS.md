@@ -136,6 +136,28 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   never an engine rebuild. `APEX_APP_KEY` comes from `Info.plist` (`ApexAppKey`), blank by
   default, which derives no identifier.
 
+- **No native tool subclasses.** `AppDelegate` installs only the platform sinks
+  (`KeepAwakeTool.sink`, `BiometricsTool.sink`, `ClipboardTool.sink`); every capability
+  dispatches through `NativeToolsSuite`, which is the one implementation shared with Android.
+  The former `Ios*Tool` classes were unregistered duplicates, and two of them fabricated
+  hardware results — `IosCameraTool` returned a solid grey bitmap as a "photo" and
+  `IosScannerTool` invented a barcode from `simulated_code`. A tool without a sink must answer
+  `UNSUPPORTED`, never a made-up result.
+- **`value as? Bool` is not a type check on Darwin.** `Any` holding `1` or `1.0` bridges through
+  `NSNumber` and answers `true`, so a cosine score of `1.0` arrived at the card as `true` (read
+  as `0`) and canonical JSON rendered `1` as `"true"` — a signature mismatch against Android and
+  the web that Linux CI cannot see. `Contract/ExactValue.swift` compares `type(of:)` (unwrapping
+  `AnyHashable`) and classifies `NSNumber` inputs by `objCType`; `CanonicalJson`, `JsonValue.fromAny`,
+  `ToolSupport.hashable` and `NativeToolsSuite.toDivValue` all dispatch through it.
+  `ValueCoercionTests` pins the behaviour.
+- **The debug workflow is one macOS job.** `openhands-ios-debug.yml` runs `swift test`, then
+  XcodeGen, then the simulator build, install, launch and artifact upload in a single job, and
+  caches `apps/ios/.build`, the SwiftPM caches, Homebrew and `build/DerivedData`. Two dependent
+  macOS jobs sat queued for 15 minutes each and were cancelled before a runner picked them up;
+  one job also reuses the warm cache inside the run. The launch step greps
+  `ApexClient launcher: <n> workspaces` from the device log and fails on zero, which is the check
+  that the `Workspaces` folder reference reached the bundle.
+
 The iOS Xcode app target (`apps/ios/*.swift`) cannot be compiled on Linux; only the
 SwiftPM `Contract`/`Engine` package under `apps/ios/Sources` is verifiable there. When
 editing `Sources/Contract/TerminalRegistry.swift` or `Sources/Engine/Tools/TerminalApp.swift`,
