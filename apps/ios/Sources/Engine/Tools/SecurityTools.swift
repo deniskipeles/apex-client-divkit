@@ -532,8 +532,13 @@ enum RealtimeHostPolicy {
     private static func resolveAllLan(_ name: String) -> Bool {
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
-        // glibc 2.41 exposes SOCK_STREAM as `__socket_type`, Darwin as `Int32`.
+        // glibc 2.41 exposes SOCK_STREAM as `__socket_type` (so it needs `.rawValue`), Darwin
+        // as a plain `Int32`.
+        #if canImport(Glibc)
         hints.ai_socktype = Int32(SOCK_STREAM.rawValue)
+        #else
+        hints.ai_socktype = SOCK_STREAM
+        #endif
         var result: UnsafeMutablePointer<addrinfo>?
         guard getaddrinfo(name, nil, &hints, &result) == 0, let head = result else { return false }
         defer { freeaddrinfo(head) }
