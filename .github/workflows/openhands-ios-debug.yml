@@ -1,14 +1,16 @@
 # iOS debug build for the `openhands/*` branches.
 #
-# Two layers run here:
+# One macOS job, in the order the checks get cheaper to fail:
 #   1. `swift test` — the portable Engine + Contract package (SQLite, query compiler, tools,
-#      renderer, expression evaluator). It runs on the runner's own Swift toolchain, so it is
-#      the fast, high-signal check.
+#      renderer, expression evaluator, the shared workspace bundles).
 #   2. the Xcode app target — generated with XcodeGen, built for the simulator with the dev
-#      channel and launched once, so a card that renders on Android is exercised on iOS too.
+#      channel, then installed and launched once so a card that renders on Android is exercised
+#      on iOS too.
 #
 # Everything expensive is cached (SwiftPM checkouts + build dir, Homebrew, DerivedData), so a
-# warm run is a compile + a simulator boot rather than a dependency fetch.
+# warm run is a compile and a simulator boot rather than a dependency fetch. A single job also
+# keeps the second macOS runner request out of the queue: two dependent macOS jobs sat queued
+# and were cancelled before they ever picked up a runner.
 name: iOS debug
 
 on:
@@ -35,44 +37,18 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The dev channel is the authoring client: `apex_pos` / `owner_pos` / `motorbike` bundles with
-  # the full tool inventory wired, read straight from `apps/ios/Workspaces`.
+  # The dev channel is the authoring client: the plaintext acme-pos / owner-pos / motorbike
+  # bundles with the full tool inventory wired, read straight from `apps/ios/Workspaces`.
   APEX_CHANNEL: ${{ inputs.channel || 'dev' }}
   APEX_APP_KEY: ${{ inputs.app_key || 'c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000' }}
   SCHEME: ApexClient
   PROJECT: ApexClient.xcodeproj
 
 jobs:
-  engine:
-    name: Engine package (swift test)
+  ios:
+    name: Build and launch (dev channel)
     runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Cache SwiftPM
-        uses: actions/cache@v4
-        with:
-          path: |
-            apps/ios/.build
-            ~/Library/Caches/org.swift.swiftpm
-            ~/.swiftpm
-          key: spm-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift') }}
-          restore-keys: |
-            spm-${{ runner.os }}-
-
-      - name: Swift version
-        run: swift --version
-
-      - name: Test the engine and contract
-        working-directory: apps/ios
-        run: swift test --parallel
-
-  app:
-    name: App target (simulator)
-    runs-on: macos-15
-    timeout-minutes: 45
-    needs: engine
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -82,18 +58,26 @@ jobs:
           path: |
             apps/ios/.build
             ~/Library/Caches/org.swift.swiftpm
+            ~/.swiftpm
             ~/Library/Caches/Homebrew
             /opt/homebrew/Cellar/xcodegen
-            ~/Library/Developer/Xcode/DerivedData
-          key: ios-app-${{ runner.os }}-${{ hashFiles('apps/ios/project.yml', 'apps/ios/Package.resolved', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/*.swift') }}
+            apps/ios/build/DerivedData
+          key: ios-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/*.swift') }}
           restore-keys: |
-            ios-app-${{ runner.os }}-
+            ios-${{ runner.os }}-
+
+      - name: Toolchain
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Test the engine and contract
+        working-directory: apps/ios
+        run: swift test --parallel
 
       - name: Install XcodeGen
         run: |
-          if ! command -v xcodegen >/dev/null; then
-            brew install xcodegen
-          fi
+          command -v xcodegen >/dev/null || brew install xcodegen
           xcodegen --version
 
       - name: Package the dev workspace bundles
@@ -152,8 +136,8 @@ jobs:
           xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "ApexClient"' \
             > build/app.log 2>&1 || true
           # The launcher logs how many bundles it found: zero means the `Workspaces` folder
-          # reference did not reach the app bundle, which is exactly the regression a debug
-          # build exists to catch.
+          # reference did not reach the app bundle, which is exactly what a debug build exists
+          # to catch.
           line=$(grep -o "ApexClient launcher: [0-9]* workspaces" build/app.log | tail -n1 || true)
           echo "startup: ${line:-<none>}"
           python3 - "$line" <<'PY'
