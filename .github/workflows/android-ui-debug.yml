@@ -1,0 +1,229 @@
+name: Android UI debug (Mobilerun + Gemini vision)
+
+# Drives the real dev APK on a headless emulator with a vision model and reports what it sees:
+# blank cards, clipped text, dead buttons, crash banners. The agent reads the screen through the
+# Mobilerun Portal accessibility service, so it exercises the same engine, workspace bundles and
+# tool cards a user gets.
+#
+# The free Gemini tier answers 429 past its per-minute budget and the agent does not retry
+# (`max_retries=0`), so every model call goes through `tools/llm_rate_proxy.py` at `--rpm`
+# (default 15).
+#
+# The dev channel is the point: plaintext bundles, every tool card wired, `acme_pos` included.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_prompt:
+        description: 'UI flow or bug check to run'
+        required: false
+        default: ''
+      model:
+        description: 'Gemini model id (must be vision capable)'
+        required: false
+        default: 'gemini-3.5-flash-lite'
+      steps:
+        description: 'Maximum agent steps'
+        required: false
+        default: '20'
+      rpm:
+        description: 'Model calls per minute (free tier budget)'
+        required: false
+        default: '15'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ui-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_PACKAGE: io.apexkit.client.terminal
+  DEVICE: emulator-5554
+  MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+  STEPS: ${{ inputs.steps || '20' }}
+  RPM: ${{ inputs.rpm || '15' }}
+  DEFAULT_PROMPT: >-
+    Open the Apex POS Terminal workspace, then APEX Owner, BODA BODA, Chama Ledger and Client 1
+    POS. In each workspace: visit every tab, open every tool card and tap its primary action.
+    Report cards that render blank or unstyled, text that overlaps or is clipped, buttons that
+    do nothing, error or crash banners, and any screen that never finishes loading. End with the
+    three worst defects and the screen each one is on.
+
+jobs:
+  android-ui-debug:
+    name: Drive the dev APK with a vision agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # The action's default package list starts with the legacy `tools` package, which
+          # Google removed from the SDK repo; the next step installs what we need.
+          packages: 'platform-tools'
+
+      - name: Accept Android SDK licences and install the build platform
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+
+      - name: Build the dev debug APK
+        working-directory: apps/android
+        run: |
+          touch .env
+          chmod +x gradlew
+          ./gradlew assembleDevDebug --no-daemon
+          out=build/outputs/apk/dev/debug
+          apk=$(find "$out" -name '*.apk' | sort | grep -E 'x86_64' | head -n1)
+          [ -n "$apk" ] || apk=$(find "$out" -name '*.apk' | sort | grep -E 'universal' | head -n1)
+          [ -n "$apk" ] || apk=$(find "$out" -name '*.apk' | head -n1)
+          if [ -z "$apk" ]; then
+            echo "::error::assembleDevDebug produced no APK"
+            exit 1
+          fi
+          echo "APK_PATH=$PWD/$apk" >> "$GITHUB_ENV"
+          echo "Built $apk"
+
+      - name: Cache the Mobilerun tool environment
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/uv/tools
+            ~/.cache/uv
+          key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/android-ui-debug.yml') }}
+          restore-keys: |
+            mobilerun-${{ runner.os }}-
+
+      - name: Install uv and the Mobilerun agent
+        run: |
+          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          # `mobilerun agent` lives in the add-on, so it must share the tool environment.
+          if ! mobilerun agent run --help > /dev/null 2>&1; then
+            uv tool install --force mobilerun --with mobilerun-agents
+          fi
+          mobilerun --version
+          mobilerun agent run --help > /dev/null
+
+      - name: Boot the emulator and run the UI agent
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APEX_PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            export PATH="$HOME/.local/bin:$PATH"
+            out=apps/android/build/ui-debug
+            mkdir -p "$out"
+            adb wait-for-device
+
+            # 1. Portal: accessibility service + local API. `setup` writes
+            #    `enabled_accessibility_services` over adb; repeat that by hand if it fails, so a
+            #    Portal that installs but cannot self-enable does not waste the run.
+            if ! mobilerun device setup "$DEVICE"; then
+              echo "::warning::mobilerun device setup failed; enabling the Portal service by hand"
+              adb shell settings put secure enabled_accessibility_services \
+                com.mobilerun.portal/com.mobilerun.portal.service.MobilerunAccessibilityService
+              adb shell settings put secure accessibility_enabled 1
+            fi
+            mobilerun device ping "$DEVICE"
+
+            # 2. Install and launch the freshly built dev APK.
+            mobilerun device app install "$APK_PATH" --device "$DEVICE" -y
+            mobilerun device app start "$APP_PACKAGE" --device "$DEVICE" -y
+            sleep 10
+            adb exec-out screencap -p > "$out/01-launcher.png" || true
+
+            if [ -z "$GEMINI_API_KEY" ]; then
+              echo "::warning::GEMINI_API_KEY is not set (fork PR?), so the vision agent is skipped; the APK was built, installed and launched."
+              adb logcat -d > "$out/android-logcat.log" || true
+              exit 0
+            fi
+
+            # 3. Free-tier pacing: every model call queues behind a 15/min window.
+            python3 tools/llm_rate_proxy.py --rpm "$RPM" --port 8765 > "$out/rate-proxy.log" 2>&1 &
+            proxy=$!
+            for _ in $(seq 1 20); do
+              curl -fsS http://127.0.0.1:8765/healthz > /dev/null && break
+              sleep 0.5
+            done
+            export GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765
+
+            # 4. Credentials, one vision profile, one straight-agent setup.
+            printf '%s' "$GEMINI_API_KEY" | mobilerun agent providers add gemini --api-key-stdin
+            mobilerun agent profiles add ci --provider gemini --model "$MODEL" --vision on
+            mobilerun agent configure ci --selector ci
+
+            # 5. Drive the app. `--mask` keeps password fields out of what reaches the model.
+            adb logcat -c
+            status=0
+            mobilerun agent run "$APEX_PROMPT" \
+              --android --device "$DEVICE" \
+              --setup ci --steps "$STEPS" --vision on \
+              --mask --no-record -y \
+              | tee "$out/agent.log" || status=$?
+
+            # 6. Evidence: final screen, logcat, activity stack.
+            adb exec-out screencap -p > "$out/99-final.png" || true
+            adb logcat -d > "$out/android-logcat.log" || true
+            adb shell dumpsys activity activities > "$out/activities.log" || true
+            kill "$proxy" 2>/dev/null || true
+            exit "$status"
+
+      - name: Report the agent's findings
+        if: always()
+        run: |
+          {
+            echo "### Android UI debug"
+            echo
+            echo "- Model: \`$MODEL\` (vision on), \`$STEPS\` steps, paced at \`$RPM\` calls/min"
+            echo "- APK: \`${APK_PATH:-<none>}\`"
+            echo "- Package: \`$APP_PACKAGE\`"
+            echo
+            if [ -f apps/android/build/ui-debug/agent.log ]; then
+              echo "#### Agent report"
+              echo
+              echo '```'
+              tail -n 80 apps/android/build/ui-debug/agent.log
+              echo '```'
+            else
+              echo "The agent did not run. Set the \`GEMINI_API_KEY\` repository secret."
+            fi
+            if [ -f apps/android/build/ui-debug/rate-proxy.log ]; then
+              echo
+              echo "#### Model calls"
+              echo
+              echo '```'
+              echo "calls: $(grep -c '^\[rate-proxy\] #' apps/android/build/ui-debug/rate-proxy.log || true)"
+              grep 'waited' apps/android/build/ui-debug/rate-proxy.log | tail -n 10 || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots, logs and the agent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ui-debug-run${{ github.run_number }}
+          path: |
+            apps/android/build/ui-debug/
+            apps/android/build/outputs/apk/dev/debug/*.apk
+          retention-days: 14
+          if-no-files-found: warn

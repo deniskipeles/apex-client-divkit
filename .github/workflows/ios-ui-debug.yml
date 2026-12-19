@@ -1,0 +1,275 @@
+name: iOS UI debug (Mobilerun + Gemini vision)
+
+# Drives the real dev build on a headless simulator with a vision model and reports what it sees:
+# blank cards, clipped text, dead buttons, crash banners.
+#
+# The agent talks to the simulator over the Mobilerun iOS portal contract (`GET /device/date`,
+# `GET /state`, `GET /vision/screenshot`, `/inputs/*`), which the `droidrun/ios-portal` XCUITest
+# server provides on port 6643. That project is archived upstream and its build can break
+# independently of this repo, so a portal that never answers skips the agent with a warning
+# instead of failing the job: the build, the launch and the artifacts still run.
+#
+# The free Gemini tier answers 429 past its per-minute budget and the agent does not retry
+# (`max_retries=0`), so every model call goes through `tools/llm_rate_proxy.py` at `--rpm`
+# (default 15).
+#
+# The dev channel is the point: plaintext bundles, every tool card wired, `acme_pos` included.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_prompt:
+        description: 'UI flow or bug check to run'
+        required: false
+        default: ''
+      model:
+        description: 'Gemini model id (must be vision capable)'
+        required: false
+        default: 'gemini-3.5-flash-lite'
+      steps:
+        description: 'Maximum agent steps'
+        required: false
+        default: '20'
+      rpm:
+        description: 'Model calls per minute (free tier budget)'
+        required: false
+        default: '15'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ui-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SCHEME: ApexClient
+  PROJECT: ApexClient.xcodeproj
+  BUNDLE_ID: io.apexkit.client.terminal
+  DERIVED_DATA: build/DerivedData
+  PORTAL_REPO: https://github.com/droidrun/ios-portal
+  # Archived upstream; pin the commit the workflow was verified against.
+  PORTAL_COMMIT: c6f1cb710018e32daf75d85c84a3c75089981004
+  PORTAL_URL: http://127.0.0.1:6643
+  APEX_CHANNEL: dev
+  APEX_APP_KEY: c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000
+  MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+  STEPS: ${{ inputs.steps || '20' }}
+  RPM: ${{ inputs.rpm || '15' }}
+  DEFAULT_PROMPT: >-
+    Start on the launcher. Open the Apex POS Terminal workspace, then APEX Owner, BODA BODA,
+    Chama Ledger and Client 1 POS. In each workspace: visit every tab, open every tool card and
+    tap its primary action. Report cards that render blank or unstyled, text that overlaps or is
+    clipped, buttons that do nothing, error or crash banners, and any screen that never finishes
+    loading. End with the three worst defects and the screen each one is on.
+
+jobs:
+  ios-ui-debug:
+    name: Drive the dev build with a vision agent
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache SwiftPM, Homebrew and DerivedData
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/.swiftpm
+            ~/Library/Caches/Homebrew
+            apps/ios/build/DerivedData
+          key: ios-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**') }}
+          restore-keys: |
+            ios-${{ runner.os }}-
+
+      - name: Install XcodeGen
+        run: |
+          # A restored Cellar without its links leaves `brew install` claiming "already
+          # installed, just not linked" and `xcodegen` off PATH, so link explicitly and fall
+          # back to the Cellar binary.
+          brew list --versions xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew link --overwrite xcodegen >/dev/null 2>&1 || true
+          if ! command -v xcodegen >/dev/null; then
+            echo "XCODEGEN=$(ls -d /opt/homebrew/Cellar/xcodegen/*/bin/xcodegen | head -n1)" >> "$GITHUB_ENV"
+          fi
+          "${XCODEGEN:-xcodegen}" --version
+
+      - name: Package the dev workspace bundles and generate the project
+        working-directory: apps/ios
+        run: |
+          scripts/sync-workspaces.sh
+          "${XCODEGEN:-xcodegen}" generate
+
+      - name: Pick an available iPhone simulator
+        id: simulator
+        run: |
+          name=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+( Pro)?( Max)?' | head -n1)
+          if [ -z "$name" ]; then
+            echo "no iPhone simulator available" >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Using simulator: $name"
+
+      - name: Build, install and launch the dev build
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.name }},OS=latest" \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            APEX_CHANNEL="$APEX_CHANNEL" \
+            APEX_APP_KEY="$APEX_APP_KEY" \
+            build | tee build/xcodebuild.log \
+            || { status=$?; tail -n 200 build/xcodebuild.log; exit $status; }
+
+          udid=$(xcrun simctl list devices available \
+            | grep -F "${{ steps.simulator.outputs.name }} (" \
+            | head -n1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          xcrun simctl launch "$udid" "$BUNDLE_ID" || true
+          sleep 8
+          mkdir -p build/ui-debug
+          xcrun simctl io "$udid" screenshot build/ui-debug/01-launcher.png || true
+
+      - name: Start the iOS portal
+        id: portal
+        continue-on-error: true
+        env:
+          SIMULATOR_NAME: ${{ steps.simulator.outputs.name }}
+        run: |
+          set -o pipefail
+          mkdir -p apps/ios/build/ui-debug
+          git clone --filter=blob:none "$PORTAL_REPO" /tmp/ios-portal
+          git -C /tmp/ios-portal checkout "$PORTAL_COMMIT"
+          ( cd /tmp/ios-portal && ./simulator.sh "$SIMULATOR_NAME" ) \
+            > apps/ios/build/ui-debug/portal.log 2>&1 &
+          echo "up=0" >> "$GITHUB_OUTPUT"
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 2 "$PORTAL_URL/device/date" > /dev/null 2>&1; then
+              echo "up=1" >> "$GITHUB_OUTPUT"
+              echo "Portal answered on $PORTAL_URL"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::The iOS portal never answered on $PORTAL_URL, so the vision agent is skipped. See the portal.log artifact: the portal is archived upstream and its XCUITest build may not match this Xcode."
+          tail -n 80 apps/ios/build/ui-debug/portal.log
+          exit 1
+
+      - name: Cache the Mobilerun tool environment
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/uv/tools
+            ~/.cache/uv
+          key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/ios-ui-debug.yml') }}
+          restore-keys: |
+            mobilerun-${{ runner.os }}-
+
+      - name: Install uv and the Mobilerun agent
+        run: |
+          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          # `mobilerun agent` lives in the add-on, so it must share the tool environment.
+          if ! mobilerun agent run --help > /dev/null 2>&1; then
+            uv tool install --force mobilerun --with mobilerun-agents
+          fi
+          mobilerun --version
+          mobilerun agent run --help > /dev/null
+
+      - name: Run the vision agent
+        if: steps.portal.outputs.up == '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APEX_PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
+        run: |
+          set -o pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          out=apps/ios/build/ui-debug
+          mkdir -p "$out"
+
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::GEMINI_API_KEY is not set (fork PR?), so the vision agent is skipped; the build, launch and portal all ran."
+            exit 0
+          fi
+
+          # Free-tier pacing: every model call queues behind a 15/min window.
+          python3 tools/llm_rate_proxy.py --rpm "$RPM" --port 8765 > "$out/rate-proxy.log" 2>&1 &
+          proxy=$!
+          for _ in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8765/healthz > /dev/null && break
+            sleep 0.5
+          done
+          export GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765
+
+          printf '%s' "$GEMINI_API_KEY" | mobilerun agent providers add gemini --api-key-stdin
+          mobilerun agent profiles add ci --provider gemini --model "$MODEL" --vision on
+          mobilerun agent configure ci --selector ci
+
+          status=0
+          mobilerun agent run "$APEX_PROMPT" \
+            --ios --device "$PORTAL_URL" \
+            --setup ci --steps "$STEPS" --vision on \
+            --mask --no-record -y \
+            | tee "$out/agent.log" || status=$?
+
+          xcrun simctl io "$SIM_UDID" screenshot "$out/99-final.png" || true
+          xcrun simctl spawn "$SIM_UDID" log show --last 10m --predicate 'process == "ApexClient"' \
+            > "$out/app.log" 2>&1 || true
+          kill "$proxy" 2>/dev/null || true
+          exit "$status"
+
+      - name: Report the agent's findings
+        if: always()
+        run: |
+          {
+            echo "### iOS UI debug"
+            echo
+            echo "- Model: \`$MODEL\` (vision on), \`$STEPS\` steps, paced at \`$RPM\` calls/min"
+            echo "- Simulator: ${{ steps.simulator.outputs.name }}"
+            echo "- Portal: ${{ steps.portal.outputs.up == '1' && 'up' || 'did not answer (agent skipped)' }}"
+            echo
+            if [ -f apps/ios/build/ui-debug/agent.log ]; then
+              echo "#### Agent report"
+              echo
+              echo '```'
+              tail -n 80 apps/ios/build/ui-debug/agent.log
+              echo '```'
+            else
+              echo "The agent did not run. Set the \`GEMINI_API_KEY\` repository secret, or check \`portal.log\`."
+            fi
+            if [ -f apps/ios/build/ui-debug/rate-proxy.log ]; then
+              echo
+              echo "#### Model calls"
+              echo
+              echo '```'
+              echo "calls: $(grep -c '^\[rate-proxy\] #' apps/ios/build/ui-debug/rate-proxy.log || true)"
+              grep 'waited' apps/ios/build/ui-debug/rate-proxy.log | tail -n 10 || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots, logs and the agent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ui-debug-run${{ github.run_number }}
+          path: |
+            apps/ios/build/ui-debug/
+            apps/ios/build/xcodebuild.log
+          retention-days: 14
+          if-no-files-found: warn
