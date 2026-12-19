@@ -38,7 +38,22 @@ final class CardContainerView: UIView {
     var horizontalAlignment = "start"
     var verticalAlignment = "start"
     var padding = UIEdgeInsets.zero
-    var children: [Child] = []
+    /// Assigning the children installs their views: `arrange` only positions what is already a
+    /// subview, so a container that measured its children but never added them drew nothing.
+    var children: [Child] = [] {
+        didSet { syncSubviews() }
+    }
+
+    private func syncSubviews() {
+        let keep = Set(children.map { ObjectIdentifier($0.view) })
+        for subview in subviews where !keep.contains(ObjectIdentifier(subview)) {
+            subview.removeFromSuperview()
+        }
+        for child in children where child.view.superview !== self {
+            addSubview(child.view)
+        }
+    }
+
     /// A separator or a fixed-height row sizes itself even with no children.
     var explicitHeight: CGFloat?
 
