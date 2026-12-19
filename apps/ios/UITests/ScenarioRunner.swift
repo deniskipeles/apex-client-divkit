@@ -4,9 +4,15 @@ import XCTest
 ///
 /// A simulator has no UIAutomator, so the accessibility tree has to be read from inside a UI
 /// test. This runner executes a JSON scenario (same vocabulary as the Android harness) and
-/// writes, for every step, a snapshot of the accessibility tree plus a screenshot. The Python
-/// side owns the scenarios, the report and the failure messages; this file only drives the app
-/// and records what it saw.
+/// writes, for every step, an atomic snapshot of the accessibility tree plus a screenshot. The
+/// Python side owns the scenarios, the report and the failure messages; this file only drives
+/// the app and records what it saw.
+///
+/// Matching and tapping both go through `app.snapshot()`. Querying `descendants(matching:)` and
+/// then reading each element's frame raises "Failed to get matching snapshot: No matches found"
+/// whenever the tree changes between the query and the read — which is exactly what a launcher
+/// reload or a card re-render does. A snapshot is one atomic read; a tap then lands on the
+/// recorded frame, so a label inside a cell taps the cell.
 final class ScenarioRunner: XCTestCase {
 
     private struct Step {
@@ -15,10 +21,46 @@ final class ScenarioRunner: XCTestCase {
         let json: [String: Any]
     }
 
+    /// One node of the recorded tree.
+    private struct Node {
+        let type: String
+        let identifier: String
+        let label: String
+        let value: String
+        let frame: CGRect
+        let enabled: Bool
+
+        var payload: [String: Any] {
+            [
+                "type": type,
+                "identifier": identifier,
+                "label": label,
+                "value": value,
+                "frame": [
+                    "x": Double(frame.origin.x),
+                    "y": Double(frame.origin.y),
+                    "width": Double(frame.size.width),
+                    "height": Double(frame.size.height)
+                ],
+                "enabled": enabled
+            ]
+        }
+
+        var summary: String {
+            var parts = [type]
+            if !identifier.isEmpty { parts.append("id='\(identifier)'") }
+            if !label.isEmpty { parts.append("label='\(label)'") }
+            if !value.isEmpty { parts.append("value='\(value)'") }
+            return parts.joined(separator: " ")
+        }
+    }
+
     private var app: XCUIApplication!
     private var bundleId = "io.apexkit.client.terminal"
     private var outputDirectory: URL!
     private var scenario: [String: Any] = [:]
+    private var results: [[String: Any]] = []
+    private var failure: String?
 
     override func setUpWithError() throws {
         continueAfterFailure = true
@@ -34,7 +76,6 @@ final class ScenarioRunner: XCTestCase {
 
         let data = try Data(contentsOf: URL(fileURLWithPath: scenarioPath))
         scenario = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
-
         if let requested = scenario["app"] as? String, !requested.isEmpty {
             bundleId = requested
         }
@@ -43,8 +84,9 @@ final class ScenarioRunner: XCTestCase {
     }
 
     func testScenario() throws {
-        var results: [[String: Any]] = []
-        var failure: String?
+        // A failure must still leave a report behind: the Python side reads it to name the
+        // step, the selector and the tree the assertion was decided against.
+        defer { writeReport() }
 
         for (index, raw) in (scenario["steps"] as? [[String: Any]] ?? []).enumerated() {
             let step = Step(index: index, action: raw["action"] as? String ?? "?", json: raw)
@@ -74,7 +116,6 @@ final class ScenarioRunner: XCTestCase {
             }
         }
 
-        writeReport(results: results, failure: failure)
         if let failure {
             XCTFail(failure)
         }
@@ -97,59 +138,59 @@ final class ScenarioRunner: XCTestCase {
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 2)
             return "relaunched"
         case "tap":
-            let element = try resolve(step, requireHittable: true)
-            element.tap()
+            let node = try require(step)
+            tap(node)
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
-            return "tapped \(describe(element))"
+            return "tapped \(node.summary)"
         case "type":
-            let element = try resolve(step, requireHittable: true)
             guard let text = (step.json["input"] as? String) ?? (step.json["value"] as? String) else {
                 throw RunnerError("type needs 'input'")
             }
-            element.tap()
-            element.typeText(text)
+            let node = try require(step)
+            tap(node)
+            app.typeText(text)
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.4)
-            return "typed \(text.count) characters into \(describe(element))"
+            return "typed \(text.count) characters into \(node.summary)"
         case "clear":
-            let element = try resolve(step, requireHittable: true)
-            element.tap()
-            if let current = element.value as? String, !current.isEmpty {
-                element.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+            let node = try require(step)
+            tap(node)
+            let current = node.value.isEmpty ? node.label : node.value
+            if !current.isEmpty, current != "Text Field" {
+                app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
             }
-            return "cleared \(describe(element))"
+            return "cleared \(node.summary)"
         case "swipe":
-            let direction = step.json["direction"] as? String ?? "up"
-            switch direction {
+            switch step.json["direction"] as? String ?? "up" {
             case "down": app.swipeDown()
             case "left": app.swipeLeft()
             case "right": app.swipeRight()
             default: app.swipeUp()
             }
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
-            return "swiped \(direction)"
+            return "swiped"
         case "scroll_to":
-            let element = try scrollTo(step)
-            return "found after scrolling: \(describe(element))"
+            let node = try scrollTo(step)
+            return "found after scrolling: \(node.summary)"
         case "wait":
-            _ = try wait(step, present: true)
-            return "appeared: \(selector(step))"
+            let node = try wait(step, present: true)
+            return "appeared: \(node.summary)"
         case "wait_gone":
             _ = try wait(step, present: false)
             return "disappeared: \(selector(step))"
         case "assert":
-            let element = try assertPresent(step)
-            return "present: \(describe(element))"
+            let node = try assertPresent(step)
+            return "present: \(node.summary)"
         case "assert_gone":
-            if let element = firstMatch(step) {
-                throw RunnerError("unexpected element \(describe(element))")
+            if let node = firstMatch(step) {
+                throw RunnerError("unexpected element \(node.summary)")
             }
             return "absent: \(selector(step))"
         case "assert_value":
-            let element = try resolve(step, requireHittable: false)
+            let node = try require(step)
             let expected = step.json["equals"] as? String ?? ""
-            let actual = (element.value as? String) ?? element.label
+            let actual = node.value.isEmpty ? node.label : node.value
             guard actual.contains(expected) else {
-                throw RunnerError("value of \(describe(element)) is '\(actual)', expected to contain '\(expected)'")
+                throw RunnerError("value of \(node.summary) is '\(actual)', expected to contain '\(expected)'")
             }
             return "value ok: \(actual)"
         case "screenshot":
@@ -172,6 +213,36 @@ final class ScenarioRunner: XCTestCase {
         }
     }
 
+    // MARK: - Tree
+
+    /// One atomic read of the accessibility tree, flattened depth-first.
+    private func snapshot() -> [Node] {
+        guard let root = try? app.snapshot() else { return [] }
+        var nodes: [Node] = []
+        var stack: [XCUIElementSnapshot] = [root]
+        while let current = stack.popLast() {
+            nodes.append(
+                Node(
+                    type: String(describing: current.elementType),
+                    identifier: current.identifier,
+                    label: current.label,
+                    value: (current.value as? String) ?? "",
+                    frame: current.frame,
+                    enabled: current.isEnabled
+                )
+            )
+            stack.append(contentsOf: current.children.reversed())
+        }
+        return nodes
+    }
+
+    private func tap(_ node: Node) {
+        let center = CGVector(dx: node.frame.midX, dy: node.frame.midY)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+            .withOffset(center)
+            .tap()
+    }
+
     // MARK: - Selectors
 
     private func selector(_ step: Step) -> String {
@@ -182,132 +253,88 @@ final class ScenarioRunner: XCTestCase {
         return parts.isEmpty ? "<no selector>" : parts.joined(separator: " ")
     }
 
-    private func matches(_ element: XCUIElement, _ step: Step) -> Bool {
-        if let id = step.json["id"] as? String, element.identifier != id { return false }
-        let label = element.label
-        let value = (element.value as? String) ?? ""
-        if let text = step.json["text"] as? String, !(label == text || value == text) { return false }
+    private func matches(_ node: Node, _ step: Step) -> Bool {
+        if let id = step.json["id"] as? String, node.identifier != id { return false }
+        let haystack = [node.label, node.value]
+        if let text = step.json["text"] as? String, !haystack.contains(text) { return false }
         if let contains = step.json["contains"] as? String,
-           !(label.contains(contains) || value.contains(contains)) { return false }
+           !haystack.contains(where: { $0.contains(contains) }) { return false }
         if let regex = step.json["regex"] as? String {
             let predicate = NSPredicate(format: "SELF MATCHES %@", regex)
-            if !predicate.evaluate(with: label) && !predicate.evaluate(with: value) { return false }
+            if !haystack.contains(where: { predicate.evaluate(with: $0) }) { return false }
         }
-        if let labelText = step.json["label"] as? String, element.label != labelText { return false }
+        if let label = step.json["label"] as? String, node.label != label { return false }
         return true
     }
 
-    private func candidates() -> [XCUIElement] {
-        app.descendants(matching: .any).allElementsBoundByIndex.filter { $0.exists }
-    }
-
-    private func firstMatch(_ step: Step) -> XCUIElement? {
+    private func firstMatch(_ step: Step, in nodes: [Node]? = nil) -> Node? {
         let index = step.json["index"] as? Int ?? 0
-        let found = candidates().filter { matches($0, step) }
+        let found = (nodes ?? snapshot()).filter { matches($0, step) }
         guard found.indices.contains(index) else { return nil }
         return found[index]
     }
 
-    private func resolve(_ step: Step, requireHittable: Bool) throws -> XCUIElement {
-        guard let element = firstMatch(step) else {
-            throw RunnerError("could not find \(selector(step)); visible:\n\(visibleSummary())")
+    private func require(_ step: Step) throws -> Node {
+        let nodes = snapshot()
+        guard let node = firstMatch(step, in: nodes) else {
+            throw RunnerError("could not find \(selector(step)); visible:\n\(visibleSummary(nodes))")
         }
-        if requireHittable && !element.isHittable {
-            // A label inside a cell is often not hittable; tap the enclosing cell instead.
-            if let cell = enclosingCell(element), cell.isHittable { return cell }
-            throw RunnerError("\(describe(element)) is not hittable; visible:\n\(visibleSummary())")
-        }
-        return element
+        return node
     }
 
-    private func scrollTo(_ step: Step) throws -> XCUIElement {
+    private func scrollTo(_ step: Step) throws -> Node {
         let attempts = step.json["max_swipes"] as? Int ?? 10
         for attempt in 0...attempts {
-            if let element = firstMatch(step), element.isHittable { return element }
+            let nodes = snapshot()
+            if let node = firstMatch(step, in: nodes) { return node }
             if attempt == attempts { break }
             app.swipeUp()
             Thread.sleep(forTimeInterval: 0.3)
         }
-        throw RunnerError("could not scroll to \(selector(step)); visible:\n\(visibleSummary())")
+        throw RunnerError("could not scroll to \(selector(step)); visible:\n\(visibleSummary(snapshot()))")
     }
 
-    private func assertPresent(_ step: Step) throws -> XCUIElement {
-        if let element = firstMatch(step) { return element }
+    private func assertPresent(_ step: Step) throws -> Node {
+        if let node = firstMatch(step) { return node }
         if step.json["scroll"] as? Bool == true {
             return try scrollTo(step)
         }
-        _ = try wait(step, present: true)
-        guard let element = firstMatch(step) else {
-            throw RunnerError("could not find \(selector(step)); visible:\n\(visibleSummary())")
-        }
-        return element
+        return try wait(step, present: true)
     }
 
-    private func wait(_ step: Step, present: Bool) throws -> Bool {
+    @discardableResult
+    private func wait(_ step: Step, present: Bool) throws -> Node? {
         let timeout = step.json["timeout"] as? TimeInterval ?? 15
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if (firstMatch(step) != nil) == present { return true }
+            let nodes = snapshot()
+            let found = firstMatch(step, in: nodes)
+            if (found != nil) == present { return found }
             usleep(300_000)
         }
         throw RunnerError(
             present
-                ? "timed out after \(Int(timeout))s waiting for \(selector(step)); visible:\n\(visibleSummary())"
+                ? "timed out after \(Int(timeout))s waiting for \(selector(step)); visible:\n\(visibleSummary(snapshot()))"
                 : "timed out after \(Int(timeout))s waiting for \(selector(step)) to disappear"
         )
     }
 
-    /// The table cell that owns a label, so a tap lands on the row rather than the text.
-    private func enclosingCell(_ element: XCUIElement) -> XCUIElement? {
-        let cells = app.cells.allElementsBoundByIndex
-        return cells.first { $0.frame.contains(element.frame.origin) && $0.exists }
-    }
-
-    // MARK: - Snapshots
-
-    private func snapshotNodes() -> [[String: Any]] {
-        candidates().prefix(400).map { element in
-            let frame = element.frame
-            return [
-                "type": String(describing: element.elementType),
-                "identifier": element.identifier,
-                "label": element.label,
-                "value": (element.value as? String) ?? "",
-                "frame": [
-                    "x": Double(frame.origin.x),
-                    "y": Double(frame.origin.y),
-                    "width": Double(frame.size.width),
-                    "height": Double(frame.size.height)
-                ],
-                "enabled": element.isEnabled
-            ]
-        }
-    }
-
-    private func visibleSummary() -> String {
-        snapshotNodes()
-            .filter { !($0["label"] as? String ?? "").isEmpty || !($0["identifier"] as? String ?? "").isEmpty }
+    private func visibleSummary(_ nodes: [Node]) -> String {
+        nodes
+            .filter { !$0.label.isEmpty || !$0.identifier.isEmpty }
             .prefix(40)
-            .map { node in
-                let type = node["type"] as? String ?? "?"
-                let identifier = node["identifier"] as? String ?? ""
-                let label = node["label"] as? String ?? ""
-                let value = node["value"] as? String ?? ""
-                return "- \(type) id='\(identifier)' label='\(label)' value='\(value)'"
-            }
+            .map { "  - \($0.summary)" }
             .joined(separator: "\n")
     }
 
-    private func describe(_ element: XCUIElement) -> String {
-        "(String(describing: element.elementType) id='\(element.identifier)' label='\(element.label)')"
-    }
+    // MARK: - Artifacts
 
     private func record(step: Step, label: String) {
         let payload: [String: Any] = [
             "step": step.index,
             "action": step.action,
             "selector": selector(step),
-            "nodes": snapshotNodes()
+            "nodes": snapshot().map(\.payload)
         ]
         if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) {
             try? data.write(to: outputDirectory.appendingPathComponent("\(label).json"))
@@ -316,7 +343,7 @@ final class ScenarioRunner: XCTestCase {
         try? screenshot.pngRepresentation.write(to: outputDirectory.appendingPathComponent("\(label).png"))
     }
 
-    private func writeReport(results: [[String: Any]], failure: String?) {
+    private func writeReport() {
         let payload: [String: Any] = [
             "scenario": scenario["name"] as? String ?? "scenario",
             "app": bundleId,
