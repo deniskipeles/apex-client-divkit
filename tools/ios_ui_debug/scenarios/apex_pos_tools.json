@@ -1,0 +1,15 @@
+{
+  "name": "apex-pos-tools",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    { "action": "launch", "settle": 4 },
+    { "action": "wait", "id": "launcher_table", "timeout": 90 },
+    { "action": "tap", "contains": "Apex POS Terminal", "settle": 6 },
+    { "action": "wait", "contains": "Mode: HYBRID", "timeout": 90 },
+    { "action": "scroll_to", "contains": "Scanner", "max_swipes": 8 },
+    { "action": "tap", "contains": "Scanner", "settle": 5 },
+    { "action": "screenshot" },
+    { "action": "back", "settle": 2 },
+    { "action": "assert", "contains": "Mode: HYBRID" }
+  ]
+}

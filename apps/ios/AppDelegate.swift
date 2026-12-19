@@ -1,5 +1,4 @@
 import UIKit
-import LocalAuthentication
 import Engine
 
 @main
@@ -9,37 +8,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        // Platform bridge for the tools://keep-awake capability: toggle the idle timer so a
-        // card can hold the terminal awake during long-running tasks.
-        KeepAwakeTool.sink = { enabled in
-            UIApplication.shared.isIdleTimerDisabled = enabled
-            return true
-        }
-        // Supervisor authorization goes through the OS prompt; with no sink the tool fails
-        // closed, so a refund or void can never be approved by an unverified PIN.
-        BiometricsTool.sink = { prompt in
-            await withCheckedContinuation { continuation in
-                let context = LAContext()
-                context.localizedCancelTitle = "Cancel"
-                context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: prompt) { success, _ in
-                    continuation.resume(returning: success)
-                }
-            }
-        }
-        ClipboardTool.sink = { op, text in
-            let pasteboard = UIPasteboard.general
-            switch op.lowercased() {
-            case "paste", "read", "get":
-                return pasteboard.string
-            default:
-                pasteboard.string = text
-                return text
-            }
-        }
-
-        // Capabilities dispatch through `NativeToolsSuite`, whose handlers read these sinks.
-        // Nothing else is registered: the former `Ios*Tool` classes duplicated the engine and
-        // synthesised hardware results (a solid-colour "photo", an invented barcode).
+        // The terminal's capabilities dispatch through `NativeToolsSuite`, whose handlers read
+        // these platform sinks. Nothing else is registered: the former `Ios*Tool` classes
+        // duplicated the engine and synthesised hardware results (a solid-colour "photo", an
+        // invented barcode).
+        DeviceSinks.install()
+        CameraHost.install()
+        ImagePipelineHost.install()
         return true
     }
 

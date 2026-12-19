@@ -21,6 +21,7 @@ final class LauncherViewController: UIViewController, UITableViewDataSource, UIT
         table.dataSource = self
         table.delegate = self
         table.register(UITableViewCell.self, forCellReuseIdentifier: "workspace")
+        table.accessibilityIdentifier = "launcher_table"
         table.frame = view.bounds
         table.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(table)
@@ -55,6 +56,7 @@ final class LauncherViewController: UIViewController, UITableViewDataSource, UIT
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "workspace", for: indexPath)
+        cell.accessibilityIdentifier = "launcher_cell_\(indexPath.row)"
         var configuration = cell.defaultContentConfiguration()
 
         if indexPath.section == 1 {
@@ -79,6 +81,7 @@ final class LauncherViewController: UIViewController, UITableViewDataSource, UIT
         }
 
         let entry = entries[indexPath.row]
+        cell.accessibilityIdentifier = "launcher_cell_\(entry.id)"
         configuration.text = entry.title
         let tools = "\(entry.tools.activeCount) tools"
         let state = entry.isLicensed ? entry.versionLabel : "Licence expired"

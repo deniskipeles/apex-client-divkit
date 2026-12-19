@@ -137,8 +137,9 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   default, which derives no identifier.
 
 - **No native tool subclasses.** `AppDelegate` installs only the platform sinks
-  (`KeepAwakeTool.sink`, `BiometricsTool.sink`, `ClipboardTool.sink`); every capability
-  dispatches through `NativeToolsSuite`, which is the one implementation shared with Android.
+  (`DeviceSinks.install()`, `CameraHost.install()`, `ImagePipelineHost.install()`); every
+  capability dispatches through `NativeToolsSuite`, which is the one implementation shared with
+  Android.
   The former `Ios*Tool` classes were unregistered duplicates, and two of them fabricated
   hardware results — `IosCameraTool` returned a solid grey bitmap as a "photo" and
   `IosScannerTool` invented a barcode from `simulated_code`. A tool without a sink must answer
@@ -150,13 +151,37 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   `AnyHashable`) and classifies `NSNumber` inputs by `objCType`; `CanonicalJson`, `JsonValue.fromAny`,
   `ToolSupport.hashable` and `NativeToolsSuite.toDivValue` all dispatch through it.
   `ValueCoercionTests` pins the behaviour.
-- **The debug workflow is one macOS job.** `openhands-ios-debug.yml` runs `swift test`, then
-  XcodeGen, then the simulator build, install, launch and artifact upload in a single job, and
-  caches `apps/ios/.build`, the SwiftPM caches, Homebrew and `build/DerivedData`. Two dependent
-  macOS jobs sat queued for 15 minutes each and were cancelled before a runner picked them up;
-  one job also reuses the warm cache inside the run. The launch step greps
-  `ApexClient launcher: <n> workspaces` from the device log and fails on zero, which is the check
-  that the `Workspaces` folder reference reached the bundle.
+- **Hardware parity lives in sinks, not in new tools.** `App/CameraHost.swift` owns one
+  `AVCaptureSession` and answers four engine sinks: `CameraTool.captureSink` (photo → a real
+  JPEG in `Documents/workspaces/<id>/media/`, same result keys as Android),
+  `NativeToolsSuite.liveScanSink` (Vision barcode detection on throttled frames),
+  `NativeToolsSuite.textRecognitionSink` (Vision text on throttled frames through
+  `OcrFrameConsensus`, so one blurred frame cannot report a line) and
+  `NativeToolsSuite.imageDecodeSink` (a still image, decoded by `VNDetectBarcodesRequest`).
+  `App/ImagePipelineHost.swift` implements `ImageManipulationTool.sink` with CoreImage
+  (`remove_background` through `VNGeneratePersonSegmentationRequest`) and installs the
+  picker for `NativeToolsSuite.imageSourceSink`. `App/DeviceSinks.swift` answers haptics,
+  tone playback (`AVAudioEngine`), keep-awake, supervisor authorization (`LAContext`) and the
+  clipboard. A sink that is absent makes its tool fail closed — never a fabricated result.
+- **A symbology is decoded, never inferred.** iOS `executeScan` used to map 13 digits to
+  `EAN_13`; it now reports a format only from a decoder or an explicit `format`/`symbology`
+  argument, and `UNKNOWN` otherwise (`ScanFormat`). `ScanConsensusTests` pins the rule.
+- **The debug workflow is one macOS job.** `openhands-ios-debug.yml` runs `swift test`, the
+  harness's offline tests, XcodeGen, the simulator build, install, launch, the UI scenarios and
+  the artifact upload in a single job, and caches `apps/ios/.build`, the SwiftPM caches,
+  Homebrew and `build/DerivedData`. Two dependent macOS jobs sat queued for 15 minutes each and
+  were cancelled before a runner picked them up; one job also reuses the warm cache inside the
+  run. The launch step greps `ApexClient launcher: <n> workspaces` from the device log and fails
+  on zero, which is the check that the `Workspaces` folder reference reached the bundle.
+- **Text-only UI debugging on a simulator is an XCUITest.** A simulator has no
+  `uiautomator`, so `apps/ios/UITests/ScenarioRunner.swift` executes a JSON scenario and writes
+  the accessibility tree plus a screenshot after every step; `tools/ios_ui_debug` boots the
+  simulator, installs the app, runs `xcodebuild test -only-testing:ApexClientUITests/ScenarioRunner`,
+  and turns the recorded snapshots into `report.json` + `summary.md` with the failing selector
+  and the visible elements. `TEST_RUNNER_IOS_UI_DEBUG_SCENARIO` / `..._OUT` are how the paths
+  reach the test process. The scenarios are the same vocabulary as
+  `tools/android_ui_debug/scenarios`. `python3 -m unittest discover -s tools/ios_ui_debug/tests -t .`
+  runs the selector/report logic on Linux, so the harness is not macOS-only to test.
 
 The iOS Xcode app target (`apps/ios/*.swift`) cannot be compiled on Linux; only the
 SwiftPM `Contract`/`Engine` package under `apps/ios/Sources` is verifiable there. When

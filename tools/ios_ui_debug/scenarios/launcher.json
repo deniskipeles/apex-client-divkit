@@ -1,0 +1,12 @@
+{
+  "name": "launcher",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    { "action": "launch", "settle": 4 },
+    { "action": "wait", "id": "launcher_table", "timeout": 90 },
+    { "action": "assert", "contains": "Workspaces" },
+    { "action": "assert", "contains": "tools" },
+    { "action": "screenshot" },
+    { "action": "assert_gone", "contains": "Application crashed" }
+  ]
+}

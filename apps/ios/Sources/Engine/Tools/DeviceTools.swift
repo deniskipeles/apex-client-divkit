@@ -196,7 +196,10 @@ public final class CameraTool: ToolHandler {
     /// The real capture, installed by the app (`AVCapturePhotoOutput`). A capture with no host
     /// must not report a made-up `content://` URI: that looked like a successful photo and
     /// shipped a blank frame.
-    public nonisolated(unsafe) static var captureSink: ((_ facing: String) async -> [String: Any]?)?
+    /// Receives the lens and the tenant whose media folder the frame belongs in, and returns
+    /// the same result shape Android's host writes (`uri`, `image_id`, `width`, `height`,
+    /// `size_bytes`, `mime_type`).
+    public nonisolated(unsafe) static var captureSink: ((_ facing: String, _ workspaceId: String) async -> [String: Any]?)?
     public nonisolated(unsafe) static var torchSink: ((_ enabled: Bool) -> Bool)?
 
     public init() {}
@@ -209,7 +212,7 @@ public final class CameraTool: ToolHandler {
             guard let sink = CameraTool.captureSink else {
                 return .unsupported(tool: capability, reason: "No camera host is installed")
             }
-            guard let capture = await sink(facing) else {
+            guard let capture = await sink(facing, ctx.workspaceId) else {
                 return .failed(tool: capability, message: "Capture cancelled")
             }
             var data = capture

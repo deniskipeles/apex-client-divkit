@@ -58,5 +58,21 @@ targets:
         DEVELOPMENT_TEAM: ""
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
     scheme:
-      testTargets: []
+      testTargets:
+        - ApexClientUITests
       gatherCoverageData: false
+
+  # The UI scenario runner the Python harness (`tools/ios_ui_debug`) drives. A simulator has no
+  # UIAutomator, so the accessibility tree can only be read from inside a UI test.
+  ApexClientUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: ApexClient
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.apexkit.client.terminal.uitests
+        TEST_TARGET_NAME: ApexClient
+        GENERATE_INFOPLIST_FILE: YES

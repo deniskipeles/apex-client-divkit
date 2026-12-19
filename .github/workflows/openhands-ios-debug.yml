@@ -6,6 +6,10 @@
 #   2. the Xcode app target — generated with XcodeGen, built for the simulator with the dev
 #      channel, then installed and launched once so a card that renders on Android is exercised
 #      on iOS too.
+#   3. `tools/ios_ui_debug` scenarios — the same text-only UI debugging the Android harness does
+#      with adb + uiautomator, driven through the `ApexClientUITests` runner. Each step records
+#      the accessibility tree and a screenshot, so a failure names the selector and the visible
+#      elements instead of only an XCTest assertion.
 #
 # Everything expensive is cached (SwiftPM checkouts + build dir, Homebrew, DerivedData), so a
 # warm run is a compile and a simulator boot rather than a dependency fetch. A single job also
@@ -28,6 +32,10 @@ on:
         description: APEX_APP_KEY (blank derives no identity)
         default: ''
         required: false
+      scenarios:
+        description: Space-separated scenario files (blank runs the bundled set)
+        default: ''
+        required: false
 
 permissions:
   contents: read
@@ -43,10 +51,12 @@ env:
   APEX_APP_KEY: ${{ inputs.app_key || 'c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000' }}
   SCHEME: ApexClient
   PROJECT: ApexClient.xcodeproj
+  DERIVED_DATA: build/DerivedData
+  BUNDLE_ID: io.apexkit.client.terminal
 
 jobs:
   ios:
-    name: Build and launch (dev channel)
+    name: Build, launch and drive the dev channel
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -61,7 +71,7 @@ jobs:
             ~/.swiftpm
             ~/Library/Caches/Homebrew
             apps/ios/build/DerivedData
-          key: ios-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/*.swift') }}
+          key: ios-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/UITests/**', 'apps/ios/*.swift') }}
           restore-keys: |
             ios-${{ runner.os }}-
 
@@ -69,10 +79,14 @@ jobs:
         run: |
           swift --version
           xcodebuild -version
+          python3 --version
 
       - name: Test the engine and contract
         working-directory: apps/ios
         run: swift test --parallel
+
+      - name: Test the UI harness
+        run: python3 -m unittest discover -s tools/ios_ui_debug/tests -t . -v
 
       - name: Install XcodeGen
         run: |
@@ -118,7 +132,7 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Debug \
             -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.name }},OS=latest" \
-            -derivedDataPath build/DerivedData \
+            -derivedDataPath "$DERIVED_DATA" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             APEX_CHANNEL="$APEX_CHANNEL" \
@@ -136,9 +150,9 @@ jobs:
             | head -n1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
-          app="build/DerivedData/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
           xcrun simctl install "$udid" "$app"
-          xcrun simctl launch "$udid" io.apexkit.client.terminal || true
+          xcrun simctl launch "$udid" "$BUNDLE_ID" || true
           sleep 8
           xcrun simctl io "$udid" screenshot build/launcher.png
           xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "ApexClient"' \
@@ -154,20 +168,52 @@ jobs:
           if not match or int(match.group(1)) < 1:
               sys.exit("the app started with no packaged workspaces")
           PY
-          xcrun simctl terminate "$udid" io.apexkit.client.terminal || true
+          xcrun simctl terminate "$udid" "$BUNDLE_ID" || true
 
-      - name: Package the app and logs
+      - name: Drive the UI scenarios
+        working-directory: apps/ios
+        env:
+          SIMULATOR_NAME: ${{ steps.simulator.outputs.name }}
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          set -o pipefail
+          app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          scenarios="$SCENARIOS"
+          if [ -z "$scenarios" ]; then
+            scenarios="tools/ios_ui_debug/scenarios/smoke.json tools/ios_ui_debug/scenarios/apex_pos_tools.json"
+          fi
+          status=0
+          for scenario in $scenarios; do
+            echo "::group::scenario $scenario"
+            python3 -m tools.ios_ui_debug run "$scenario" \
+              --app "$app" \
+              --device "$SIMULATOR_NAME" \
+              --derived-data "$DERIVED_DATA" \
+              --artifacts build/ios-ui-artifacts \
+              --build-setting "APEX_CHANNEL=$APEX_CHANNEL" \
+              --build-setting "APEX_APP_KEY=$APEX_APP_KEY" \
+              || status=$?
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+      - name: Package the app, logs and UI reports
+        if: always()
         working-directory: apps/ios
         run: |
           mkdir -p build/artifacts
           ditto -c -k --sequesterRsrc --keepParent \
-            "build/DerivedData/Build/Products/Debug-iphonesimulator/$SCHEME.app" \
-            "build/artifacts/$SCHEME-dev-simulator.zip"
-          cp build/xcodebuild.log build/artifacts/ || true
-          cp build/app.log build/artifacts/ || true
-          cp build/launcher.png build/artifacts/ || true
+            "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app" \
+            "build/artifacts/$SCHEME-dev-simulator.zip" || true
+          cp build/xcodebuild.log build/artifacts/ 2>/dev/null || true
+          cp build/app.log build/artifacts/ 2>/dev/null || true
+          cp build/launcher.png build/artifacts/ 2>/dev/null || true
+          if [ -d build/ios-ui-artifacts ]; then
+            cp -R build/ios-ui-artifacts build/artifacts/ui || true
+          fi
 
       - name: Upload the debug build
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           # `github.ref_name` contains a `/` on a branch, which an artifact name rejects.
@@ -176,6 +222,7 @@ jobs:
           retention-days: 14
 
       - name: Job summary
+        if: always()
         run: |
           {
             echo "### iOS debug build"
@@ -185,5 +232,14 @@ jobs:
             echo "- Workspaces: $(python3 -c "import json;print(', '.join(json.load(open('apps/ios/Workspaces/workspaces.json'))['workspaces']))")"
             echo "- App: \`ApexClient.app\` (Debug, unsigned) in the \`apex-ios-debug-run${{ github.run_number }}-${{ env.APEX_CHANNEL }}\` artifact"
             echo
+            if [ -d apps/ios/build/ios-ui-artifacts ]; then
+              for summary in apps/ios/build/ios-ui-artifacts/*/summary.md; do
+                [ -f "$summary" ] || continue
+                echo "#### $(basename "$(dirname "$summary")")"
+                echo
+                sed -n '1,40p' "$summary"
+                echo
+              done
+            fi
             echo "Install with: \`xcrun simctl install booted ApexClient.app\`."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -32,6 +32,7 @@ final class WorkspaceViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
 
         scroll.alwaysBounceVertical = true
+        scroll.accessibilityIdentifier = "workspace_card"
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
         NSLayoutConstraint.activate([
@@ -41,14 +42,17 @@ final class WorkspaceViewController: UIViewController {
             scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
+        tabs.accessibilityIdentifier = "workspace_tabs"
         tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
         navigationItem.titleView = tabs
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
+        let diagnostics = UIBarButtonItem(
             image: UIImage(systemName: "info.circle"),
             style: .plain,
             target: self,
             action: #selector(showDiagnostics)
         )
+        diagnostics.accessibilityIdentifier = "workspace_diagnostics"
+        navigationItem.rightBarButtonItem = diagnostics
 
         Task { [weak self] in
             guard let self else { return }
