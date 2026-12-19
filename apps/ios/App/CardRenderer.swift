@@ -281,8 +281,9 @@ final class CardRenderer: NSObject {
                 )
             )
         }
-        decorate(box, node)
-        return box
+        // The wrapper `decorate` builds carries the node's background, paddings, border and
+        // actions; returning the bare box dropped all four.
+        return decorate(box, node)
     }
 
     private func textNode(_ node: JsonValue) -> UIView {
