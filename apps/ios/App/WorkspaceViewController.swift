@@ -173,18 +173,19 @@ final class WorkspaceViewController: UIViewController {
 
     private func layoutCard() {
         guard let body else { return }
-        let labels = Self.labels(in: card)
-        NSLog(
-            "ApexClient workspace: card %@ labels=%d first=%@",
-            String(describing: type(of: card)),
-            labels.count,
-            labels.first.map { "\($0.text ?? "") @\(NSCoder.string(for: $0.frame))" } ?? "none"
-        )
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         guard width > 0 else { return }
         let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         body.frame = CGRect(x: 0, y: 0, width: width, height: height)
         scroll.contentSize = CGSize(width: width, height: height)
+        let labels = Self.labels(in: body)
+        NSLog(
+            "ApexClient workspace: laid out %dx%d labels=%d first=%@",
+            Int(width),
+            Int(height),
+            labels.count,
+            labels.first.map { "\($0.text ?? "") @\(NSCoder.string(for: $0.frame))" } ?? "none"
+        )
     }
 
     // MARK: - Actions
