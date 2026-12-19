@@ -10,7 +10,7 @@ import Engine
 /// media folder, `tools://scan` decodes the first symbology the user points at, and
 /// `tools://scan/ocr` reads text from throttled frames through `OcrFrameConsensus`. Nothing is
 /// synthesised when a camera is missing — the sink returns nil and the tool reports it.
-final class CameraHost: NSObject {
+final class CameraHost: NSObject, @unchecked Sendable {
     static let shared = CameraHost()
 
     enum HostError: Error {
@@ -124,7 +124,7 @@ final class CameraHost: NSObject {
             "size_bytes": data.count,
             "facing": facing,
             "source": "camera",
-            "timestamp": ToolSupport.nowMs()
+            "timestamp": Int(Date().timeIntervalSince1970 * 1000)
         ]
     }
 
@@ -427,6 +427,7 @@ extension CameraHost: AVCapturePhotoCaptureDelegate {
 
 /// The viewfinder. A plain controller so the host owns presentation and dismissal.
 final class CameraPreviewController: UIViewController {
+    private var previewLayer: AVCaptureVideoPreviewLayer?
     private let session: AVCaptureSession
     private let hint: String
     private let showsShutter: Bool
@@ -451,8 +452,8 @@ final class CameraPreviewController: UIViewController {
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = .resizeAspectFill
         layer.frame = view.bounds
-        layer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         view.layer.addSublayer(layer)
+        previewLayer = layer
 
         let label = UILabel()
         label.text = hint
@@ -490,6 +491,11 @@ final class CameraPreviewController: UIViewController {
                 shutter.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -32)
             ])
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        previewLayer?.frame = view.bounds
     }
 
     @objc private func cancelTapped() { onCancel?() }
