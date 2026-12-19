@@ -203,6 +203,45 @@ and the Android `CapabilityContractTest` both assert this.
   the initialiser).
 
 
+### iOS app host and the `openhands/*` debug workflow
+
+`apps/ios/App` is the UIKit host: `LauncherViewController` lists the bundles, and
+`WorkspaceViewController` renders one workspace, runs its actions through `EngineRouter` and
+switches pages. `CardRenderer` turns the document `DivCardRenderer` produced into views; the
+engine's transform owns the workspace dialect, the host owns DivKit's node semantics only.
+
+`.github/workflows/openhands-ios-debug.yml` runs on every `openhands/**` push: `swift test` for
+the portable Engine + Contract package, the XcodeGen app built for the simulator with the **dev**
+channel (plaintext bundles, every tool card wired), then `tools/ios_ui_debug` scenarios through
+the `ApexClientUITests` runner (`smoke`, `apex-pos-tools`). SwiftPM, Homebrew and DerivedData are
+cached, so a warm run is a compile plus a simulator boot. A failing step writes the accessibility
+tree and a screenshot per step under `apps/ios/build/ios-ui-artifacts/<scenario>-<stamp>/`.
+
+Five things in this host cost a debugging round each — keep them true:
+
+- **A gesture's target is weak.** `CardRenderer` is an `NSObject` and the controller (and the
+  sheet) hold it for as long as its views are on screen. Built as a local, it died with the
+  call and every tap and text-field edit was silently dropped.
+- **`container()` must return `decorate(box, node)`.** The wrapper carries the node's
+  background, paddings, border, `min_height` and actions; returning the bare box dropped all of
+  them, so the hub's dark hero rendered white and a container-level action was inert.
+- **A container installs its children.** `CardContainerView.children` adds the views in
+  `didSet`; `arrange` only positions what is already a subview, so a container measured its
+  children (the hub was 402x206) and drew nothing.
+- **Measure a wrapping row against the space it has.** A label measured with an infinite width
+  made its decorating box report that width, which pushed a sibling off screen.
+- **`custom button` carries no box.** The Compose block pads 14/10, bolds its label and asks for
+  48dp, so `DivCardRenderer.button` emits those and the host honours `min_height`.
+- **`print` is block-buffered** in an app XCUITest launches, so diagnostics never reach the
+  unified log; use `NSLog` (the launcher's `ApexClient launcher: N workspaces` line the workflow
+  asserts is an `NSLog` for the same reason).
+
+`DivCardRenderer.splicingCatalog` mirrors Android's `DemoCardRepository.hubCard`: the bundle's
+`tool_catalog.json` is spliced into the container flagged `tool_catalog_after`, one
+`nav://push?id=tool_<file>` per entry. The host resolves `card=`, `page=` and `id=` (with the
+`tool_` prefix stripped). `HostRenderTests.testEveryNavActionResolves` and
+`testHubSplicesTheToolCatalog` fail the suite when a link names nothing.
+
 ## Workspace packages (dev / prod channels)
 
 A workspace is data, not Kotlin. A bundle is `workspace.json` (identity, `tools` flags, `urls`,

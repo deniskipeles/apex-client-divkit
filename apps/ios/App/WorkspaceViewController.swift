@@ -145,13 +145,6 @@ final class WorkspaceViewController: UIViewController {
         view.setNeedsLayout()
         view.layoutIfNeeded()
         layoutCard()
-        let labels = Self.labels(in: card)
-        NSLog(
-            "ApexClient workspace: card %@ labels=%d first=%@",
-            String(describing: type(of: card)),
-            labels.count,
-            labels.first.map { "\($0.text ?? "") @\(NSCoder.string(for: $0.frame))" } ?? "none"
-        )
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         let measured = card.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         NSLog(
@@ -165,15 +158,6 @@ final class WorkspaceViewController: UIViewController {
         )
     }
 
-    private static func labels(in view: UIView) -> [UILabel] {
-        var out: [UILabel] = []
-        for child in view.subviews {
-            if let label = child as? UILabel { out.append(label) }
-            out.append(contentsOf: labels(in: child))
-        }
-        return out
-    }
-
     private func layoutCard() {
         guard let body else { return }
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
@@ -181,22 +165,6 @@ final class WorkspaceViewController: UIViewController {
         let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         body.frame = CGRect(x: 0, y: 0, width: width, height: height)
         scroll.contentSize = CGSize(width: width, height: height)
-        let labels = Self.labels(in: body)
-        for label in labels where label.frame.height < 1 || label.frame.width < 1 {
-            NSLog(
-                "ApexClient workspace: unmeasured %@ %@ in %@",
-                String(describing: type(of: label)),
-                label.text ?? "",
-                NSCoder.string(for: label.superview?.frame ?? .zero)
-            )
-        }
-        NSLog(
-            "ApexClient workspace: laid out %dx%d labels=%d first=%@",
-            Int(width),
-            Int(height),
-            labels.count,
-            labels.first.map { "\($0.text ?? "") @\(NSCoder.string(for: $0.frame))" } ?? "none"
-        )
     }
 
     // MARK: - Actions

@@ -388,8 +388,10 @@ public final class DivCardRenderer {
             ])])))
         }
         if let radius = props["corner_radius"]?.intOrNull {
+            var border = (node["border"]?.objectPairs ?? []).filter { $0.0 != "corner_radius" }
+            border.append(("corner_radius", .int(radius)))
             out = out.filter { $0.0 != "border" }
-            out.append(("border", .object([("corner_radius", .int(radius))])))
+            out.append(("border", .object(border)))
         }
         return .object(out)
     }
