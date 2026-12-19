@@ -52,8 +52,9 @@ env:
     Open the Apex POS Terminal workspace, then APEX Owner, BODA BODA, Chama Ledger and Client 1
     POS. In each workspace: visit every tab, open every tool card and tap its primary action.
     Report cards that render blank or unstyled, text that overlaps or is clipped, buttons that
-    do nothing, error or crash banners, and any screen that never finishes loading. End with the
-    three worst defects and the screen each one is on.
+    do nothing, error or crash banners, and any screen that never finishes loading. Do not stop
+    early: keep exploring until the step budget is nearly spent, then end with the three worst
+    defects and the screen each one is on.
 
 jobs:
   android-ui-debug:

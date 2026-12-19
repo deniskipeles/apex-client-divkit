@@ -65,7 +65,8 @@ env:
     Chama Ledger and Client 1 POS. In each workspace: visit every tab, open every tool card and
     tap its primary action. Report cards that render blank or unstyled, text that overlaps or is
     clipped, buttons that do nothing, error or crash banners, and any screen that never finishes
-    loading. End with the three worst defects and the screen each one is on.
+    loading. Do not stop early: keep exploring until the step budget is nearly spent, then end
+    with the three worst defects and the screen each one is on.
 
 jobs:
   ios-ui-debug:
@@ -220,6 +221,12 @@ jobs:
             exit 0
           fi
 
+          # Starting the XCUITest server puts its runner app in front of ours, and the agent
+          # otherwise taps "Droidrun-Runner" and reports a black screen. Bring ApexClient back.
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" || true
+          sleep 5
+          xcrun simctl io "$SIM_UDID" screenshot "$out/02-app-foreground.png" || true
+
           # Free-tier pacing: every model call queues behind a 15/min window.
           python3 tools/llm_rate_proxy.py --rpm "$RPM" --port 8765 > "$out/rate-proxy.log" 2>&1 &
           proxy=$!
@@ -234,7 +241,8 @@ jobs:
           mobilerun agent configure ci --selector ci
 
           status=0
-          mobilerun --debug agent run "$APEX_PROMPT" \
+          prompt="ApexClient is the app under test and it is already running in the foreground. Never launch or switch to another app: the Droidrun-Runner icon is the test harness, not the app. $APEX_PROMPT"
+          mobilerun --debug agent run "$prompt" \
             --ios --device "$PORTAL_URL" \
             --setup ci --steps "$STEPS" --vision on \
             --mask --no-record -y \
