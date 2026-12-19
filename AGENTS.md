@@ -262,7 +262,13 @@ skip the agent when `GEMINI_API_KEY` is absent (fork PRs) and still build, insta
   the simulator through the `droidrun/ios-portal` XCUITest server (`./simulator.sh`, pinned commit,
   `GET /device/date` on `:6643`) and runs `mobilerun agent run --ios --device http://127.0.0.1:6643`.
   The portal is archived upstream, so a portal that never answers skips the agent with a warning
-  rather than failing the job; `portal.log` is in the artifact.
+  rather than failing the job; `portal.log` is in the artifact. The flow itself lives in
+  `tools/ios_ui_agent.sh`, which re-checks the portal and restarts it: an XCTest session prepares
+  a *clone* of the simulator and can drop between steps. XCTest drives that clone, so the agent
+  starts on the clone's home screen and opens ApexClient itself — `simctl launch` on the original
+  UDID never reaches it, and tapping the `Droidrun-Runner` icon only shows a black screen.
+- A run that acts and then reports a defect exits 0 with a `::warning::` — the report is the
+  point of the job. Only a run that never takes a step fails.
 
 Two things that will bite when editing them:
 
