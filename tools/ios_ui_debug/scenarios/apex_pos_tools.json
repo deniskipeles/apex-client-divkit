@@ -9,6 +9,16 @@
     { "action": "scroll_to", "contains": "Scanner", "max_swipes": 8 },
     { "action": "tap", "contains": "Scanner", "settle": 5 },
     { "action": "screenshot" },
+    { "action": "wait", "contains": "tools://scan", "timeout": 30 },
+    { "action": "back", "settle": 2 },
+    { "action": "assert", "contains": "Mode: HYBRID" },
+    { "action": "scroll_to", "contains": "Web Crypto", "max_swipes": 12 },
+    { "action": "tap", "contains": "Web Crypto", "settle": 5 },
+    { "action": "wait", "contains": "Stateless primitives", "timeout": 30 },
+    { "action": "scroll_to", "contains": "New UUID", "max_swipes": 10 },
+    { "action": "tap", "label": "New UUID", "settle": 3 },
+    { "action": "wait", "regex": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "timeout": 30 },
+    { "action": "screenshot" },
     { "action": "back", "settle": 2 },
     { "action": "assert", "contains": "Mode: HYBRID" }
   ]

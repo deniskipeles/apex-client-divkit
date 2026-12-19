@@ -116,7 +116,93 @@ public final class DivCardRenderer {
     /// Renders one page. `variables` is the current host state; it overrides the hub defaults.
     public func render(pageId: String? = nil, variables: [String: String] = [:]) -> DivCardRenderResult {
         let page = page(pageId)
-        return renderDocument(id: page.id, body: page.body, variables: variables, tabs: tabs)
+        let body = DivCardRenderer.splicingCatalog(into: page.body, catalog: bundle.catalog)
+        return renderDocument(id: page.id, body: body, variables: variables, tabs: tabs)
+    }
+
+    /// Splices the bundle's `tool_catalog.json` into the container the hub flags with
+    /// `tool_catalog_after`, the way Android's `DemoCardRepository.hubCard` does: the landing
+    /// card links to each tool card instead of inlining all of them, so every tool keeps its own
+    /// screen reachable through `nav://push?id=tool_<file>`.
+    static func splicingCatalog(into body: JsonValue, catalog: JsonValue?) -> JsonValue {
+        guard let catalog, let container = catalogContainer(catalog),
+              let pairs = body.objectPairs,
+              let slot = pairs.first(where: { $0.0 == "tool_catalog_after" })?.1.intOrNull.map(Int.init),
+              var items = pairs.first(where: { $0.0 == "items" })?.1.arrayValue else {
+            return body
+        }
+        items.insert(container, at: min(slot + 1, items.count))
+        var out: [(String, JsonValue)] = []
+        for (key, value) in pairs {
+            out.append((key, key == "items" ? .array(items) : value))
+        }
+        return .object(out)
+    }
+
+    static func catalogContainer(_ catalog: JsonValue) -> JsonValue? {
+        guard let entries = catalog["entries"]?.arrayValue else { return nil }
+        var items: [JsonValue] = [
+            .object([
+                ("type", .string("text")),
+                ("text", catalog["title"] ?? .string("Workflows")),
+                ("font_size", .int(17)),
+                ("font_weight", .string("bold")),
+                ("text_color", .string("#111827"))
+            ]),
+            .object([
+                ("type", .string("text")),
+                ("text", catalog["subtitle"] ?? .string("")),
+                ("font_size", .int(13)),
+                ("text_color", .string("#6B7280"))
+            ])
+        ]
+        for entry in entries {
+            guard let file = entry["file"]?.stringOrNull else { continue }
+            var props: [(String, JsonValue)] = [
+                ("text", entry["label"] ?? .string(file)),
+                ("subtitle", entry["subtitle"] ?? .string("")),
+                ("background_color", .string("#FFFFFF")),
+                ("text_color", .string("#111827")),
+                ("font_size", .int(16)),
+                ("corner_radius", .int(14)),
+                ("text_alignment_horizontal", .string("left"))
+            ]
+            if let icon = entry["icon"] { props.append(("icon", icon)) }
+            items.append(.object([
+                ("type", .string("custom")),
+                ("custom_type", .string("button")),
+                ("id", .string("nav_\(file)")),
+                ("paddings", .object([
+                    ("left", .int(16)), ("right", .int(16)),
+                    ("top", .int(14)), ("bottom", .int(14))
+                ])),
+                ("border", .object([
+                    ("corner_radius", .int(14)),
+                    ("stroke", .object([("color", .string("#E5E7EB")), ("width", .int(1))]))
+                ])),
+                ("action", .object([
+                    ("log_id", .string("nav_push_\(file)")),
+                    ("url", .string("nav://push?id=tool_\(file)"))
+                ])),
+                ("custom_props", .object(props))
+            ]))
+        }
+        return .object([
+            ("type", .string("container")),
+            ("orientation", .string("vertical")),
+            ("item_spacing", .int(12)),
+            ("background_color", .string("#FFFFFF")),
+            ("corner_radius", .int(16)),
+            ("paddings", .object([
+                ("left", .int(20)), ("right", .int(20)),
+                ("top", .int(20)), ("bottom", .int(20))
+            ])),
+            ("border", .object([
+                ("corner_radius", .int(16)),
+                ("stroke", .object([("color", .string("#E5E7EB")), ("width", .int(1))]))
+            ])),
+            ("items", .array(items))
+        ])
     }
 
     /// Renders one of the bundle's tool cards (`cards/<name>.json`), the document a

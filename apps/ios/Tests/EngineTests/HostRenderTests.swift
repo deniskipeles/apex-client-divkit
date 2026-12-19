@@ -94,6 +94,27 @@ final class HostRenderTests: XCTestCase {
         }
     }
 
+    /// The hub splices the bundle's tool catalogue into the flagged container, so every tool card
+    /// is reachable from the landing screen (Android's `DemoCardRepository.hubCard` does the same).
+    func testHubSplicesTheToolCatalog() throws {
+        for slug in Self.slugs {
+            let session = try session(for: slug)
+            guard let entries = session.entry.bundle.catalog?["entries"]?.arrayValue, !entries.isEmpty,
+                  session.renderer.pages.contains(where: { $0.body["tool_catalog_after"] != nil }) else {
+                continue
+            }
+            let document = session.render().document
+            let urls = Set(Self.urls(in: document))
+            for entry in entries {
+                guard let file = entry["file"]?.stringOrNull else { continue }
+                XCTAssertTrue(
+                    urls.contains("nav://push?id=tool_\(file)"),
+                    "\(slug) hub does not link to the \(file) tool card"
+                )
+            }
+        }
+    }
+
     /// Every `nav://push` a rendered document carries must name a tool card or a page the
     /// renderer can produce: the host resolves `card=`, `page=` and `id=` (with the bundles'
     /// `tool_` prefix), and a target that resolves nowhere is a tap that does nothing.
