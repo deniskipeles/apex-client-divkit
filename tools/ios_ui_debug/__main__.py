@@ -91,8 +91,11 @@ def command_run(args: argparse.Namespace) -> int:
     )
 
     report = scenarios.verify(scenario, out_dir)
-    if not run.ok and not report.failure:
-        report.failure = xcode.failure_summary(run.log)
+    if not run.ok:
+        # The runner's own failure first, then whatever xcodebuild said: a test bundle that
+        # never started leaves no report, and the compile errors are the only clue.
+        summary = xcode.failure_summary(run.log)
+        report.failure = f"{report.failure}\n\nxcodebuild:\n{summary}" if report.failure else summary
         report.ok = False
     report_file = scenarios.write_report(report, out_dir)
 

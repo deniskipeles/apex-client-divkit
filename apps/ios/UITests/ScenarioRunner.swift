@@ -139,7 +139,7 @@ final class ScenarioRunner: XCTestCase {
             return "relaunched"
         case "tap":
             let node = try require(step)
-            tap(node)
+            try tap(node)
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
             return "tapped \(node.summary)"
         case "type":
@@ -147,13 +147,13 @@ final class ScenarioRunner: XCTestCase {
                 throw RunnerError("type needs 'input'")
             }
             let node = try require(step)
-            tap(node)
+            try tap(node)
             app.typeText(text)
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.4)
             return "typed \(text.count) characters into \(node.summary)"
         case "clear":
             let node = try require(step)
-            tap(node)
+            try tap(node)
             let current = node.value.isEmpty ? node.label : node.value
             if !current.isEmpty, current != "Text Field" {
                 app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
@@ -172,7 +172,9 @@ final class ScenarioRunner: XCTestCase {
             let node = try scrollTo(step)
             return "found after scrolling: \(node.summary)"
         case "wait":
-            let node = try wait(step, present: true)
+            guard let node = try wait(step, present: true) else {
+                throw RunnerError("timed out waiting for \(selector(step))")
+            }
             return "appeared: \(node.summary)"
         case "wait_gone":
             _ = try wait(step, present: false)
@@ -236,10 +238,13 @@ final class ScenarioRunner: XCTestCase {
         return nodes
     }
 
-    private func tap(_ node: Node) {
-        let center = CGVector(dx: node.frame.midX, dy: node.frame.midY)
+    private func tap(_ node: Node) throws {
+        let center = CGPoint(x: node.frame.midX, y: node.frame.midY)
+        guard app.frame.contains(center) else {
+            throw RunnerError("\(node.summary) is outside the screen at \(center); scroll it into view first")
+        }
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-            .withOffset(center)
+            .withOffset(CGVector(dx: center.x, dy: center.y))
             .tap()
     }
 
@@ -284,9 +289,13 @@ final class ScenarioRunner: XCTestCase {
 
     private func scrollTo(_ step: Step) throws -> Node {
         let attempts = step.json["max_swipes"] as? Int ?? 10
+        let screen = app.frame
         for attempt in 0...attempts {
             let nodes = snapshot()
-            if let node = firstMatch(step, in: nodes) { return node }
+            if let node = firstMatch(step, in: nodes),
+               screen.contains(CGPoint(x: node.frame.midX, y: node.frame.midY)) {
+                return node
+            }
             if attempt == attempts { break }
             app.swipeUp()
             Thread.sleep(forTimeInterval: 0.3)
@@ -299,7 +308,10 @@ final class ScenarioRunner: XCTestCase {
         if step.json["scroll"] as? Bool == true {
             return try scrollTo(step)
         }
-        return try wait(step, present: true)
+        guard let node = try wait(step, present: true) else {
+            throw RunnerError("could not find \(selector(step)); visible:\n\(visibleSummary(snapshot()))")
+        }
+        return node
     }
 
     @discardableResult
