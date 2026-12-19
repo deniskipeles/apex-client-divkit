@@ -182,6 +182,14 @@ final class WorkspaceViewController: UIViewController {
         body.frame = CGRect(x: 0, y: 0, width: width, height: height)
         scroll.contentSize = CGSize(width: width, height: height)
         let labels = Self.labels(in: body)
+        for label in labels where label.frame.height < 1 || label.frame.width < 1 {
+            NSLog(
+                "ApexClient workspace: unmeasured %@ %@ in %@",
+                String(describing: type(of: label)),
+                label.text ?? "",
+                NSCoder.string(for: label.superview?.frame ?? .zero)
+            )
+        }
         NSLog(
             "ApexClient workspace: laid out %dx%d labels=%d first=%@",
             Int(width),

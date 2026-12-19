@@ -404,7 +404,7 @@ final class CardRenderer: NSObject {
         if let radius = node["border"]?["corner_radius"]?.doubleOrNull {
             box.cornerRadius = CGFloat(radius)
         }
-        if node["border"]?["has_stroke"]?.boolOrNull == true {
+        if node["border"]?["stroke"] != nil || node["border"]?["has_stroke"]?.boolOrNull == true {
             box.borderColor = UIColor.fromCard(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: .separator)
             box.borderWidth = 1
         }
