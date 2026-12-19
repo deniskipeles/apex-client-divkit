@@ -15,12 +15,14 @@ SDK at this proxy with `GOOGLE_GEMINI_BASE_URL` and every call queues behind a s
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import socket
 import ssl
 import sys
 import threading
 import time
+import zlib
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Deque, Optional, Tuple
@@ -78,6 +80,48 @@ class SlidingWindow:
             while self._stamps and now - self._stamps[0] >= self.period:
                 self._stamps.popleft()
             return len(self._stamps)
+
+
+def dechunk(payload: bytes) -> bytes:
+    """Undo `Transfer-Encoding: chunked`.
+
+    The proxy re-sends every response with a `Content-Length`, so the chunk sizes have to go:
+    `streamGenerateContent` answers chunked SSE, and a JSON parser handed `245\r\n{…}` fails
+    deep inside the Google GenAI SDK (`_GenerateContentResponse_from_mldev` -> TypeError).
+    """
+    out = bytearray()
+    rest = payload
+    while True:
+        line_end = rest.find(b"\r\n")
+        if line_end < 0:
+            return bytes(out) or payload
+        size_field = rest[:line_end].split(b";")[0].strip()
+        rest = rest[line_end + 2:]
+        try:
+            size = int(size_field, 16)
+        except ValueError:
+            return payload
+        if size == 0:
+            return bytes(out)
+        if len(rest) < size:
+            return bytes(out) + rest
+        out += rest[:size]
+        rest = rest[size + 2:]
+
+
+def decode_body(payload: bytes, headers: list[Tuple[str, str]]) -> bytes:
+    """Undo the framing and the content coding the proxy did not ask for."""
+    names = {name.lower(): value.lower() for name, value in headers}
+    if "chunked" in names.get("transfer-encoding", ""):
+        payload = dechunk(payload)
+    encoding = names.get("content-encoding", "")
+    if encoding in {"gzip", "x-gzip"}:
+        payload = gzip.decompress(payload)
+    elif encoding == "deflate":
+        payload = zlib.decompress(payload)
+    elif encoding not in {"", "identity"}:
+        raise ValueError(f"unsupported content-encoding {encoding!r}; the proxy asks for identity")
+    return payload
 
 
 class Proxy:
@@ -159,12 +203,16 @@ class Proxy:
         head, _, payload = raw.partition(b"\r\n\r\n")
         status_line, *header_lines = head.decode("latin-1").split("\r\n")
         status = int(status_line.split(" ", 2)[1])
-        response_headers: list[Tuple[str, str]] = []
+        pairs: list[Tuple[str, str]] = []
         for line in header_lines:
             name, _, value = line.partition(":")
-            if name.lower() in HOP_BY_HOP:
-                continue
-            response_headers.append((name.strip(), value.strip()))
+            pairs.append((name.strip(), value.strip()))
+        payload = decode_body(payload, pairs)
+        response_headers = [
+            (name, value)
+            for name, value in pairs
+            if name.lower() not in HOP_BY_HOP and name.lower() != "content-encoding"
+        ]
         return status, response_headers, payload
 
 
@@ -254,8 +302,52 @@ def self_test() -> int:
     for _ in range(15):
         one.acquire()
     assert one.acquire() >= 59.0
-    print("self-test ok: sliding window paces 15 requests per minute")
+
+    assert dechunk(b"3\r\nabc\r\n0\r\n\r\n") == b"abc"
+    assert dechunk(b"3\r\nabc\r\n3;ext=1\r\ndef\r\n0\r\n\r\n") == b"abcdef"
+    assert dechunk(b"not chunked") == b"not chunked"
+    assert decode_body(gzip.compress(b"hi"), [("Content-Encoding", "gzip")]) == b"hi"
+
+    stream = _fake_upstream_chunked(b'data: {"candidates": []}\n\n')
+    try:
+        proxy = Proxy(f"http://127.0.0.1:{stream.server_port}", SlidingWindow(100))
+        status, headers, payload = proxy._once("POST", "/v1beta/models/x:streamGenerateContent", {}, b"{}")
+        assert status == 200, status
+        assert payload == b'data: {"candidates": []}\n\n', payload
+        assert not [name for name, _ in headers if name.lower() == "transfer-encoding"], headers
+    finally:
+        stream.shutdown()
+
+    print("self-test ok: window paces 15/min, chunked SSE is unwrapped")
     return 0
+
+
+def _fake_upstream_chunked(body: bytes):
+    """An upstream that answers `Transfer-Encoding: chunked`, like streamGenerateContent."""
+    from http.server import BaseHTTPRequestHandler
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *args):
+            return
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            self.rfile.read(length)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            for start in range(0, len(body), 7):
+                piece = body[start:start + 7]
+                self.wfile.write(f"{len(piece):x}\r\n".encode() + piece + b"\r\n")
+            self.wfile.write(b"0\r\n\r\n")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def main(argv: Optional[list[str]] = None) -> int:

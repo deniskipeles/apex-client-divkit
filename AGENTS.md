@@ -276,8 +276,13 @@ Two things that will bite when editing them:
 - **Free-tier pacing is `tools/llm_rate_proxy.py`, not a model flag.** The agent builds its
   clients with `max_retries=0`/`attempts=1`, so a `429` ends the run. The proxy is a stdlib
   sliding window (`--rpm 15`) that the Google GenAI SDK reaches through
-  `GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765`; it retries `429`/`5xx` itself.
-  `python3 tools/llm_rate_proxy.py --self-test` checks the window arithmetic.
+  `GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765`; it retries `429`/`5xx` itself. It also
+  **unwraps chunked responses**: `streamGenerateContent` answers `Transfer-Encoding: chunked`
+  and the proxy re-sends with a `Content-Length`, so leaving the chunk sizes in the body makes
+  the SDK's parse fail as `RuntimeError: LLM request failed (TypeError)` from
+  `_GenerateContentResponse_from_mldev` — the real symptom of a broken proxy, not a bad model.
+  `python3 tools/llm_rate_proxy.py --self-test` checks the window arithmetic and the chunked
+  SSE path against a fake upstream.
 
 ## Workspace packages (dev / prod channels)
 
