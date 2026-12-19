@@ -84,6 +84,14 @@ jobs:
         run: |
           touch .env
           chmod +x gradlew
+          # `debug.keystore` is gitignored and `build-apks.sh` generates it the same way, so a
+          # clean checkout has no debug signing key and `validateSigningDevDebug` fails.
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
+          fi
           ./gradlew assembleDevDebug --no-daemon
           out=build/outputs/apk/dev/debug
           apk=$(find "$out" -name '*.apk' | sort | grep -E 'x86_64' | head -n1)
