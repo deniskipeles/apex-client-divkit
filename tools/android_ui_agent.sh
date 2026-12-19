@@ -29,7 +29,7 @@ log() { printf '\n=== %s\n' "$*"; }
 log "Portal on $DEVICE"
 # `setup` writes `enabled_accessibility_services` over adb; repeat that by hand if it fails, so
 # a Portal that installs but cannot self-enable does not waste the run.
-if ! mobilerun device setup "$DEVICE"; then
+if ! mobilerun device setup "$DEVICE" --yes; then
   echo "::warning::mobilerun device setup failed; enabling the Portal accessibility service by hand"
   adb shell settings put secure enabled_accessibility_services \
     com.mobilerun.portal/com.mobilerun.portal.service.MobilerunAccessibilityService
