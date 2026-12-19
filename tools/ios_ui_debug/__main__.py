@@ -90,6 +90,7 @@ def command_run(args: argparse.Namespace) -> int:
         build_settings=build_settings,
     )
 
+    simctl.log_show(device, predicate='process == "ApexClient"', target=out_dir / "app.log")
     report = scenarios.verify(scenario, out_dir)
     if not run.ok:
         # The runner's own failure first, then whatever xcodebuild said: a test bundle that

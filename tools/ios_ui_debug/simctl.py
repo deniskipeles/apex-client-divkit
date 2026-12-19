@@ -117,6 +117,20 @@ def screenshot(device: Device, target: Path) -> Optional[Path]:
     return target if process.returncode == 0 and target.exists() else None
 
 
+def log_show(device: Device, predicate: str, target: Path, last: str = "10m") -> Optional[Path]:
+    """Writes the device's recent log for the app into the artifacts directory."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    process = subprocess.run(
+        ["xcrun", "simctl", "spawn", device.udid, "log", "show", "--last", last, "--predicate", predicate],
+        capture_output=True,
+        text=True,
+    )
+    if process.returncode != 0 and not process.stdout:
+        return None
+    target.write_text(process.stdout + process.stderr, encoding="utf-8")
+    return target
+
+
 def spawn_log(device: Device, predicate: str, target: Path) -> Optional[subprocess.Popen[str]]:
     """Streams the app's log to a file for post-mortem reading."""
     target.parent.mkdir(parents=True, exist_ok=True)

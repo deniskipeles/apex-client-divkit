@@ -56,7 +56,13 @@ final class WorkspaceViewController: UIViewController {
 
         Task { [weak self] in
             guard let self else { return }
-            try? await self.session.provision()
+            do {
+                try await self.session.provision()
+            } catch {
+                // A failed schema import used to be swallowed, which left a blank card with no
+                // clue in the log. The harness reads these lines.
+                print("ApexClient workspace: provision failed: \(error)")
+            }
             await MainActor.run {
                 self.reloadTabs()
                 self.render()
@@ -119,12 +125,22 @@ final class WorkspaceViewController: UIViewController {
         let card = renderer.view(for: div)
         body = card
         scroll.addSubview(card)
+        // The card is built after the controller's first layout pass, so adding it does not
+        // schedule another one: without this the body keeps a zero frame and the screen is
+        // blank even though the document rendered.
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
         layoutCard()
+        let measured = card.sizeThatFits(CGSize(width: scroll.bounds.width, height: .greatestFiniteMagnitude))
+        print(
+            "ApexClient workspace: page=\(pushedCard ?? pageId) width=\(Int(scroll.bounds.width)) " +
+            "height=\(Int(measured.height)) items=\(div["items"]?.arrayValue?.count ?? 0)"
+        )
     }
 
     private func layoutCard() {
         guard let body else { return }
-        let width = scroll.bounds.width
+        let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         guard width > 0 else { return }
         let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         body.frame = CGRect(x: 0, y: 0, width: width, height: height)
