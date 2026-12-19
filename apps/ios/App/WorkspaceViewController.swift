@@ -191,6 +191,7 @@ final class WorkspaceViewController: UIViewController {
     // MARK: - Actions
 
     private func dispatch(_ action: CardAction) {
+        NSLog("ApexClient workspace: action %@", action.url.isEmpty ? "(typed)" : action.url)
         if let typed = action.typed {
             handleTyped(typed)
             return

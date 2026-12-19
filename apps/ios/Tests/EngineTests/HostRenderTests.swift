@@ -94,6 +94,64 @@ final class HostRenderTests: XCTestCase {
         }
     }
 
+    /// Every `nav://push` a rendered document carries must name a tool card or a page the
+    /// renderer can produce: the host resolves `card=`, `page=` and `id=` (with the bundles'
+    /// `tool_` prefix), and a target that resolves nowhere is a tap that does nothing.
+    func testEveryNavActionResolves() throws {
+        for slug in Self.slugs {
+            let session = try session(for: slug)
+            try awaitProvision(session)
+
+            var documents = [session.render().document]
+            for pageId in session.renderer.pageIds {
+                documents.append(session.render(pageId: pageId).document)
+            }
+            for name in session.entry.bundle.cardNames {
+                if let card = session.renderer.renderCard(named: name) {
+                    documents.append(card.document)
+                }
+            }
+
+            for document in documents {
+                for url in Self.urls(in: document) where url.hasPrefix("nav://push") {
+                    let target = Self.navTarget(url)
+                    guard let target else {
+                        XCTFail("\(slug) has \(url) without a target")
+                        continue
+                    }
+                    let names = [target, target.hasPrefix("tool_") ? String(target.dropFirst(5)) : target]
+                    let resolves = names.contains { session.renderer.renderCard(named: $0) != nil }
+                        || session.renderer.pageIds.contains(target)
+                    XCTAssertTrue(resolves, "\(slug) navigates to \(url), which names nothing")
+                }
+            }
+        }
+    }
+
+    /// The card or page a `nav://push` URL names (`card=`, `page=` or `id=`).
+    static func navTarget(_ url: String) -> String? {
+        guard let mark = url.firstIndex(of: "?") else { return nil }
+        let query = url[url.index(after: mark)...]
+        for pair in query.split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1)
+            guard parts.count == 2 else { continue }
+            let key = String(parts[0])
+            if key == "card" || key == "page" || key == "id" { return String(parts[1]) }
+        }
+        return nil
+    }
+
+    static func urls(in value: JsonValue) -> [String] {
+        if let items = value.arrayValue { return items.flatMap { urls(in: $0) } }
+        guard let pairs = value.objectPairs else { return [] }
+        var out: [String] = []
+        for (key, child) in pairs {
+            if key == "url", let url = child.stringOrNull { out.append(url) }
+            out.append(contentsOf: urls(in: child))
+        }
+        return out
+    }
+
     /// Every `@{…}` a card carries must resolve against the workspace's own variables: a blank
     /// label on the handset is a missing function in the host evaluator.
     func testEveryCardExpressionResolves() throws {

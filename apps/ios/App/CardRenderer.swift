@@ -383,7 +383,14 @@ final class CardRenderer {
             right: CGFloat(paddings?["right"]?.doubleOrNull ?? 0) + CGFloat(margins?["right"]?.doubleOrNull ?? 0)
         )
         let height = dimension(node["height"])
-        box.children = [.init(view: content, width: .matchParent, height: height == .wrapContent ? .wrapContent : .matchParent, weight: 1)]
+        // The wrapper takes the node's own width: a `match_parent` here made every label in a
+        // horizontal row claim the full row and pushed its sibling off screen.
+        box.children = [.init(
+            view: content,
+            width: dimension(node["width"]),
+            height: height == .wrapContent ? .wrapContent : .matchParent,
+            weight: 1
+        )]
         box.background = UIColor.fromCard(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
         if let radius = node["border"]?["corner_radius"]?.doubleOrNull {
             box.cornerRadius = CGFloat(radius)
