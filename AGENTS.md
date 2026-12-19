@@ -242,6 +242,54 @@ Five things in this host cost a debugging round each — keep them true:
 `tool_` prefix stripped). `HostRenderTests.testEveryNavActionResolves` and
 `testHubSplicesTheToolCatalog` fail the suite when a link names nothing.
 
+### Vision UI debug agents (`android-ui-debug.yml`, `ios-ui-debug.yml`)
+
+Two headless workflows drive the **dev** build with a Gemini vision model through
+[Mobilerun](https://docs.mobilerun.ai/) and write what they see into the job summary and an
+artifact. Both run on `pull_request` and `workflow_dispatch` (prompt, model, steps, rpm inputs),
+skip the agent when `GEMINI_API_KEY` is absent (fork PRs) and still build, install and launch.
+
+- `android-ui-debug.yml` builds `assembleDevDebug`, boots a Pixel 6 API 34 emulator through
+  `reactivecircus/android-emulator-runner` (after the udev rule that makes `/dev/kvm` writable;
+  without it the action falls back to `-accel off`, which the emulator refuses) and hands the
+  whole flow to `tools/android_ui_agent.sh`. That script, not the YAML, owns Portal setup
+  (`mobilerun device setup` writes `enabled_accessibility_services` over adb), the install and
+  launch, the proxy, and `mobilerun agent run --android --device emulator-5554`: the emulator
+  action runs each line of `script:` in its own `/usr/bin/sh -c`, so shell state cannot span
+  lines. `apps/android/debug.keystore` is gitignored and `build-apks.sh` generates it, so the
+  build step generates it too or `validateSigningDevDebug` fails on a clean checkout.
+- `ios-ui-debug.yml` builds the dev channel exactly like `openhands-ios-debug.yml`, then serves
+  the simulator through the `droidrun/ios-portal` XCUITest server (`./simulator.sh`, pinned commit,
+  `GET /device/date` on `:6643`) and runs `mobilerun agent run --ios --device http://127.0.0.1:6643`.
+  The portal is archived upstream, so a portal that never answers skips the agent with a warning
+  rather than failing the job; `portal.log` is in the artifact. The flow itself lives in
+  `tools/ios_ui_agent.sh`, which re-checks the portal and restarts it: an XCTest session prepares
+  a *clone* of the simulator and can drop between steps. XCTest drives that clone, so the agent
+  starts on the clone's home screen and opens ApexClient itself — `simctl launch` on the original
+  UDID never reaches it, and tapping the `Droidrun-Runner` icon only shows a black screen.
+- A run that acts and then reports a defect exits 0 with a `::warning::` — the report is the
+  point of the job. Only a run that never takes a step fails.
+
+Two things that will bite when editing them:
+
+- **The CLI is `mobilerun agent run`.** `mobilerun run` is retired, `agent` lives in the
+  `mobilerun-agents` add-on, and a tool environment must install both
+  (`uv tool install mobilerun --with mobilerun-agents`) or `agent` is missing. Credentials and
+  models are configured non-interactively with `agent providers add gemini --api-key-stdin`,
+  `agent profiles add <name> --provider gemini --model … --vision on` and
+  `agent configure <name> --selector <profile>`; `run --setup <name>` selects it. `-y` is
+  required without a TTY.
+- **Free-tier pacing is `tools/llm_rate_proxy.py`, not a model flag.** The agent builds its
+  clients with `max_retries=0`/`attempts=1`, so a `429` ends the run. The proxy is a stdlib
+  sliding window (`--rpm 15`) that the Google GenAI SDK reaches through
+  `GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765`; it retries `429`/`5xx` itself. It also
+  **unwraps chunked responses**: `streamGenerateContent` answers `Transfer-Encoding: chunked`
+  and the proxy re-sends with a `Content-Length`, so leaving the chunk sizes in the body makes
+  the SDK's parse fail as `RuntimeError: LLM request failed (TypeError)` from
+  `_GenerateContentResponse_from_mldev` — the real symptom of a broken proxy, not a bad model.
+  `python3 tools/llm_rate_proxy.py --self-test` checks the window arithmetic and the chunked
+  SSE path against a fake upstream.
+
 ## Workspace packages (dev / prod channels)
 
 A workspace is data, not Kotlin. A bundle is `workspace.json` (identity, `tools` flags, `urls`,

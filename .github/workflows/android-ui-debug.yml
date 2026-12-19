@@ -1,0 +1,200 @@
+name: Android UI debug (Mobilerun + Gemini vision)
+
+# Drives the real dev APK on a headless emulator with a vision model and reports what it sees:
+# blank cards, clipped text, dead buttons, crash banners. The agent reads the screen through the
+# Mobilerun Portal accessibility service, so it exercises the same engine, workspace bundles and
+# tool cards a user gets.
+#
+# The free Gemini tier answers 429 past its per-minute budget and the agent does not retry
+# (`max_retries=0`), so every model call goes through `tools/llm_rate_proxy.py` at `--rpm`
+# (default 15).
+#
+# The dev channel is the point: plaintext bundles, every tool card wired, `acme_pos` included.
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_prompt:
+        description: 'UI flow or bug check to run'
+        required: false
+        default: ''
+      model:
+        description: 'Gemini model id (must be vision capable)'
+        required: false
+        default: 'gemini-3.5-flash-lite'
+      steps:
+        description: 'Maximum agent steps'
+        required: false
+        default: '20'
+      rpm:
+        description: 'Model calls per minute (free tier budget)'
+        required: false
+        default: '15'
+  pull_request:
+  # The working branches: a push here runs the same job the PR does.
+  push:
+    branches: ['openhands/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ui-debug-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+env:
+  APP_PACKAGE: io.apexkit.client.terminal
+  DEVICE: emulator-5554
+  MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+  STEPS: ${{ inputs.steps || '20' }}
+  RPM: ${{ inputs.rpm || '15' }}
+  DEFAULT_PROMPT: >-
+    Open the Apex POS Terminal workspace, which has every tool wired. Visit each tab and open each
+    tool card, tapping its primary action and reading the result. Then do the same for APEX Owner
+    if steps remain. Report cards that render blank or unstyled, text that overlaps or is clipped,
+    buttons that do nothing, error or crash banners, and any screen that never finishes loading.
+    Do not stop early: keep exploring until the step budget is nearly spent, then end with the
+    three worst defects and the screen each one is on.
+
+jobs:
+  android-ui-debug:
+    name: Drive the dev APK with a vision agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # The action's default package list starts with the legacy `tools` package, which
+          # Google removed from the SDK repo; the next step installs what we need.
+          packages: 'platform-tools'
+
+      - name: Accept Android SDK licences and install the build platform
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+
+      - name: Build the dev debug APK
+        working-directory: apps/android
+        run: |
+          touch .env
+          chmod +x gradlew
+          # `debug.keystore` is gitignored and `build-apks.sh` generates it the same way, so a
+          # clean checkout has no debug signing key and `validateSigningDevDebug` fails.
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
+          fi
+          ./gradlew assembleDevDebug --no-daemon
+          out=build/outputs/apk/dev/debug
+          apk=$(find "$out" -name '*.apk' | sort | grep -E 'x86_64' | head -n1)
+          [ -n "$apk" ] || apk=$(find "$out" -name '*.apk' | sort | grep -E 'universal' | head -n1)
+          [ -n "$apk" ] || apk=$(find "$out" -name '*.apk' | head -n1)
+          if [ -z "$apk" ]; then
+            echo "::error::assembleDevDebug produced no APK"
+            exit 1
+          fi
+          echo "APK_PATH=$PWD/$apk" >> "$GITHUB_ENV"
+          echo "Built $apk"
+
+      - name: Cache the Mobilerun tool environment
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/uv/tools
+            ~/.cache/uv
+          key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/android-ui-debug.yml') }}
+          restore-keys: |
+            mobilerun-${{ runner.os }}-
+
+      - name: Install uv and the Mobilerun agent
+        run: |
+          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          # `mobilerun agent` lives in the add-on, so it must share the tool environment.
+          if ! mobilerun agent run --help > /dev/null 2>&1; then
+            uv tool install --force mobilerun --with mobilerun-agents
+          fi
+          mobilerun --version
+          mobilerun agent run --help > /dev/null
+
+      # Without these udev rules `/dev/kvm` is root-only, the emulator action falls back to
+      # `-accel off`, and the emulator refuses software CPU emulation outright.
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner has no /dev/kvm, so a hardware-accelerated emulator cannot start."
+            exit 1
+          fi
+          ls -l /dev/kvm
+
+      - name: Boot the emulator and run the UI agent
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
+          PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # The action runs each line of `script:` in its own shell, so the flow is one command.
+          script: |
+            bash tools/android_ui_agent.sh
+
+      - name: Report the agent's findings
+        if: always()
+        run: |
+          {
+            echo "### Android UI debug"
+            echo
+            echo "- Model: \`$MODEL\` (vision on), \`$STEPS\` steps, paced at \`$RPM\` calls/min"
+            echo "- APK: \`${APK_PATH:-<none>}\`"
+            echo "- Package: \`$APP_PACKAGE\`"
+            echo
+            if [ -f apps/android/build/ui-debug/agent.log ]; then
+              echo "#### Agent report"
+              echo
+              echo '```'
+              tail -n 80 apps/android/build/ui-debug/agent.log
+              echo '```'
+            else
+              echo "The agent did not run. Set the \`GEMINI_API_KEY\` repository secret."
+            fi
+            if [ -f apps/android/build/ui-debug/rate-proxy.log ]; then
+              echo
+              echo "#### Model calls"
+              echo
+              echo '```'
+              echo "calls: $(grep -c '^\[rate-proxy\] #' apps/android/build/ui-debug/rate-proxy.log || true)"
+              grep 'waited' apps/android/build/ui-debug/rate-proxy.log | tail -n 10 || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload screenshots, logs and the agent report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ui-debug-run${{ github.run_number }}
+          path: |
+            apps/android/build/ui-debug/
+            apps/android/build/outputs/apk/dev/debug/*.apk
+          retention-days: 14
+          if-no-files-found: warn
