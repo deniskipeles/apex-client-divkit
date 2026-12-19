@@ -70,8 +70,8 @@ status=0
 mobilerun agent run "$PROMPT" \
   --android --device "$DEVICE" \
   --setup ci --steps "$STEPS" --vision on \
-  --mask --no-record -y \
-  | tee "$OUT/agent.log" || status=$?
+  --mask --no-record --debug -y \
+  2>&1 | tee "$OUT/agent.log" || status=$?
 
 log "Evidence"
 adb exec-out screencap -p > "$OUT/99-final.png" || true

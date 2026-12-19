@@ -237,8 +237,8 @@ jobs:
           mobilerun agent run "$APEX_PROMPT" \
             --ios --device "$PORTAL_URL" \
             --setup ci --steps "$STEPS" --vision on \
-            --mask --no-record -y \
-            | tee "$out/agent.log" || status=$?
+            --mask --no-record --debug -y \
+            2>&1 | tee "$out/agent.log" || status=$?
 
           xcrun simctl io "$SIM_UDID" screenshot "$out/99-final.png" || true
           xcrun simctl spawn "$SIM_UDID" log show --last 10m --predicate 'process == "ApexClient"' \
