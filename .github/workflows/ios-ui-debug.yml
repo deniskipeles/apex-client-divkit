@@ -155,15 +155,25 @@ jobs:
           mkdir -p apps/ios/build/ui-debug
           git clone --filter=blob:none "$PORTAL_REPO" /tmp/ios-portal
           git -C /tmp/ios-portal checkout "$PORTAL_COMMIT"
-          ( cd /tmp/ios-portal && ./simulator.sh "$SIMULATOR_NAME" ) \
+          # `./simulator.sh` is the same xcodebuild test, but its FlyingFox dependency ships a
+          # macro plugin that a non-interactive Xcode refuses to trust, so the build stops at
+          # "Macro Plugins from package FlyingFoxMacros must be enabled". Pass the skip flags.
+          defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES || true
+          ( cd /tmp/ios-portal && xcodebuild test \
+              -project droidrun-ios-portal.xcodeproj \
+              -scheme droidrun-ios-portal \
+              -destination "platform=iOS Simulator,name=$SIMULATOR_NAME" \
+              -only-testing "Droidrun Server" \
+              -skipMacroValidation -skipPackagePluginValidation ) \
             > apps/ios/build/ui-debug/portal.log 2>&1 &
           echo "up=0" >> "$GITHUB_OUTPUT"
-          for _ in $(seq 1 60); do
+          for i in $(seq 1 180); do
             if curl -fsS --max-time 2 "$PORTAL_URL/device/date" > /dev/null 2>&1; then
               echo "up=1" >> "$GITHUB_OUTPUT"
               echo "Portal answered on $PORTAL_URL"
               exit 0
             fi
+            [ $((i % 12)) -eq 0 ] && echo "waiting for the portal (${i}x5s): $(tail -n 1 apps/ios/build/ui-debug/portal.log 2>/dev/null)"
             sleep 5
           done
           echo "::warning::The iOS portal never answered on $PORTAL_URL, so the vision agent is skipped. See the portal.log artifact: the portal is archived upstream and its XCUITest build may not match this Xcode."
