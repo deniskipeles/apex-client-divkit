@@ -77,4 +77,15 @@ log "Evidence"
 adb exec-out screencap -p > "$OUT/99-final.png" || true
 adb logcat -d > "$OUT/android-logcat.log" || true
 adb shell dumpsys activity activities > "$OUT/activities.log" || true
+
+# A run that acted and then reported a defect is the point of the job; one that never acted is a
+# broken pipeline.
+if [ "$status" -ne 0 ]; then
+  if grep -qE '^[0-9]+ · ' "$OUT/agent.log"; then
+    echo "::warning::the agent finished with a failure report; read agent.log for what it found"
+    status=0
+  else
+    echo "::error::the agent failed before taking a step; see agent.log"
+  fi
+fi
 exit "$status"

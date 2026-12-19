@@ -206,53 +206,12 @@ jobs:
           mobilerun agent run --help > /dev/null
 
       - name: Run the vision agent
-        if: steps.portal.outputs.up == '1'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
-          APEX_PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
-        run: |
-          set -o pipefail
-          export PATH="$HOME/.local/bin:$PATH"
-          out=apps/ios/build/ui-debug
-          mkdir -p "$out"
-
-          if [ -z "$GEMINI_API_KEY" ]; then
-            echo "::warning::GEMINI_API_KEY (or GOOGLE_API_KEY) is not set, so the vision agent is skipped; the build, launch and portal all ran."
-            exit 0
-          fi
-
-          # Starting the XCUITest server puts its runner app in front of ours, and the agent
-          # otherwise taps "Droidrun-Runner" and reports a black screen. Bring ApexClient back.
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID" || true
-          sleep 5
-          xcrun simctl io "$SIM_UDID" screenshot "$out/02-app-foreground.png" || true
-
-          # Free-tier pacing: every model call queues behind a 15/min window.
-          python3 tools/llm_rate_proxy.py --rpm "$RPM" --port 8765 > "$out/rate-proxy.log" 2>&1 &
-          proxy=$!
-          for _ in $(seq 1 20); do
-            curl -fsS http://127.0.0.1:8765/healthz > /dev/null && break
-            sleep 0.5
-          done
-          export GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765
-
-          printf '%s' "$GEMINI_API_KEY" | mobilerun agent providers add gemini --api-key-stdin
-          mobilerun agent profiles add ci --provider gemini --model "$MODEL" --vision on
-          mobilerun agent configure ci --selector ci
-
-          status=0
-          prompt="ApexClient is the app under test and it is already running in the foreground. Never launch or switch to another app: the Droidrun-Runner icon is the test harness, not the app. $APEX_PROMPT"
-          mobilerun --debug agent run "$prompt" \
-            --ios --device "$PORTAL_URL" \
-            --setup ci --steps "$STEPS" --vision on \
-            --mask --no-record -y \
-            2>&1 | tee "$out/agent.log" || status=$?
-
-          xcrun simctl io "$SIM_UDID" screenshot "$out/99-final.png" || true
-          xcrun simctl spawn "$SIM_UDID" log show --last 10m --predicate 'process == "ApexClient"' \
-            > "$out/app.log" 2>&1 || true
-          kill "$proxy" 2>/dev/null || true
-          exit "$status"
+          PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
+          PORTAL_REPO: ${{ env.PORTAL_REPO }}
+          PORTAL_COMMIT: ${{ env.PORTAL_COMMIT }}
+        run: bash tools/ios_ui_agent.sh
 
       - name: Report the agent's findings
         if: always()
