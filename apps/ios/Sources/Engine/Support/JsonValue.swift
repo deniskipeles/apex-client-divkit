@@ -1,4 +1,5 @@
 import Foundation
+import Contract
 
 /// Ordered JSON model mirroring kotlinx.serialization's `JsonElement` tree.
 ///
@@ -105,16 +106,12 @@ public extension JsonValue {
     /// Converts a runtime `Any` (as produced by tool result maps) into a typed `JsonValue`,
     /// preserving Bool/Int/Int64/Double/Float and falling back to a string.
     static func fromAny(_ value: Any) -> JsonValue {
-        switch value {
-        case let b as Bool: return .bool(b)
-        case let i as Int: return .int(Int64(i))
-        case let i as Int64: return .int(i)
-        case let d as Double: return .double(d)
-        case let f as Float: return .double(Double(f))
-        case let s as String: return .string(s)
-        case let j as JsonValue: return j
-        default: return .string("\(value)")
-        }
+        if let b = ExactValue.bool(value) { return .bool(b) }
+        if let i = ExactValue.int(value) { return .int(i) }
+        if let d = ExactValue.double(value) { return .double(d) }
+        if let s = ExactValue.string(value) { return .string(s) }
+        if type(of: value) == JsonValue.self, let j = value as? JsonValue { return j }
+        return .string("\(value)")
     }
 
     var isString: Bool { if case .string = self { return true }; return false }
@@ -168,13 +165,17 @@ public extension JsonValue {
 // MARK: - Parsing
 
 public extension JsonValue {
-    /// Parses a JSON document. Uses `JSONSerialization` for tokenising, then re-wraps into the
-    /// ordered model. Integers stay integers; fractional values become doubles.
+    /// Parses a JSON document with an ordered scanner.
+    ///
+    /// `JSONSerialization` is not used here: on Linux it reports the numbers `1` and `0` with an
+    /// `objCType` of `"c"`, which is indistinguishable from a boolean, so a manifest version of
+    /// `{major: 1, minor: 7, patch: 0}` decoded as `{major: true, minor: 7, patch: false}`.
     static func parse(_ text: String) -> JsonValue? {
-        guard let data = text.data(using: .utf8),
-              let raw = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-        else { return nil }
-        return JsonValue.from(raw)
+        var scanner = JsonScanner(bytes: Array(text.utf8))
+        scanner.skipWhitespace()
+        guard let value = scanner.parseValue() else { return nil }
+        scanner.skipWhitespace()
+        return scanner.isAtEnd ? value : nil
     }
 
     static func from(_ raw: Any) -> JsonValue {
@@ -205,5 +206,206 @@ public extension Dictionary where Key == String, Value == JsonValue {
     /// Wraps a dictionary as a JSON object with sorted keys, matching kotlinx `JsonObject`.
     var asJsonValue: JsonValue {
         .object(keys.sorted().map { ($0, self[$0]!) })
+    }
+}
+
+
+// MARK: - Ordered JSON scanner
+
+/// Recursive-descent JSON reader. Keeps object key order (filters read the first pair) and
+/// distinguishes `true`/`false` from `1`/`0`.
+private struct JsonScanner {
+    let bytes: [UInt8]
+    var index = 0
+
+    init(bytes: [UInt8]) { self.bytes = bytes }
+
+    var isAtEnd: Bool { index >= bytes.count }
+
+    mutating func skipWhitespace() {
+        while index < bytes.count {
+            switch bytes[index] {
+            case 0x20, 0x09, 0x0A, 0x0D: index += 1
+            default: return
+            }
+        }
+    }
+
+    mutating func parseValue() -> JsonValue? {
+        skipWhitespace()
+        guard index < bytes.count else { return nil }
+        switch bytes[index] {
+        case UInt8(ascii: "{"): return parseObject()
+        case UInt8(ascii: "["): return parseArray()
+        case UInt8(ascii: "\""): return parseString().map { .string($0) }
+        case UInt8(ascii: "t"): return literal("true") ? .bool(true) : nil
+        case UInt8(ascii: "f"): return literal("false") ? .bool(false) : nil
+        case UInt8(ascii: "n"): return literal("null") ? .null : nil
+        default: return parseNumber()
+        }
+    }
+
+    private mutating func literal(_ word: String) -> Bool {
+        let bytesOfWord = Array(word.utf8)
+        guard index + bytesOfWord.count <= bytes.count else { return false }
+        guard Array(bytes[index..<(index + bytesOfWord.count)]) == bytesOfWord else { return false }
+        index += bytesOfWord.count
+        return true
+    }
+
+    private mutating func parseObject() -> JsonValue? {
+        index += 1
+        var pairs: [(String, JsonValue)] = []
+        skipWhitespace()
+        if index < bytes.count, bytes[index] == UInt8(ascii: "}") {
+            index += 1
+            return .object(pairs)
+        }
+        while index < bytes.count {
+            skipWhitespace()
+            guard let key = parseString() else { return nil }
+            skipWhitespace()
+            guard index < bytes.count, bytes[index] == UInt8(ascii: ":") else { return nil }
+            index += 1
+            guard let value = parseValue() else { return nil }
+            pairs.append((key, value))
+            skipWhitespace()
+            guard index < bytes.count else { return nil }
+            if bytes[index] == UInt8(ascii: ",") {
+                index += 1
+                continue
+            }
+            if bytes[index] == UInt8(ascii: "}") {
+                index += 1
+                return .object(pairs)
+            }
+            return nil
+        }
+        return nil
+    }
+
+    private mutating func parseArray() -> JsonValue? {
+        index += 1
+        var items: [JsonValue] = []
+        skipWhitespace()
+        if index < bytes.count, bytes[index] == UInt8(ascii: "]") {
+            index += 1
+            return .array(items)
+        }
+        while index < bytes.count {
+            guard let value = parseValue() else { return nil }
+            items.append(value)
+            skipWhitespace()
+            guard index < bytes.count else { return nil }
+            if bytes[index] == UInt8(ascii: ",") {
+                index += 1
+                continue
+            }
+            if bytes[index] == UInt8(ascii: "]") {
+                index += 1
+                return .array(items)
+            }
+            return nil
+        }
+        return nil
+    }
+
+    private mutating func parseString() -> String? {
+        guard index < bytes.count, bytes[index] == UInt8(ascii: "\"") else { return nil }
+        index += 1
+        var scalars = String.UnicodeScalarView()
+        var buffer: [UInt8] = []
+        func flush() {
+            if !buffer.isEmpty {
+                scalars.append(contentsOf: String(decoding: buffer, as: UTF8.self).unicodeScalars)
+                buffer.removeAll(keepingCapacity: true)
+            }
+        }
+        while index < bytes.count {
+            let byte = bytes[index]
+            index += 1
+            if byte == UInt8(ascii: "\"") {
+                flush()
+                return String(scalars)
+            }
+            if byte != UInt8(ascii: "\\") {
+                buffer.append(byte)
+                continue
+            }
+            guard index < bytes.count else { return nil }
+            let escaped = bytes[index]
+            index += 1
+            switch escaped {
+            case UInt8(ascii: "\""): buffer.append(UInt8(ascii: "\""))
+            case UInt8(ascii: "\\"): buffer.append(UInt8(ascii: "\\"))
+            case UInt8(ascii: "/"): buffer.append(UInt8(ascii: "/"))
+            case UInt8(ascii: "b"): buffer.append(0x08)
+            case UInt8(ascii: "f"): buffer.append(0x0C)
+            case UInt8(ascii: "n"): buffer.append(0x0A)
+            case UInt8(ascii: "r"): buffer.append(0x0D)
+            case UInt8(ascii: "t"): buffer.append(0x09)
+            case UInt8(ascii: "u"):
+                guard let code = parseHex4() else { return nil }
+                flush()
+                if (0xD800...0xDBFF).contains(code), index + 6 <= bytes.count,
+                   bytes[index] == UInt8(ascii: "\\"), bytes[index + 1] == UInt8(ascii: "u"),
+                   let low = parseHex4(at: index + 2), (0xDC00...0xDFFF).contains(low) {
+                    index += 6
+                    let combined = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
+                    scalars.append(Unicode.Scalar(combined)!)
+                } else if let scalar = Unicode.Scalar(code) {
+                    scalars.append(scalar)
+                }
+            default:
+                return nil
+            }
+        }
+        return nil
+    }
+
+    private mutating func parseHex4(at position: Int? = nil) -> UInt32? {
+        let start = position ?? index
+        guard start + 4 <= bytes.count else { return nil }
+        var value: UInt32 = 0
+        for offset in 0..<4 {
+            guard let digit = hexDigit(bytes[start + offset]) else { return nil }
+            value = value << 4 | UInt32(digit)
+        }
+        if position == nil { index += 4 }
+        return value
+    }
+
+    private func hexDigit(_ byte: UInt8) -> UInt8? {
+        switch byte {
+        case UInt8(ascii: "0")...UInt8(ascii: "9"): return byte - UInt8(ascii: "0")
+        case UInt8(ascii: "a")...UInt8(ascii: "f"): return byte - UInt8(ascii: "a") + 10
+        case UInt8(ascii: "A")...UInt8(ascii: "F"): return byte - UInt8(ascii: "A") + 10
+        default: return nil
+        }
+    }
+
+    private mutating func parseNumber() -> JsonValue? {
+        let start = index
+        if index < bytes.count, bytes[index] == UInt8(ascii: "-") { index += 1 }
+        var isDouble = false
+        while index < bytes.count {
+            let byte = bytes[index]
+            if byte == UInt8(ascii: ".") || byte == UInt8(ascii: "e") || byte == UInt8(ascii: "E")
+                || byte == UInt8(ascii: "+") || byte == UInt8(ascii: "-") {
+                isDouble = true
+                index += 1
+            } else if (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) {
+                index += 1
+            } else {
+                break
+            }
+        }
+        guard index > start, let text = String(bytes: bytes[start..<index], encoding: .utf8) else { return nil }
+        if !isDouble, let value = Int64(text) { return .int(value) }
+        guard let value = Double(text) else { return nil }
+        if value == value.rounded(), value.magnitude < 9.007199254740992e15 {
+            return .int(Int64(value))
+        }
+        return .double(value)
     }
 }

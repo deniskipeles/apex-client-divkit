@@ -1,0 +1,500 @@
+import UIKit
+import Engine
+
+/// One card action: a URL plus its payload, already resolved against the live variables.
+struct CardAction {
+    let url: String
+    let payload: JsonValue?
+    let logID: String?
+    let typed: JsonValue?
+}
+
+/// Lays out card children along one axis.
+///
+/// The card dialect is a flex model — `match_parent` with a `weight`, fixed sizes, wrap content,
+/// spacing, paddings and cross-axis alignment — so the container measures and positions its
+/// children itself instead of relying on Auto Layout, which cannot express a weight.
+final class CardContainerView: UIView {
+    enum Dimension: Equatable {
+        case fixed(CGFloat)
+        case matchParent
+        case wrapContent
+
+        var fixed: CGFloat? {
+            if case let .fixed(value) = self { return value }
+            return nil
+        }
+    }
+
+    struct Child {
+        let view: UIView
+        let width: Dimension
+        let height: Dimension
+        let weight: CGFloat
+    }
+
+    var axis: NSLayoutConstraint.Axis = .vertical
+    var spacing: CGFloat = 0
+    var horizontalAlignment = "start"
+    var verticalAlignment = "start"
+    var padding = UIEdgeInsets.zero
+    /// Assigning the children installs their views: `arrange` only positions what is already a
+    /// subview, so a container that measured its children but never added them drew nothing.
+    var children: [Child] = [] {
+        didSet { syncSubviews() }
+    }
+
+    private func syncSubviews() {
+        let keep = Set(children.map { ObjectIdentifier($0.view) })
+        for subview in subviews where !keep.contains(ObjectIdentifier(subview)) {
+            subview.removeFromSuperview()
+        }
+        for child in children where child.view.superview !== self {
+            addSubview(child.view)
+        }
+    }
+
+    /// The Compose blocks ask for a minimum height (a 48dp button); a UIKit view has none.
+    var minHeight: CGFloat = 0
+    /// A separator or a fixed-height row sizes itself even with no children.
+    var explicitHeight: CGFloat?
+
+    var background: UIColor? {
+        didSet { backgroundColor = background }
+    }
+
+    var cornerRadius: CGFloat = 0 {
+        didSet { layer.cornerRadius = cornerRadius; layer.masksToBounds = cornerRadius > 0 }
+    }
+
+    var borderColor: UIColor? {
+        didSet { layer.borderColor = borderColor?.cgColor }
+    }
+
+    var borderWidth: CGFloat = 0 {
+        didSet { layer.borderWidth = borderWidth }
+    }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        guard explicitHeight == nil else { return CGSize(width: size.width, height: explicitHeight ?? 0) }
+        let measured = arrange(width: size.width, height: nil, apply: false)
+        return CGSize(width: measured.width, height: max(measured.height, minHeight))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard explicitHeight == nil else { return }
+        _ = arrange(width: bounds.width, height: bounds.height, apply: true)
+    }
+
+    /// Measures (and, when `apply`, positions) every child; returns the used size.
+    @discardableResult
+    private func arrange(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
+        let contentWidth = max(0, width - padding.left - padding.right)
+        let contentHeight = height.map { max(0, $0 - padding.top - padding.bottom) }
+        let spacingTotal = spacing * CGFloat(max(0, children.count - 1))
+
+        if axis == .vertical {
+            var heights = children.map { child -> CGFloat in
+                switch child.height {
+                case let .fixed(value): return value
+                case .matchParent: return 0
+                case .wrapContent:
+                    let childWidth = child.width.fixed ?? contentWidth
+                    return child.view.sizeThatFits(CGSize(width: childWidth, height: CGFloat.greatestFiniteMagnitude)).height
+                }
+            }
+            let flexible = children.indices.filter { children[$0].height == .matchParent }
+            if !flexible.isEmpty, let contentHeight, contentHeight > 0 {
+                let fixedTotal = heights.enumerated().filter { !flexible.contains($0.offset) }.reduce(0) { $0 + $1.element }
+                let share = max(0, contentHeight - spacingTotal - fixedTotal) / CGFloat(flexible.count)
+                for index in flexible { heights[index] = share }
+            }
+            let used = heights.reduce(0, +) + spacingTotal
+
+            if apply {
+                var y = padding.top
+                for (index, child) in children.enumerated() {
+                    let childWidth: CGFloat
+                    switch child.width {
+                    case let .fixed(value): childWidth = value
+                    case .matchParent, .wrapContent: childWidth = contentWidth
+                    }
+                    let x: CGFloat
+                    switch horizontalAlignment {
+                    case "center": x = padding.left + (contentWidth - childWidth) / 2
+                    case "end": x = padding.left + contentWidth - childWidth
+                    default: x = padding.left
+                    }
+                    child.view.frame = CGRect(x: x, y: y, width: childWidth, height: heights[index])
+                    y += heights[index] + spacing
+                }
+            }
+            var usedWidth: CGFloat = 0
+            for child in children {
+                switch child.width {
+                case let .fixed(value): usedWidth = max(usedWidth, value)
+                case .matchParent: usedWidth = max(usedWidth, contentWidth)
+                case .wrapContent:
+                    let intrinsic = child.view.sizeThatFits(
+                        CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
+                    ).width
+                    usedWidth = max(usedWidth, min(intrinsic, contentWidth))
+                }
+            }
+            return CGSize(
+                width: usedWidth + padding.left + padding.right,
+                height: used + padding.top + padding.bottom
+            )
+        }
+
+        // Horizontal row: fixed and intrinsic children keep their width, `match_parent`
+        // children share the leftover by weight.
+        var widths = children.map { child -> CGFloat in
+            switch child.width {
+            case let .fixed(value): return value
+            case .matchParent: return 0
+            case .wrapContent:
+                return min(
+                    child.view.sizeThatFits(
+                        CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
+                    ).width,
+                    contentWidth
+                )
+            }
+        }
+        let flexible = children.indices.filter { children[$0].width == .matchParent }
+        if !flexible.isEmpty {
+            let fixedTotal = widths.enumerated().filter { !flexible.contains($0.offset) }.reduce(0) { $0 + $1.element }
+            let leftover = max(0, contentWidth - spacingTotal - fixedTotal)
+            let weights = flexible.reduce(0) { $0 + max(0.0001, children[$1].weight) }
+            for index in flexible {
+                widths[index] = leftover * max(0.0001, children[index].weight) / weights
+            }
+        }
+        var heights = children.enumerated().map { index, child -> CGFloat in
+            switch child.height {
+            case let .fixed(value): return value
+            case .matchParent:
+                return contentHeight ?? 0
+            case .wrapContent:
+                return child.view.sizeThatFits(CGSize(width: widths[index], height: .greatestFiniteMagnitude)).height
+            }
+        }
+        if heights.contains(where: { $0 == 0 }), let contentHeight, contentHeight > 0 {
+            heights = children.enumerated().map { index, child in
+                if case .matchParent = child.height { return contentHeight }
+                return heights[index]
+            }
+        }
+        let used = heights.max() ?? 0
+
+        if apply {
+            var x = padding.left
+            for (index, child) in children.enumerated() {
+                let y: CGFloat
+                switch verticalAlignment {
+                case "center": y = padding.top + ((contentHeight ?? used) - heights[index]) / 2
+                case "end": y = padding.top + (contentHeight ?? used) - heights[index]
+                default: y = padding.top
+                }
+                child.view.frame = CGRect(x: x, y: y, width: widths[index], height: heights[index])
+                x += widths[index] + spacing
+            }
+        }
+        return CGSize(
+            width: min(widths.reduce(0, +) + spacingTotal + padding.left + padding.right, width),
+            height: used + padding.top + padding.bottom
+        )
+    }
+}
+
+/// Renders the document `DivCardRenderer` produced with native views.
+///
+/// The engine's renderer already expanded the workspace dialect (`json_list` rows, buttons,
+/// charts as text bars, sheets lifted to the host), so this file only implements DivKit's
+/// standard node semantics: container, text, image, input, gallery and state.
+/// `NSObject` because a tap and an input change are delivered through ObjC selectors, and the
+/// host must keep one renderer alive for as long as its views are on screen: a gesture
+/// recognizer holds its target weakly, so a renderer built in a local died with the call and
+/// every tap on the card was silently dropped.
+final class CardRenderer: NSObject {
+    private let variables: [String: String]
+    private let onAction: (CardAction) -> Void
+    private let onInput: (String, String) -> Void
+
+    init(
+        variables: [String: String],
+        onAction: @escaping (CardAction) -> Void,
+        onInput: @escaping (String, String) -> Void
+    ) {
+        self.variables = variables
+        self.onAction = onAction
+        self.onInput = onInput
+        super.init()
+    }
+
+    /// Builds the view for one card body (the `div` under `card.states[0]`).
+    func view(for node: JsonValue) -> UIView {
+        render(node) ?? UIView()
+    }
+
+    // MARK: - Nodes
+
+    private func render(_ node: JsonValue) -> UIView? {
+        guard node.objectPairs != nil else { return nil }
+        if isGone(node) { return nil }
+        switch node["type"]?.stringOrNull ?? "container" {
+        case "container", "box", "wrap_content", "grid":
+            return container(node)
+        case "text":
+            return textNode(node)
+        case "image":
+            return imageNode(node)
+        case "input", "text_input":
+            return inputNode(node)
+        case "gallery", "pager":
+            return gallery(node)
+        case "state":
+            return state(node)
+        case "separator", "delimiter":
+            return separator(node)
+        default:
+            return placeholder(node)
+        }
+    }
+
+    private func container(_ node: JsonValue) -> UIView {
+        let box = CardContainerView()
+        box.axis = node["orientation"]?.stringOrNull == "horizontal" ? .horizontal : .vertical
+        box.spacing = CGFloat(node["item_spacing"]?.doubleOrNull ?? 0)
+        box.horizontalAlignment = node["content_alignment_horizontal"]?.stringOrNull ?? "start"
+        box.verticalAlignment = node["content_alignment_vertical"]?.stringOrNull ?? "start"
+        for item in node["items"]?.arrayValue ?? [] {
+            guard let child = render(item) else { continue }
+            box.children.append(
+                CardContainerView.Child(
+                    view: child,
+                    width: dimension(item["width"]),
+                    height: dimension(item["height"]),
+                    weight: CGFloat(item["width"]?["weight"]?.doubleOrNull ?? 1)
+                )
+            )
+        }
+        // The wrapper `decorate` builds carries the node's background, paddings, border and
+        // actions; returning the bare box dropped all four.
+        return decorate(box, node)
+    }
+
+    private func textNode(_ node: JsonValue) -> UIView {
+        let label = UILabel()
+        label.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
+        label.font = UIFont.systemFont(
+            ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14),
+            weight: fontWeight(node["font_weight"]?.stringOrNull)
+        )
+        label.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
+        label.numberOfLines = node["max_lines"]?.intOrNull.map { Int($0) } ?? 0
+        if label.numberOfLines == 1 {
+            label.lineBreakMode = node["ellipsize"]?.stringOrNull == "end" ? .byTruncatingTail : .byWordWrapping
+        }
+        switch node["text_alignment_horizontal"]?.stringOrNull {
+        case "center": label.textAlignment = .center
+        case "right", "end": label.textAlignment = .right
+        default: label.textAlignment = .natural
+        }
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return decorate(label, node)
+    }
+
+    private func imageNode(_ node: JsonValue) -> UIView {
+        let reference = node["image_url"]?.stringOrNull ?? ""
+        let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
+        if let image = IconSymbols.image(for: reference, pointSize: pointSize) {
+            let view = UIImageView(image: image)
+            view.tintColor = UIColor.fromCard(node["tint_color"]?.stringOrNull, fallback: .label)
+            view.contentMode = .scaleAspectFit
+            return decorate(view, node)
+        }
+        // A remote image is fetched by the host's loader; until it lands the card shows its
+        // label so the row keeps its height.
+        let label = UILabel()
+        label.text = reference.hasPrefix("http") ? "🖼" : ""
+        label.textAlignment = .center
+        return decorate(label, node)
+    }
+
+    private func inputNode(_ node: JsonValue) -> UIView {
+        let field = UITextField()
+        field.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
+        field.placeholder = DivExpression.resolve(node["hint_text"]?.stringOrNull ?? "", variables: variables)
+        field.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
+        field.font = UIFont.systemFont(ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14))
+        field.borderStyle = .roundedRect
+        if let variable = node["text_variable"]?.stringOrNull {
+            field.addTarget(self, action: #selector(inputChanged(_:)), for: .editingChanged)
+            field.accessibilityIdentifier = variable
+        }
+        switch node["keyboard_type"]?.stringOrNull {
+        case "number", "numberDecimal", "decimal": field.keyboardType = .decimalPad
+        case "phone": field.keyboardType = .phonePad
+        case "email": field.keyboardType = .emailAddress
+        default: break
+        }
+        return decorate(field, node)
+    }
+
+    private func gallery(_ node: JsonValue) -> UIView {
+        let row = CardContainerView()
+        row.axis = .horizontal
+        row.spacing = 8
+        for item in node["items"]?.arrayValue ?? [] {
+            row.children.append(.init(view: imageNode(item), width: .wrapContent, height: .wrapContent, weight: 1))
+        }
+        return decorate(row, node)
+    }
+
+    private func state(_ node: JsonValue) -> UIView {
+        let selected = node["default_state_id"]?.stringOrNull
+        let states = node["states"]?.arrayValue ?? []
+        let entry = states.first { $0["state_id"]?.stringOrNull == selected } ?? states.first
+        guard let div = entry?["div"] else { return UIView() }
+        return render(div) ?? UIView()
+    }
+
+    private func separator(_ node: JsonValue) -> UIView {
+        let line = CardContainerView()
+        line.background = UIColor.fromCard(node["color"]?.stringOrNull, fallback: .separator)
+        line.explicitHeight = 1
+        return decorate(line, node)
+    }
+
+    private func placeholder(_ node: JsonValue) -> UIView {
+        let label = UILabel()
+        label.text = "⟨\(node["type"]?.stringOrNull ?? "node")⟩"
+        label.font = .systemFont(ofSize: 11)
+        label.textColor = .secondaryLabel
+        return decorate(label, node)
+    }
+
+    // MARK: - Decoration and actions
+
+    /// Applies paddings, margins, background, border, size and the node's actions.
+    @discardableResult
+    private func decorate(_ content: UIView, _ node: JsonValue) -> UIView {
+        let paddings = node["paddings"]
+        let margins = node["margins"]
+        let box = CardContainerView()
+        box.padding = UIEdgeInsets(
+            top: CGFloat(paddings?["top"]?.doubleOrNull ?? 0) + CGFloat(margins?["top"]?.doubleOrNull ?? 0),
+            left: CGFloat(paddings?["left"]?.doubleOrNull ?? 0) + CGFloat(margins?["left"]?.doubleOrNull ?? 0),
+            bottom: CGFloat(paddings?["bottom"]?.doubleOrNull ?? 0) + CGFloat(margins?["bottom"]?.doubleOrNull ?? 0),
+            right: CGFloat(paddings?["right"]?.doubleOrNull ?? 0) + CGFloat(margins?["right"]?.doubleOrNull ?? 0)
+        )
+        let height = dimension(node["height"])
+        if let minHeight = node["min_height"]?.doubleOrNull { box.minHeight = CGFloat(minHeight) }
+        // The wrapper takes the node's own width: a `match_parent` here made every label in a
+        // horizontal row claim the full row and pushed its sibling off screen.
+        box.children = [.init(
+            view: content,
+            width: dimension(node["width"]),
+            height: height == .wrapContent && box.minHeight == 0 ? .wrapContent : .matchParent,
+            weight: 1
+        )]
+        box.background = UIColor.fromCard(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
+        if let radius = node["border"]?["corner_radius"]?.doubleOrNull {
+            box.cornerRadius = CGFloat(radius)
+        }
+        if node["border"]?["stroke"] != nil || node["border"]?["has_stroke"]?.boolOrNull == true {
+            box.borderColor = UIColor.fromCard(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: .separator)
+            box.borderWidth = 1
+        }
+        attachActions(box, node)
+        return box
+    }
+
+    private func solidColor(_ node: JsonValue) -> String? {
+        for background in node["background"]?.arrayValue ?? [] {
+            if background["type"]?.stringOrNull == "solid" {
+                return background["color"]?.stringOrNull
+            }
+        }
+        return nil
+    }
+
+    private func attachActions(_ view: UIView, _ node: JsonValue) {
+        var actions = node["actions"]?.arrayValue ?? []
+        if let single = node["action"], single.objectPairs != nil { actions.append(single) }
+        guard !actions.isEmpty else { return }
+        let tap = CardTapGesture(target: self, action: #selector(handleTap(_:)))
+        tap.actions = actions
+        view.isUserInteractionEnabled = true
+        view.addGestureRecognizer(tap)
+    }
+
+    @objc private func handleTap(_ gesture: CardTapGesture) {
+        for action in gesture.actions { dispatch(action) }
+    }
+
+    private func dispatch(_ action: JsonValue) {
+        if let typed = action["typed"], typed.objectPairs != nil {
+            if typed["type"]?.stringOrNull == "set_variable",
+               let name = typed["variable_name"]?.stringOrNull {
+                let value = typed["value"]?["value"] ?? typed["value"] ?? .null
+                let resolved = DivExpression.resolvePayload(value, variables: variables)
+                onInput(name, resolved.contentOrNull ?? "")
+                return
+            }
+            onAction(CardAction(url: "", payload: nil, logID: action["log_id"]?.stringOrNull, typed: typed))
+            return
+        }
+        guard let url = action["url"]?.stringOrNull else { return }
+        onAction(
+            CardAction(
+                url: DivExpression.resolve(url, variables: variables),
+                payload: action["payload"].map { DivExpression.resolvePayload($0, variables: variables) },
+                logID: action["log_id"]?.stringOrNull,
+                typed: nil
+            )
+        )
+    }
+
+    @objc private func inputChanged(_ field: UITextField) {
+        guard let name = field.accessibilityIdentifier else { return }
+        onInput(name, field.text ?? "")
+    }
+
+    // MARK: - Helpers
+
+    private func isGone(_ node: JsonValue) -> Bool {
+        guard let visibility = node["visibility"]?.stringOrNull, visibility.contains("@{") else {
+            return node["visibility"]?.stringOrNull == "gone"
+        }
+        let resolved = DivExpression.resolve(visibility, variables: variables)
+        return resolved == "gone" || resolved == "invisible" || resolved == "false"
+    }
+
+    private func dimension(_ value: JsonValue?) -> CardContainerView.Dimension {
+        guard let value else { return .wrapContent }
+        if let number = value.doubleOrNull { return .fixed(CGFloat(number)) }
+        switch value["type"]?.stringOrNull {
+        case "fixed": return .fixed(CGFloat(value["value"]?.doubleOrNull ?? 0))
+        case "match_parent": return .matchParent
+        default: return .wrapContent
+        }
+    }
+
+    private func fontWeight(_ value: String?) -> UIFont.Weight {
+        switch value {
+        case "bold", "heavy": return .bold
+        case "medium": return .medium
+        case "light": return .light
+        default: return .regular
+        }
+    }
+}
+
+/// Carries the node's action list to the tap handler.
+private final class CardTapGesture: UITapGestureRecognizer {
+    var actions: [JsonValue] = []
+}

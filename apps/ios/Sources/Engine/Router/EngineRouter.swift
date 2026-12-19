@@ -69,8 +69,6 @@ public final class EngineRouter {
         case error(String)
     }
 
-    private static let varNameRegex = try! NSRegularExpression(pattern: "^user\\.[a-zA-Z][a-zA-Z0-9_.]{0,62}$")
-
     private let config: EngineConfig
     private let workspaceManager: WorkspaceManager
     private let registry: EngineRegistry
@@ -128,6 +126,10 @@ public final class EngineRouter {
     private func handleTools(url: String, payload: JsonValue) async -> ActionOutcome {
         let ws = activeWorkspace()
         let outcome = await NativeToolsSuite.execute(url: url, payload: payload, tenantId: ws)
+        // Tool outputs are card variables (`user.*` and workspace-scoped alike); the bridge
+        // rejects a name it cannot validate, so filter rather than crash a card.
+        let updates = outcome.outputVariables.filter { WorkspaceVariableScope.isValid($0.key) }
+        if !updates.isEmpty { state.pushBatch(updates) }
         if outcome.success {
             return .handled
         }
@@ -209,7 +211,9 @@ public final class EngineRouter {
                 for (column, varEl) in output {
                     guard let varName = varEl.contentOrNull else { continue }
                     requireVar(varName)
-                    if column == "*" || column == "_json" {
+                    if column == "_count" {
+                        state.pushUpdate(name: varName, value: .intVal(Int64(rows.count)))
+                    } else if column == "*" || column == "_json" {
                         state.pushUpdate(name: varName, value: .str(jsonArrayStr))
                     } else {
                         let values = rows.map { row -> DivVariableValue in
@@ -263,9 +267,9 @@ public final class EngineRouter {
         precondition(EngineRouter.matchesVarName(name), "Output variable must be user.*-namespaced: \(name)")
     }
 
+    /// `<scope>.<name>` in a non-reserved scope; the workspace owns its scope vocabulary.
     static func matchesVarName(_ name: String) -> Bool {
-        let range = NSRange(name.startIndex..<name.endIndex, in: name)
-        return varNameRegex.firstMatch(in: name, range: range) != nil
+        WorkspaceVariableScope.isValid(name)
     }
 
     static func toDivValue(_ value: JsonValue?) -> DivVariableValue {

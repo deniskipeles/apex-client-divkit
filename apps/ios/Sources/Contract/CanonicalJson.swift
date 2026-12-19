@@ -6,26 +6,27 @@ import Foundation
 public enum CanonicalJson {
 
     public static func canonicalize(_ value: Any?) -> String {
-        switch value {
-        case nil, is NSNull:
-            return "null"
-        case let b as Bool:
-            return b ? "true" : "false"
-        case let i as Int:
-            return String(i)
-        case let i as Int64:
-            return String(i)
-        case let d as Double:
-            return canonicalizeDouble(d)
-        case let s as String:
-            return quote(s)
-        case let a as [Any?]:
+        guard let value else { return "null" }
+        if value is NSNull { return "null" }
+        // Exact-type dispatch: `as Bool` claims `1` and `1.0` on Darwin (see `ExactValue`).
+        if let b = ExactValue.bool(value) { return b ? "true" : "false" }
+        if let i = ExactValue.int(value) { return String(i) }
+        if let d = ExactValue.double(value) { return canonicalizeDouble(d) }
+        if let s = ExactValue.string(value) { return quote(s) }
+        if let a = value as? [Any?] {
             return "[" + a.map { canonicalize($0) }.joined(separator: ",") + "]"
-        case let m as [String: Any?]:
-            return canonicalizeMap(m)
-        default:
-            fatalError("Unsupported type for canonicalisation: \(type(of: value!))")
         }
+        if let m = value as? [String: Any?] {
+            return canonicalizeMap(m)
+        }
+        if let number = ExactValue.number(value) {
+            switch number {
+            case let .bool(b): return b ? "true" : "false"
+            case let .int(i): return String(i)
+            case let .double(d): return canonicalizeDouble(d)
+            }
+        }
+        fatalError("Unsupported type for canonicalisation: \(type(of: value))")
     }
 
     private static func canonicalizeMap(_ map: [String: Any?]) -> String {

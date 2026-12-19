@@ -146,12 +146,21 @@ public struct Collection: Sendable {
     public let name: String
     public let schema: CollectionSchema?
     public let index: String?
+    /// Rows a workspace bundle ships with. They are inserted only when the collection is empty.
+    public let seed: [JsonValue]
 
-    public init(id: Int64, name: String, schema: CollectionSchema? = nil, index: String? = nil) {
+    public init(
+        id: Int64,
+        name: String,
+        schema: CollectionSchema? = nil,
+        index: String? = nil,
+        seed: [JsonValue] = []
+    ) {
         self.id = id
         self.name = name
         self.schema = schema
         self.index = index
+        self.seed = seed
     }
 }
 
@@ -169,7 +178,8 @@ public struct TenantSchemaPackage: Sendable {
                 id: item["id"]?.intOrNull ?? 0,
                 name: item["name"]?.stringOrNull ?? "",
                 schema: item["schema"].map { CollectionSchema.decode($0) },
-                index: item["index"]?.stringOrNull
+                index: item["index"]?.stringOrNull,
+                seed: (item["seed"]?.arrayValue ?? []).filter { $0.objectPairs != nil }
             )
         }
         return TenantSchemaPackage(collections: cols)

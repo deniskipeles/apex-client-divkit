@@ -23,7 +23,8 @@ public enum DivVariableValue: Equatable, Sendable {
 }
 
 /// Cross-thread reactive bridge between background workers and the DivKit UI. Mirrors
-/// `engine.state.EngineStateBridge`: only `user.*` variables may be written.
+/// `engine.state.EngineStateBridge`: only `<scope>.<name>` variables may be written, so a
+/// compromised payload cannot overwrite `engine.*`.
 public final class EngineState: @unchecked Sendable {
     public static let shared = EngineState()
 
@@ -33,10 +34,9 @@ public final class EngineState: @unchecked Sendable {
 
     public init() {}
 
-    /// Variable names must be `user.*` so a compromised payload cannot overwrite engine
-    /// variables (e.g. `engine.error`).
+    /// Variable names must be `<scope>.<name>` in a non-reserved scope.
     public func pushUpdate(name: String, value: DivVariableValue) {
-        precondition(name.hasPrefix("user."), "Variable must be user.*-namespaced: \(name)")
+        WorkspaceVariableScope.requireValid(name)
         lock.lock()
         state[name] = value
         let snapshot = state
@@ -47,7 +47,7 @@ public final class EngineState: @unchecked Sendable {
 
     public func pushBatch(_ updates: [String: DivVariableValue]) {
         for key in updates.keys {
-            precondition(key.hasPrefix("user."), "Variable must be user.*: \(key)")
+            WorkspaceVariableScope.requireValid(key)
         }
         lock.lock()
         for (k, v) in updates { state[k] = v }

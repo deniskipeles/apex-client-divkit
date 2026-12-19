@@ -8,19 +8,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        // Platform bridge for the tools://keep-awake capability: toggle the idle timer so a
-        // card can hold the terminal awake during long-running tasks.
-        KeepAwakeTool.sink = { enabled in
-            UIApplication.shared.isIdleTimerDisabled = enabled
-            return true
-        }
-        TerminalRegistry.shared.register(IosHapticsTool())
-        TerminalRegistry.shared.register(IosBeeperTool())
-        TerminalRegistry.shared.register(IosCameraTool())
-        TerminalRegistry.shared.register(IosScannerTool())
-        TerminalRegistry.shared.register(IosImageManipulationTool())
-        TerminalRegistry.shared.register(IosSignalTool())
-        TerminalRegistry.shared.register(IosVectorizeTool())
+        // The terminal's capabilities dispatch through `NativeToolsSuite`, whose handlers read
+        // these platform sinks. Nothing else is registered: the former `Ios*Tool` classes
+        // duplicated the engine and synthesised hardware results (a solid-colour "photo", an
+        // invented barcode).
+        DeviceSinks.install()
+        CameraHost.install()
+        ImagePipelineHost.install()
         return true
+    }
+
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(
+            name: "Default Configuration",
+            sessionRole: connectingSceneSession.role
+        )
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
     }
 }

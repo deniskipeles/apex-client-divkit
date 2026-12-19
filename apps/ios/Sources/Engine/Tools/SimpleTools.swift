@@ -16,17 +16,15 @@ enum ToolSupport {
         return .success(out)
     }
 
+    /// Exact-type dispatch: on Darwin `1` and `1.0` answer `as? Bool`, which turned a numeric
+    /// result into `true` (see `ExactValue`).
     static func hashable(_ value: Any) -> AnyHashable {
-        switch value {
-        case let b as Bool: return AnyHashable(b)
-        case let i as Int: return AnyHashable(i)
-        case let i as Int64: return AnyHashable(i)
-        case let d as Double: return AnyHashable(d)
-        case let f as Float: return AnyHashable(Double(f))
-        case let s as String: return AnyHashable(s)
-        case let a as [String]: return AnyHashable(a.joined(separator: ","))
-        default: return AnyHashable(String(describing: value))
-        }
+        if let b = ExactValue.bool(value) { return AnyHashable(b) }
+        if let i = ExactValue.int(value) { return AnyHashable(i) }
+        if let d = ExactValue.double(value) { return AnyHashable(d) }
+        if let s = ExactValue.string(value) { return AnyHashable(s) }
+        if let a = ExactValue.stringArray(value) { return AnyHashable(a.joined(separator: ",")) }
+        return AnyHashable(String(describing: value))
     }
 
     /// Normalizes a `user.*`-free variable name onto the engine state bridge.
@@ -47,7 +45,10 @@ public final class ScanCodeTool: ToolHandler {
     public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
         let targetFormatRaw = args["target_format"] ?? args["format"] ?? args["mode"] ?? "both"
         let targetFormat = targetFormatRaw.lowercased()
-        let rawValue = args["raw_value"] ?? args["simulated_code"] ?? args["code"] ?? "9780201633610"
+        let rawValue = args["raw_value"] ?? args["simulated_code"] ?? args["code"] ?? ""
+        guard !rawValue.isEmpty else {
+            return .unsupported(tool: capability, reason: "No code supplied and no camera host available")
+        }
 
         let isUriOrMatrix = rawValue.contains("://") || rawValue.hasPrefix("{") || rawValue.contains("\n")
         let detectedType: String

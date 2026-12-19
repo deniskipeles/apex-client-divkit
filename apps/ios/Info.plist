@@ -3,13 +3,74 @@
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>Apex Client</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- The workspace channel and identity key, injected by the build (`project.yml` settings
+         or `xcodebuild APEX_APP_KEY=…`). An empty key derives no identifier, so pairing stays
+         unavailable rather than inventing one. -->
+    <key>ApexChannel</key>
+    <string>$(APEX_CHANNEL)</string>
+    <key>ApexAppKey</key>
+    <string>$(APEX_APP_KEY)</string>
+    <key>ApexWorkspaceKey</key>
+    <string>$(APEX_WORKSPACE_KEY)</string>
+
+    <key>NSCameraUsageDescription</key>
+    <string>Scan barcodes and capture product photos for the terminal's cards.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Pick a photo for the vision tools.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Save generated images to your photo library.</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Supervisor authorization for refunds and voids.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Discover terminals on the local network for workspace sharing.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Share a workspace with another terminal on the same network.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_apexws._tcp</string>
+    </array>
+
+    <!-- The dev channel talks to the authoring gateway over plain HTTP on the LAN. -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
+
     <!-- Background sync registration — MUST match BackgroundSyncScheduler.TASK_ID -->
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
         <string>com.example.engine.sync</string>
     </array>
-
-    <!-- Allows background refresh execution -->
     <key>UIBackgroundModes</key>
     <array>
         <string>fetch</string>

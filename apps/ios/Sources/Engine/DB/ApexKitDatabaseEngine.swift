@@ -12,25 +12,63 @@ public final class ApexKitDatabaseEngine {
 
     // MARK: 1. Schema import & collection registration
 
+    /// Registers or updates every collection in the package and inserts its seed rows.
+    ///
+    /// `INSERT OR REPLACE` deletes the old row first, and `records.collection_id` cascades from
+    /// it — every existing record in the collection vanished on a schema sync. An existing
+    /// collection is updated in place; only a genuinely new name is inserted.
     @discardableResult
     public func importTenantSchema(_ package: TenantSchemaPackage) throws -> Int {
         var importedCount = 0
         for col in package.collections {
             let schemaStr = col.schema.map { encodeSchema($0) }
-            driver.executeUpdate(
-                identifier: nil,
-                sql: "INSERT OR REPLACE INTO collections (id, name, schema, index_key) VALUES (?, ?, ?, ?)",
-                parameters: 4
-            ) { st in
-                st.bindLong(index: 0, long: col.id)
-                st.bindString(index: 1, string: col.name)
-                if let schemaStr { st.bindString(index: 2, string: schemaStr) } else { st.bindNull(index: 2) }
-                if let index = col.index { st.bindString(index: 3, string: index) } else { st.bindNull(index: 3) }
+            if let existing = getCollection(col.name) {
+                driver.executeUpdate(
+                    identifier: nil,
+                    sql: "UPDATE collections SET schema = ?, index_key = ? WHERE id = ?",
+                    parameters: 3
+                ) { st in
+                    if let schemaStr { st.bindString(index: 0, string: schemaStr) } else { st.bindNull(index: 0) }
+                    let indexKey = col.index ?? existing.index
+                    if let indexKey { st.bindString(index: 1, string: indexKey) } else { st.bindNull(index: 1) }
+                    st.bindLong(index: 2, long: existing.id)
+                }
+            } else {
+                let id = try allocateCollectionId(col.id)
+                driver.executeUpdate(
+                    identifier: nil,
+                    sql: "INSERT INTO collections (id, name, schema, index_key) VALUES (?, ?, ?, ?)",
+                    parameters: 4
+                ) { st in
+                    st.bindLong(index: 0, long: id)
+                    st.bindString(index: 1, string: col.name)
+                    if let schemaStr { st.bindString(index: 2, string: schemaStr) } else { st.bindNull(index: 2) }
+                    if let index = col.index { st.bindString(index: 3, string: index) } else { st.bindNull(index: 3) }
+                }
             }
             importedCount += 1
+            if !col.seed.isEmpty, countRecords(col.name) == 0 {
+                for row in col.seed {
+                    _ = try insertRecord(col.name, data: row)
+                }
+            }
         }
         try ensureIndexes(listCollections())
         return importedCount
+    }
+
+    /// The bundle's numeric id when free, otherwise the next free id.
+    private func allocateCollectionId(_ preferred: Int64) throws -> Int64 {
+        if preferred > 0, getCollection(String(preferred)) == nil { return preferred }
+        var next: Int64 = 1
+        let cursor = driver.executeQuery(
+            identifier: nil,
+            sql: "SELECT COALESCE(MAX(id), 0) + 1 FROM collections",
+            parameters: 0,
+            binders: nil
+        )
+        if cursor.next(), let value = cursor.getLong(index: 0) { next = max(value, 1) }
+        return next
     }
 
     @discardableResult

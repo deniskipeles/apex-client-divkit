@@ -28,9 +28,14 @@ final class NativeToolsSuiteTests: XCTestCase {
     }
 
     func testScanToolDecodesAndMapsOutputVariables() async {
+        // The symbology is declared by the caller or decoded from pixels; a 13-digit payload is
+        // not an EAN-13 by itself.
         let outcome = await NativeToolsSuite.execute(
             url: "tools://scan/scan",
-            payload: .object([("raw_value", .string("9780201633610"))]),
+            payload: .object([
+                ("raw_value", .string("9780201633610")),
+                ("format", .string("ean-13"))
+            ]),
             tenantId: "acme_pos"
         )
         XCTAssertTrue(outcome.success)
@@ -40,16 +45,82 @@ final class NativeToolsSuiteTests: XCTestCase {
         XCTAssertEqual(EngineState.shared.getVariable("user.scanned_code"), .str("9780201633610"))
     }
 
+    func testScanWithoutDecoderOrDeclarationDoesNotInventAFormat() async {
+        let outcome = await NativeToolsSuite.execute(
+            url: "tools://scan/scan",
+            payload: .object([("raw_value", .string("9780201633610"))]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertTrue(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.scanned_format"], .str("UNKNOWN"))
+    }
+
     func testScanFormatMismatchIsReportedAsFailure() async {
         let outcome = await NativeToolsSuite.execute(
             url: "tools://scan/scan",
             payload: .object([
                 ("raw_value", .string("9780201633610")),
+                ("format", .string("ean13")),
                 ("target_format", .string("qr"))
             ]),
             tenantId: "acme_pos"
         )
         XCTAssertFalse(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.scan_status"], .str("FORMAT_MISMATCH"))
+    }
+
+    func testScanUsesTheLiveViewfinderWhenNoCodeIsSupplied() async {
+        NativeToolsSuite.liveScanSink = { ScanResult(rawValue: "https://apex.test/w", format: "QR_CODE", type: "2D") }
+        defer { NativeToolsSuite.liveScanSink = nil }
+
+        let outcome = await NativeToolsSuite.execute(url: "tools://scan/scan", payload: .object([]), tenantId: "acme_pos")
+        XCTAssertTrue(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.scanned_code"], .str("https://apex.test/w"))
+        XCTAssertEqual(outcome.outputVariables["user.scanned_format"], .str("QR_CODE"))
+    }
+
+    func testScanDecodesAnImageThroughTheHostSink() async {
+        NativeToolsSuite.imageDecodeSink = { reference in
+            reference.hasSuffix("label.png")
+                ? ScanResult(rawValue: "4006381333931", format: "EAN_13", type: "1D")
+                : nil
+        }
+        defer { NativeToolsSuite.imageDecodeSink = nil }
+
+        let outcome = await NativeToolsSuite.execute(
+            url: "tools://scan/scan",
+            payload: .object([("image", .string("file:///media/label.png"))]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertTrue(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.scanned_format"], .str("EAN_13"))
+    }
+
+    func testScanWithNoCodeAndNoHostReportsNoInput() async {
+        let outcome = await NativeToolsSuite.execute(url: "tools://scan/scan", payload: .object([]), tenantId: "acme_pos")
+        XCTAssertFalse(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.scan_status"], .str("NO_INPUT"))
+    }
+
+    func testOcrReadsTextThroughTheHostSink() async {
+        NativeToolsSuite.textRecognitionSink = { reference, allowCamera, frames, _ in
+            XCTAssertNil(reference)
+            XCTAssertTrue(allowCamera)
+            XCTAssertEqual(frames, 2)
+            return OcrTextResult(text: "TOTAL 12.50", confidence: 0.94, blockCount: 2)
+        }
+        defer { NativeToolsSuite.textRecognitionSink = nil }
+
+        let outcome = await NativeToolsSuite.execute(url: "tools://scan/ocr", payload: .object([]), tenantId: "acme_pos")
+        XCTAssertTrue(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.ocr_text"], .str("TOTAL 12.50"))
+        XCTAssertEqual(outcome.outputVariables["user.ocr_block_count"], .intVal(2))
+    }
+
+    func testOcrWithoutAHostIsUnsupported() async {
+        let outcome = await NativeToolsSuite.execute(url: "tools://scan/ocr", payload: .object([]), tenantId: "acme_pos")
+        XCTAssertFalse(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.scan_status"], .str("UNSUPPORTED"))
     }
 
     func testHapticsToolReportsSuccessWithMetadata() async {
@@ -247,5 +318,71 @@ final class NativeToolsSuiteTests: XCTestCase {
             return XCTFail("traversal should be rejected, got \(escaped)")
         }
         XCTAssertTrue(message.contains("escapes"), "unexpected message: \(message)")
+    }
+}
+
+/// The image pipeline must never claim a result it did not produce.
+final class ImageManipulationToolTests: XCTestCase {
+
+    override func tearDown() {
+        ImageManipulationTool.sink = nil
+        super.tearDown()
+    }
+
+    func testWithoutAHostTheToolRefusesInsteadOfInventingAUri() async {
+        let outcome = await NativeToolsSuite.execute(
+            url: "tools://image-manipulation/resize",
+            payload: .object([("uri", .string("file:///media/in.png")), ("width", .string("320"))]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertFalse(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.image_processing_status"], .str("UNSUPPORTED"))
+        XCTAssertNil(outcome.outputVariables["user.processed_image_uri"])
+    }
+
+    func testWithAHostTheToolReportsTheRealFile() async {
+        ImageManipulationTool.sink = { request in
+            XCTAssertEqual(request.steps.first?["op"], "resize")
+            XCTAssertEqual(request.steps.first?["width"], "320")
+            return ImageManipulationResult(
+                uri: "file:///data/workspaces/acme_pos/media/proc_abc.png",
+                imageId: "proc_abc",
+                width: 320,
+                height: 240,
+                sizeBytes: 4096,
+                mimeType: "image/png",
+                operationsApplied: ["resize"]
+            )
+        }
+        let outcome = await NativeToolsSuite.execute(
+            url: "tools://image-manipulation/resize",
+            payload: .object([("uri", .string("file:///media/in.png")), ("width", .string("320"))]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertTrue(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.processed_image_uri"], .str("file:///data/workspaces/acme_pos/media/proc_abc.png"))
+        XCTAssertEqual(outcome.outputVariables["user.image_processing_status"], .str("SUCCESS"))
+    }
+
+    func testAPipelineArrayBecomesOrderedSteps() {
+        let steps = ImageManipulationTool.steps(from: ToolArgs([
+            "uri": "file:///media/in.png",
+            "pipeline": "[{\"op\":\"resize\",\"width\":100},{\"op\":\"grayscale\"}]"
+        ]))
+        XCTAssertEqual(steps.count, 2)
+        XCTAssertEqual(steps[0]["op"], "resize")
+        XCTAssertEqual(steps[0]["width"], "100")
+        XCTAssertEqual(steps[1]["op"], "grayscale")
+    }
+
+    func testAPipelineFailureIsReportedVerbatim() async {
+        ImageManipulationTool.sink = { _ in throw ImageManipulationError("Source is not a decodable image") }
+        let outcome = await NativeToolsSuite.execute(
+            url: "tools://image-manipulation/grayscale",
+            payload: .object([("uri", .string("not-an-image"))]),
+            tenantId: "acme_pos"
+        )
+        XCTAssertFalse(outcome.success)
+        XCTAssertEqual(outcome.outputVariables["user.image_processing_status"], .str("FAILED"))
     }
 }

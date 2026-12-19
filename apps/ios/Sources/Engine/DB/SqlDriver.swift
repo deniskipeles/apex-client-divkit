@@ -14,6 +14,16 @@ public protocol SqlPreparedStatement: AnyObject {
     func bindNull(index: Int)
 }
 
+/// SQLite's storage class for a result column, so a caller can keep `1` an integer and
+/// `"1"` text instead of guessing from a numeric conversion.
+public enum SqlValueKind: Int32, Sendable {
+    case integer = 1
+    case real = 2
+    case text = 3
+    case blob = 4
+    case null = 5
+}
+
 public protocol SqlCursor: AnyObject {
     /// Advances the cursor; returns true while a row is available.
     func next() -> Bool
@@ -22,6 +32,7 @@ public protocol SqlCursor: AnyObject {
     func getString(index: Int) -> String?
     func getLong(index: Int) -> Int64?
     func getDouble(index: Int) -> Double?
+    func valueKind(index: Int) -> SqlValueKind
 }
 
 public protocol SqlDriver: AnyObject {
@@ -96,7 +107,8 @@ public final class DirectSqliteDriver: SqlDriver {
 
     private func prepare(_ sql: String) -> OpaquePointer? {
         var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else {
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) != SQLITE_OK {
+            lastStepError = sqlite3_errmsg(db).map { String(cString: $0) }
             return nil
         }
         return stmt
@@ -255,6 +267,11 @@ private final class SqliteCursor: SqlCursor {
         guard let stmt else { return nil }
         if sqlite3_column_type(stmt, Int32(index)) == SQLITE_NULL { return nil }
         return sqlite3_column_int64(stmt, Int32(index))
+    }
+
+    func valueKind(index: Int) -> SqlValueKind {
+        guard let stmt else { return .null }
+        return SqlValueKind(rawValue: sqlite3_column_type(stmt, Int32(index))) ?? .null
     }
 
     func getDouble(index: Int) -> Double? {

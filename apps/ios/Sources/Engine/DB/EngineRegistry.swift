@@ -107,6 +107,11 @@ public final class EngineRegistry {
             return .rowId(newId)
 
         case "db.query", "records.query":
+            // v2 documents (alias-map select, orderBy array, queries/@values/unionAll) are
+            // detected by presence and compiled to one statement; v1 is never migrated.
+            if QueryV2.isV2(payload) {
+                return try QueryV2.execute(payload, driver: db.driver, engine: apexEngine)
+            }
             let colName = try require(payload["from"]?.stringOrNull ?? payload["collection"]?.stringOrNull ?? payload["table"]?.stringOrNull, "Missing 'from' or 'collection' parameter")
             let colId = apexEngine.getCollection(colName)?.id
 
