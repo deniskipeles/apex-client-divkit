@@ -54,8 +54,13 @@ final class WorkspaceViewController: UIViewController {
         diagnostics.accessibilityIdentifier = "workspace_diagnostics"
         navigationItem.rightBarButtonItem = diagnostics
 
+        // The card comes from the bundle, so it draws before the database is touched: a slow or
+        // failing schema import must not leave the screen blank.
+        render()
+        print("ApexClient workspace: opened \(session.entry.id)")
         Task { [weak self] in
             guard let self else { return }
+            print("ApexClient workspace: provisioning \(self.session.entry.id)")
             do {
                 try await self.session.provision()
             } catch {
@@ -63,6 +68,7 @@ final class WorkspaceViewController: UIViewController {
                 // clue in the log. The harness reads these lines.
                 print("ApexClient workspace: provision failed: \(error)")
             }
+            print("ApexClient workspace: provisioned \(self.session.entry.id)")
             await MainActor.run {
                 self.reloadTabs()
                 self.render()

@@ -60,6 +60,40 @@ final class HostRenderTests: XCTestCase {
         }
     }
 
+    /// Provisioning into a real file, which is what the handset does: the workspace screen hung
+    /// on an in-memory-only test and rendered nothing.
+    func testProvisionIntoAFileDatabase() throws {
+        for slug in Self.slugs {
+            let root = Self.devServer.appendingPathComponent(slug)
+            let repository = WorkspaceRepository(
+                mode: WorkspaceRepository.MODE_DEV,
+                source: DirectoryWorkspaceSource(root: root),
+                packagedRoot: ""
+            )
+            let bundle = try repository.load("")
+            let directory = NSTemporaryDirectory() + "file-" + slug + "-" + UUID().uuidString
+            let manager = WorkspaceManager(rootDir: directory)
+            let session = WorkspaceSession(
+                entry: WorkspaceCatalog.entry(for: bundle, appKey: "", deviceId: ""),
+                manager: manager
+            )
+            let provisioned = expectation(description: "provision \(slug)")
+            Task {
+                do {
+                    try await session.provision()
+                } catch {
+                    XCTFail("\(slug) provision failed: \(error)")
+                }
+                provisioned.fulfill()
+            }
+            wait(for: [provisioned], timeout: 30)
+
+            let document = session.render().document
+            XCTAssertFalse(Self.nodes(document).isEmpty, "\(slug) rendered no nodes")
+            try? FileManager.default.removeItem(atPath: directory)
+        }
+    }
+
     /// Every `@{…}` a card carries must resolve against the workspace's own variables: a blank
     /// label on the handset is a missing function in the host evaluator.
     func testEveryCardExpressionResolves() throws {

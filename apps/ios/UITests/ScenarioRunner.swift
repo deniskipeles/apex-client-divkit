@@ -217,6 +217,31 @@ final class ScenarioRunner: XCTestCase {
 
     // MARK: - Tree
 
+    /// `XCUIElement.ElementType` prints as `XCUIElementType(rawValue: 48)`; the names are what a
+    /// report reader needs.
+    private static func name(for type: XCUIElement.ElementType) -> String {
+        let names: [XCUIElement.ElementType: String] = [
+            .any: "any", .other: "other", .application: "application", .group: "group",
+            .window: "window", .alert: "alert", .dialog: "dialog", .button: "button",
+            .radioButton: "radioButton", .checkBox: "checkBox", .popUpButton: "popUpButton",
+            .comboBox: "comboBox", .menuButton: "menuButton", .toolbarButton: "toolbarButton",
+            .popover: "popover", .keyboard: "keyboard", .key: "key", .navigationBar: "navigationBar",
+            .tabBar: "tabBar", .tabGroup: "tabGroup", .toolbar: "toolbar", .statusBar: "statusBar",
+            .table: "table", .tableRow: "tableRow", .tableColumn: "tableColumn", .outline: "outline",
+            .outlineRow: "outlineRow", .browser: "browser", .collectionView: "collectionView",
+            .slider: "slider", .pageIndicator: "pageIndicator", .progressIndicator: "progressIndicator",
+            .activityIndicator: "activityIndicator", .segmentedControl: "segmentedControl",
+            .picker: "picker", .pickerWheel: "pickerWheel", .switch: "switch", .toggle: "toggle",
+            .link: "link", .image: "image", .icon: "icon", .searchField: "searchField",
+            .scrollView: "scrollView", .scrollBar: "scrollBar", .staticText: "staticText",
+            .textField: "textField", .secureTextField: "secureTextField", .datePicker: "datePicker",
+            .textView: "textView", .menu: "menu", .menuItem: "menuItem", .menuBar: "menuBar",
+            .map: "map", .webView: "webView", .cell: "cell", .refreshButton: "refreshButton",
+            .contentView: "contentView", .userTextSession: "userTextSession"
+        ]
+        return names[type] ?? "type(\(type.rawValue))"
+    }
+
     /// One atomic read of the accessibility tree, flattened depth-first.
     private func snapshot() -> [Node] {
         guard let root = try? app.snapshot() else { return [] }
@@ -225,7 +250,7 @@ final class ScenarioRunner: XCTestCase {
         while let current = stack.popLast() {
             nodes.append(
                 Node(
-                    type: String(describing: current.elementType),
+                    type: ScenarioRunner.name(for: current.elementType),
                     identifier: current.identifier,
                     label: current.label,
                     value: (current.value as? String) ?? "",
