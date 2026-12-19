@@ -70,7 +70,7 @@ status=0
 mobilerun --debug agent run "$PROMPT" \
   --android --device "$DEVICE" \
   --setup ci --steps "$STEPS" --vision on \
-  --mask --no-record --debug -y \
+  --mask --no-record -y \
   2>&1 | tee "$OUT/agent.log" || status=$?
 
 log "Evidence"

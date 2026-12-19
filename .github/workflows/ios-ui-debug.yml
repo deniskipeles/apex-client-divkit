@@ -237,7 +237,7 @@ jobs:
           mobilerun --debug agent run "$APEX_PROMPT" \
             --ios --device "$PORTAL_URL" \
             --setup ci --steps "$STEPS" --vision on \
-            --mask --no-record --debug -y \
+            --mask --no-record -y \
             2>&1 | tee "$out/agent.log" || status=$?
 
           xcrun simctl io "$SIM_UDID" screenshot "$out/99-final.png" || true
