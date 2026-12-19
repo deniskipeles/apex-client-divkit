@@ -232,17 +232,29 @@ final class WorkspaceViewController: UIViewController {
         setVariable(name, value)
     }
 
-    /// `nav://push?card=<name>` opens one of the bundle's tool cards; `nav://pop` returns.
+    /// `nav://push` opens one of the bundle's tool cards or switches page; `nav://pop` returns.
+    /// The bundles name the target `card=`, `page=` or `id=` (`id=tool_local_db` for the tool
+    /// card `local_db`), so all three resolve here.
     private func handleNavigation(_ url: String) {
-        let components = URLComponents(string: url)
-        let card = components?.queryItems?.first { $0.name == "card" || $0.name == "page" }?.value
         if url.contains("pop") {
             pushedCard = nil
             render()
             return
         }
-        guard let card, session.renderer.renderCard(named: card) != nil else { return }
-        pushedCard = card
+        let components = URLComponents(string: url)
+        let target = ["card", "page", "id"]
+            .compactMap { name in components?.queryItems?.first { $0.name == name }?.value }
+            .first
+        guard let target else { return }
+        let names = [target, target.hasPrefix("tool_") ? String(target.dropFirst("tool_".count)) : target]
+        if let card = names.first(where: { session.renderer.renderCard(named: $0) != nil }) {
+            pushedCard = card
+        } else if session.renderer.pageIds.contains(target) {
+            pushedCard = nil
+            pageId = target
+        } else {
+            return
+        }
         render()
     }
 

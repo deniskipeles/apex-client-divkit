@@ -127,7 +127,22 @@ final class CardContainerView: UIView {
                     y += heights[index] + spacing
                 }
             }
-            return CGSize(width: width, height: used + padding.top + padding.bottom)
+            var usedWidth: CGFloat = 0
+            for child in children {
+                switch child.width {
+                case let .fixed(value): usedWidth = max(usedWidth, value)
+                case .matchParent: usedWidth = max(usedWidth, contentWidth)
+                case .wrapContent:
+                    let intrinsic = child.view.sizeThatFits(
+                        CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
+                    ).width
+                    usedWidth = max(usedWidth, min(intrinsic, contentWidth))
+                }
+            }
+            return CGSize(
+                width: usedWidth + padding.left + padding.right,
+                height: used + padding.top + padding.bottom
+            )
         }
 
         // Horizontal row: fixed and intrinsic children keep their width, `match_parent`
@@ -137,7 +152,12 @@ final class CardContainerView: UIView {
             case let .fixed(value): return value
             case .matchParent: return 0
             case .wrapContent:
-                return child.view.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)).width
+                return min(
+                    child.view.sizeThatFits(
+                        CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
+                    ).width,
+                    contentWidth
+                )
             }
         }
         let flexible = children.indices.filter { children[$0].width == .matchParent }
@@ -179,7 +199,10 @@ final class CardContainerView: UIView {
                 x += widths[index] + spacing
             }
         }
-        return CGSize(width: width, height: used + padding.top + padding.bottom)
+        return CGSize(
+            width: min(widths.reduce(0, +) + spacingTotal + padding.left + padding.right, width),
+            height: used + padding.top + padding.bottom
+        )
     }
 }
 
