@@ -171,13 +171,13 @@ jobs:
           xcrun simctl terminate "$udid" "$BUNDLE_ID" || true
 
       - name: Drive the UI scenarios
-        working-directory: apps/ios
         env:
           SIMULATOR_NAME: ${{ steps.simulator.outputs.name }}
           SCENARIOS: ${{ inputs.scenarios }}
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           set -o pipefail
-          app="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+          app="apps/ios/$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
           scenarios="$SCENARIOS"
           if [ -z "$scenarios" ]; then
             scenarios="tools/ios_ui_debug/scenarios/smoke.json tools/ios_ui_debug/scenarios/apex_pos_tools.json"
@@ -188,8 +188,8 @@ jobs:
             python3 -m tools.ios_ui_debug run "$scenario" \
               --app "$app" \
               --device "$SIMULATOR_NAME" \
-              --derived-data "$DERIVED_DATA" \
-              --artifacts build/ios-ui-artifacts \
+              --derived-data "apps/ios/$DERIVED_DATA" \
+              --artifacts apps/ios/build/ios-ui-artifacts \
               --build-setting "APEX_CHANNEL=$APEX_CHANNEL" \
               --build-setting "APEX_APP_KEY=$APEX_APP_KEY" \
               || status=$?
