@@ -229,6 +229,23 @@ public enum NativeToolsSuite {
     private static let netTool = NetTool()
     private static let printTool = PrintTool()
 
+    /// Installed by the iOS host to open a real viewfinder and decode the first symbology the
+    /// user points at. Nil in tests and on a host without a camera, where a scan must come from
+    /// an image or an explicit payload — never from a guess.
+    public nonisolated(unsafe) static var liveScanSink: (() async -> ScanResult?)?
+
+    /// Decodes a symbology from a still image (`file://`, a path, a data URL or raw base64).
+    public nonisolated(unsafe) static var imageDecodeSink: ((_ reference: String) async -> ScanResult?)?
+
+    /// Reads text from a still image or from the live camera stream. `frames` and `similarity`
+    /// are the consensus window, so a single blurred frame cannot report a line.
+    public nonisolated(unsafe) static var textRecognitionSink:
+        ((_ reference: String?, _ allowCamera: Bool, _ frames: Int, _ similarity: Double) async -> OcrTextResult?)?
+
+    /// Asks the user for an image (camera or library) and returns a reference the tools can
+    /// decode. Vision tools run without a view controller, so the host owns the picker.
+    public nonisolated(unsafe) static var imageSourceSink: ((_ allowCamera: Bool) async -> String?)?
+
     public static func execute(url: String, payload: JsonValue, tenantId: String = "default") async -> ToolExecutionOutcome {
         let startTime = ToolSupport.nowMs()
         let path = url.hasPrefix("tools://") ? String(url.dropFirst("tools://".count))
@@ -361,46 +378,48 @@ public enum NativeToolsSuite {
     // MARK: Handlers
 
     private static func executeScan(operation: String, options: [String: String], payload: JsonValue) async -> InternalToolResult {
+        if operation.lowercased() == "ocr" {
+            return await executeOcr(options: options, payload: payload)
+        }
+
         let targetFormatRaw = payload["target_format"]?.contentOrNull ?? options["target_format"]
             ?? payload["format"]?.contentOrNull ?? options["format"] ?? "both"
-        let targetFormat = targetFormatRaw.trimmingCharacters(in: .whitespaces).lowercased()
-        let rawValue = payload["raw_value"]?.contentOrNull ?? payload["simulated_code"]?.contentOrNull
-            ?? payload["code"]?.contentOrNull ?? options["simulated_code"] ?? options["code"] ?? options["raw_value"] ?? ""
-        guard !rawValue.isEmpty else {
-            // Never invent a scan. A card that asks for a scan with no code and no camera gets
-            // an explicit NO_INPUT it can render, not a fabricated EAN-13.
-            let data: [String: Any] = ["status": "NO_INPUT", "error": "No code supplied and no camera host available"]
+        let imageRef = payload["image"]?.contentOrNull ?? payload["uri"]?.contentOrNull
+            ?? options["image"] ?? options["uri"]
+        let declaredRaw = payload["raw_value"]?.contentOrNull ?? payload["simulated_code"]?.contentOrNull
+            ?? payload["code"]?.contentOrNull ?? options["simulated_code"] ?? options["code"] ?? options["raw_value"]
+        let wantsCamera = (payload["camera"]?.contentOrNull ?? options["camera"]) != "false"
+
+        // Pixels first: an explicit image is decoded, and a bare scan opens the viewfinder.
+        // A format is never inferred from the length of the payload — a 13-digit string is not
+        // an EAN-13 until a decoder says so.
+        var decoded: ScanResult?
+        if let imageRef, let sink = imageDecodeSink {
+            decoded = await sink(imageRef)
+        }
+        if decoded == nil, imageRef == nil, declaredRaw == nil, wantsCamera, let sink = liveScanSink {
+            decoded = await sink()
+        }
+
+        guard let rawValue = decoded?.rawValue ?? declaredRaw else {
+            let data: [String: Any] = [
+                "status": "NO_INPUT",
+                "error": "Provide a camera frame, an image uri, or a code payload"
+            ]
             return InternalToolResult(
-                summary: "Scan needs a code or a camera host",
+                summary: "Scan needs a code, an image or a camera host",
                 dataMap: data,
                 resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
             )
         }
 
-        let isUriOrMatrix = rawValue.contains("://") || rawValue.hasPrefix("{") || rawValue.contains("\n")
-        let detectedFormat: String
-        let detectedType: String
-        if isUriOrMatrix || rawValue.count > 32 {
-            detectedFormat = "QR_CODE"; detectedType = "2D"
-        } else {
-            detectedType = "1D"
-            switch rawValue.count {
-            case 13: detectedFormat = "EAN_13"
-            case 12: detectedFormat = "UPC_A"
-            case 8: detectedFormat = "EAN_8"
-            default: detectedFormat = "CODE_128"
-            }
-        }
+        let declaredFormat = payload["format"]?.contentOrNull ?? payload["symbology"]?.contentOrNull
+            ?? options["symbology"] ?? options["format"]
+        let detectedFormat = decoded?.format ?? declaredFormat.map { ScanFormat.canonical($0) } ?? "UNKNOWN"
+        let detectedType = decoded?.type
+            ?? (detectedFormat == "UNKNOWN" ? "UNKNOWN" : ScanFormat.typeOf(detectedFormat))
 
-        let matches: Bool
-        switch targetFormat {
-        case "both", "all", "*": matches = true
-        case "barcode", "1d", "linear": matches = detectedType == "1D"
-        case "qr", "2d", "matrix": matches = detectedType == "2D"
-        default: matches = detectedFormat.lowercased() == targetFormat
-        }
-
-        if !matches {
+        guard ScanFormat.matches(detectedFormat, target: targetFormatRaw) else {
             let data: [String: Any] = [
                 "status": "FORMAT_MISMATCH",
                 "error": "Scanned format [\(detectedFormat)] does not match target_format [\(targetFormatRaw)]",
@@ -420,6 +439,48 @@ public enum NativeToolsSuite {
         ]
         return InternalToolResult(
             summary: "Decoded \(detectedType) [\(detectedFormat)]: \(rawValue)",
+            dataMap: data,
+            resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
+        )
+    }
+
+    /// Text recognition. Mirrors Android's `tools://scan/ocr`: a still image when one is given,
+    /// otherwise the camera stream read through `OcrFrameConsensus`, so only text that several
+    /// consecutive frames agree on is reported.
+    private static func executeOcr(options: [String: String], payload: JsonValue) async -> InternalToolResult {
+        guard let sink = textRecognitionSink else {
+            return unsupported("Text recognition", reason: "No OCR host is installed")
+        }
+        var imageRef = payload["image"]?.contentOrNull ?? payload["uri"]?.contentOrNull
+            ?? options["image"] ?? options["uri"]
+        let allowCamera = (payload["camera"]?.contentOrNull ?? options["camera"]) != "false"
+        if imageRef == nil, !allowCamera, let picker = imageSourceSink {
+            imageRef = await picker(false)
+        }
+        let frames = Int(payload["frames"]?.contentOrNull ?? options["frames"] ?? "") ?? 2
+        let similarity = Double(payload["similarity"]?.contentOrNull ?? options["similarity"] ?? "") ?? 0.90
+
+        guard let result = await sink(imageRef, allowCamera, max(1, frames), similarity) else {
+            let data: [String: Any] = [
+                "status": "NO_INPUT",
+                "error": "No text could be read from the supplied image or camera stream"
+            ]
+            return InternalToolResult(
+                summary: "OCR needs an image or a camera host",
+                dataMap: data,
+                resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
+            )
+        }
+
+        let data: [String: Any] = [
+            "text": result.text,
+            "confidence": result.confidence,
+            "block_count": result.blockCount,
+            "status": "SUCCESS",
+            "timestamp": ToolSupport.nowMs()
+        ]
+        return InternalToolResult(
+            summary: "Read \(result.blockCount) text block(s)",
             dataMap: data,
             resultJson: data.mapValues { JsonValue.string("\($0)") }.asJsonValue
         )

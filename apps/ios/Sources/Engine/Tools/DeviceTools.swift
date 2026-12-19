@@ -240,32 +240,6 @@ public final class CameraTool: ToolHandler {
     }
 }
 
-/// Universal image manipulation ("vision.image_manipulation@1"). Mirrors Android
-/// `ImageManipulationTool`.
-public final class ImageManipulationTool: ToolHandler {
-    public let capability = "vision.image_manipulation@1"
-    public let requiredPermissions: Set<String> = []
-
-    public init() {}
-
-    public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
-        let op = (args["op"] ?? args["action"] ?? "remove_background").lowercased()
-        guard let sourceUri = args["uri"] ?? args["image"] else {
-            return .failed(tool: capability, message: "Missing image URI")
-        }
-        let imageId = "proc_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8))
-        return ToolSupport.success([
-            "state": "ok",
-            "status": "SUCCESS",
-            "op": op,
-            "uri": "file:///workspaces/\(ctx.workspaceId)/media/\(imageId).png",
-            "source_uri": sourceUri,
-            "image_id": imageId,
-            "mime_type": "image/png"
-        ])
-    }
-}
-
 /// Universal keep-awake / screen wake-lock controller ("device.keep_awake@1"). Mirrors
 /// Android `KeepAwakeTool`.
 ///
