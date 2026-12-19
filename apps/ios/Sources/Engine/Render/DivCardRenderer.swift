@@ -367,6 +367,17 @@ public final class DivCardRenderer {
         var out = basePairs(node)
         out.append(("type", .string("text")))
         if let text = props["text"] { out.append(("text", text)) }
+        // The Compose block pads 14/10 and asks for a 48dp minimum; without the same box here
+        // a row of buttons collapsed onto its own text.
+        if props["paddings"] == nil, node["paddings"] == nil {
+            out.append(("paddings", .object([
+                ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
+            ])))
+        }
+        if node["min_height"] == nil { out.append(("min_height", .int(48))) }
+        if props["text_color"] == nil { out.append(("text_color", .string("#FFFFFF"))) }
+        if props["font_size"] == nil { out.append(("font_size", .int(14))) }
+        if props["font_weight"] == nil { out.append(("font_weight", .string("bold"))) }
         for key in ["font_size", "font_weight", "text_color", "text_alignment_horizontal", "max_lines", "line_height"] {
             if let value = props[key] { out.append((key, value)) }
         }

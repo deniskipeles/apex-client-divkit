@@ -54,6 +54,8 @@ final class CardContainerView: UIView {
         }
     }
 
+    /// The Compose blocks ask for a minimum height (a 48dp button); a UIKit view has none.
+    var minHeight: CGFloat = 0
     /// A separator or a fixed-height row sizes itself even with no children.
     var explicitHeight: CGFloat?
 
@@ -75,7 +77,8 @@ final class CardContainerView: UIView {
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         guard explicitHeight == nil else { return CGSize(width: size.width, height: explicitHeight ?? 0) }
-        return arrange(width: size.width, height: nil, apply: false)
+        let measured = arrange(width: size.width, height: nil, apply: false)
+        return CGSize(width: measured.width, height: max(measured.height, minHeight))
     }
 
     override func layoutSubviews() {
@@ -388,12 +391,13 @@ final class CardRenderer: NSObject {
             right: CGFloat(paddings?["right"]?.doubleOrNull ?? 0) + CGFloat(margins?["right"]?.doubleOrNull ?? 0)
         )
         let height = dimension(node["height"])
+        if let minHeight = node["min_height"]?.doubleOrNull { box.minHeight = CGFloat(minHeight) }
         // The wrapper takes the node's own width: a `match_parent` here made every label in a
         // horizontal row claim the full row and pushed its sibling off screen.
         box.children = [.init(
             view: content,
             width: dimension(node["width"]),
-            height: height == .wrapContent ? .wrapContent : .matchParent,
+            height: height == .wrapContent && box.minHeight == 0 ? .wrapContent : .matchParent,
             weight: 1
         )]
         box.background = UIColor.fromCard(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
