@@ -67,7 +67,7 @@ mobilerun agent configure ci --selector ci
 log "Agent run, $STEPS steps"
 adb logcat -c || true
 status=0
-mobilerun agent run "$PROMPT" \
+mobilerun --debug agent run "$PROMPT" \
   --android --device "$DEVICE" \
   --setup ci --steps "$STEPS" --vision on \
   --mask --no-record --debug -y \

@@ -234,7 +234,7 @@ jobs:
           mobilerun agent configure ci --selector ci
 
           status=0
-          mobilerun agent run "$APEX_PROMPT" \
+          mobilerun --debug agent run "$APEX_PROMPT" \
             --ios --device "$PORTAL_URL" \
             --setup ci --steps "$STEPS" --vision on \
             --mask --no-record --debug -y \
