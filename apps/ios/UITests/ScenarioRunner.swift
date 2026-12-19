@@ -236,8 +236,7 @@ final class ScenarioRunner: XCTestCase {
             .scrollView: "scrollView", .scrollBar: "scrollBar", .staticText: "staticText",
             .textField: "textField", .secureTextField: "secureTextField", .datePicker: "datePicker",
             .textView: "textView", .menu: "menu", .menuItem: "menuItem", .menuBar: "menuBar",
-            .map: "map", .webView: "webView", .cell: "cell", .refreshButton: "refreshButton",
-            .contentView: "contentView", .userTextSession: "userTextSession"
+            .map: "map", .webView: "webView", .cell: "cell"
         ]
         return names[type] ?? "type(\(type.rawValue))"
     }
