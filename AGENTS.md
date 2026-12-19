@@ -250,9 +250,14 @@ artifact. Both run on `pull_request` and `workflow_dispatch` (prompt, model, ste
 skip the agent when `GEMINI_API_KEY` is absent (fork PRs) and still build, install and launch.
 
 - `android-ui-debug.yml` builds `assembleDevDebug`, boots a Pixel 6 API 34 emulator through
-  `reactivecircus/android-emulator-runner`, installs the Portal APK with `mobilerun device setup`
-  (which writes `enabled_accessibility_services` over adb) and runs
-  `mobilerun agent run --android --device emulator-5554`.
+  `reactivecircus/android-emulator-runner` (after the udev rule that makes `/dev/kvm` writable;
+  without it the action falls back to `-accel off`, which the emulator refuses) and hands the
+  whole flow to `tools/android_ui_agent.sh`. That script, not the YAML, owns Portal setup
+  (`mobilerun device setup` writes `enabled_accessibility_services` over adb), the install and
+  launch, the proxy, and `mobilerun agent run --android --device emulator-5554`: the emulator
+  action runs each line of `script:` in its own `/usr/bin/sh -c`, so shell state cannot span
+  lines. `apps/android/debug.keystore` is gitignored and `build-apks.sh` generates it, so the
+  build step generates it too or `validateSigningDevDebug` fails on a clean checkout.
 - `ios-ui-debug.yml` builds the dev channel exactly like `openhands-ios-debug.yml`, then serves
   the simulator through the `droidrun/ios-portal` XCUITest server (`./simulator.sh`, pinned commit,
   `GET /device/date` on `:6643`) and runs `mobilerun agent run --ios --device http://127.0.0.1:6643`.
