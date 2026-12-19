@@ -142,6 +142,13 @@ final class WorkspaceViewController: UIViewController {
         view.setNeedsLayout()
         view.layoutIfNeeded()
         layoutCard()
+        let labels = Self.labels(in: card)
+        NSLog(
+            "ApexClient workspace: card %@ labels=%d first=%@",
+            String(describing: type(of: card)),
+            labels.count,
+            labels.first.map { "\($0.text ?? "") @\(NSCoder.string(for: $0.frame))" } ?? "none"
+        )
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         let measured = card.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         NSLog(
@@ -155,8 +162,24 @@ final class WorkspaceViewController: UIViewController {
         )
     }
 
+    private static func labels(in view: UIView) -> [UILabel] {
+        var out: [UILabel] = []
+        for child in view.subviews {
+            if let label = child as? UILabel { out.append(label) }
+            out.append(contentsOf: labels(in: child))
+        }
+        return out
+    }
+
     private func layoutCard() {
         guard let body else { return }
+        let labels = Self.labels(in: card)
+        NSLog(
+            "ApexClient workspace: card %@ labels=%d first=%@",
+            String(describing: type(of: card)),
+            labels.count,
+            labels.first.map { "\($0.text ?? "") @\(NSCoder.string(for: $0.frame))" } ?? "none"
+        )
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         guard width > 0 else { return }
         let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
