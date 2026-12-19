@@ -31,12 +31,15 @@ on:
         required: false
         default: '15'
   pull_request:
+  # The working branches: a push here runs the same job the PR does.
+  push:
+    branches: ['openhands/**']
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-ui-debug-${{ github.ref }}
+  group: android-ui-debug-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -142,7 +145,7 @@ jobs:
       - name: Boot the emulator and run the UI agent
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
           PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
         with:
           api-level: 34

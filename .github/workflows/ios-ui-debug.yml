@@ -35,12 +35,15 @@ on:
         required: false
         default: '15'
   pull_request:
+  # The working branches: a push here runs the same job the PR does.
+  push:
+    branches: ['openhands/**']
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-ui-debug-${{ github.ref }}
+  group: ios-ui-debug-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -204,7 +207,7 @@ jobs:
       - name: Run the vision agent
         if: steps.portal.outputs.up == '1'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
           APEX_PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
         run: |
           set -o pipefail
@@ -213,7 +216,7 @@ jobs:
           mkdir -p "$out"
 
           if [ -z "$GEMINI_API_KEY" ]; then
-            echo "::warning::GEMINI_API_KEY is not set (fork PR?), so the vision agent is skipped; the build, launch and portal all ran."
+            echo "::warning::GEMINI_API_KEY (or GOOGLE_API_KEY) is not set, so the vision agent is skipped; the build, launch and portal all ran."
             exit 0
           fi
 
