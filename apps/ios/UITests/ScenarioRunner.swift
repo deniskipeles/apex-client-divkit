@@ -16,6 +16,7 @@ final class ScenarioRunner: XCTestCase {
     }
 
     private var app: XCUIApplication!
+    private var bundleId = "io.apexkit.client.terminal"
     private var outputDirectory: URL!
     private var scenario: [String: Any] = [:]
 
@@ -34,10 +35,10 @@ final class ScenarioRunner: XCTestCase {
         let data = try Data(contentsOf: URL(fileURLWithPath: scenarioPath))
         scenario = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
 
-        app = XCUIApplication()
-        if let bundleId = scenario["app"] as? String, !bundleId.isEmpty {
-            app = XCUIApplication(bundleIdentifier: bundleId)
+        if let requested = scenario["app"] as? String, !requested.isEmpty {
+            bundleId = requested
         }
+        app = XCUIApplication(bundleIdentifier: bundleId)
         app.launchEnvironment["APEX_UI_DEBUG"] = "1"
     }
 
@@ -85,20 +86,20 @@ final class ScenarioRunner: XCTestCase {
         switch step.action {
         case "launch":
             app.launch()
-            sleep(step.json["settle"] as? TimeInterval ?? 2)
-            return "launched \(app.bundleID)"
+            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 2)
+            return "launched \(bundleId)"
         case "terminate":
             app.terminate()
             return "terminated"
         case "relaunch":
             app.terminate()
             app.launch()
-            sleep(step.json["settle"] as? TimeInterval ?? 2)
+            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 2)
             return "relaunched"
         case "tap":
             let element = try resolve(step, requireHittable: true)
             element.tap()
-            sleep(step.json["settle"] as? TimeInterval ?? 0.6)
+            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
             return "tapped \(describe(element))"
         case "type":
             let element = try resolve(step, requireHittable: true)
@@ -107,7 +108,7 @@ final class ScenarioRunner: XCTestCase {
             }
             element.tap()
             element.typeText(text)
-            sleep(step.json["settle"] as? TimeInterval ?? 0.4)
+            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.4)
             return "typed \(text.count) characters into \(describe(element))"
         case "clear":
             let element = try resolve(step, requireHittable: true)
@@ -124,7 +125,7 @@ final class ScenarioRunner: XCTestCase {
             case "right": app.swipeRight()
             default: app.swipeUp()
             }
-            sleep(step.json["settle"] as? TimeInterval ?? 0.6)
+            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
             return "swiped \(direction)"
         case "scroll_to":
             let element = try scrollTo(step)
@@ -155,7 +156,7 @@ final class ScenarioRunner: XCTestCase {
             return "screenshot written"
         case "sleep":
             let seconds = step.json["seconds"] as? TimeInterval ?? 1
-            sleep(seconds)
+            Thread.sleep(forTimeInterval: seconds)
             return "slept \(seconds)s"
         case "back":
             let bar = app.navigationBars.firstMatch
@@ -164,7 +165,7 @@ final class ScenarioRunner: XCTestCase {
             } else {
                 app.navigationBars.buttons.element(boundBy: 0).tap()
             }
-            sleep(step.json["settle"] as? TimeInterval ?? 0.6)
+            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
             return "went back"
         default:
             throw RunnerError("unknown action '\(step.action)'")
@@ -225,7 +226,7 @@ final class ScenarioRunner: XCTestCase {
             if let element = firstMatch(step), element.isHittable { return element }
             if attempt == attempts { break }
             app.swipeUp()
-            sleep(0.3)
+            Thread.sleep(forTimeInterval: 0.3)
         }
         throw RunnerError("could not scroll to \(selector(step)); visible:\n\(visibleSummary())")
     }
@@ -268,7 +269,7 @@ final class ScenarioRunner: XCTestCase {
         candidates().prefix(400).map { element in
             let frame = element.frame
             return [
-                "type": element.elementType.debugDescription,
+                "type": String(describing: element.elementType),
                 "identifier": element.identifier,
                 "label": element.label,
                 "value": (element.value as? String) ?? "",
@@ -298,7 +299,7 @@ final class ScenarioRunner: XCTestCase {
     }
 
     private func describe(_ element: XCUIElement) -> String {
-        "(\(element.elementType.debugDescription) id='\(element.identifier)' label='\(element.label)')"
+        "(String(describing: element.elementType) id='\(element.identifier)' label='\(element.label)')"
     }
 
     private func record(step: Step, label: String) {
@@ -318,7 +319,7 @@ final class ScenarioRunner: XCTestCase {
     private func writeReport(results: [[String: Any]], failure: String?) {
         let payload: [String: Any] = [
             "scenario": scenario["name"] as? String ?? "scenario",
-            "app": app.bundleID,
+            "app": bundleId,
             "device": ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? "simulator",
             "started": ISO8601DateFormatter().string(from: Date()),
             "ok": failure == nil,
