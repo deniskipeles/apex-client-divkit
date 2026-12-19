@@ -14,6 +14,8 @@ final class WorkspaceViewController: UIViewController {
     private var pushedCard: String?
     private var cardVariables: [String: String] = [:]
     private var body: UIView?
+    /// Kept for the lifetime of `body`: its tap and input targets are held weakly.
+    private var cardRenderer: CardRenderer?
     private var lastSheetId: String?
 
     init(session: WorkspaceSession) {
@@ -109,6 +111,7 @@ final class WorkspaceViewController: UIViewController {
             onAction: { [weak self] action in self?.dispatch(action) },
             onInput: { [weak self] name, value in self?.setVariable(name, value) }
         )
+        cardRenderer = renderer
 
         let document: JsonValue?
         if let pushedCard {
@@ -319,6 +322,8 @@ final class SheetViewController: UIViewController {
     private let sheet: WorkspaceSheet
     private let session: WorkspaceSession
     private let cardVariables: [String: String]
+    /// Kept for the lifetime of the sheet's body: the renderer is the gestures' weak target.
+    private var cardRenderer: CardRenderer?
     var onDismiss: (() -> Void)?
 
     init(sheet: WorkspaceSheet, session: WorkspaceSession, cardVariables: [String: String]) {
@@ -342,6 +347,7 @@ final class SheetViewController: UIViewController {
             onAction: { [weak self] action in self?.dispatch(action) },
             onInput: { [weak self] name, value in self?.setVariable(name, value) }
         )
+        self.cardRenderer = renderer
         let div = sheet.document["card"]?["states"]?.arrayValue?.first?["div"] ?? .object([])
         let body = renderer.view(for: div)
         body.frame = CGRect(x: 0, y: 60, width: view.bounds.width, height: view.bounds.height - 60)

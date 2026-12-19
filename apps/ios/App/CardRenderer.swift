@@ -211,7 +211,11 @@ final class CardContainerView: UIView {
 /// The engine's renderer already expanded the workspace dialect (`json_list` rows, buttons,
 /// charts as text bars, sheets lifted to the host), so this file only implements DivKit's
 /// standard node semantics: container, text, image, input, gallery and state.
-final class CardRenderer {
+/// `NSObject` because a tap and an input change are delivered through ObjC selectors, and the
+/// host must keep one renderer alive for as long as its views are on screen: a gesture
+/// recognizer holds its target weakly, so a renderer built in a local died with the call and
+/// every tap on the card was silently dropped.
+final class CardRenderer: NSObject {
     private let variables: [String: String]
     private let onAction: (CardAction) -> Void
     private let onInput: (String, String) -> Void
@@ -224,6 +228,7 @@ final class CardRenderer {
         self.variables = variables
         self.onAction = onAction
         self.onInput = onInput
+        super.init()
     }
 
     /// Builds the view for one card body (the `div` under `card.states[0]`).
