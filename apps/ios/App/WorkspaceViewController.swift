@@ -57,18 +57,23 @@ final class WorkspaceViewController: UIViewController {
         // The card comes from the bundle, so it draws before the database is touched: a slow or
         // failing schema import must not leave the screen blank.
         render()
-        print("ApexClient workspace: opened \(session.entry.id)")
+        NSLog(
+            "ApexClient workspace: opened %@ pages=%d initial=%@",
+            session.entry.id,
+            session.renderer.pageIds.count,
+            session.renderer.initialPage
+        )
         Task { [weak self] in
             guard let self else { return }
-            print("ApexClient workspace: provisioning \(self.session.entry.id)")
+            NSLog("ApexClient workspace: provisioning %@", self.session.entry.id)
             do {
                 try await self.session.provision()
             } catch {
                 // A failed schema import used to be swallowed, which left a blank card with no
                 // clue in the log. The harness reads these lines.
-                print("ApexClient workspace: provision failed: \(error)")
+                NSLog("ApexClient workspace: provision failed %@", String(describing: error))
             }
-            print("ApexClient workspace: provisioned \(self.session.entry.id)")
+            NSLog("ApexClient workspace: provisioned %@", self.session.entry.id)
             await MainActor.run {
                 self.reloadTabs()
                 self.render()
@@ -137,10 +142,16 @@ final class WorkspaceViewController: UIViewController {
         view.setNeedsLayout()
         view.layoutIfNeeded()
         layoutCard()
-        let measured = card.sizeThatFits(CGSize(width: scroll.bounds.width, height: .greatestFiniteMagnitude))
-        print(
-            "ApexClient workspace: page=\(pushedCard ?? pageId) width=\(Int(scroll.bounds.width)) " +
-            "height=\(Int(measured.height)) items=\(div["items"]?.arrayValue?.count ?? 0)"
+        let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
+        let measured = card.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        NSLog(
+            "ApexClient workspace: rendered %@ %dx%d items=%d body=%dx%d",
+            pushedCard ?? pageId,
+            Int(width),
+            Int(measured.height),
+            div["items"]?.arrayValue?.count ?? 0,
+            Int(body?.frame.width ?? 0),
+            Int(body?.frame.height ?? 0)
         )
     }
 
