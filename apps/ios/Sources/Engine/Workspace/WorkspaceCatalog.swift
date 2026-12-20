@@ -21,6 +21,28 @@ public struct WorkspaceEntry: Sendable {
     public var id: String { bundle.id }
     public var isLicensed: Bool { access.isGranted }
 
+    /// The same workspace with a new tool-permission set. `Workspace Settings` saves the toggles
+    /// and rebuilds the session from this entry, so the capability set the router enforces is the
+    /// one the sheet shows.
+    public func withTools(_ tools: WorkspaceToolPermissions) -> WorkspaceEntry {
+        WorkspaceEntry(
+            bundle: bundle,
+            title: title,
+            subtitle: subtitle,
+            terminal: terminal,
+            accent: accent,
+            versionLabel: versionLabel,
+            origin: origin,
+            clientId: clientId,
+            workspaceKey: workspaceKey,
+            mode: mode,
+            capabilities: tools.toCapabilitiesSet(base: Set(bundle.capabilities)),
+            tools: tools,
+            unread: unread,
+            access: access
+        )
+    }
+
     public init(
         bundle: WorkspaceBundle,
         title: String,

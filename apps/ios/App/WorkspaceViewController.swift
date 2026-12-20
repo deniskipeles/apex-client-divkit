@@ -7,7 +7,8 @@ import Engine
 /// The card owns its screen — this controller adds only the terminal chrome the Android host
 /// adds (a title, the tab bar the card declares and a Back button for a pushed tool card).
 final class WorkspaceViewController: UIViewController {
-    private let session: WorkspaceSession
+    /// Replaced when Workspace Settings saves new tool permissions or an update is applied.
+    private var session: WorkspaceSession
     private let scroll = UIScrollView()
     private let tabs = UISegmentedControl(items: [])
     private var pageId: String
@@ -47,14 +48,12 @@ final class WorkspaceViewController: UIViewController {
         tabs.accessibilityIdentifier = "workspace_tabs"
         tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
         navigationItem.titleView = tabs
-        let diagnostics = UIBarButtonItem(
-            image: UIImage(systemName: "info.circle"),
-            style: .plain,
-            target: self,
-            action: #selector(showDiagnostics)
-        )
-        diagnostics.accessibilityIdentifier = "workspace_diagnostics"
-        navigationItem.rightBarButtonItem = diagnostics
+        let menu = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: nil)
+        menu.accessibilityIdentifier = "workspace_menu"
+        menu.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) { [weak self] action in
+            self?.handle(menuAction: action)
+        }
+        navigationItem.rightBarButtonItem = menu
 
         // The card comes from the bundle, so it draws before the database is touched: a slow or
         // failing schema import must not leave the screen blank.
@@ -271,6 +270,165 @@ final class WorkspaceViewController: UIViewController {
         let controller = SheetViewController(sheet: sheet, session: session, cardVariables: cardVariables)
         controller.onDismiss = { [weak self] in self?.lastSheetId = nil }
         present(controller, animated: true)
+    }
+
+    // MARK: - Workspace menu
+
+    private func handle(menuAction: WorkspaceMenuAction) {
+        switch menuAction {
+        case .settings: presentSettings()
+        case .update: updateWorkspace()
+        case .reset: resetWorkspace()
+        case .files: openFiles()
+        case .notifications:
+            navigationController?.pushViewController(NotificationsViewController(), animated: true)
+        case .about:
+            present(UINavigationController(rootViewController: AboutViewController()), animated: true)
+        case .diagnostics: showDiagnostics()
+        case .exit: navigationController?.popToRootViewController(animated: true)
+        }
+    }
+
+    private func presentSettings() {
+        let settings = WorkspaceSettingsViewController(
+            workspaceTitle: session.entry.title,
+            permissions: session.entry.tools
+        )
+        settings.onSave = { [weak self] permissions in self?.applyTools(permissions) }
+        present(UINavigationController(rootViewController: settings), animated: true)
+    }
+
+    /// Saves the toggles and rebuilds the session from the entry that carries them, so the
+    /// router enforces the new capability set immediately.
+    private func applyTools(_ permissions: WorkspaceToolPermissions) {
+        let entry = session.entry.withTools(permissions)
+        WorkspaceToolStore.save(permissions, workspaceId: entry.id)
+        AppEnvironment.shared.replaceEntry(entry)
+        guard let updated = AppEnvironment.shared.session(for: entry) else { return }
+        adopt(updated)
+        toast("Tools updated for \(entry.title)")
+    }
+
+    /// Clears the cached card state and re-imports the schema, the same recovery the Android
+    /// Reset Workspace action performs.
+    private func resetWorkspace() {
+        session.state.clear()
+        cardVariables.removeAll()
+        reloadTabs()
+        render()
+        let current = session
+        Task { [weak self] in
+            try? await current.provision()
+            await MainActor.run {
+                self?.reloadTabs()
+                self?.render()
+                self?.toast("Workspace reset")
+            }
+        }
+    }
+
+    private func openFiles() {
+        let sandbox = AppEnvironment.shared.filesDir
+            .appendingPathComponent(WorkspaceRepository.IMPORT_ROOT, isDirectory: true)
+            .appendingPathComponent(session.entry.id, isDirectory: true)
+        navigationController?.pushViewController(
+            FilesViewController(directory: sandbox.path, workspaceId: session.entry.id),
+            animated: true
+        )
+    }
+
+    private func adopt(_ updated: WorkspaceSession) {
+        session = updated
+        pageId = updated.renderer.initialPage
+        pushedCard = nil
+        reloadTabs()
+        render()
+        Task { [weak self] in
+            try? await updated.provision()
+            await MainActor.run {
+                self?.reloadTabs()
+                self?.render()
+            }
+        }
+    }
+
+    private func updateWorkspace() {
+        let entry = session.entry
+        guard let base = WorkspaceRepository.endpoint(
+            manifest: entry.bundle.manifest,
+            gatewayUrl: AppEnvironment.shared.gatewayUrl
+        ) else {
+            presentAlert(
+                title: "Update unavailable",
+                message: "This workspace publishes no update endpoint. Set its manifest urls.updates.baseUrl or the build's gateway URL."
+            )
+            return
+        }
+        let slug = WorkspaceRepository.slug(manifest: entry.bundle.manifest)
+        navigationItem.prompt = "Checking for updates…"
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let data = try await WorkspaceRepository.download(base: base, slug: slug)
+                try self.installUpdate(data)
+                await MainActor.run {
+                    self.navigationItem.prompt = nil
+                    AppEnvironment.shared.reload()
+                    if let refreshed = AppEnvironment.shared.entries.first(where: { $0.id == entry.id }),
+                       let updated = AppEnvironment.shared.session(for: refreshed) {
+                        self.adopt(updated)
+                        self.toast("Workspace updated to \(refreshed.versionLabel)")
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    self.navigationItem.prompt = nil
+                    self.presentAlert(title: "Update failed", message: String(describing: error))
+                }
+            }
+        }
+    }
+
+    /// A sealed `APXW` container goes through the licence-checked store; the dev channel's
+    /// plaintext `index.json` is written as the folder's update document.
+    private func installUpdate(_ data: Data) throws {
+        let filesDir = AppEnvironment.shared.filesDir
+        if WorkspaceCipher.isEncrypted(data) {
+            guard let key = try? WorkspaceCipher.key(from: AppEnvironment.shared.workspaceKey) else {
+                throw WorkspaceFormatError("this build has no workspace key, so a sealed update cannot be installed")
+            }
+            _ = try WorkspaceUpdate.store(
+                container: data,
+                key: key,
+                filesDir: filesDir,
+                appId: WorkspaceProvisioner.currentAppId
+            )
+            return
+        }
+        let bundle = try WorkspaceBundleCodec.decodeAny(String(decoding: data, as: UTF8.self))
+        guard !bundle.id.isEmpty else { throw WorkspaceFormatError("update has no workspace id") }
+        let dir = WorkspaceUpdate.folder(bundle.id, filesDir: filesDir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try data.write(to: dir.appendingPathComponent(WorkspaceUpdate.INDEX), options: .atomic)
+        let record: JsonValue = .object([
+            ("versionLabel", .string(bundle.versionLabel)),
+            ("appliedAt", .int(Int64(Date().timeIntervalSince1970 * 1000))),
+            ("source", .string("gateway"))
+        ])
+        try record.serialized.data(using: .utf8)?
+            .write(to: dir.appendingPathComponent(WorkspaceUpdate.MANIFEST), options: .atomic)
+    }
+
+    private func presentAlert(title: String, message: String) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        present(alert, animated: true)
+    }
+
+    private func toast(_ message: String) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        present(alert, animated: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { alert.dismiss(animated: true) }
     }
 
     @objc private func showDiagnostics() {

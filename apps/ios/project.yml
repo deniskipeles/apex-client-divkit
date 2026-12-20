@@ -32,6 +32,9 @@ settings:
     APEX_CHANNEL: dev
     APEX_APP_KEY: ""
     APEX_WORKSPACE_KEY: ""
+    # The authoring gateway (`GATEWAY_URL` on Android); blank means each workspace must name its
+    # own `urls.updates.baseUrl` before `Update workspace` can reach one.
+    APEX_GATEWAY_URL: ""
 
 targets:
   ApexClient:
