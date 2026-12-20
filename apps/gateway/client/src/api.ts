@@ -150,12 +150,40 @@ export class ApiError extends Error {
   }
 }
 
-export function createApi(token = '') {
+/**
+ * The ApexKit edge function that serves this dashboard.
+ *
+ * There is no Node server behind the SPA any more: every call goes to the `gateway` script at
+ * `<apexkit>/api/v1/run/gateway`. `VITE_APEX_EDGE_URL` overrides the base at build time; the
+ * default keeps working when the SPA is served from the same origin as ApexKit.
+ */
+const EDGE_BASE = ((import.meta.env?.VITE_APEX_EDGE_URL as string | undefined) ?? '/api/v1/run/gateway').replace(
+  /\/+$/,
+  '',
+)
+
+const TOKEN_KEY = 'apex.gateway.token'
+
+/** ApexKit's token is the session: the dashboard keeps it and sends it as a bearer. */
+export const session = {
+  token: (): string => localStorage.getItem(TOKEN_KEY) ?? '',
+  set(token: string | null | undefined): void {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  },
+}
+
+/** Absolute URL for an edge route, for links and downloads outside the typed client. */
+export function apiUrl(path: string): string {
+  return `${EDGE_BASE}${path.startsWith('/') ? path : `/${path}`}`
+}
+
+export function createApi(token = session.token()) {
   const call = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
     const headers: Record<string, string> = { ...(init.headers as Record<string, string>) }
     if (token) headers.authorization = `Bearer ${token}`
     if (init.body && !(init.body instanceof FormData)) headers['content-type'] = 'application/json'
-    const response = await fetch(path, { ...init, headers, credentials: 'same-origin' })
+    const response = await fetch(apiUrl(path), { ...init, headers })
     const text = await response.text()
     if (!response.ok) {
       let message = `${response.status} ${response.statusText}`
@@ -176,14 +204,27 @@ export function createApi(token = '') {
 
     // --- session -----------------------------------------------------------------------------
     me: () => call<{ user: SessionUser | null }>('/api/auth/me'),
-    login: (email: string, password: string) =>
-      call<{ user: SessionUser }>('/api/auth/login', {
+    login: async (email: string, password: string) => {
+      const result = await call<{ user: SessionUser; token: string }>('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
-      }),
-    register: (body: { email: string; password: string; name: string; company: string }) =>
-      call<{ user: SessionUser }>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
-    logout: () => call<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+      })
+      session.set(result.token)
+      return result
+    },
+    register: async (body: { email: string; password: string; name: string; company: string }) => {
+      const result = await call<{ user: SessionUser; token: string }>('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+      session.set(result.token)
+      return result
+    },
+    logout: async () => {
+      const result = await call<{ ok: boolean }>('/api/auth/logout', { method: 'POST' })
+      session.set(null)
+      return result
+    },
 
     // --- the signed-in user ------------------------------------------------------------------
     overview: () => call<{ user: SessionUser; summary: Overview }>('/api/me/overview'),

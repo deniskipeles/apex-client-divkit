@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Dashboard sources live in client/ and build into public/, which Nitro serves statically.
+/**
+ * The dashboard is a plain SPA: it builds into `public/` and talks to the ApexKit edge function
+ * over HTTP. There is no server to build any more, so `npm run build` only produces static files.
+ */
 export default defineConfig({
   root: 'client',
   plugins: [react()],
@@ -11,6 +14,6 @@ export default defineConfig({
     target: 'es2022',
   },
   server: {
-    proxy: { '/api': 'http://localhost:3100' },
+    proxy: { '/api': 'http://127.0.0.1:8090' },
   },
 })

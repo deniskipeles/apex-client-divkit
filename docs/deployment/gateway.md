@@ -1,328 +1,210 @@
-# Deploying the Apex gateway
+# Deploying the workspace gateway
 
-`apps/gateway` is a Nitro server plus the React dashboard in `client/`. The gateway itself is
-stateless: apps, schemas, uploaded bundles, webhook logs and accounts live in **ApexKit**, the
-BaaS it talks to. That means the gateway can run on a long-lived Node host or on a serverless /
-edge platform, while ApexKit needs a persistent volume.
+`apps/gateway` publishes workspace bundles to the terminal. It is not a server: it is one
+JavaScript module executed by **ApexKit**'s script runtime, plus a static dashboard. There is
+nothing to containerise, no platform preset and no Node process on the request path.
 
-The gateway serves two different documents:
-
-| route | purpose |
-| --- | --- |
-| `/api/workspaces/<slug>/index.json` | plaintext, for the dev channel and dashboard review |
-| `/api/workspaces/<slug>/workspace.bin` | `APXW` AES-256-GCM sealed, for the prod APK |
-
-Nothing is served until an operator uploads a version and then verifies it. A verified version
-is published; rejecting it unpublishes the app.
-
-## Shared prerequisites
-
-### ApexKit
-
-ApexKit is the system of record. Run the prebuilt binary, not the Rust workspace:
-
-```bash
-pnpm apexkit:fetch
-pnpm apexkit:dev                 # ApexKit :8090 + gateway :3100
-
-# Or run only ApexKit in Docker with a named volume:
-docker build -f apps/gateway/docker/apexkit.Dockerfile -t apexkit apps/gateway
-docker run --rm -p 8090:8090 -v apexkit-data:/data apexkit
+```
+browser ──▶ static dashboard (any host)          handset
+                  │                                 │
+                  └──────────┬──────────────────────┘
+                             ▼
+              ApexKit  https://apexkit.example.com
+              ├── collections: apps, json_schemas, workspace_requests, complaints
+              ├── storage:     uploaded bundle documents
+              ├── users:       dashboard accounts (passwords never leave ApexKit)
+              └── script:      gateway  ← edge/dist/gateway.mjs
+                     GET /api/v1/run/gateway/api/workspaces/...
 ```
 
-- Give ApexKit a **persistent disk**. The volume holds the uploaded bundle files and ApexKit's
-  records. Back it up and keep it across upgrades.
-- Set `APEXKIT_MASTER_KEY` in production and keep it stable.
-- Change ApexKit's first-run admin credentials; do not leave `admin@apexkit.io` / `password`.
-- Do **not** expose ApexKit directly. Its file endpoint is readable without a token in the
-  current binary; keep it on a private network and put the gateway in front.
-- On a serverless host, ApexKit must be a separate always-on service reachable over HTTPS.
-  `127.0.0.1` inside a Vercel/Netlify/Cloudflare function is not your workstation.
+ApexKit is the stateful service. It owns the catalogue, the uploaded documents and the accounts;
+the script only adds the publishing rules, licensing and the sealed `.bin`.
 
-### Environment variables
+## 1. Provision ApexKit
 
-Set these as platform secrets, never in a committed `.env`:
+Any host that can run the ApexKit binary works — a VM, a container, a PaaS. Two things matter:
+
+- **TLS in front of it.** Dashboard tokens travel as `Authorization: Bearer`, and `workspace.bin`
+  is only confidential because it is sealed.
+- **A persistent data directory.** It holds the catalogue and every uploaded bundle. Back it up;
+  keep it across upgrades.
+
+```bash
+scripts/fetch-apexkit.sh                 # or: pnpm apexkit:fetch
+artifacts/apexkit/apexkit --help
+```
+
+Run it with the environment the gateway needs (see step 3). The first start creates the admin
+account (`admin@apexkit.io` / `password` unless `APEXKIT_ADMIN_PASSWORD` is set) — change it.
+
+## 2. Build and upload the function
+
+```bash
+pnpm -C apps/gateway run build     # vite build + edge bundle + smoke test
+APEXKIT_URL=https://apexkit.example.com \
+APEXKIT_EMAIL=admin@example.com APEXKIT_PASSWORD=… \
+  node apps/gateway/scripts/deploy.mjs
+```
+
+`deploy.mjs` creates the four collections (idempotent), then creates or updates the script named
+`gateway` (`GATEWAY_SCRIPT_NAME` overrides). It prints both bases:
+
+```
+deployed script gateway (id 24) to https://apexkit.example.com
+  dashboard API : https://apexkit.example.com/api/v1/run/gateway
+  handset URL   : https://apexkit.example.com/api/v1/run/gateway/api/workspaces
+```
+
+`pnpm -C apps/gateway run build` also runs `scripts/smoke-edge.mjs`, which imports the built
+bundle with stubbed sandbox globals and drives publish → verify → serve → decrypt, so a broken
+bundle fails the build instead of the deployment.
+
+## 3. Configure the deployment
+
+Set these on ApexKit itself. The script can only read configuration through `$env.get`, so a
+`.env` file next to the binary or the platform's environment panel is what counts — not the
+dashboard's build environment.
 
 | variable | required | meaning |
 | --- | --- | --- |
-| `APEXKIT_URL` | yes | ApexKit base URL, e.g. `https://apexkit.internal.example.com` |
-| `APEXKIT_EMAIL` / `APEXKIT_PASSWORD` | yes* | ApexKit admin login |
-| `APEXKIT_TOKEN` | alternative* | a ready-made ApexKit admin token, skips login |
-| `GATEWAY_ADMIN_TOKEN` | yes | bearer token for `/api/apps/**`; empty disables the admin API (`503`) |
-| `APEX_WORKSPACE_KEY` | yes for prod | `APXW` key: 64 hex, base64 (32 bytes) or a passphrase (SHA-256) |
-| `GATEWAY_PUBLIC_URL` | recommended | public origin used in share links and QR codes |
-| `SESSION_SECRET` | recommended | HMAC key for the `apex_session` cookie; keep it stable |
-| `GATEWAY_ADMIN_EMAILS` | optional | comma-separated emails that always get the admin console |
-| `PORT` | Node/Render | listener port; platform-provided on Render |
+| `GATEWAY_ADMIN_TOKEN` | yes for CI | machine token for `/api/apps/**`; empty disables the admin API (503) |
+| `APEX_WORKSPACE_KEY` | yes for prod bundles | default `APXW` key: 64 hex, base64 (32 bytes) or a passphrase (SHA-256) |
+| `GATEWAY_ADMIN_EMAILS` | no | comma-separated emails that always get the admin console |
+| `GATEWAY_PUBLIC_URL` | no | public base for share links and QR codes; defaults to `<origin>/api/v1/run/gateway` |
+| `BASE_URL` | no | ApexKit's base URL when the script must reach it by an internal name |
 
-\* Use either the email/password pair or `APEXKIT_TOKEN`.
+Without `APEX_WORKSPACE_KEY` (and no per-app `workspaceKey`) `index.json` still works and
+`workspace.bin` answers `404` with `this gateway has no workspace key`, which keeps a dev-only
+deployment honest instead of shipping an unsealed bundle.
 
-`APEX_WORKSPACE_KEY` must match the key compiled into the prod APK
-(`-PapexWorkspaceKey=…` / `APEX_WORKSPACE_KEY`). If it does not match, the handset downloads a
-valid `workspace.bin` and then fails to decrypt it. An individual app can override the key with
-its own `workspaceKey`.
+The key must match the APK's `APEX_WORKSPACE_KEY`, because the handset derives the AES key from
+it (`WorkspaceRepository.key()`); a mismatch fails closed on the device.
 
-If `GATEWAY_PUBLIC_URL` is omitted, the gateway uses the request origin. Set it explicitly on
-serverless platforms and behind a proxy so QR codes and share links never point at an internal
-host or a preview deployment.
+## 4. Host the dashboard
 
-### Build locally
+`pnpm -C apps/gateway run build` writes the SPA to `apps/gateway/public/`. Serve that directory
+from any static host — the same ApexKit origin, a CDN, or the same reverse proxy.
+
+The API base is baked in at build time:
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm -C apps/gateway run build          # Node server -> apps/gateway/.output/
-node apps/gateway/.output/server/index.mjs
+VITE_APEX_EDGE_URL=https://apexkit.example.com/api/v1/run/gateway \
+  pnpm -C apps/gateway run build
 ```
 
-Use the platform-specific scripts below for serverless and edge targets.
+The default is the relative `/api/v1/run/gateway`, which works when the dashboard is served
+behind a proxy that forwards that prefix to ApexKit. The function answers CORS with
+`access-control-allow-origin: *` and handles `OPTIONS`, so a separate origin also works — but a
+separate origin means the browser sends the bearer token cross-site, so keep both on one TLS
+site when you can.
 
-## Render
+Reverse-proxy example (nginx):
 
-A Render Blueprint is committed at the repository root as `render.yaml`. It defines a Node web
-service:
+```nginx
+location /api/ {
+    proxy_pass https://apexkit.internal;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+}
 
-- build: `corepack enable && pnpm install --frozen-lockfile && pnpm -C apps/gateway run build:render`
-- start: `node apps/gateway/.output/server/index.mjs`
-- health check: `/api/health`
+location / {
+    root /srv/apex-dashboard;
+    try_files $uri /index.html;
+}
+```
 
-Apply the Blueprint, then fill the `sync: false` values in the dashboard: `APEXKIT_URL`,
-`APEXKIT_EMAIL`, `APEXKIT_PASSWORD`, `APEX_WORKSPACE_KEY`, `GATEWAY_PUBLIC_URL`, and optionally
-`GATEWAY_ADMIN_EMAILS`. `GATEWAY_ADMIN_TOKEN` and `SESSION_SECRET` are generated by Render;
-copy the admin token into your password manager.
+The forwarded headers matter: the function builds absolute URLs (catalogue entries, share links,
+webhook payloads) from the request origin.
 
-Manual equivalent:
+## 5. Point the terminal at it
 
-| setting | value |
+The handset wants the workspace base, not the function base:
+
+| build | `GATEWAY_URL` |
 | --- | --- |
-| Environment | Node 22 |
-| Build command | `corepack enable && pnpm install --frozen-lockfile && pnpm -C apps/gateway run build:render` |
-| Start command | `node apps/gateway/.output/server/index.mjs` |
-| Health check path | `/api/health` |
+| emulator, local ApexKit | `http://10.0.2.2:8090/api/v1/run/gateway/api/workspaces` |
+| device on the LAN | `http://<workstation-ip>:8090/api/v1/run/gateway/api/workspaces` |
+| production | `https://apexkit.example.com/api/v1/run/gateway/api/workspaces` |
 
-Render's free web services spin down when idle. Use a paid instance if webhooks and dashboard
-sessions must stay responsive.
+`WorkspaceUpdate.endpoint` reads `manifest.urls.updates.baseUrl`, then `BuildConfig.GATEWAY_URL`,
+then `urls.tunnel + /workspaces`; it tries `<base>/<slug>/workspace.bin` and falls back to
+`<base>/<slug>/index.json`. A dev build may talk plain HTTP (`src/dev/AndroidManifest.xml` sets
+`usesCleartextTraffic`); a prod build may not, so production must be https.
 
-### ApexKit on Render
-
-The gateway has no disk of its own, so ApexKit is a separate private Docker service. Add a
-private service with the committed `apps/gateway/docker/apexkit.Dockerfile`, mount a disk at
-`/data`, and make it listen on Render's port (the image defaults to 8090):
-
-```yaml
-  - type: pserv
-    name: apexkit
-    runtime: docker
-    plan: starter
-    dockerfilePath: ./apps/gateway/docker/apexkit.Dockerfile
-    dockerContext: ./apps/gateway
-    dockerCommand: /opt/apexkit/apexkit --port 10000
-    disk:
-      name: apexkit-data
-      mountPath: /data
-      sizeGB: 10
-    envVars:
-      - key: APEXKIT_MASTER_KEY
-        generateValue: true
-```
-
-Then point the gateway at the private service: `APEXKIT_URL=http://apexkit:10000`. If ApexKit is
-hosted elsewhere, use its HTTPS URL instead and skip this service.
-
-## Vercel
-
-The gateway builds with Nitro's `vercel` preset into `.vercel/output` (Vercel's Build Output API).
-`apps/gateway/vercel.json` sets the build command; the Vite dashboard is included as static
-assets.
-
-1. Import the repository in Vercel.
-2. Set **Root Directory** to `apps/gateway`.
-3. Leave the framework preset as **Other**. The build command comes from `vercel.json`:
-   `pnpm run build:vercel`.
-4. Add every environment variable from the table above under **Settings → Environment
-   Variables** (Production, and Preview if you want preview uploads).
-5. Deploy.
-
-CLI:
+## 6. Publish
 
 ```bash
-cd apps/gateway
-vercel link
-pnpm run build:vercel
-vercel deploy --prebuilt          # or: vercel --prod
+GATEWAY=https://apexkit.example.com/api/v1/run/gateway
+TOKEN=$(openssl rand -hex 24)          # must equal GATEWAY_ADMIN_TOKEN on the deployment
+
+curl -fsS -X POST "$GATEWAY/api/apps/owner-pos" \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"uid":"owner-pos","name":"Owner POS"}'
+
+curl -fsS -X POST "$GATEWAY/api/apps/owner-pos/schemas?version=1.7.0" \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  --data-binary @apps/dev-server/client/public/workspaces/acme-pos/index.json
+
+curl -fsS -X POST "$GATEWAY/api/apps/owner-pos/schemas/<schemaId>/verify" \
+  -H "Authorization: Bearer $TOKEN"
 ```
-
-Vercel has no persistent filesystem. ApexKit must be an external service. Set
-`GATEWAY_PUBLIC_URL` to the production URL so QR codes do not point at a preview deployment.
-Preview deployments may have **Deployment Protection** enabled; use a Protection Bypass secret
-for automated smoke tests or disable protection for previews.
-
-## Cloudflare Pages
-
-Pages uses Nitro's `cloudflare-pages` preset. The existing `apps/gateway/wrangler.toml` pins
-`pages_build_output_dir = "dist"` and `nodejs_compat`.
 
 ```bash
-pnpm -C apps/gateway run build:cf
-pnpm -C apps/gateway run preview:cf       # wrangler pages dev dist
-pnpm -C apps/gateway run deploy:cf        # wrangler pages deploy dist
+GATEWAY_URL=https://apexkit.example.com/api/v1/run/gateway \
+GATEWAY_ADMIN_TOKEN=$TOKEN \
+  pnpm gateway:publish --app owner-pos \
+    --bundle apps/dev-server/client/public/workspaces/acme-pos/index.json --verify
 ```
 
-Git integration settings:
+`publish.mjs` reads `GATEWAY_URL` as the **edge base** (`…/api/v1/run/gateway`), not the
+workspace base.
 
-| setting | value |
-| --- | --- |
-| Root directory | `apps/gateway` |
-| Build command | `pnpm run build:cf` |
-| Build output directory | `dist` |
-| Node version | 22 |
-
-Set the secrets once:
+## 7. Verify the deployment
 
 ```bash
-npx wrangler pages secret put GATEWAY_ADMIN_TOKEN --project-name apex-gateway
-npx wrangler pages secret put SESSION_SECRET --project-name apex-gateway
-npx wrangler pages secret put APEX_WORKSPACE_KEY --project-name apex-gateway
-npx wrangler pages secret put APEXKIT_URL --project-name apex-gateway
-npx wrangler pages secret put APEXKIT_EMAIL --project-name apex-gateway
-npx wrangler pages secret put APEXKIT_PASSWORD --project-name apex-gateway
-npx wrangler pages secret put GATEWAY_PUBLIC_URL --project-name apex-gateway
-npx wrangler pages secret put GATEWAY_ADMIN_EMAILS --project-name apex-gateway
+pnpm -C apps/gateway e2e        # full flow over HTTP (create → upload → verify → decrypt)
 ```
 
-ApexKit must be reachable over HTTPS from the worker; it cannot be `127.0.0.1`. Verify the
-worker path with:
+The checks that catch a misconfigured deployment, in order:
+
+1. `GET /api/health` — `status: ok`, `runtime: apexkit-edge`, `collections` listing all four and
+   `binKeyConfigured: true` for a prod deployment.
+2. `GET /api/workspaces/index.json` — verified apps only, each with absolute `index`, `bin` and
+   `share` URLs on the host the browser used.
+3. `GET /api/workspaces/<slug>/workspace.bin` — `APXW` magic, decrypting with the same key the
+   APK was built with.
+4. `POST /api/apps` without a token — `401` (a `503` means `GATEWAY_ADMIN_TOKEN` is unset, which
+   is the fail-closed default).
+
+## Local development
 
 ```bash
-pnpm -C apps/gateway run preview:cf &
-node apps/gateway/scripts/e2e-cloudflare.mjs
+pnpm apexkit:fetch
+pnpm -C apps/gateway dev        # ApexKit :8090, deploy the script, Vite :3100
 ```
 
-## Cloudflare Workers
+`scripts/apexkit-dev.sh` keeps ApexKit's data in `apps/gateway/.data/apexkit` (gitignored), so a
+re-created database is one `rm -rf` away. `scripts/dev.sh` re-deploys the bundle on start, so the
+script under test is always the one on disk.
 
-Workers uses Nitro's `cloudflare-module` preset. `apps/gateway/wrangler.worker.toml` points at
-the built worker and serves the dashboard through the `ASSETS` binding:
+## Upgrading
 
-```toml
-name = "apex-gateway-worker"
-main = ".output/server/index.mjs"
-compatibility_date = "2025-07-15"
-compatibility_flags = ["nodejs_compat"]
-
-[assets]
-directory = ".output/public"
-binding = "ASSETS"
-```
-
-Build and deploy:
-
-```bash
-pnpm -C apps/gateway run build:cf-worker
-pnpm -C apps/gateway run preview:cf-worker
-pnpm -C apps/gateway run deploy:cf-worker
-```
-
-Set secrets against the worker config:
-
-```bash
-npx wrangler secret put GATEWAY_ADMIN_TOKEN --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put SESSION_SECRET --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put APEX_WORKSPACE_KEY --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put APEXKIT_URL --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put APEXKIT_EMAIL --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put APEXKIT_PASSWORD --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put GATEWAY_PUBLIC_URL --config apps/gateway/wrangler.worker.toml
-npx wrangler secret put GATEWAY_ADMIN_EMAILS --config apps/gateway/wrangler.worker.toml
-```
-
-Choose a custom domain or route in the Cloudflare dashboard after the first deploy. For CI, set
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; `wrangler deploy` reads them.
-
-Workers have no persistent filesystem and tighter CPU limits than a Node server. Keep ApexKit
-external, and prefer a paid plan for webhook-heavy traffic. Pages and Workers are alternatives:
-do not deploy the same project as both a Pages project and a Worker.
-
-## Netlify
-
-Netlify uses Nitro's `netlify` preset. `apps/gateway/netlify.toml` runs the build and publishes
-the dashboard from `dist/`; Nitro writes the function to `.netlify/functions-internal` and the
-generated `_headers` / `_redirects` files.
-
-| setting | value |
-| --- | --- |
-| Base directory | `apps/gateway` |
-| Build command | `pnpm run build:netlify` |
-| Publish directory | `dist` |
-| Node version | 22 |
-
-```bash
-pnpm -C apps/gateway run build:netlify
-cd apps/gateway && netlify deploy --build --prod
-```
-
-Add the environment variables from the table under **Site configuration → Environment
-variables**. Netlify has no persistent disk, so ApexKit must be an external HTTPS service. The
-generated function is bundled from the pnpm workspace; keep `NODE_VERSION=22` and let Netlify
-detect the pnpm workspace rather than uploading `node_modules` manually.
-
-## Post-deploy smoke test
-
-```bash
-export GATEWAY=https://gateway.example.com
-
-curl -fsS "$GATEWAY/api/health"
-curl -fsS "$GATEWAY/api/workspaces/index.json"
-
-# The published bundle must start with the APXW magic.
-curl -fsS "$GATEWAY/api/workspaces/owner-pos/workspace.bin" | head -c 4; echo
-```
-
-Publish and verify a version:
-
-```bash
-curl -fsS -X POST "$GATEWAY/api/apps/owner-pos/schemas?version=1.4.0" \
-  -H "Authorization: Bearer $GATEWAY_ADMIN_TOKEN" \
-  -H 'content-type: application/json' \
-  --data-binary @workspace-bundle.json
-
-curl -fsS -X POST "$GATEWAY/api/apps/owner-pos/schemas/$SCHEMA_ID/verify" \
-  -H "Authorization: Bearer $GATEWAY_ADMIN_TOKEN"
-```
-
-Then check:
-
-- the dashboard loads and sign-in sets an `apex_session` cookie;
-- `GET /api/workspaces/owner-pos/share` returns `{ url, qr }` with the public host;
-- a webhook endpoint receives a signed `ping` from the dashboard;
-- a prod APK built with the same `APEX_WORKSPACE_KEY` installs the `.bin`;
-- an unverified version still returns `404`, a revoked app `403`, and an expired app `410`.
-
-Run the local suites before deploying:
-
-```bash
-pnpm -C apps/gateway test
-pnpm -C apps/gateway typecheck
-pnpm -C apps/gateway e2e            # Node stack
-```
-
-## Platform matrix
-
-| target | build script | output | stateful storage |
-| --- | --- | --- | --- |
-| Render | `build:render` | `.output/` | none on gateway; ApexKit disk |
-| Vercel | `build:vercel` | `.vercel/output/` | none |
-| Cloudflare Pages | `build:cf` | `dist/` | none |
-| Cloudflare Workers | `build:cf-worker` | `.output/` | none |
-| Netlify | `build:netlify` | `dist/` + `.netlify/functions-internal/` | none |
+- **Script change** — `pnpm -C apps/gateway run build && node scripts/deploy.mjs`. The upload
+  replaces the script in place; ApexKit keeps its collections and documents.
+- **Key rotation** — set the new `APEX_WORKSPACE_KEY` on ApexKit and rebuild the APK with the same
+  value. `workspace.bin` is sealed on read, so nothing needs re-uploading.
+- **ApexKit upgrade** — stop, replace the binary, start. The data directory is the upgrade path;
+  the script lives in it.
 
 ## Troubleshooting
 
 | symptom | cause |
 | --- | --- |
-| admin API returns `503` | `GATEWAY_ADMIN_TOKEN` is empty |
-| `/api/workspaces/...` returns `404` | version not verified, or the app is unpublished |
-| `403` / `410` on a bundle | app revoked / licence expired |
-| handset rejects a downloaded `.bin` | `APEX_WORKSPACE_KEY` does not match the APK build |
-| QR or share link points at `localhost` | set `GATEWAY_PUBLIC_URL` |
-| users are signed out after a deploy | `SESSION_SECRET` changed or was left to derive from a rotated admin token |
-| ApexKit errors after a restart | the ApexKit volume was not persistent, or `APEXKIT_URL` changed |
-| Vercel/Netlify/Cloudflare cannot reach ApexKit | ApexKit is on `127.0.0.1` or a private address; use a public HTTPS endpoint |
+| `404 unknown route "/api/v1/run/gateway/api/…"` | the script was never deployed, or `GATEWAY_SCRIPT_NAME` differs from the URL |
+| `503` on `/api/apps/**` | `GATEWAY_ADMIN_TOKEN` is empty on the deployment |
+| `404 this gateway has no workspace key` | `APEX_WORKSPACE_KEY` unset and the app has no `workspaceKey` |
+| catalogue is empty | no app has a **verified** version |
+| `workspace.bin` opens to garbage on the handset | the APK key and the deployment key differ |
+| share QR points at `127.0.0.1` | open the dashboard over the LAN address the handset can reach |
+| webhook never arrives | the endpoint is not reachable from ApexKit; deliveries are one attempt with a 2.5 s timeout |

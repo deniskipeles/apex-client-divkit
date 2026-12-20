@@ -5,7 +5,7 @@ import type {
   SchemaRecord,
   UserRecord,
   WorkspaceRequest,
-} from '../../server/utils/types'
+} from '../../edge/src/types'
 
 /**
  * In-memory `apps` + `json_schemas` store with the same semantics as the ApexKit
@@ -247,10 +247,10 @@ export class MemoryRepository implements AppRepository {
     return clone(user)
   }
 
-  async loginUser(email: string, password: string): Promise<UserRecord> {
+  async loginUser(email: string, password: string): Promise<{ user: UserRecord; token: string }> {
     const user = [...this.users.values()].find((candidate) => candidate.email === email)
     if (!user || password !== 'correct-horse') throw new Error('Bad creds')
-    return clone(user)
+    return { user: clone(user), token: `token-${user.id}` }
   }
 
   async storeJson(bytes: Uint8Array, filename: string): Promise<string> {

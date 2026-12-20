@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
-import { WebhookDispatcher, appendDeliveryLog, signWebhook } from '../server/utils/webhooks'
-import type { AppRecord } from '../server/utils/types'
+import { WebhookDispatcher, appendDeliveryLog, signWebhook } from '../edge/src/webhooks'
+import type { AppRecord } from '../edge/src/types'
 
 const app = (webhooks: AppRecord['webhooks']): AppRecord => ({
   id: 'app-1',
@@ -104,6 +104,29 @@ describe('webhook delivery', () => {
       {},
     )
     expect(deliveries).toEqual([])
+  })
+
+  it('sends no AbortSignal and times out on its own', async () => {
+    // The ApexKit sandbox segfaults when an AbortSignal reaches its fetch, so the dispatcher
+    // races a timer instead; this pins both halves of that workaround.
+    const seen: Array<Record<string, unknown>> = []
+    const dispatcher = new WebhookDispatcher({
+      attempts: 1,
+      timeoutMs: 20,
+      fetchImpl: async (_url, init) => {
+        seen.push(init ?? {})
+        return new Promise<Response>(() => {})
+      },
+    })
+    const [result] = await dispatcher.dispatch(
+      app([{ id: 'wh_t', url: 'http://127.0.0.1:1/slow', events: ['ping'], secret: 's', active: true, createdAt: '' }]),
+      'ping',
+      {},
+    )
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).not.toHaveProperty('signal')
+    expect(result.ok).toBe(false)
+    expect(result.error).toContain('timeout')
   })
 
   it('caps the delivery log, newest first', () => {

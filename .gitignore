@@ -70,16 +70,11 @@ apps/android/buildSrc/build/
 # demo tenants generated from apps/dev-server/client/public/workspaces (syncDemoWorkspaces)
 apps/android/src/dev/resources/demo/
 
-# apex gateway (Nitro + Vite dashboard, ApexKit local data)
-apps/gateway/.nitro
-apps/gateway/.output
-apps/gateway/.vercel
-apps/gateway/.netlify
+# apex gateway (ApexKit edge function + Vite dashboard, ApexKit local data)
+# edge/dist is the bundle scripts/deploy.mjs uploads; scripts/build-edge.mjs regenerates it.
+apps/gateway/edge/dist
 apps/gateway/public
 apps/gateway/.data
-apps/gateway/dist
-apps/gateway/.wrangler
-apps/gateway/.dev.vars
 apps/gateway/.env
 apps/ios/Workspaces/*
 !apps/ios/Workspaces/.gitkeep

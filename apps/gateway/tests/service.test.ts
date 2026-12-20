@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceKeyFrom, decodeWorkspaceBin } from '@apex/workspace-bin'
-import { WebhookDispatcher } from '../server/utils/webhooks'
+import { WebhookDispatcher } from '../edge/src/webhooks'
 import { MemoryRepository } from './support/memoryRepo'
+import { wasmSealer } from './support/sealer'
 import {
   createAppRecord,
   listApps,
@@ -16,7 +17,7 @@ import {
   appDetail,
   versionOf,
   type GatewayContext,
-} from '../server/utils/service'
+} from '../edge/src/service'
 
 const KEY_TEXT = 'a'.repeat(64)
 const bundle = (id: string, version: string) =>
@@ -37,6 +38,7 @@ function context(): GatewayContext {
     repo: new MemoryRepository(),
     webhooks: new WebhookDispatcher({ attempts: 1 }),
     key: workspaceKeyFrom(KEY_TEXT),
+    sealer: wasmSealer,
     now: () => new Date('2026-12-14T00:00:00.000Z'),
   }
 }

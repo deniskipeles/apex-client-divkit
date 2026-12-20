@@ -87,6 +87,34 @@ jobs:
       - name: Build desktop frontend bundle
         run: pnpm -C apps/desktop run build:web
 
+  gateway:
+    name: Workspace gateway (ApexKit edge) — typecheck, test, bundle smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm -C apps/gateway run typecheck
+
+      - name: Unit tests
+        run: pnpm -C apps/gateway run test
+
+      # Builds the dashboard, bundles `edge/dist/gateway.mjs` and drives the bundle with stubbed
+      # ApexKit globals, so a sandbox-incompatible import fails here instead of at deploy time.
+      - name: Build edge bundle + smoke test
+        run: pnpm -C apps/gateway run build
+
   desktop:
     name: Desktop POS (Tauri v2) — cargo check + test
     runs-on: ubuntu-latest

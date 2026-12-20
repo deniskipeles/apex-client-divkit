@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 /**
- * End-to-end check against a running stack (ApexKit + gateway).
+ * End-to-end check against a deployed edge function.
  *
- *   APEXKIT_URL=http://127.0.0.1:8090 \
+ *   GATEWAY_URL=http://127.0.0.1:8090/api/v1/run/gateway \
  *   GATEWAY_ADMIN_TOKEN=dev-token \
  *   APEX_WORKSPACE_KEY=<64 hex> \
  *   node apps/gateway/scripts/e2e.mjs
  *
  * Proves the whole promise: a plain JSON upload is stored, is NOT served while unverified,
- * is served as a byte-identical APXW bundle once verified, and fires a signed webhook.
+ * is served as an APXW bundle once verified, and fires a signed webhook. The document is
+ * compared structurally: ApexKit re-serialises a JSON request body with sorted keys.
  */
 import { createServer } from 'node:http'
 import { createHmac } from 'node:crypto'
 import { decodeWorkspaceBin, workspaceKeyFrom } from '@apex/workspace-bin'
 
-const gateway = (process.env.GATEWAY_URL ?? 'http://127.0.0.1:3100').replace(/\/+$/, '')
+const gateway = (process.env.GATEWAY_URL ?? 'http://127.0.0.1:8090/api/v1/run/gateway').replace(/\/+$/, '')
 const token = process.env.GATEWAY_ADMIN_TOKEN ?? 'dev-token'
 const keyText = process.env.APEX_WORKSPACE_KEY ?? ''
 const key = workspaceKeyFrom(keyText)
@@ -55,6 +56,17 @@ async function call(path, init = {}, expected = 200) {
   return { status: response.status, text, headers: response.headers }
 }
 
+/** Compares two JSON documents ignoring key order. */
+function sameDocument(left, right) {
+  const canonical = (value) =>
+    Array.isArray(value)
+      ? value.map(canonical)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
+        : value
+  return JSON.stringify(canonical(JSON.parse(left))) === JSON.stringify(canonical(JSON.parse(right)))
+}
+
 const received = []
 const hook = createServer((req, res) => {
   const chunks = []
@@ -74,13 +86,13 @@ const hookUrl = `http://127.0.0.1:${hook.address().port}/hook`
 try {
   console.log(`gateway ${gateway} · app ${slug}`)
   const health = JSON.parse((await call('/api/health')).text)
-  check('health reports apex-kit', health.status === 'ok' && Boolean(health.apexkit))
+  check('health reports the edge runtime', health.status === 'ok' && health.runtime === 'apexkit-edge')
 
   await call('/api/apps', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ uid: slug, name: 'E2E workspace', description: 'gateway e2e' }),
-  }, 200)
+  }, 201)
 
   const hookCreated = JSON.parse(
     (await call(`/api/apps/${slug}/webhooks`, {
@@ -97,7 +109,7 @@ try {
       body,
     }, 201)).text,
   )
-  check('upload stores the document', schema.size === Buffer.byteLength(body))
+  check('upload stores the document', schema.size > 0 && schema.jsonFile.length > 0)
   check('upload records the sha256', schema.sha256.length === 64)
 
   await call(`/api/workspaces/${slug}/index.json`, {}, 404)
@@ -110,12 +122,12 @@ try {
   await call(`/api/apps/${slug}/schemas/${schema.id}/verify`, { method: 'POST' }, 200)
 
   const document = await call(`/api/workspaces/${slug}/index.json`)
-  check('index.json returns the uploaded bytes', document.text === body)
+  check('index.json returns the uploaded document', sameDocument(document.text, body))
 
   const bin = await fetch(`${gateway}/api/workspaces/${slug}/workspace.bin`)
   const blob = Buffer.from(await bin.arrayBuffer())
   check('workspace.bin is an APXW container', blob.subarray(0, 4).toString('ascii') === 'APXW')
-  check('workspace.bin decrypts to the upload', (await decodeWorkspaceBin(blob, key)) === body)
+  check('workspace.bin decrypts to the upload', sameDocument(await decodeWorkspaceBin(blob, key), body))
 
   const catalogueAfter = JSON.parse((await call('/api/workspaces/index.json')).text)
   check(
