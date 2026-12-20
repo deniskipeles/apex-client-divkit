@@ -499,10 +499,10 @@ workspace here. Deployment: [`docs/deployment/gateway.md`](docs/deployment/gatew
 - `workspace.bin` is sealed on read with `@apex/workspace-bin` (same `APXW` layout as
   `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
   beats `APEX_WORKSPACE_KEY`.
-- Accounts are **ApexKit users**: `register` creates them through the admin API, `login` trades
-  credentials for a signed `apex_session` cookie (HMAC over `SESSION_SECRET`, HttpOnly, 7 days).
-  The worker keeps no session store, so the cookie is the session. Admin = email in
-  `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin` role; `GATEWAY_ADMIN_TOKEN` still works for CI.
+- Accounts are **ApexKit users**: `register` creates them through the admin API, `login` returns
+  the ApexKit bearer token and the dashboard keeps it — the sandbox has no session store, so the
+  token *is* the session. Admin = email in `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin` role;
+  `GATEWAY_ADMIN_TOKEN` still works for CI.
 - Licensing is evaluated at read time (`appStatus`): `revoked` → 403, `expires_at` in the past →
   410, both absent from the catalogue. `PATCH /api/apps/:uid/license` owns owner/expiry/revoke/plan.
   A request approval provisions the app with the requester as owner and a 30-day licence.

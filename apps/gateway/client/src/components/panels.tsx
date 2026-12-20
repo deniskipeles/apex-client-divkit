@@ -27,25 +27,6 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function UrlRow({ label, path }: { label: string; path: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <div className="url-row">
-      <span className="url-label">{label}</span>
-      <code>{path}</code>
-      <button
-        className="ghost"
-        onClick={async () => {
-          setCopied(await copyText(`${window.location.origin}${path}`))
-          setTimeout(() => setCopied(false), 1200)
-        }}
-      >
-        {copied ? 'copied' : 'copy'}
-      </button>
-    </div>
-  )
-}
-
 export function UploadCard({
   api,
   app,

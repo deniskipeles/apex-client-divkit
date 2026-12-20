@@ -9,7 +9,7 @@ export class GatewayError extends Error {
     this.name = 'GatewayError'
   }
 
-  /** The name the previous h3-based gateway used; kept so callers and tests read the same. */
+  /** Alias for `status`: tests and the dashboard read either name. */
   get statusCode(): number {
     return this.status
   }
