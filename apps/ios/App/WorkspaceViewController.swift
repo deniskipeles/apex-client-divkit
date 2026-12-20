@@ -354,7 +354,7 @@ final class WorkspaceViewController: UIViewController {
 
     private func updateWorkspace() {
         let entry = session.entry
-        guard let base = WorkspaceRepository.endpoint(
+        guard let base = WorkspaceUpdate.endpoint(
             manifest: entry.bundle.manifest,
             gatewayUrl: AppEnvironment.shared.gatewayUrl
         ) else {
@@ -364,12 +364,12 @@ final class WorkspaceViewController: UIViewController {
             )
             return
         }
-        let slug = WorkspaceRepository.slug(manifest: entry.bundle.manifest)
+        let slug = WorkspaceUpdate.slug(manifest: entry.bundle.manifest)
         navigationItem.prompt = "Checking for updates…"
         Task { [weak self] in
             guard let self else { return }
             do {
-                let data = try await WorkspaceRepository.download(base: base, slug: slug)
+                let data = try await WorkspaceUpdate.download(base: base, slug: slug)
                 try self.installUpdate(data)
                 await MainActor.run {
                     self.navigationItem.prompt = nil
