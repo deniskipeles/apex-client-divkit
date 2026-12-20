@@ -14,15 +14,15 @@
     { "action": "tap", "label": "Done", "settle": 2 },
     { "action": "wait", "id": "launcher_table", "timeout": 30 },
 
-    { "action": "tap", "label": "Notifications", "settle": 2 },
+    { "action": "tap", "id": "hub_tab_notifications", "settle": 2 },
     { "action": "wait", "id": "notifications_table", "timeout": 30 },
     { "action": "assert", "contains": "Mark all read" },
     { "action": "screenshot" },
 
-    { "action": "tap", "label": "Files", "settle": 2 },
+    { "action": "tap", "id": "hub_tab_files", "settle": 2 },
     { "action": "wait", "id": "files_table", "timeout": 30 },
 
-    { "action": "tap", "label": "Hub", "settle": 2 },
+    { "action": "tap", "id": "hub_tab_hub", "settle": 2 },
     { "action": "wait", "id": "launcher_table", "timeout": 30 },
 
     { "action": "tap", "contains": "Apex POS Terminal", "settle": 6 },

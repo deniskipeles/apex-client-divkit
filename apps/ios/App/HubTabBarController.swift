@@ -24,6 +24,13 @@ final class HubTabBarController: UITabBarController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        // A navigation controller mirrors its root's `title` onto its tab item, and the launcher
+        // sets `title = "Apex Client"` in its own `viewDidLoad`. Load the roots first, then name
+        // the tabs, so the Hub tab reads "Hub" rather than the workspace-picker title.
+        _ = hubNav.topViewController?.view
+        _ = filesNav.topViewController?.view
+        _ = notificationsNav.topViewController?.view
+
         hubNav.tabBarItem = UITabBarItem(
             title: "Hub",
             image: UIImage(systemName: "square.grid.2x2"),
