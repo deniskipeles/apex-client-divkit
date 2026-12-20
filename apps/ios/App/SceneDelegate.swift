@@ -14,8 +14,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppEnvironment.shared.bootstrap()
 
         let window = UIWindow(windowScene: windowScene)
-        let launcher = LauncherViewController()
-        window.rootViewController = UINavigationController(rootViewController: launcher)
+        // Hub / Files / Notifications, matching the Android launcher's bottom bar. Each tab owns
+        // its own navigation stack, so a workspace, a folder and the feed push independently.
+        window.rootViewController = HubTabBarController(filesDir: AppEnvironment.shared.filesDir)
         window.makeKeyAndVisible()
         self.window = window
     }

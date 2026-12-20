@@ -1168,6 +1168,56 @@ so the Files tab reports those same two figures plus a disjoint breakdown betwee
   lavender `#E8DEF8` (that was the navigation indicator) and to a `surfaceVariant` within a hair
   of white. `ThemeTokensTest` pins both.
 
+### iOS Hub shell: bottom bar, workspace menu, About
+
+The iOS host mirrors the Android launcher's chrome. `App/HubTabBarController.swift` is the root
+window controller: **Hub** (`LauncherViewController`, unchanged identifiers), **Files**
+(`FilesViewController`) and **Notifications** (`NotificationsViewController`, badged with
+`Engine.NotificationCenter.unreadCount`). Each tab owns its own `UINavigationController`, so a
+workspace, a folder and the feed push independently.
+
+- The Hub wordmark is a `UIButton` (`launcher_about_button`) that presents `AboutViewController`,
+  the same rows as the Android `AboutSheet`: version, architecture, package, then the four links
+  from `Engine.AboutLinks` (`AboutLinksTests` pins the URLs the Android `AboutSheetUiTest` pins).
+- `WorkspaceViewController`'s bar button is `ellipsis.circle` (`workspace_menu`) carrying
+  `WorkspaceMenu.make(devChannel:)` — Workspace Settings, Update workspace, Reset Workspace,
+  Workspace Files, Notifications, About, Return to Hub, and Developer diagnostics only when
+  `AppEnvironment.shared.isDevChannel` (`ApexChannel == dev`), matching `WorkspaceRepository.isDev()`.
+- **Workspace Settings is a real permission change.** `WorkspaceToolStore` persists the eight
+  `WorkspaceToolPermissions` flags per workspace in `UserDefaults`, `AppEnvironment.reload()`
+  applies them with `WorkspaceEntry.withTools`, and saving rebuilds the session so the router's
+  capability set is the one the switches show.
+- **Update workspace is real on both channels.** `WorkspaceRepository.endpoint`/`slug`/`download`
+  fetch `<base>/<slug>/workspace.bin`, else `index.json`; a sealed `APXW` goes through
+  `WorkspaceUpdate.store` (licence-checked), a plaintext document is written as the update
+  folder's `index.json` and decoded by `WorkspaceUpdate.updatedBundle`. `ApexGatewayUrl`
+  (`APEX_GATEWAY_URL` in `project.yml`) is the default base.
+- Not implemented on iOS, and deliberately absent from the menu rather than faked: peer share
+  over Wi-Fi (`PeerShareEngine` is Android/Ktor) and `.apxbak` backup/restore
+  (`WorkspaceBackupManager` is Android-only).
+- `tools/ios_ui_debug/scenarios/hub_about.json` drives the whole shell in CI (About sheet, both
+  tabs, the workspace menu button); `openhands-ios-debug.yml` runs it with the bundled set.
+
+### About sheet, Hub naming and the dev-only diagnostics entry
+
+`ui/AboutSheet.kt` is one document with two entry points: the `ApexClient` wordmark in the Hub
+top bar (`launcher_about_button`) and `⋮ → About` in the workspace app bar. It reports the
+version (`BuildConfig.VERSION_NAME` + code), the **architecture the installed APK carries** and
+the package, then four outbound links (Discord, the two WhatsApp destinations, the website) that
+open with `ACTION_VIEW`.
+
+- `engine/app/AppInfo.architecture` resolves the ABI from evidence, in order: the extracted
+  `nativeLibraryDir` leaf (`…/lib/arm64`), then a `config.<abi>` split, then
+  `Build.SUPPORTED_ABIS`. The device's preferred ABI is not the answer — a 64-bit phone runs a
+  32-bit split — and `AppInfoTest` pins the mapping.
+- The sheet takes `maxHeightFraction`, because the workspace host already spends part of
+  `rememberMaxSheetHeight()` on its own title bar.
+- The launcher's bottom-nav tab reads **Hub** (the test tag stays `nav_tenants_hub`), the
+  workspace menu's cache action reads **Reset Workspace**, and `⋮ → Developer diagnostics` is
+  rendered only when `WorkspaceRepository.isDev()`.
+- `TEXT_EXTENSIONS` in `engine/fs/WorkspaceFileSystem.kt` (and its Swift mirror) carries both
+  `md` and `markdown`, so a `.markdown` file previews in the Files tab.
+
 ### Launcher shell
 
 `com/example/MainActivity.kt` owns the launcher chrome; `ui/TenantLauncherScreen.kt` owns the grid.

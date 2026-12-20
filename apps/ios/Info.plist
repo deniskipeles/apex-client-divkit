@@ -41,6 +41,10 @@
     <string>$(APEX_APP_KEY)</string>
     <key>ApexWorkspaceKey</key>
     <string>$(APEX_WORKSPACE_KEY)</string>
+    <!-- The authoring gateway the `Update workspace` action pulls from, when a build sets one
+         (`GATEWAY_URL` on Android). Blank means a workspace must name its own baseUrl. -->
+    <key>ApexGatewayUrl</key>
+    <string>$(APEX_GATEWAY_URL)</string>
 
     <key>NSCameraUsageDescription</key>
     <string>Scan barcodes and capture product photos for the terminal's cards.</string>

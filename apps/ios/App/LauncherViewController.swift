@@ -18,6 +18,15 @@ final class LauncherViewController: UIViewController, UITableViewDataSource, UIT
             action: #selector(reload)
         )
 
+        // The wordmark is the About button, exactly as the Hub title is on Android. `title` stays
+        // set so a pushed workspace still has a back label.
+        let wordmark = UIButton(type: .system)
+        wordmark.setTitle("ApexClient", for: .normal)
+        wordmark.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        wordmark.accessibilityIdentifier = "launcher_about_button"
+        wordmark.addTarget(self, action: #selector(showAbout), for: .touchUpInside)
+        navigationItem.titleView = wordmark
+
         table.dataSource = self
         table.delegate = self
         table.register(UITableViewCell.self, forCellReuseIdentifier: "workspace")
@@ -30,6 +39,10 @@ final class LauncherViewController: UIViewController, UITableViewDataSource, UIT
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         reload()
+    }
+
+    @objc private func showAbout() {
+        present(UINavigationController(rootViewController: AboutViewController()), animated: true)
     }
 
     @objc private func reload() {

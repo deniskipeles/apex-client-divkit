@@ -151,6 +151,12 @@ public enum WorkspaceProvisioner {
     /// written once at launch, before any workspace is provisioned.
     nonisolated(unsafe) public static var deviceId: String = ""
 
+    /// `app_…` for this install, or nil when the build has no app key. The gateway update path
+    /// needs it to evaluate a device-pinned licence before an update is installed.
+    public static var currentAppId: String? {
+        WorkspaceIdentity.appId(deviceId: deviceId, appKey: appKey)
+    }
+
     /// `workspace://…` for a workspace, or "" when the build has no app key.
     public static func derivedClientId(for workspaceUid: String) -> String {
         guard let appId = WorkspaceIdentity.appId(deviceId: deviceId, appKey: appKey) else { return "" }

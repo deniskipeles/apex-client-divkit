@@ -1,0 +1,33 @@
+{
+  "name": "hub-about",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    { "action": "launch", "settle": 4 },
+    { "action": "wait", "id": "launcher_table", "timeout": 90 },
+
+    { "action": "tap", "id": "launcher_about_button", "settle": 2 },
+    { "action": "wait", "id": "about_table", "timeout": 30 },
+    { "action": "assert", "contains": "Community & updates" },
+    { "action": "assert", "contains": "Discord community" },
+    { "action": "assert", "contains": "Version" },
+    { "action": "screenshot" },
+    { "action": "tap", "label": "Done", "settle": 2 },
+    { "action": "wait", "id": "launcher_table", "timeout": 30 },
+
+    { "action": "tap", "id": "hub_tab_notifications", "settle": 2 },
+    { "action": "wait", "id": "notifications_table", "timeout": 30 },
+    { "action": "assert", "contains": "Mark all read" },
+    { "action": "screenshot" },
+
+    { "action": "tap", "id": "hub_tab_files", "settle": 2 },
+    { "action": "wait", "id": "files_table", "timeout": 30 },
+
+    { "action": "tap", "id": "hub_tab_hub", "settle": 2 },
+    { "action": "wait", "id": "launcher_table", "timeout": 30 },
+
+    { "action": "tap", "contains": "Apex POS Terminal", "settle": 6 },
+    { "action": "wait", "id": "workspace_menu", "timeout": 90 },
+    { "action": "screenshot" },
+    { "action": "assert_gone", "contains": "Application crashed" }
+  ]
+}

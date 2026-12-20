@@ -27,7 +27,7 @@ data class FsEntry(
 
     companion object {
         val TEXT_EXTENSIONS = setOf(
-            "txt", "json", "md", "log", "csv", "xml", "yml", "yaml", "kt", "js", "html", "properties"
+            "txt", "json", "md", "markdown", "log", "csv", "xml", "yml", "yaml", "kt", "js", "html", "properties"
         )
     }
 }

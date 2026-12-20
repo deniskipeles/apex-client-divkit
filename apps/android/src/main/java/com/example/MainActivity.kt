@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.enginehost.EngineThemeMode
 import com.example.enginehost.SduiEngineViewModel
 import kotlinx.coroutines.launch
+import com.example.ui.AboutSheet
 import com.example.ui.AppSettingsBottomSheet
 import com.example.ui.DevWorkspaceToolsDialog
 import com.example.ui.FileManagerTab
@@ -218,6 +220,7 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
     var showAppSettingsSheet by remember { mutableStateOf(false) }
     var showConnectWorkspaceSheet by remember { mutableStateOf(false) }
     var showDevTools by remember { mutableStateOf(false) }
+    var showAboutSheet by remember { mutableStateOf(false) }
     val colorScheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
 
@@ -269,7 +272,11 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
                                         )
                                     }
                                 }
-                                Column {
+                                Column(
+                                    modifier = Modifier
+                                        .clickable { showAboutSheet = true }
+                                        .testTag("launcher_about_button")
+                                ) {
                                     // Three 48dp actions (four in dev builds) leave the title
                                     // column enough room for the wordmark plus a status line.
                                     Text(
@@ -371,8 +378,8 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
                     NavigationBarItem(
                         selected = launcherSection == LauncherSection.TENANT_GRID,
                         onClick = { launcherSection = LauncherSection.TENANT_GRID },
-                        icon = { Icon(Icons.Default.GridView, contentDescription = "Tenants Hub") },
-                        label = { Text("Tenants Hub", fontSize = 11.sp) },
+                        icon = { Icon(Icons.Default.GridView, contentDescription = "Hub") },
+                        label = { Text("Hub", fontSize = 11.sp) },
                         modifier = Modifier.testTag("nav_tenants_hub")
                     )
                     NavigationBarItem(
@@ -450,6 +457,37 @@ fun SduiPosEngineApp(viewModel: SduiEngineViewModel) {
             viewModel = viewModel,
             onDismiss = { showAppSettingsSheet = false }
         )
+    }
+
+    if (showAboutSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showAboutSheet = false },
+            sheetState = rememberModalBottomSheetState(),
+            contentWindowInsets = { BottomSheetDefaults.windowInsets },
+            containerColor = colorScheme.background
+        ) {
+            SyncSheetDialogBars(colorScheme.background)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "About",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = colorScheme.onBackground,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { showAboutSheet = false }) { Text("Done") }
+                }
+                HorizontalDivider(color = colorScheme.outline)
+                AboutSheet()
+            }
+        }
     }
 
     if (showDevTools) {

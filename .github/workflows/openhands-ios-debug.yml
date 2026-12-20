@@ -180,7 +180,7 @@ jobs:
           app="apps/ios/$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
           scenarios="$SCENARIOS"
           if [ -z "$scenarios" ]; then
-            scenarios="tools/ios_ui_debug/scenarios/smoke.json tools/ios_ui_debug/scenarios/apex_pos_tools.json"
+            scenarios="tools/ios_ui_debug/scenarios/smoke.json tools/ios_ui_debug/scenarios/apex_pos_tools.json tools/ios_ui_debug/scenarios/hub_about.json"
           fi
           status=0
           for scenario in $scenarios; do

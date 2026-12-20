@@ -248,6 +248,8 @@ public enum WorkspaceUpdate {
     public static let ROOT = "workspace_updates"
     public static let BIN = "workspace.bin"
     public static let MANIFEST = "update.json"
+    /// A plaintext gateway document, which is what a dev channel update downloads.
+    public static let INDEX = "index.json"
 
     public static func folder(_ id: String, filesDir: URL) -> URL {
         filesDir.appendingPathComponent(ROOT, isDirectory: true).appendingPathComponent(id, isDirectory: true)
@@ -261,6 +263,7 @@ public enum WorkspaceUpdate {
             .filter { folder in
                 FileManager.default.fileExists(atPath: folder.appendingPathComponent(BIN).path)
                     || FileManager.default.fileExists(atPath: folder.appendingPathComponent("workspace.json").path)
+                    || FileManager.default.fileExists(atPath: folder.appendingPathComponent(INDEX).path)
             }
             .map(\.lastPathComponent)
             .sorted()
@@ -284,14 +287,18 @@ public enum WorkspaceUpdate {
             }
             return try? WorkspaceBundleCodec.decodeAny(text)
         }
-        guard mode == WorkspaceRepository.MODE_DEV,
-              FileManager.default.fileExists(atPath: dir.appendingPathComponent("workspace.json").path) else {
-            return nil
-        }
-        return try? WorkspaceBundleCodec.fromDirectory(
+        guard mode == WorkspaceRepository.MODE_DEV else { return nil }
+        if let bundle = try? WorkspaceBundleCodec.fromDirectory(
             source: DirectoryWorkspaceSource(root: dir),
             origin: "update"
-        )
+        ) {
+            return bundle
+        }
+        // A gateway `index.json` is the single-object form, not a folder of files, so it is
+        // decoded on its own when the folder parse does not apply.
+        guard let data = try? Data(contentsOf: dir.appendingPathComponent(INDEX)),
+              let text = String(data: data, encoding: .utf8) else { return nil }
+        return try? WorkspaceBundleCodec.decodeAny(text)
     }
 
     public static func record(_ id: String, filesDir: URL) -> WorkspaceUpdateRecord? {
