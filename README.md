@@ -125,10 +125,10 @@ apps/dev-server/                            # Boda DivKit playground: Nitro API 
   server/utils/schemas/                     # Pure-JS DivKit card generators (boda-driver, waiter-terminal, custom-components-demo)
   scripts/                                  # ensure-client (dev boot guard) + build-schemas (static snapshots)
 
-apps/gateway/                               # Nitro + React workspace gateway (ApexKit-backed publish/verify/licence)
-  server/                                   # h3 routes, ApexKit client, sessions, licensing, webhooks, APXW sealer
+apps/gateway/                               # ApexKit edge function + React dashboard (publish/verify/licence)
+  edge/src/                                 # the function: router, service, ApexKit repo, sessions, webhooks, APXW sealer
   client/src/                               # Vite + React dashboard (workspaces, requests, complaints, admin)
-  wrangler.toml                             # Cloudflare Pages config; wrangler.worker.toml for Workers
+  scripts/deploy.mjs                        # uploads edge/dist/gateway.mjs as the `gateway` script
 
 packages/pos-ui/                            # Shared DivKit render layer consumed by both apps
   src/DivKitView.tsx                        # @divkitframework/react wrapper + tools:// dispatch
@@ -144,12 +144,11 @@ packages/contract/                          # Shared contract (no executable cod
 
 ## Gateway deployment
 
-The workspace publishing gateway lives in `apps/gateway` (Nitro + React dashboard, backed by
-ApexKit). It serves verified `index.json` bundles to the dev channel and `APXW` sealed
-`workspace.bin` bundles to the prod APK. Deployment guides for Render, Vercel, Cloudflare Pages,
-Cloudflare Workers and Netlify are in
-[`docs/deployment/gateway.md`](docs/deployment/gateway.md); the repository ships `render.yaml`,
-`apps/gateway/vercel.json`, `apps/gateway/netlify.toml` and `apps/gateway/wrangler.worker.toml`.
+The workspace publishing gateway lives in `apps/gateway` and is an **ApexKit edge function**
+plus a React dashboard: one `edge/dist/gateway.mjs` bundle is uploaded to ApexKit, which stores
+the catalogue and serves verified `index.json` bundles to the dev channel and `APXW` sealed
+`workspace.bin` bundles to the prod APK. Nothing runs on a separate server — see
+[`docs/deployment/gateway.md`](docs/deployment/gateway.md).
 
 The installed Android `applicationId` is `io.apexkit.client.terminal`; the Kotlin namespace stays
 `com.example`, so the launcher component is

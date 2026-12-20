@@ -9,7 +9,8 @@
  *
  * `--bundle` accepts a URL (the dev-server's `/index.json` is exactly the document the gateway
  * stores) or a local file. `--version` defaults to `manifest.version` in the bundle.
- * Environment: GATEWAY_URL, GATEWAY_ADMIN_TOKEN.
+ * Environment: GATEWAY_URL (the edge function base, `<apexkit>/api/v1/run/gateway`) and
+ * GATEWAY_ADMIN_TOKEN.
  */
 import { readFile } from 'node:fs/promises'
 
@@ -21,7 +22,9 @@ const flag = (name, fallback) => {
   return value && !value.startsWith('--') ? value : true
 }
 
-const gateway = String(flag('gateway', process.env.GATEWAY_URL ?? 'http://127.0.0.1:3100')).replace(/\/+$/, '')
+const gateway = String(
+  flag('gateway', process.env.GATEWAY_URL ?? 'http://127.0.0.1:8090/api/v1/run/gateway'),
+).replace(/\/+$/, '')
 const token = String(flag('token', process.env.GATEWAY_ADMIN_TOKEN ?? ''))
 const bundleSource = flag('bundle')
 const app = flag('app')
@@ -108,6 +111,7 @@ response = await admin(`/api/apps/${uid}/schemas/${schema.id}/verify`, { method:
 if (!response.ok) await fail(response, 'verify')
 const published = await response.json()
 console.log(`published ${uid} ${published.app.version}`)
-console.log(`  index.json   ${gateway}${published.app.urls.index}`)
-console.log(`  workspace.bin ${gateway}${published.app.urls.bin}`)
-console.log(`  share        ${gateway}${published.app.urls.share}`)
+const absolute = (path) => (String(path).startsWith('http') ? path : `${gateway}${path}`)
+console.log(`  index.json    ${absolute(published.app.urls.index)}`)
+console.log(`  workspace.bin ${absolute(published.app.urls.bin)}`)
+console.log(`  share         ${absolute(published.app.urls.share)}`)

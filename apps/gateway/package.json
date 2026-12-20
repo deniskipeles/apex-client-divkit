@@ -3,42 +3,35 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ApexKit-backed workspace gateway: plain JSON in, verified APXW bundles out.",
+  "description": "ApexKit edge functions: workspace catalogue, publishing, licensing and APXW bundles.",
   "scripts": {
-    "dev": "nitro dev",
+    "dev": "bash scripts/dev.sh",
     "dev:client": "vite",
     "build:client": "vite build",
-    "build": "vite build && nitro build",
-    "start": "node .output/server/index.mjs",
+    "build": "vite build && node scripts/build-edge.mjs && node scripts/smoke-edge.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --root .",
+    "edge:build": "node scripts/build-edge.mjs",
+    "edge:check": "node scripts/build-edge.mjs --check",
+    "deploy": "node scripts/build-edge.mjs && node scripts/deploy.mjs",
     "apexkit:fetch": "bash scripts/fetch-apexkit.sh",
-    "apexkit:dev": "bash scripts/dev.sh",
+    "apexkit:dev": "bash scripts/apexkit-dev.sh",
     "e2e": "node scripts/e2e.mjs",
-    "build:cf": "vite build && NITRO_PRESET=cloudflare-pages nitro build",
-    "preview:cf": "npx wrangler pages dev dist --compatibility-flags=nodejs_compat",
-    "deploy:cf": "npx wrangler pages deploy dist",
-    "build:render": "vite build && NITRO_PRESET=render.com nitro build",
-    "build:vercel": "vite build && NITRO_PRESET=vercel nitro build",
-    "build:netlify": "vite build && NITRO_PRESET=netlify nitro build",
-    "build:cf-worker": "vite build && NITRO_PRESET=cloudflare-module nitro build",
-    "deploy:cf-worker": "npx wrangler deploy --config wrangler.worker.toml",
-    "preview:cf-worker": "npx wrangler dev --config wrangler.worker.toml"
+    "smoke:edge": "node scripts/smoke-edge.mjs"
   },
   "dependencies": {
-    "@apex/workspace-bin": "workspace:*",
-    "h3": "^1.15.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "uqr": "0.1.3"
   },
   "devDependencies": {
+    "@apex/workspace-bin": "workspace:*",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
-    "nitropack": "^2.13.6",
+    "esbuild": "^0.28.0",
     "typescript": "^5",
     "vite": "^8.3.6",
-    "vitest": "^2.1.0"
+    "vitest": "^3"
   }
 }

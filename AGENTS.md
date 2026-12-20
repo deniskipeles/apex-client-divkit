@@ -478,11 +478,15 @@ A scanned bundle names its own workspace, so the dialog's target selection is no
 
 ### Workspace gateway (`apps/gateway`)
 
-The publish path for workspace bundles: plain JSON in, verified `APXW` out. Storage is
-**ApexKit** (BaaS: collections + records + file storage) — run the **prebuilt binary**
-(`pnpm apexkit:fetch` → `artifacts/apexkit/apexkit`); never build the Rust workspace here.
-The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `public/`).
+The publish path for workspace bundles: plain JSON in, verified `APXW` out. The gateway is an
+**ApexKit edge function** — one `edge/dist/gateway.mjs` uploaded as a script — plus a React
+dashboard. There is no Nitro server, no Docker image and no platform preset: ApexKit is the
+stateful service (collections, records, file storage, users) and owns the catalogue. Run the
+**prebuilt binary** (`pnpm apexkit:fetch` → `artifacts/apexkit/apexkit`); never build the Rust
+workspace here. Deployment: [`docs/deployment/gateway.md`](docs/deployment/gateway.md).
 
+- Route base is `<origin>/api/v1/run/gateway`; the handset wants `<origin>/api/v1/run/gateway/api/workspaces`.
+  `edge/src/router.ts` strips the mount point (`pathOf`), so handlers see plain `/api/...` paths.
 - Collections: `apps` (uid, name, description, version, schema_id, verified, manifest_id,
   workspace_key, owner_id, owner_email, expires_at, revoked, plan, webhooks, webhook_log,
   published_at), `json_schemas` (app_id, name, version, json_file, sha256, size, verified,
@@ -512,34 +516,33 @@ The gateway itself is Nitro (`server/`) + a React dashboard (`client/` → `publ
   gateway's `owner-pos` both work.
 
 ```bash
-pnpm apexkit:fetch && pnpm apexkit:dev     # ApexKit :8090 + gateway :3100
-pnpm test:gateway                          # vitest (34)
-pnpm -C apps/gateway e2e                   # real stack: upload → verify → .bin decrypt → webhook
-pnpm -C apps/gateway run build:render      # Node/Render; also build:vercel, build:netlify,
-                                           # build:cf (Pages) and build:cf-worker (Workers)
+pnpm apexkit:fetch
+pnpm -C apps/gateway dev        # ApexKit :8090, deploy the script, dashboard :3100
+pnpm test:gateway               # vitest (50)
+pnpm -C apps/gateway run build  # vite build + edge bundle + smoke test
+node apps/gateway/scripts/deploy.mjs   # upload edge/dist/gateway.mjs
+pnpm -C apps/gateway e2e        # live: upload → verify → .bin decrypt → webhook
 ```
 
-**Deployment targets.** The full guide for Render, Vercel, Cloudflare Pages, Cloudflare Workers
-and Netlify is [`docs/deployment/gateway.md`](docs/deployment/gateway.md). Platform settings live
-in `render.yaml`, `apps/gateway/vercel.json`, `apps/gateway/netlify.toml`,
-`apps/gateway/wrangler.worker.toml` and the existing Pages `wrangler.toml`; build scripts are
-`build:render`, `build:vercel`, `build:netlify`, `build:cf` and `build:cf-worker`. ApexKit is
-always the stateful service; the gateway itself is stateless.
+**ApexKit sandbox traps (each one cost a crash or a silent zero).** The script runs inside
+ApexKit's JS sandbox, which is not Node:
 
-**Cloudflare Pages (workerd).** `pnpm -C apps/gateway build:cf` runs the Nitro
-`cloudflare-pages` preset into `dist/` (`_worker.js` + `_routes.json` + the SPA);
-`wrangler.toml` pins `nodejs_compat`. Nothing on the request path may import `node:crypto` or
-`node:zlib`: `server/utils/runtime.ts` holds the WebCrypto SHA-256/HMAC/base64url/uuid helpers,
-`@apex/workspace-bin` seals with `CompressionStream` (its `encodeWorkspaceBin` is **async**), and
-`env.ts` reads the worker `env` bindings first, `process.env` second. Two workerd-only traps,
-both fixed and worth keeping fixed: a route handler that calls `gatewayContext(event)` must
-declare `event`, and `fetch` must never be called with a non-global `this` (always wrap an
-injected `fetchImpl`). Verify with `pnpm -C apps/gateway preview:cf` +
-`node apps/gateway/scripts/e2e-cloudflare.mjs` (22 checks incl. Node decrypting a worker-sealed
-`workspace.bin`).
-
-Point the dev APK at `GATEWAY_URL=<origin>/api/workspaces`; the routes are the same three
-documents `DevWorkspaceImport` / `WorkspaceUpdate` already fetch.
+- `$env.get(key)` is **async**; reading it without `await` yields a Promise and every setting
+  silently becomes `''` (a deployment with no admin token and no `.bin` key). `context.ts`
+  awaits every read.
+- Passing an **`AbortSignal` to `fetch` segfaults the runtime**. The webhook dispatcher races a
+  timer (`withTimeout`) instead; `tests/webhooks.test.ts` pins "no `signal`" plus the timeout.
+- `$files.save(name, base64, contentType)` takes three arguments and **returns its own
+  `<uuid>.json` filename** — store the returned name, not the one passed in. `$files.read(name)`
+  and `$files.list` are the read paths (`list` is not a function on this build).
+- A JSON request body arrives **re-serialised** (sorted keys, compact): `req.arrayBuffer()`
+  returns that, so a served `index.json` is content-equal to the upload, not byte-equal. Compare
+  parsed documents in tests (`scripts/e2e.mjs` does).
+- `POST /api/v1/admin/scripts` is an upsert keyed by name, so a redeploy needs no PATCH (the
+  `/:id` route only answers DELETE).
+- Nothing on the request path may import `node:crypto`, `node:zlib`, `node:fs` or `node:http`;
+  `edge/src/platform.ts` holds the WebCrypto/`TextEncoder` helpers and `@apex/workspace-bin`
+  seals with `CompressionStream` (its `encodeWorkspaceBin` is **async**).
 
 ### Peer workspace share (`⋮ → Share workspace`)
 

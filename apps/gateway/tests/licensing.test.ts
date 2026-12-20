@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceKeyFrom } from '@apex/workspace-bin'
-import { WebhookDispatcher } from '../server/utils/webhooks'
+import { WebhookDispatcher } from '../edge/src/webhooks'
 import { MemoryRepository } from './support/memoryRepo'
-import { readSessionToken, createSessionToken, sessionCookie } from '../server/utils/session'
-import { roleFor, sessionUserFrom } from '../server/utils/auth'
+import { wasmSealer } from './support/sealer'
+import { bearer, requireAdminAccess, sessionUser } from '../edge/src/session'
+import { roleFor, sessionUserFrom } from '../edge/src/auth'
 import {
   allRequests,
   appStatus,
@@ -18,7 +19,7 @@ import {
   workspaceCatalogue,
   workspaceDocument,
   type GatewayContext,
-} from '../server/utils/service'
+} from '../edge/src/service'
 
 const KEY_TEXT = 'a'.repeat(64)
 const bundle = (id: string, version: string) =>
@@ -39,11 +40,11 @@ function context(now = new Date('2026-12-14T00:00:00.000Z')): GatewayContext {
     repo: new MemoryRepository(),
     webhooks: new WebhookDispatcher({ attempts: 1 }),
     key: workspaceKeyFrom(KEY_TEXT),
+    sealer: wasmSealer,
     now: () => now,
     env: {
-      apexkitUrl: 'http://127.0.0.1:8090',
+      baseUrl: 'http://127.0.0.1:8090',
       adminToken: 'token',
-      sessionSecret: 'secret',
       adminEmails: ['ops@apex.dev'],
     },
   }
@@ -166,22 +167,31 @@ describe('licensing', () => {
 })
 
 describe('sessions', () => {
-  it('round-trips a signed user and rejects tampering', async () => {
-    const secret = 'test-secret'
-    const user = { id: '1', email: 'a@b.co', name: 'A', role: 'client' as const }
-    const token = await createSessionToken(user, secret)
-    expect(await readSessionToken(token, secret)).toMatchObject(user)
-    expect(await readSessionToken(`${token}x`, secret)).toBeNull()
-    expect(await readSessionToken(token, 'other-secret')).toBeNull()
+  const request = (headers: Record<string, string> = {}, auth: unknown = null) => ({
+    headers: { get: (name: string) => headers[name.toLowerCase()] ?? null },
+    auth: auth as { id?: unknown; email?: unknown; role?: unknown } | null,
   })
 
-  it('expires a token and keeps the cookie httpOnly', async () => {
-    const token = await createSessionToken({ id: '1', email: 'a@b.co', role: 'client' }, 's', -10)
-    expect(await readSessionToken(token, 's')).toBeNull()
-    const cookie = sessionCookie(token, true)
-    expect(cookie).toContain('HttpOnly')
-    expect(cookie).toContain('Secure')
-    expect(cookie).toContain('SameSite=Lax')
+  it('reads the identity ApexKit already verified', () => {
+    expect(sessionUser(request({}, { id: 7, email: 'a@b.co', role: 'user' }))).toMatchObject({
+      id: '7',
+      email: 'a@b.co',
+      role: 'client',
+    })
+    expect(sessionUser(request())).toBeNull()
+    expect(bearer(request({ authorization: 'Bearer abc' }))).toBe('abc')
+  })
+
+  it('accepts the machine token, an admin account, and nothing else', () => {
+    const ctx = context()
+    expect(requireAdminAccess(ctx, request({ authorization: 'Bearer token' }))).toBeNull()
+    expect(
+      requireAdminAccess(ctx, request({}, { id: 1, email: 'admin@apex.local', role: 'admin' })),
+    ).toMatchObject({ role: 'admin' })
+    expect(() => requireAdminAccess(ctx, request({}, { id: 2, email: 'u@apex.local', role: 'user' }))).toThrow(
+      /administrator access required/,
+    )
+    expect(() => requireAdminAccess(ctx, request())).toThrow(/admin token or an admin session/)
   })
 
   it('promotes configured emails and ApexKit admins only', () => {

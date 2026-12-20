@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * Loads the built bundle the way ApexKit does and drives it through a few routes.
+ *
+ * The bundle is the artifact that gets uploaded, so this is the last check before deploy:
+ * it imports `edge/dist/gateway.mjs`, stubs the sandbox globals, and calls the default export
+ * with a `Request`. Run it after `pnpm edge:build` (`pnpm build` does).
+ */
+import { pathToFileURL } from 'node:url'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const entry = pathToFileURL(join(here, '../edge/dist/gateway.mjs')).href
+
+const rows = []
+let sequence = 0
+const globals = globalThis
+globals.$env = { get: (name) => ({ APEX_WORKSPACE_KEY: 'a'.repeat(64), GATEWAY_ADMIN_TOKEN: 'smoke' })[name] }
+globals.$util = {
+  hash: async (text) => text,
+  uuid: () => `uuid-${++sequence}`,
+  hmac: async (message, key) => `${key}:${message}`,
+}
+globals.$db = {
+  records: {
+    async list(_collection, options = {}) {
+      const perPage = options.per_page ?? 30
+      const page = options.page ?? 1
+      return { items: rows.slice((page - 1) * perPage, page * perPage), total: rows.length }
+    },
+    async get(_collection, id) {
+      return rows.find((row) => row.id === Number(id)) ?? null
+    },
+    async create(_collection, data) {
+      const id = ++sequence
+      rows.push({ id, data, created: '2026-12-18 00:00:00', updated: '2026-12-18 00:00:00' })
+      return { id }
+    },
+    async update(_collection, id, data) {
+      const row = rows.find((entry) => entry.id === Number(id))
+      Object.assign(row.data, data)
+      return row
+    },
+    async delete(_collection, id) {
+      const index = rows.findIndex((row) => row.id === Number(id))
+      if (index >= 0) rows.splice(index, 1)
+      return index >= 0
+    },
+  },
+  users: { async create(email, _password, role) { return { id: ++sequence, email, role } } },
+}
+const files = new Map()
+globals.$files = {
+  async save(name, base64) {
+    files.set(name, base64)
+    return { id: files.size, filename: name, url: `/api/v1/files/${name}` }
+  },
+  async read(name) {
+    return files.get(name)
+  },
+}
+globals.$zip = undefined
+
+const { default: gateway } = await import(entry)
+
+const call = (path, init = {}) =>
+  gateway(new Request(`http://127.0.0.1:8090/api/v1/run/gateway${path}`, init))
+
+let failures = 0
+const check = (label, ok, detail = '') => {
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${label}${ok ? '' : ` — ${detail}`}`)
+  if (!ok) failures += 1
+}
+
+const health = await call('/api/health')
+const healthBody = await health.json()
+check('health answers 200', health.status === 200, String(health.status))
+check('health names the edge runtime', healthBody.runtime === 'apexkit-edge', JSON.stringify(healthBody))
+check('health reports the workspace key', healthBody.binKeyConfigured === true)
+
+const unauthorised = await call('/api/apps')
+check('app list is gated', unauthorised.status === 401, String(unauthorised.status))
+
+const created = await call('/api/apps', {
+  method: 'POST',
+  headers: { authorization: 'Bearer smoke', 'content-type': 'application/json' },
+  body: JSON.stringify({ uid: 'smoke-pos', name: 'Smoke POS' }),
+})
+check('create app', created.status === 201, `${created.status} ${await created.clone().text()}`)
+
+const bundle = JSON.stringify({
+  format: 'apex-workspace/1',
+  manifest: { id: 'smoke_pos', title: 'Smoke', version: '1.0.0' },
+  hub: { card: { type: 'container', items: [] } },
+  cards: [],
+  collections: [],
+  icons: {},
+})
+const upload = await call('/api/apps/smoke-pos/schemas?version=1.0.0', {
+  method: 'POST',
+  headers: { authorization: 'Bearer smoke', 'content-type': 'application/json' },
+  body: bundle,
+})
+const schema = await upload.json()
+check('upload schema', upload.status === 201, `${upload.status} ${JSON.stringify(schema)}`)
+
+const hidden = await call('/api/workspaces/smoke-pos/index.json')
+check('unverified version is hidden', hidden.status === 404, String(hidden.status))
+
+const verify = await call(`/api/apps/smoke-pos/schemas/${schema.id}/verify`, {
+  method: 'POST',
+  headers: { authorization: 'Bearer smoke' },
+})
+check('verify schema', verify.status === 200, `${verify.status} ${await verify.clone().text()}`)
+
+const served = await call('/api/workspaces/smoke-pos/index.json')
+check('verified document is byte-identical', (await served.text()) === bundle)
+
+const bin = await call('/api/workspaces/smoke-pos/workspace.bin')
+const bytes = new Uint8Array(await bin.arrayBuffer())
+check('workspace.bin is an APXW container', bin.status === 200 && String.fromCharCode(...bytes.slice(0, 4)) === 'APXW')
+
+const { decodeWorkspaceBin, workspaceKeyFrom } = await import('@apex/workspace-bin')
+const decoded = await decodeWorkspaceBin(bytes, workspaceKeyFrom('a'.repeat(64)))
+check('the handset cipher opens the bundle', decoded === bundle)
+
+const share = await (await call('/api/workspaces/smoke-pos/share')).json()
+check(
+  'share url is absolute under the edge base',
+  share.url === 'http://127.0.0.1:8090/api/v1/run/gateway/api/workspaces/smoke-pos/index.json',
+  share.url,
+)
+check('share carries an svg QR', String(share.qr).startsWith('<svg'))
+
+console.log(failures === 0 ? '\nedge bundle smoke test passed' : `\n${failures} check(s) failed`)
+process.exit(failures === 0 ? 0 : 1)

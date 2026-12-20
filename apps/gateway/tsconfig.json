@@ -10,10 +10,10 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
-    "noEmit": true,
     "allowImportingTsExtensions": true,
+    "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["client/src", "server", "scripts", "tests", "nitro.config.ts", "vite.config.ts"],
-  "exclude": ["node_modules", "public", ".output", ".nitro"]
+  "include": ["client/src", "edge/src", "edge/globals.d.ts", "scripts", "tests", "vite.config.ts"],
+  "exclude": ["node_modules", "public", "edge/dist", ".output"]
 }

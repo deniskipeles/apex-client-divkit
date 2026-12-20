@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Api, AppDetail, SchemaRecord, WebhookEndpoint } from '../api'
+import { apiUrl, session, type Api, type AppDetail, type SchemaRecord, type WebhookEndpoint } from '../api'
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
@@ -226,11 +226,11 @@ function VersionRow({
       <td className="actions">
         <a
           className="ghost"
-          href={`/api/apps/${encodeURIComponent(schema.appId)}/schemas/${encodeURIComponent(schema.id)}/download`}
+          href={apiUrl(`/api/apps/${encodeURIComponent(schema.appId)}/schemas/${encodeURIComponent(schema.id)}/download`)}
           onClick={async (event) => {
             event.preventDefault()
             const response = await fetch(event.currentTarget.href, {
-              headers: { authorization: `Bearer ${localStorage.getItem('apex.gateway.token') ?? ''}` },
+              headers: { authorization: `Bearer ${session.token()}` },
             })
             if (!response.ok) {
               onError(`${response.status} ${response.statusText}`)

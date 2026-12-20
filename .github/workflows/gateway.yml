@@ -1,0 +1,64 @@
+name: Workspace Gateway
+
+# The gateway is one ApexKit edge function plus a Vite SPA, so its whole build is cheap enough to
+# run on every pull request that touches it — no ApexKit instance and no cargo.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/gateway/**'
+      - 'packages/workspace-bin/**'
+      - '.github/workflows/gateway.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'apps/gateway/**'
+      - 'packages/workspace-bin/**'
+      - '.github/workflows/gateway.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway:
+    name: Typecheck, test, edge bundle + smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from `packageManager` in the root package.json; setting it here too
+      # makes pnpm fail with ERR_PNPM_BAD_PM_VERSION.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm -C apps/gateway run typecheck
+
+      - name: Unit tests
+        run: pnpm -C apps/gateway run test
+
+      # Bundles `edge/dist/gateway.mjs` and drives it with stubbed ApexKit globals, so an import
+      # the sandbox cannot resolve fails here instead of at deploy time.
+      - name: Build dashboard + edge bundle + smoke test
+        run: pnpm -C apps/gateway run build
+
+      # The sandbox has no `node:` builtins; the build refuses to emit a bundle that mentions one.
+      - name: Edge bundle is sandbox-clean
+        run: |
+          if grep -qE "require\(['\"]node:|from ['\"]node:" apps/gateway/edge/dist/gateway.mjs; then
+            echo "::error::edge bundle imports a node: builtin, which the ApexKit sandbox cannot resolve"
+            exit 1
+          fi
+          echo "no node: builtins in the edge bundle"
