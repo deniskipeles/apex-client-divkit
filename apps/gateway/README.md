@@ -103,10 +103,13 @@ APEXKIT_URL=https://apexkit.example.com APEXKIT_EMAIL=… APEXKIT_PASSWORD=… \
   node apps/gateway/scripts/deploy.mjs
 ```
 
-The binary is downloaded, never built: `scripts/fetch-apexkit.sh` resolves
-`<arch>-unknown-linux-{gnu,musl}` or `<arch>-apple-darwin` from the release the ApexKit README
-lists (`APEXKIT_VERSION` overrides the tag, `--small` picks the size-optimised flavour) and
-checks it against `checksums.txt`.
+The binary is downloaded, never built: `scripts/fetch-apexkit.sh` takes
+`<arch>-unknown-linux-musl` (static, the default) or `<arch>-apple-darwin` from
+[the ApexKit releases](https://github.com/deniskipeles/apexkit/releases) — pinned to
+`v0.1.0-beta.3`, `APEXKIT_VERSION` overrides the tag, `--small` picks the size-optimised flavour,
+`APEXKIT_LIBC=gnu` the dynamic build — and checks it against `checksums.txt`. The tag is stamped
+in `artifacts/apexkit/.release`, so bumping the pin re-downloads instead of reusing the old
+binary (`--force` overrides either way).
 
 ### Publish an authored workspace
 

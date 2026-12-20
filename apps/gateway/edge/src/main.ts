@@ -1,5 +1,5 @@
 /**
- * The ApexKit edge function that replaces the Nitro gateway.
+ * The ApexKit edge function behind the workspace gateway.
  *
  * Deployed by `scripts/deploy.mjs` as the `gateway` script and reached at
  * `<origin>/api/v1/run/gateway/<path>`: the handset's `GATEWAY_URL` is
