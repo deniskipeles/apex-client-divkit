@@ -28,7 +28,7 @@ public struct FsEntry: Sendable, Equatable {
     }
 
     public static let textExtensions: Set<String> = [
-        "txt", "json", "md", "log", "csv", "xml", "yml", "yaml", "kt", "js", "html", "properties"
+        "txt", "json", "md", "markdown", "log", "csv", "xml", "yml", "yaml", "kt", "js", "html", "properties"
     ]
 }
 

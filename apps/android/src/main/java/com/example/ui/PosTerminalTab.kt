@@ -56,6 +56,7 @@ import engine.state.EngineStateBridge
 import engine.ui.EngineScreen
 import engine.ui.LocalInsideModalSheet
 import engine.ui.rememberDivKitDependencies
+import engine.workspace.WorkspaceRepository
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import kotlin.math.abs
@@ -80,7 +81,8 @@ private enum class ActiveHostOverlay {
     FILES,
     NOTIFICATIONS,
     SHARE_WORKSPACE,
-    WORKSPACE_BACKUP
+    WORKSPACE_BACKUP,
+    ABOUT
 }
 
 /**
@@ -94,7 +96,8 @@ private enum class ActiveHostOverlay {
  * - Once opened, the **AppBar remains open unless the active workspace screen is clicked
  *   or the Exit (`< Hub`) button is clicked**.
  * - Includes the Expanded AppBar (Back/Exit, QR, Bell, 3-Dot Menu with Workspace Settings,
- *   Update workspace, Clear Offline Cache, Developer diagnostics, Return to Hub).
+ *   Update workspace, Reset Workspace, About, Return to Hub). `Developer diagnostics` is a
+ *   dev-channel entry only.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -451,7 +454,7 @@ fun PosTerminalTab(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("Clear Offline Cache", fontWeight = FontWeight.Medium) },
+                                        text = { Text("Reset Workspace", fontWeight = FontWeight.Medium) },
                                         leadingIcon = { Icon(Icons.Default.CleaningServices, contentDescription = null) },
                                         onClick = {
                                             showOverflowMenu = false
@@ -499,14 +502,16 @@ fun PosTerminalTab(
                                             activeOverlay = ActiveHostOverlay.WORKSPACE_BACKUP
                                         }
                                     )
-                                    DropdownMenuItem(
-                                        text = { Text("Developer diagnostics") },
-                                        leadingIcon = { Icon(Icons.Default.Build, contentDescription = null) },
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            activeOverlay = ActiveHostOverlay.DEVELOPER_DIAGNOSTICS
-                                        }
-                                    )
+                                    if (WorkspaceRepository.isDev()) {
+                                        DropdownMenuItem(
+                                            text = { Text("Developer diagnostics") },
+                                            leadingIcon = { Icon(Icons.Default.Build, contentDescription = null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                activeOverlay = ActiveHostOverlay.DEVELOPER_DIAGNOSTICS
+                                            }
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text("Workspace Files") },
                                         leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
@@ -522,6 +527,14 @@ fun PosTerminalTab(
                                         onClick = {
                                             showOverflowMenu = false
                                             activeOverlay = ActiveHostOverlay.NOTIFICATIONS
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("About", fontWeight = FontWeight.Medium) },
+                                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            activeOverlay = ActiveHostOverlay.ABOUT
                                         }
                                     )
                                     HorizontalDivider()
@@ -594,6 +607,7 @@ fun PosTerminalTab(
                                 "Share workspace (${spec.tenantId})"
                             ActiveHostOverlay.WORKSPACE_BACKUP ->
                                 "Backup & restore (${spec.tenantId})"
+                            ActiveHostOverlay.ABOUT -> "About ApexClient"
                             else -> ""
                         },
                         fontWeight = FontWeight.Bold,
@@ -631,6 +645,10 @@ fun PosTerminalTab(
                     ActiveHostOverlay.WORKSPACE_BACKUP -> WorkspaceBackupSheet(
                         spec = spec,
                         viewModel = viewModel
+                    )
+                    ActiveHostOverlay.ABOUT -> AboutSheet(
+                        // The host sheet already spends part of the cap on its own title bar.
+                        maxHeightFraction = 0.85f
                     )
                     else -> Unit
                 }

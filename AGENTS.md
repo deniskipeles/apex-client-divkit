@@ -1168,6 +1168,26 @@ so the Files tab reports those same two figures plus a disjoint breakdown betwee
   lavender `#E8DEF8` (that was the navigation indicator) and to a `surfaceVariant` within a hair
   of white. `ThemeTokensTest` pins both.
 
+### About sheet, Hub naming and the dev-only diagnostics entry
+
+`ui/AboutSheet.kt` is one document with two entry points: the `ApexClient` wordmark in the Hub
+top bar (`launcher_about_button`) and `⋮ → About` in the workspace app bar. It reports the
+version (`BuildConfig.VERSION_NAME` + code), the **architecture the installed APK carries** and
+the package, then four outbound links (Discord, the two WhatsApp destinations, the website) that
+open with `ACTION_VIEW`.
+
+- `engine/app/AppInfo.architecture` resolves the ABI from evidence, in order: the extracted
+  `nativeLibraryDir` leaf (`…/lib/arm64`), then a `config.<abi>` split, then
+  `Build.SUPPORTED_ABIS`. The device's preferred ABI is not the answer — a 64-bit phone runs a
+  32-bit split — and `AppInfoTest` pins the mapping.
+- The sheet takes `maxHeightFraction`, because the workspace host already spends part of
+  `rememberMaxSheetHeight()` on its own title bar.
+- The launcher's bottom-nav tab reads **Hub** (the test tag stays `nav_tenants_hub`), the
+  workspace menu's cache action reads **Reset Workspace**, and `⋮ → Developer diagnostics` is
+  rendered only when `WorkspaceRepository.isDev()`.
+- `TEXT_EXTENSIONS` in `engine/fs/WorkspaceFileSystem.kt` (and its Swift mirror) carries both
+  `md` and `markdown`, so a `.markdown` file previews in the Files tab.
+
 ### Launcher shell
 
 `com/example/MainActivity.kt` owns the launcher chrome; `ui/TenantLauncherScreen.kt` owns the grid.
