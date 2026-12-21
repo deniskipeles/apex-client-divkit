@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { Download, Eye, ShieldCheck, ShieldX, Trash2 } from 'lucide-react'
 import { apiUrl, session, type Api, type AppDetail, type SchemaRecord, type WebhookEndpoint } from '../api'
+import { Badge, Button, Card, Field, Modal, TextArea, TextInput } from './ui'
+import { BundleInspectorModal } from './BundleUploadModal'
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
@@ -27,89 +30,6 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function UploadCard({
-  api,
-  app,
-  onDone,
-  onError,
-}: {
-  api: Api
-  app: AppDetail
-  onDone: (message: string) => void
-  onError: (message: string) => void
-}) {
-  const [file, setFile] = useState<File | null>(null)
-  const [version, setVersion] = useState('')
-  const [notes, setNotes] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const pick = async (picked: File | null) => {
-    setFile(picked)
-    if (!picked || version) return
-    try {
-      const parsed = JSON.parse(await picked.text())
-      const manifestVersion = parsed?.manifest?.version
-      const metaVersion = parsed?.meta?.version
-      const derived =
-        (typeof manifestVersion === 'string' && manifestVersion) ||
-        (typeof parsed?.version === 'string' && parsed.version) ||
-        (metaVersion && typeof metaVersion.major === 'number'
-          ? `${metaVersion.major}.${metaVersion.minor ?? 0}.${metaVersion.patch ?? 0}`
-          : '')
-      if (derived) setVersion(derived)
-    } catch {
-      /* the server reports invalid JSON with a precise message */
-    }
-  }
-
-  return (
-    <section className="card">
-      <header>
-        <h2>Upload a plain JSON bundle</h2>
-        <p>Stored as-is; sealed into `workspace.bin` only after a version is verified.</p>
-      </header>
-      <div className="row">
-        <input
-          type="file"
-          accept="application/json,.json"
-          onChange={(event) => void pick(event.target.files?.[0] ?? null)}
-        />
-        <input
-          placeholder="version (e.g. 1.4.0)"
-          value={version}
-          onChange={(event) => setVersion(event.target.value)}
-        />
-        <input
-          placeholder="notes (optional)"
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-        />
-        <button
-          className="primary"
-          disabled={!file || !version || busy}
-          onClick={async () => {
-            if (!file) return
-            setBusy(true)
-            try {
-              const schema = await api.upload(app.app.uid, file, version, notes)
-              setFile(null)
-              setVersion('')
-              setNotes('')
-              onDone(`uploaded ${schema.version} (${formatBytes(schema.size)}) — verify it to publish`)
-            } catch (cause) {
-              onError(cause instanceof Error ? cause.message : String(cause))
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          {busy ? 'uploading…' : 'upload'}
-        </button>
-      </div>
-    </section>
-  )
-}
-
 export function VersionsTable({
   api,
   app,
@@ -121,6 +41,11 @@ export function VersionsTable({
   onDone: (message: string) => void
   onError: (message: string) => void
 }) {
+  const [inspecting, setInspecting] = useState<SchemaRecord | null>(null)
+  const [rejecting, setRejecting] = useState<SchemaRecord | null>(null)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+
   const act = async (run: () => Promise<unknown>, message: string) => {
     try {
       await run()
@@ -130,120 +55,230 @@ export function VersionsTable({
     }
   }
 
+  const download = async (schema: SchemaRecord) => {
+    try {
+      const response = await fetch(
+        apiUrl(`/api/apps/${encodeURIComponent(schema.appId)}/schemas/${encodeURIComponent(schema.id)}/download`),
+        { headers: { authorization: `Bearer ${session.token()}` } },
+      )
+      if (!response.ok) {
+        onError(`${response.status} ${response.statusText}`)
+        return
+      }
+      const blob = await response.blob()
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = `${schema.name || schema.version}.json`
+      link.click()
+      URL.revokeObjectURL(link.href)
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }
+
   return (
-    <section className="card">
-      <header>
-        <h2>Versions</h2>
-        <p>Only the verified version is served as `index.json` and `workspace.bin`.</p>
-      </header>
+    <Card
+      title="Versions"
+      subtitle="Only the verified version is served as `index.json` and `workspace.bin`."
+      actions={<Badge tone="muted">{app.schemas.length}</Badge>}
+    >
       {app.schemas.length === 0 ? (
-        <p className="muted">No versions uploaded yet.</p>
+        <p className="py-4 text-center text-xs text-slate-400">No versions uploaded yet.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>version</th>
-              <th>status</th>
-              <th>size</th>
-              <th>sha256</th>
-              <th>uploaded</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {app.schemas.map((schema) => (
-              <VersionRow
-                key={schema.id}
-                schema={schema}
-                published={app.app.version === schema.version && app.app.verified}
-                onVerify={() =>
-                  act(() => api.verify(app.app.uid, schema.id), `${schema.version} verified and published`)
-                }
-                onReject={() =>
-                  act(() => api.reject(app.app.uid, schema.id, 'rejected from dashboard'), `${schema.version} rejected`)
-                }
-                onDelete={() => act(() => api.deleteSchema(app.app.uid, schema.id), `${schema.version} deleted`)}
-                onError={onError}
-              />
-            ))}
-          </tbody>
-        </table>
+        <>
+          {/* A table cannot be read on a phone, so the rows become cards below `md`. */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="pb-2 pr-3 font-medium">version</th>
+                  <th className="pb-2 pr-3 font-medium">status</th>
+                  <th className="pb-2 pr-3 font-medium">size</th>
+                  <th className="pb-2 pr-3 font-medium">sha256</th>
+                  <th className="pb-2 pr-3 font-medium">uploaded</th>
+                  <th className="pb-2" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {app.schemas.map((schema) => {
+                  const published = app.app.version === schema.version && app.app.verified
+                  return (
+                    <tr key={schema.id} className="align-middle">
+                      <td className="py-2.5 pr-3">
+                        <span className="font-medium text-slate-100">v{schema.version}</span>
+                        {published && (
+                          <span className="ml-2">
+                            <Badge tone="ok">published</Badge>
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <Badge tone={schema.verified ? 'ok' : 'warn'}>
+                          {schema.verified ? 'verified' : 'pending'}
+                        </Badge>
+                      </td>
+                      <td className="py-2.5 pr-3 tabular-nums text-slate-300">{formatBytes(schema.size)}</td>
+                      <td className="py-2.5 pr-3">
+                        <code className="font-mono text-[11px] text-slate-400" title={schema.sha256}>
+                          {shortSha(schema.sha256)}
+                        </code>
+                      </td>
+                      <td className="py-2.5 pr-3 text-slate-400">{when(schema.uploadedAt)}</td>
+                      <td className="py-2.5">
+                        <VersionActions
+                          schema={schema}
+                          published={published}
+                          onInspect={() => setInspecting(schema)}
+                          onDownload={() => void download(schema)}
+                          onVerify={() =>
+                            act(() => api.verify(app.app.uid, schema.id), `v${schema.version} verified and published`)
+                          }
+                          onReject={() => {
+                            setRejecting(schema)
+                            setReason('')
+                          }}
+                          onDelete={() =>
+                            act(() => api.deleteSchema(app.app.uid, schema.id), `v${schema.version} deleted`)
+                          }
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="space-y-2 md:hidden">
+            {app.schemas.map((schema) => {
+              const published = app.app.version === schema.version && app.app.verified
+              return (
+                <li key={schema.id} className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-slate-100">v{schema.version}</span>
+                    <span className="flex items-center gap-1.5">
+                      {published && <Badge tone="ok">published</Badge>}
+                      <Badge tone={schema.verified ? 'ok' : 'warn'}>
+                        {schema.verified ? 'verified' : 'pending'}
+                      </Badge>
+                    </span>
+                  </div>
+                  <p className="mt-1 font-mono text-[11px] text-slate-500">
+                    {formatBytes(schema.size)} · {shortSha(schema.sha256)} · {when(schema.uploadedAt)}
+                  </p>
+                  <div className="mt-2">
+                    <VersionActions
+                      schema={schema}
+                      published={published}
+                      onInspect={() => setInspecting(schema)}
+                      onDownload={() => void download(schema)}
+                      onVerify={() =>
+                        act(() => api.verify(app.app.uid, schema.id), `v${schema.version} verified and published`)
+                      }
+                      onReject={() => {
+                        setRejecting(schema)
+                        setReason('')
+                      }}
+                      onDelete={() => act(() => api.deleteSchema(app.app.uid, schema.id), `v${schema.version} deleted`)}
+                    />
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
-    </section>
+
+      <BundleInspectorModal
+        open={Boolean(inspecting)}
+        api={api}
+        uid={app.app.uid}
+        schema={inspecting}
+        onClose={() => setInspecting(null)}
+        onError={onError}
+      />
+
+      <Modal
+        open={Boolean(rejecting)}
+        title={rejecting ? `Reject v${rejecting.version}` : 'Reject version'}
+        subtitle="Rejecting the published version unpublishes the workspace."
+        onClose={() => setRejecting(null)}
+        footer={
+          <>
+            <Button onClick={() => setRejecting(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy}
+              onClick={async () => {
+                if (!rejecting) return
+                setBusy(true)
+                try {
+                  await api.reject(app.app.uid, rejecting.id, reason.trim() || 'rejected from dashboard')
+                  onDone(`v${rejecting.version} rejected`)
+                  setRejecting(null)
+                } catch (cause) {
+                  onError(cause instanceof Error ? cause.message : String(cause))
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              {busy ? 'working…' : 'Reject version'}
+            </Button>
+          </>
+        }
+      >
+        <Field label="Reason" hint="shown to the developer who uploaded it">
+          <TextArea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="why is it rejected?" />
+        </Field>
+      </Modal>
+    </Card>
   )
 }
 
-function VersionRow({
+function VersionActions({
   schema,
   published,
+  onInspect,
+  onDownload,
   onVerify,
   onReject,
   onDelete,
-  onError,
 }: {
   schema: SchemaRecord
   published: boolean
+  onInspect: () => void
+  onDownload: () => void
   onVerify: () => void
   onReject: () => void
   onDelete: () => void
-  onError: (message: string) => void
 }) {
   return (
-    <tr>
-      <td>
-        <strong>{schema.version}</strong>
-        {published && <span className="badge ok">published</span>}
-      </td>
-      <td>
-        <span className={`badge ${schema.verified ? 'ok' : 'pending'}`}>
-          {schema.verified ? 'verified' : 'pending'}
-        </span>
-      </td>
-      <td>{formatBytes(schema.size)}</td>
-      <td>
-        <code title={schema.sha256}>{shortSha(schema.sha256)}</code>
-      </td>
-      <td>{when(schema.uploadedAt)}</td>
-      <td className="actions">
-        <a
-          className="ghost"
-          href={apiUrl(`/api/apps/${encodeURIComponent(schema.appId)}/schemas/${encodeURIComponent(schema.id)}/download`)}
-          onClick={async (event) => {
-            event.preventDefault()
-            const response = await fetch(event.currentTarget.href, {
-              headers: { authorization: `Bearer ${session.token()}` },
-            })
-            if (!response.ok) {
-              onError(`${response.status} ${response.statusText}`)
-              return
-            }
-            const blob = await response.blob()
-            const link = document.createElement('a')
-            link.href = URL.createObjectURL(blob)
-            link.download = `${schema.name}.json`
-            link.click()
-            URL.revokeObjectURL(link.href)
-          }}
-        >
-          download
-        </a>
-        {!published && (
-          <button className="ghost" onClick={onVerify}>
-            verify
-          </button>
-        )}
-        {schema.verified && (
-          <button className="ghost" onClick={onReject}>
-            reject
-          </button>
-        )}
-        {!published && (
-          <button className="ghost danger" onClick={onDelete}>
-            delete
-          </button>
-        )}
-      </td>
-    </tr>
+    <div className="flex flex-wrap items-center gap-1">
+      <Button size="sm" variant="ghost" onClick={onInspect} aria-label={`inspect ${schema.version}`}>
+        <Eye size={13} /> inspect
+      </Button>
+      <Button size="sm" variant="ghost" onClick={onDownload} aria-label={`download ${schema.version}`}>
+        <Download size={13} /> download
+      </Button>
+      {!published && (
+        <Button size="sm" variant="ghost" onClick={onVerify} aria-label={`verify ${schema.version}`}>
+          <ShieldCheck size={13} /> verify
+        </Button>
+      )}
+      {schema.verified && (
+        <Button size="sm" variant="ghost" onClick={onReject} aria-label={`reject ${schema.version}`}>
+          <ShieldX size={13} /> reject
+        </Button>
+      )}
+      {!published && (
+        <Button size="sm" variant="ghost" className="text-rose-300" onClick={onDelete} aria-label={`delete ${schema.version}`}>
+          <Trash2 size={13} /> delete
+        </Button>
+      )}
+    </div>
   )
 }
 
@@ -271,19 +306,14 @@ export function WebhooksPanel({
     )
 
   return (
-    <section className="card">
-      <header>
-        <h2>Webhooks</h2>
-        <p>
-          Signed with <code>x-apex-signature: sha256=…</code> over the raw body. Retries three times on
-          failure; the last 25 deliveries are kept.
-        </p>
-      </header>
-
+    <Card
+      title="Webhooks"
+      subtitle="Signed with x-apex-signature: sha256=… over the raw body. Three attempts; the last 25 deliveries are kept."
+    >
       {app.webhooks.length === 0 ? (
-        <p className="muted">No endpoints yet.</p>
+        <p className="py-2 text-xs text-slate-400">No endpoints yet.</p>
       ) : (
-        <ul className="hooks">
+        <ul className="space-y-2">
           {app.webhooks.map((hook) => (
             <HookRow
               key={hook.id}
@@ -312,22 +342,29 @@ export function WebhooksPanel({
         </ul>
       )}
 
-      <div className="row">
-        <input
-          placeholder="https://example.com/hooks/apex"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-        />
-        <div className="events">
+      <div className="mt-4 space-y-2.5 rounded-xl border border-slate-800/70 bg-slate-900/40 p-3">
+        <Field label="Endpoint URL">
+          <TextInput
+            placeholder="https://example.com/hooks/apex"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+        </Field>
+        <div className="flex flex-wrap gap-x-3 gap-y-1.5">
           {events.map((event) => (
-            <label key={event} className="check">
-              <input type="checkbox" checked={selected.includes(event)} onChange={() => toggle(event)} />
-              {event}
+            <label key={event} className="flex items-center gap-1.5 text-[11px] text-slate-300">
+              <input
+                type="checkbox"
+                checked={selected.includes(event)}
+                onChange={() => toggle(event)}
+                className="size-3.5 accent-violet-500"
+              />
+              <code className="font-mono">{event}</code>
             </label>
           ))}
         </div>
-        <button
-          className="primary"
+        <Button
+          variant="primary"
           disabled={!url || busy}
           onClick={async () => {
             setBusy(true)
@@ -344,39 +381,34 @@ export function WebhooksPanel({
             }
           }}
         >
-          add endpoint
-        </button>
+          {busy ? 'adding…' : 'Add endpoint'}
+        </Button>
       </div>
 
       {app.deliveries.length > 0 && (
-        <table className="deliveries">
-          <thead>
-            <tr>
-              <th>event</th>
-              <th>result</th>
-              <th>url</th>
-              <th>at</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div className="mt-4">
+          <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            recent deliveries
+          </h3>
+          <ul className="space-y-1">
             {app.deliveries.map((delivery) => (
-              <tr key={delivery.id}>
-                <td>
-                  <code>{delivery.event}</code>
-                </td>
-                <td>
-                  <span className={`badge ${delivery.ok ? 'ok' : 'fail'}`}>
+              <li
+                key={delivery.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-slate-800/60 bg-slate-900/40 px-2.5 py-1.5 text-[11px]"
+              >
+                <code className="truncate font-mono text-slate-300">{delivery.event}</code>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="max-w-40 truncate text-slate-500">{delivery.url}</span>
+                  <Badge tone={delivery.ok ? 'ok' : 'fail'}>
                     {delivery.ok ? `HTTP ${delivery.status}` : (delivery.error ?? 'failed')}
-                  </span>
-                </td>
-                <td className="truncate">{delivery.url}</td>
-                <td>{when(delivery.at)}</td>
-              </tr>
+                  </Badge>
+                </span>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </div>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -394,22 +426,25 @@ function HookRow({
   onDelete: () => void
 }) {
   return (
-    <li>
-      <div className="hook-main">
-        <code>{hook.url}</code>
-        <span className="muted">{hook.events.join(', ') || 'all events'}</span>
+    <li className="rounded-xl border border-slate-800/70 bg-slate-900/50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-slate-200">{hook.url}</code>
+        <Badge tone={hook.active ? 'ok' : 'muted'}>{hook.active ? 'active' : 'paused'}</Badge>
       </div>
-      <div className="hook-secret">
-        <code>{revealed ? hook.secret : `${hook.secret.slice(0, 10)}…`}</code>
-        <button className="ghost" onClick={onReveal}>
+      <p className="mt-1 text-[11px] text-slate-500">{hook.events.join(', ') || 'all events'}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-1">
+        <code className="rounded-md bg-ink-950/70 px-1.5 py-0.5 font-mono text-[11px] text-slate-400">
+          {revealed ? hook.secret : `${hook.secret.slice(0, 10)}…`}
+        </code>
+        <Button size="sm" variant="ghost" onClick={onReveal}>
           {revealed ? 'hide' : 'reveal'}
-        </button>
-        <button className="ghost" onClick={onTest}>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onTest}>
           test
-        </button>
-        <button className="ghost danger" onClick={onDelete}>
+        </Button>
+        <Button size="sm" variant="ghost" className="text-rose-300" onClick={onDelete}>
           remove
-        </button>
+        </Button>
       </div>
     </li>
   )

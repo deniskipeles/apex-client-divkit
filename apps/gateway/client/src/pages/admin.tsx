@@ -1,32 +1,35 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Pencil, Plus, RefreshCw, UserPlus } from 'lucide-react'
 import {
-  day,
   when,
   type Api,
-  type AppDetail,
-  type AppSummary,
   type Complaint,
-  type SessionUser,
+  type ComplaintStatus,
   type DeveloperQuota,
+  type RequestStatus,
+  type SessionUser,
+  type UserRecord,
   type WorkspaceRequest,
 } from '../api'
-import { UploadCard, VersionsTable, WebhooksPanel } from '../components/panels'
+import { UserPickerModal } from '../components/EntityPickerModal'
 import {
   Badge,
   Button,
   Card,
-  CopyRow,
   EmptyState,
   Field,
+  Meter,
   Modal,
   Spinner,
   Stat,
   StatusPill,
   Tabs,
+  TextArea,
+  TextInput,
 } from '../components/ui'
 import { PageHeader } from './user'
 
-type Tab = 'apps' | 'requests' | 'complaints' | 'developers'
+type Tab = 'requests' | 'complaints' | 'developers'
 
 export function AdminPage({
   api,
@@ -39,22 +42,24 @@ export function AdminPage({
   onError: (message: string) => void
   onDone: (message: string) => void
 }) {
-  const [tab, setTab] = useState<Tab>('apps')
-  const [counts, setCounts] = useState({ apps: 0, requests: 0, complaints: 0, developers: 0 })
+  const [tab, setTab] = useState<Tab>('requests')
+  const [counts, setCounts] = useState({ requests: 0, complaints: 0, developers: 0 })
 
-  const setCount = (key: keyof typeof counts, value: number) =>
-    setCounts((current) => ({ ...current, [key]: value }))
+  // Stable per-tab reporters: a fresh closure here restarts each tab's loader effect on every
+  // render, which left the requests table spinning forever.
+  const reportRequests = useCallback((value: number) => setCounts((c) => ({ ...c, requests: value })), [])
+  const reportComplaints = useCallback((value: number) => setCounts((c) => ({ ...c, complaints: value })), [])
+  const reportDevelopers = useCallback((value: number) => setCounts((c) => ({ ...c, developers: value })), [])
 
   return (
-    <div className="stack">
+    <div className="space-y-5">
       <PageHeader
         eyebrow="Administrator"
         title="Gateway console"
-        body={`Signed in as ${user.email}. Verify versions, assign licences, triage requests and tickets.`}
+        body={`Signed in as ${user.email}. Triage requests and tickets, and hand out the budgets developers publish against.`}
       />
 
-      <div className="stat-grid four">
-        <Stat label="Apps" value={counts.apps} hint="workspaces in the catalogue" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat
           label="Requests"
           value={counts.requests}
@@ -70,364 +75,26 @@ export function AdminPage({
         <Stat label="Developers" value={counts.developers} hint="workspace owners with a budget" />
       </div>
 
-      <Tabs
-        value={tab}
-        onChange={setTab}
+      <Tabs<Tab>
         tabs={[
-          { id: 'apps', label: 'Apps' },
           { id: 'requests', label: 'Requests', count: counts.requests },
-          { id: 'complaints', label: 'Complaints', count: counts.complaints },
+          { id: 'complaints', label: 'Tickets', count: counts.complaints },
           { id: 'developers', label: 'Developers', count: counts.developers },
         ]}
+        value={tab}
+        onChange={setTab}
       />
 
-      {tab === 'apps' && (
-        <AppsTab api={api} onError={onError} onDone={onDone} onCount={(n) => setCount('apps', n)} />
-      )}
       {tab === 'requests' && (
-        <RequestsTab api={api} onError={onError} onDone={onDone} onCount={(n) => setCount('requests', n)} />
+        <RequestsTab api={api} onError={onError} onDone={onDone} onCount={reportRequests} />
       )}
       {tab === 'complaints' && (
-        <ComplaintsTab api={api} onError={onError} onDone={onDone} onCount={(n) => setCount('complaints', n)} />
+        <ComplaintsTab api={api} onError={onError} onDone={onDone} onCount={reportComplaints} />
       )}
       {tab === 'developers' && (
-        <DevelopersTab api={api} onError={onError} onDone={onDone} onCount={(n) => setCount('developers', n)} />
+        <DevelopersTab api={api} onError={onError} onDone={onDone} onCount={reportDevelopers} />
       )}
     </div>
-  )
-}
-
-function AppsTab({
-  api,
-  onError,
-  onDone,
-  onCount,
-}: {
-  api: Api
-  onError: (message: string) => void
-  onDone: (message: string) => void
-  onCount: (count: number) => void
-}) {
-  const [apps, setApps] = useState<AppSummary[]>([])
-  const [detail, setDetail] = useState<AppDetail | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [owners, setOwners] = useState<Array<{ id: string; email: string }>>([])
-  const [loading, setLoading] = useState(true)
-  const [creating, setCreating] = useState(false)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const list = await api.listApps()
-      setApps(list.apps)
-      onCount(list.count)
-      setSelected((current) => current ?? list.apps[0]?.uid ?? null)
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setLoading(false)
-    }
-  }, [api, onCount, onError])
-
-  const loadDetail = useCallback(
-    async (uid: string) => {
-      try {
-        setDetail(await api.getApp(uid))
-      } catch (cause) {
-        onError(cause instanceof Error ? cause.message : String(cause))
-      }
-    },
-    [api, onError],
-  )
-
-  useEffect(() => {
-    void load()
-    api
-      .developers()
-      .then((result) => setOwners(result.developers.map((entry) => ({ id: entry.userId, email: entry.email }))))
-      .catch(() => setOwners([]))
-  }, [load, api])
-
-  useEffect(() => {
-    if (selected) void loadDetail(selected)
-    else setDetail(null)
-  }, [selected, loadDetail])
-
-  const refresh = async (message?: string) => {
-    if (message) onDone(message)
-    await load()
-    if (selected) await loadDetail(selected)
-  }
-
-  return (
-    <div className="admin-apps">
-      <Card
-        title="Workspaces"
-        subtitle="Every app in the catalogue, with its licence state."
-        actions={
-          <>
-            <Button variant="ghost" onClick={() => void load()}>
-              refresh
-            </Button>
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              new app
-            </Button>
-          </>
-        }
-      >
-        {loading && apps.length === 0 ? (
-          <Spinner label="loading apps…" />
-        ) : apps.length === 0 ? (
-          <EmptyState title="No apps" body="Create one, or approve a request from the Requests tab." />
-        ) : (
-          <table className="table clickable">
-            <thead>
-              <tr>
-                <th>Workspace</th>
-                <th>Status</th>
-                <th>Version</th>
-                <th>Owner</th>
-                <th>Expires</th>
-                <th>Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {apps.map((app) => (
-                <tr
-                  key={app.uid}
-                  className={selected === app.uid ? 'selected' : ''}
-                  onClick={() => setSelected(app.uid)}
-                >
-                  <td>
-                    <strong>{app.name}</strong>
-                    <div className="muted small">
-                      <code>{app.uid}</code>
-                    </div>
-                  </td>
-                  <td>
-                    <StatusPill status={app.status} />
-                  </td>
-                  <td>{app.version ?? '—'}</td>
-                  <td className="muted">{app.ownerEmail ?? 'unassigned'}</td>
-                  <td>{day(app.expiresAt)}</td>
-                  <td className="muted small">{when(app.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
-
-      {detail && (
-        <>
-          <Card
-            title={
-              <span className="title-with-pill">
-                {detail.app.name} <StatusPill status={detail.app.status} />
-              </span>
-            }
-            subtitle={
-              <>
-                <code>{detail.app.uid}</code>
-                {detail.app.manifestId ? ` · manifest ${detail.app.manifestId}` : ''}
-                {detail.app.version ? ` · published ${detail.app.version}` : ' · not published'}
-              </>
-            }
-            actions={
-              <Button variant="ghost" onClick={() => void loadDetail(detail.app.uid)}>
-                reload
-              </Button>
-            }
-          >
-            <div className="copy-list">
-              <CopyRow label="index.json" path={detail.app.urls.index} />
-              <CopyRow label="workspace.bin" path={detail.app.urls.bin} />
-              <CopyRow label="share" path={detail.app.urls.share} />
-            </div>
-          </Card>
-
-          <LicenceCard
-            api={api}
-            app={detail.app}
-            owners={owners}
-            onSaved={() => void refresh('licence updated')}
-            onError={onError}
-          />
-
-          <UploadCard api={api} app={detail} onDone={(m) => void refresh(m)} onError={onError} />
-          <VersionsTable api={api} app={detail} onDone={(m) => void refresh(m)} onError={onError} />
-          <WebhooksPanel
-            api={api}
-            app={detail}
-            events={[
-              'app.created',
-              'app.updated',
-              'app.deleted',
-              'schema.uploaded',
-              'schema.verified',
-              'schema.rejected',
-              'schema.deleted',
-            ]}
-            onDone={(m) => void refresh(m)}
-            onError={onError}
-          />
-        </>
-      )}
-
-      <Modal
-        open={creating}
-        title="New workspace"
-        subtitle="A draft app; upload a bundle to publish it."
-        onClose={() => setCreating(false)}
-      >
-        <NewAppForm
-          onCreate={async (input) => {
-            try {
-              await api.createApp(input)
-              setCreating(false)
-              await refresh(`app ${input.uid} created`)
-            } catch (cause) {
-              onError(cause instanceof Error ? cause.message : String(cause))
-            }
-          }}
-        />
-      </Modal>
-    </div>
-  )
-}
-
-function NewAppForm({
-  onCreate,
-}: {
-  onCreate: (input: { uid: string; name: string; description: string }) => void
-}) {
-  const [uid, setUid] = useState('')
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  return (
-    <form
-      className="form-grid"
-      onSubmit={(event) => {
-        event.preventDefault()
-        onCreate({ uid: uid.trim(), name: name.trim() || uid.trim(), description: description.trim() })
-      }}
-    >
-      <Field label="uid" hint="lowercase, dashes; becomes the update URL">
-        <input value={uid} onChange={(event) => setUid(event.target.value)} placeholder="acme-pos" required />
-      </Field>
-      <Field label="Name">
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Acme POS" />
-      </Field>
-      <Field label="Description" className="span-2">
-        <textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
-      </Field>
-      <div className="span-2 row-end">
-        <Button variant="primary" type="submit" disabled={!uid.trim()}>
-          create app
-        </Button>
-      </div>
-    </form>
-  )
-}
-
-function LicenceCard({
-  api,
-  app,
-  owners,
-  onSaved,
-  onError,
-}: {
-  api: Api
-  app: AppSummary
-  owners: Array<{ id: string; email: string }>
-  onSaved: () => void
-  onError: (message: string) => void
-}) {
-  const [ownerEmail, setOwnerEmail] = useState(app.ownerEmail ?? '')
-  const [expiresAt, setExpiresAt] = useState(app.expiresAt ? app.expiresAt.slice(0, 10) : '')
-  const [plan, setPlan] = useState(app.plan)
-  const [revoked, setRevoked] = useState(app.revoked)
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    setOwnerEmail(app.ownerEmail ?? '')
-    setExpiresAt(app.expiresAt ? app.expiresAt.slice(0, 10) : '')
-    setPlan(app.plan)
-    setRevoked(app.revoked)
-  }, [app])
-
-  const save = async (patch: Parameters<Api['setLicense']>[1]) => {
-    setBusy(true)
-    try {
-      await api.setLicense(app.uid, patch)
-      onSaved()
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Card title="Licence" subtitle="Who owns it, when it expires and whether it is served at all.">
-      <div className="form-grid">
-        <Field label="Owner email" hint="assigning a workspace to a signed-in account">
-          <input
-            list="gateway-users"
-            value={ownerEmail}
-            onChange={(event) => setOwnerEmail(event.target.value)}
-            placeholder="owner@company.com"
-          />
-          <datalist id="gateway-users">
-            {owners.map((owner) => (
-              <option key={owner.email} value={owner.email} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="Expires" hint="a date; empty means no expiry">
-          <input type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
-        </Field>
-        <Field label="Plan">
-          <input value={plan} onChange={(event) => setPlan(event.target.value)} placeholder="standard" />
-        </Field>
-        <Field label="Revoked" hint="a kill switch, independent of the date">
-          <label className="switch">
-            <input type="checkbox" checked={revoked} onChange={(event) => setRevoked(event.target.checked)} />
-            <span>{revoked ? 'not served' : 'served'}</span>
-          </label>
-        </Field>
-      </div>
-      <div className="row">
-        <Button
-          variant="primary"
-          disabled={busy}
-          onClick={() =>
-            void save({
-              ownerEmail: ownerEmail.trim() || null,
-              ownerId: owners.find((owner) => owner.email === ownerEmail.trim())?.id || null,
-              expiresAt: expiresAt || null,
-              plan: plan.trim() || 'standard',
-              revoked,
-            })
-          }
-        >
-          {busy ? 'saving…' : 'Save licence'}
-        </Button>
-        <Button variant="ghost" onClick={() => void save({ expiresAt: null })} disabled={busy}>
-          clear expiry
-        </Button>
-        <Button variant="danger" onClick={() => void save({ revoked: true })} disabled={busy || app.revoked}>
-          revoke
-        </Button>
-        <Button variant="ghost" onClick={() => void save({ revoked: false })} disabled={busy || !app.revoked}>
-          restore
-        </Button>
-      </div>
-      <p className="muted small">
-        Serving checks run on every request: an expired workspace answers <code>410</code>, a revoked one{' '}
-        <code>403</code>, and the catalogue skips both.
-      </p>
-    </Card>
   )
 }
 
@@ -444,10 +111,10 @@ function RequestsTab({
 }) {
   const [requests, setRequests] = useState<WorkspaceRequest[]>([])
   const [loading, setLoading] = useState(true)
-  const [decision, setDecision] = useState<{
-    request: WorkspaceRequest
-    status: 'approved' | 'rejected'
-  } | null>(null)
+  const [filter, setFilter] = useState<'all' | RequestStatus>('all')
+  const [decision, setDecision] = useState<{ request: WorkspaceRequest; status: 'approved' | 'rejected' } | null>(
+    null,
+  )
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -466,63 +133,113 @@ function RequestsTab({
     void load()
   }, [load])
 
+  const visible = requests.filter((request) => filter === 'all' || request.status === filter)
+
   return (
     <Card
       title="Workspace requests"
-      subtitle="Approving provisions the app, assigns it to the requester and starts a 30-day licence."
+      subtitle="Approving provisions the app, assigns it to the requester and starts its licence."
       actions={
-        <Button variant="ghost" onClick={() => void load()}>
-          refresh
-        </Button>
+        <>
+          <select
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as 'all' | RequestStatus)}
+            className="rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1.5 text-xs text-slate-300"
+          >
+            <option value="all">All</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <Button size="sm" variant="ghost" onClick={() => void load()} aria-label="refresh requests">
+            <RefreshCw size={13} />
+          </Button>
+        </>
       }
     >
       {loading && requests.length === 0 ? (
         <Spinner />
-      ) : requests.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState title="No requests" body="Nothing is waiting for a decision." />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Requester</th>
-              <th>Workspace</th>
-              <th>Status</th>
-              <th>Submitted</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {requests.map((request) => (
-              <tr key={request.id}>
-                <td>
-                  <strong>{request.email}</strong>
-                  <div className="muted small">{request.platform}</div>
-                </td>
-                <td>
-                  {request.name} <code className="small">{request.slug}</code>
-                  <div className="muted small">{request.description || '—'}</div>
-                </td>
-                <td>
+        <>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="pb-2 pr-3 font-medium">requester</th>
+                  <th className="pb-2 pr-3 font-medium">workspace</th>
+                  <th className="pb-2 pr-3 font-medium">status</th>
+                  <th className="pb-2 pr-3 font-medium">submitted</th>
+                  <th className="pb-2" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {visible.map((request) => (
+                  <tr key={request.id}>
+                    <td className="py-2.5 pr-3">
+                      <span className="block text-slate-100">{request.email}</span>
+                      <span className="block text-[11px] text-slate-500">{request.platform}</span>
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <span className="block text-slate-100">
+                        {request.name} <code className="font-mono text-[11px] text-slate-500">{request.slug}</code>
+                      </span>
+                      <span className="block max-w-64 truncate text-[11px] text-slate-500">
+                        {request.description || '—'}
+                      </span>
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <StatusPill status={request.status} />
+                      {request.adminNote && (
+                        <span className="mt-0.5 block max-w-40 truncate text-[11px] text-slate-500">
+                          {request.adminNote}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-3 text-slate-400">{when(request.createdAt)}</td>
+                    <td className="py-2.5">
+                      {request.status === 'pending' && (
+                        <div className="flex justify-end gap-1">
+                          <Button size="sm" variant="primary" onClick={() => setDecision({ request, status: 'approved' })}>
+                            approve
+                          </Button>
+                          <Button size="sm" variant="danger" onClick={() => setDecision({ request, status: 'rejected' })}>
+                            reject
+                          </Button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="space-y-2 md:hidden">
+            {visible.map((request) => (
+              <li key={request.id} className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm text-slate-100">{request.name}</span>
                   <StatusPill status={request.status} />
-                  {request.adminNote && <div className="muted small">{request.adminNote}</div>}
-                </td>
-                <td className="muted small">{when(request.createdAt)}</td>
-                <td className="right">
-                  {request.status === 'pending' && (
-                    <div className="row">
-                      <Button variant="primary" onClick={() => setDecision({ request, status: 'approved' })}>
-                        approve
-                      </Button>
-                      <Button variant="danger" onClick={() => setDecision({ request, status: 'rejected' })}>
-                        reject
-                      </Button>
-                    </div>
-                  )}
-                </td>
-              </tr>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {request.email} · {request.slug} · {when(request.createdAt)}
+                </p>
+                {request.status === 'pending' && (
+                  <div className="mt-2 flex gap-1">
+                    <Button size="sm" variant="primary" onClick={() => setDecision({ request, status: 'approved' })}>
+                      approve
+                    </Button>
+                    <Button size="sm" variant="danger" onClick={() => setDecision({ request, status: 'rejected' })}>
+                      reject
+                    </Button>
+                  </div>
+                )}
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </>
       )}
 
       <DecisionModal
@@ -587,9 +304,7 @@ function DecisionModal({
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            cancel
-          </Button>
+          <Button onClick={onClose}>cancel</Button>
           <Button
             variant={decision?.status === 'approved' ? 'primary' : 'danger'}
             onClick={() => void submit()}
@@ -600,14 +315,19 @@ function DecisionModal({
         </>
       }
     >
-      <div className="form-grid">
+      <div className="space-y-3">
         {decision?.status === 'approved' && (
           <Field label="Licence expiry" hint="empty = 30 days from today">
-            <input type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
+            <input
+              type="date"
+              value={expiresAt}
+              onChange={(event) => setExpiresAt(event.target.value)}
+              className="w-full rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 text-sm text-slate-100 focus:border-violet-500/70 focus:outline-none"
+            />
           </Field>
         )}
-        <Field label="Note to the requester" className="span-2">
-          <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
+        <Field label="Note to the requester">
+          <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>
       </div>
     </Modal>
@@ -627,6 +347,7 @@ function ComplaintsTab({
 }) {
   const [complaints, setComplaints] = useState<Complaint[]>([])
   const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState<'all' | ComplaintStatus>('all')
   const [editing, setEditing] = useState<Complaint | null>(null)
 
   const load = useCallback(async () => {
@@ -634,9 +355,7 @@ function ComplaintsTab({
     try {
       const result = await api.adminComplaints()
       setComplaints(result.complaints)
-      onCount(
-        result.complaints.filter((entry) => entry.status === 'open' || entry.status === 'in_progress').length,
-      )
+      onCount(result.complaints.filter((entry) => entry.status === 'open' || entry.status === 'in_progress').length)
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -648,63 +367,63 @@ function ComplaintsTab({
     void load()
   }, [load])
 
+  const visible = complaints.filter((complaint) => filter === 'all' || complaint.status === filter)
+
   return (
     <Card
-      title="Complaints"
+      title="Tickets"
       subtitle="Every ticket raised from a dashboard, newest first."
       actions={
-        <Button variant="ghost" onClick={() => void load()}>
-          refresh
-        </Button>
+        <>
+          <select
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as 'all' | ComplaintStatus)}
+            className="rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1.5 text-xs text-slate-300"
+          >
+            <option value="all">All</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+          <Button size="sm" variant="ghost" onClick={() => void load()} aria-label="refresh tickets">
+            <RefreshCw size={13} />
+          </Button>
+        </>
       }
     >
       {loading && complaints.length === 0 ? (
         <Spinner />
-      ) : complaints.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState title="No tickets" body="Nothing has been reported." />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th>From</th>
-              <th>Severity</th>
-              <th>Status</th>
-              <th>Raised</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {complaints.map((complaint) => (
-              <tr key={complaint.id}>
-                <td>
-                  <strong>{complaint.subject}</strong>
-                  <div className="muted small clamp">{complaint.message}</div>
-                </td>
-                <td className="muted small">
-                  {complaint.email}
-                  {complaint.appUid ? <div>{complaint.appUid}</div> : null}
-                </td>
-                <td>
-                  <Badge
-                    tone={
-                      complaint.severity === 'high' ? 'fail' : complaint.severity === 'low' ? 'muted' : 'warn'
-                    }
-                  >
+        <ul className="space-y-2">
+          {visible.map((complaint) => (
+            <li key={complaint.id} className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-slate-100">{complaint.subject}</p>
+                  <p className="text-[11px] text-slate-500">
+                    {complaint.email}
+                    {complaint.appUid ? ` · ${complaint.appUid}` : ''} · {when(complaint.createdAt)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Badge tone={complaint.severity === 'high' ? 'fail' : complaint.severity === 'low' ? 'muted' : 'warn'}>
                     {complaint.severity}
                   </Badge>
-                </td>
-                <td>
                   <StatusPill status={complaint.status} />
-                </td>
-                <td className="muted small">{when(complaint.createdAt)}</td>
-                <td className="right">
-                  <Button onClick={() => setEditing(complaint)}>triage</Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+              </div>
+              <p className="mt-1.5 line-clamp-2 text-xs text-slate-400">{complaint.message}</p>
+              <div className="mt-2">
+                <Button size="sm" onClick={() => setEditing(complaint)}>
+                  triage
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       <TriageModal
@@ -744,19 +463,6 @@ function TriageModal({
     setNote(complaint?.adminNote ?? '')
   }, [complaint])
 
-  const submit = async () => {
-    if (!complaint) return
-    setBusy(true)
-    try {
-      await api.updateComplaint(complaint.id, { status, note })
-      onDone('ticket updated')
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <Modal
       open={complaint !== null}
@@ -765,30 +471,47 @@ function TriageModal({
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            cancel
-          </Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+          <Button onClick={onClose}>cancel</Button>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={async () => {
+              if (!complaint) return
+              setBusy(true)
+              try {
+                await api.updateComplaint(complaint.id, { status, note })
+                onDone('ticket updated')
+              } catch (cause) {
+                onError(cause instanceof Error ? cause.message : String(cause))
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
             {busy ? 'saving…' : 'save'}
           </Button>
         </>
       }
     >
-      <div className="ticket-body">
-        <p>{complaint?.message}</p>
-        <div className="form-grid">
-          <Field label="Status">
-            <select value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="open">Open</option>
-              <option value="in_progress">In progress</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
-            </select>
-          </Field>
-          <Field label="Response" className="span-2">
-            <textarea rows={4} value={note} onChange={(event) => setNote(event.target.value)} />
-          </Field>
-        </div>
+      <p className="mb-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-xs leading-relaxed text-slate-300">
+        {complaint?.message}
+      </p>
+      <div className="space-y-3">
+        <Field label="Status">
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+            className="w-full rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 text-sm text-slate-100 focus:border-violet-500/70 focus:outline-none"
+          >
+            <option value="open">Open</option>
+            <option value="in_progress">In progress</option>
+            <option value="resolved">Resolved</option>
+            <option value="closed">Closed</option>
+          </select>
+        </Field>
+        <Field label="Response">
+          <TextArea value={note} onChange={(event) => setNote(event.target.value)} />
+        </Field>
       </div>
     </Modal>
   )
@@ -806,13 +529,12 @@ function DevelopersTab({
   onCount: (count: number) => void
 }) {
   const [developers, setDevelopers] = useState<DeveloperQuota[]>([])
+  const [users, setUsers] = useState<UserRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const [email, setEmail] = useState('')
-  const [credits, setCredits] = useState('30')
-  const [maxWorkspaces, setMaxWorkspaces] = useState('3')
-  const [maxLicenceDays, setMaxLicenceDays] = useState('30')
-  const [busy, setBusy] = useState(false)
   const [missing, setMissing] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [assigning, setAssigning] = useState<UserRecord | null>(null)
+  const [editing, setEditing] = useState<DeveloperQuota | null>(null)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -836,30 +558,10 @@ function DevelopersTab({
 
   useEffect(load, [load])
 
-  const create = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
+  const openPicker = async () => {
+    setPicking(true)
     try {
-      await api.createDeveloper({
-        email: email.trim(),
-        credits: Number(credits),
-        maxWorkspaces: Number(maxWorkspaces),
-        maxLicenceDays: Number(maxLicenceDays),
-      })
-      onDone(`${email.trim()} can now publish ${maxWorkspaces} workspace(s) on ${credits} licence-day(s)`)
-      setEmail('')
-      load()
-    } catch (cause) {
-      onError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const adjust = async (developer: DeveloperQuota, patch: { credits?: number; active?: boolean }) => {
-    try {
-      await api.updateDeveloper(developer.id, patch)
-      load()
+      setUsers((await api.adminUsers()).users)
     } catch (cause) {
       onError(cause instanceof Error ? cause.message : String(cause))
     }
@@ -868,85 +570,239 @@ function DevelopersTab({
   if (missing) {
     return (
       <Card title="Developer budgets" subtitle="Available on the v2 gateway.">
-        <p className="muted small">
-          This gateway generation does not carry developer budgets. Deploy v2 to assign licence-days
-          and workspace limits.
+        <p className="text-xs text-slate-400">
+          This gateway generation does not carry developer budgets. Deploy v2 to assign licence-days and workspace
+          limits.
         </p>
       </Card>
     )
   }
 
   return (
-    <div className="stack">
+    <div className="space-y-4">
       <Card
         title="Assign a budget"
-        subtitle="Accounts are ApexKit's. Create the account there, then say what it may publish."
-      >
-        <form className="row" onSubmit={create}>
-          <Field label="Account email">
-            <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="dev@company.com" />
-          </Field>
-          <Field label="Licence-days" hint="the developer's spend across all workspaces">
-            <input value={credits} onChange={(event) => setCredits(event.target.value)} inputMode="numeric" />
-          </Field>
-          <Field label="Workspaces">
-            <input value={maxWorkspaces} onChange={(event) => setMaxWorkspaces(event.target.value)} inputMode="numeric" />
-          </Field>
-          <Field label="Max days / workspace">
-            <input value={maxLicenceDays} onChange={(event) => setMaxLicenceDays(event.target.value)} inputMode="numeric" />
-          </Field>
-          <Button variant="primary" type="submit" disabled={busy || !email.trim()}>
-            {busy ? 'saving…' : 'Assign'}
+        subtitle="Accounts are ApexKit's. Pick one and say what it may publish."
+        actions={
+          <Button variant="primary" size="sm" onClick={() => void openPicker()}>
+            <UserPlus size={13} /> Select account
           </Button>
-        </form>
+        }
+      >
+        <p className="text-xs text-slate-400">
+          A budget is licence-days, a workspace count and a per-workspace cap. Every day a workspace is licensed
+          for is drawn from the pool.
+        </p>
       </Card>
 
       <Card title="Developers" subtitle="Each row is one ApexKit account and what it may spend.">
-        {loading ? (
+        {loading && developers.length === 0 ? (
           <Spinner />
         ) : developers.length === 0 ? (
-          <EmptyState title="No developers yet" body="Assign a budget to an ApexKit account above." />
+          <EmptyState
+            title="No developers yet"
+            body="Assign a budget to an ApexKit account to let it publish workspaces."
+            action={
+              <Button variant="primary" onClick={() => void openPicker()}>
+                <UserPlus size={14} /> Select account
+              </Button>
+            }
+          />
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Workspaces</th>
-                <th>Licence-days left</th>
-                <th>Max / workspace</th>
-                <th>State</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {developers.map((developer) => (
-                <tr key={developer.id}>
-                  <td>
-                    <strong>{developer.email}</strong>
-                    <div className="muted small">#{developer.id}</div>
-                  </td>
-                  <td>
-                    {developer.usedWorkspaces} / {developer.maxWorkspaces || '∞'}
-                  </td>
-                  <td>{developer.credits}</td>
-                  <td>{developer.maxLicenceDays || '∞'}</td>
-                  <td>
+          <ul className="space-y-2">
+            {developers.map((developer) => (
+              <li key={developer.id} className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-slate-100">{developer.email}</p>
+                    <p className="font-mono text-[11px] text-slate-500">
+                      #{developer.id}
+                      {developer.userId ? ` · apex #${developer.userId}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
                     <Badge tone={developer.active ? 'accent' : 'muted'}>
                       {developer.active ? 'active' : 'suspended'}
                     </Badge>
-                  </td>
-                  <td className="row">
-                    <Button onClick={() => adjust(developer, { credits: developer.credits + 30 })}>+30 days</Button>
-                    <Button onClick={() => adjust(developer, { active: !developer.active })}>
-                      {developer.active ? 'Suspend' : 'Restore'}
+                    <Button size="sm" onClick={() => setEditing(developer)} aria-label={`edit ${developer.email}`}>
+                      <Pencil size={12} /> edit
                     </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Meter
+                    used={developer.usedWorkspaces}
+                    max={developer.maxWorkspaces}
+                    label="workspaces"
+                    tone={
+                      developer.maxWorkspaces > 0 && developer.usedWorkspaces >= developer.maxWorkspaces
+                        ? 'fail'
+                        : 'accent'
+                    }
+                  />
+                  <div className="flex items-baseline justify-between text-[11px] text-slate-400">
+                    <span>
+                      licence-days left <strong className="text-slate-200">{developer.credits}</strong>
+                    </span>
+                    <span>{developer.maxLicenceDays > 0 ? `${developer.maxLicenceDays}d / workspace` : 'no cap'}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
+
+      <UserPickerModal
+        open={picking}
+        users={users}
+        selectedEmail={null}
+        excludedEmails={developers.map((developer) => developer.email)}
+        onClose={() => setPicking(false)}
+        subtitle="Pick the ApexKit account that should be able to publish workspaces."
+        onSelect={(picked) => {
+          setPicking(false)
+          setAssigning(picked)
+        }}
+      />
+
+      {assigning && (
+        <BudgetModal
+          api={api}
+          account={assigning}
+          developer={null}
+          onClose={() => setAssigning(null)}
+          onSaved={(message) => {
+            setAssigning(null)
+            onDone(message)
+            load()
+          }}
+          onError={onError}
+        />
+      )}
+
+      {editing && (
+        <BudgetModal
+          api={api}
+          account={{ id: editing.userId, email: editing.email, role: 'client', name: null }}
+          developer={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            setEditing(null)
+            onDone(message)
+            load()
+          }}
+          onError={onError}
+        />
+      )}
     </div>
   )
 }
+
+function BudgetModal({
+  api,
+  account,
+  developer,
+  onClose,
+  onSaved,
+  onError,
+}: {
+  api: Api
+  account: UserRecord
+  developer: DeveloperQuota | null
+  onClose: () => void
+  onSaved: (message: string) => void
+  onError: (message: string) => void
+}) {
+  const [credits, setCredits] = useState(String(developer?.credits ?? 30))
+  const [maxWorkspaces, setMaxWorkspaces] = useState(String(developer?.maxWorkspaces ?? 3))
+  const [maxLicenceDays, setMaxLicenceDays] = useState(String(developer?.maxLicenceDays ?? 30))
+  const [active, setActive] = useState(developer?.active ?? true)
+  const [busy, setBusy] = useState(false)
+
+  const save = async () => {
+    setBusy(true)
+    try {
+      if (developer) {
+        await api.updateDeveloper(developer.id, {
+          credits: Number(credits),
+          maxWorkspaces: Number(maxWorkspaces),
+          maxLicenceDays: Number(maxLicenceDays),
+          active,
+        })
+        onSaved(`${developer.email} updated`)
+      } else {
+        await api.createDeveloper({
+          email: account.email,
+          credits: Number(credits),
+          maxWorkspaces: Number(maxWorkspaces),
+          maxLicenceDays: Number(maxLicenceDays),
+        })
+        onSaved(`${account.email} can now publish workspaces`)
+      }
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      open
+      title={developer ? `Edit budget · ${developer.email}` : 'Assign a budget'}
+      subtitle={developer ? undefined : account.email}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={() => void save()} disabled={busy}>
+            {busy ? 'saving…' : developer ? 'Save budget' : 'Assign budget'}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label="Licence-days" hint="the pool every licence is drawn from">
+          <TextInput value={credits} onChange={(event) => setCredits(event.target.value)} inputMode="numeric" />
+        </Field>
+        <Field label="Workspaces" hint="0 = no limit">
+          <TextInput
+            value={maxWorkspaces}
+            onChange={(event) => setMaxWorkspaces(event.target.value)}
+            inputMode="numeric"
+          />
+        </Field>
+        <Field label="Max days / workspace" hint="0 = no limit">
+          <TextInput
+            value={maxLicenceDays}
+            onChange={(event) => setMaxLicenceDays(event.target.value)}
+            inputMode="numeric"
+          />
+        </Field>
+        {developer && (
+          <Field label="State">
+            <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={active}
+                onChange={(event) => setActive(event.target.checked)}
+                className="size-4 accent-violet-500"
+              />
+              <span className="text-slate-300">{active ? 'active' : 'suspended'}</span>
+            </label>
+          </Field>
+        )}
+      </div>
+      {!developer && (
+        <p className="mt-3 flex items-start gap-1.5 text-[11px] text-slate-500">
+          <Plus size={12} className="mt-0.5 shrink-0" />
+          The account already exists in ApexKit. This only records what it may publish.
+        </p>
+      )}
+    </Modal>
+  )
+}
+

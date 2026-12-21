@@ -482,6 +482,52 @@ try {
   const row = (adminList.developers ?? []).find((entry) => entry.email === devEmail)
   check('the admin sees the developer’s usage', row?.usedWorkspaces === 2 && row?.credits === 3)
 
+  // A developer manages the versions and webhooks of a workspace they own: ownership is the gate,
+  // not the role. A foreign uid answers 404, never 403.
+  const devSchema = JSON.parse((await asDev(`/api/apps/${devUid}/schemas?version=0.1.0`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(bundle),
+  }, 201)).text)
+  const devDownload = await asDev(`/api/apps/${devUid}/schemas/${devSchema.id}/download`, {}, 200)
+  check('a developer downloads their own stored bundle', sameDocument(devDownload.text, JSON.stringify(bundle)))
+  const devHook = JSON.parse((await asDev(`/api/apps/${devUid}/webhooks`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: receiver.url, events: ['schema.verified'] }),
+  }, 201)).text)
+  check('a developer adds a webhook to their own workspace', String(devHook.secret ?? '').startsWith('whsec_'))
+  const devPing = JSON.parse((await asDev(`/api/apps/${devUid}/webhooks/${devHook.id}/test`, { method: 'POST' }, 200)).text)
+  check('a developer tests their own webhook', (devPing.deliveries ?? []).some((entry) => entry.event === 'ping'))
+  await asDev(`/api/apps/${devUid}/webhooks/${devHook.id}`, { method: 'DELETE' }, 200)
+  const afterHook = JSON.parse((await asDev(`/api/apps/${devUid}/webhooks`, {}, 200)).text)
+  check('a developer removes their own webhook', afterHook.count === 0)
+
+  const devRejected = JSON.parse((await asDev(`/api/apps/${devUid}/schemas/${devSchema.id}/reject`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ reason: 'e2e rejection' }),
+  }, 200)).text)
+  check('a developer rejects their own version', devRejected.schema?.verified === false)
+  await asDev(`/api/apps/${devUid}/schemas/${devSchema.id}`, { method: 'DELETE' }, 200)
+  const gone = await asDev(`/api/apps/${devUid}/schemas/${devSchema.id}/download`, {}, 404)
+  check('deleting a version takes its stored document with it', gone.status === 404)
+  const foreignBundle = await asDev(`/api/apps/${slug}/schemas/${schema.id}/download`, {}, 404)
+  check('a developer cannot download another owner’s bundle', foreignBundle.status === 404)
+
+  // The pickers read every ApexKit account, not only the ones that already hold a budget.
+  const accounts = await call('/api/admin/users', { headers: { authorization: `Bearer ${apexToken}` } }, 200)
+  const listed = JSON.parse(accounts.text)
+  check(
+    'the admin lists every ApexKit account',
+    (listed.users ?? []).some((entry) => entry.email === devEmail) &&
+      (listed.users ?? []).some((entry) => entry.email === clientEmail),
+    String(listed.count),
+  )
+  check('the account list carries a role per row', (listed.users ?? []).every((entry) => typeof entry.role === 'string'))
+  const machineUsers = await call('/api/admin/users', {}, 401)
+  check('the account directory refuses the machine token', machineUsers.status === 401 || machineUsers.status === 403)
+
   await asAdmin(`/api/admin/developers/${budget.id}`, {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },

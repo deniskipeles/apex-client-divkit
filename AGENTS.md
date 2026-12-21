@@ -547,6 +547,17 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   admin session; `/api/admin/**` is **session-only**, so a CI token cannot read the admin UI.
   `/api/workspaces/**` is public because a handset has no credentials — verification, expiry and
   revocation are the access control.
+- **Ownership gates the versions and webhooks, not the role.** `download`, `reject`, version
+  `DELETE` and the three webhook routes go through `workspaceCaller` + `assertOwns`, so a
+  developer manages their own bundle and its hooks while a foreign uid answers `404`; before that
+  they were `guardAdminAccess`, which locked the App Studio developer out of the very workflow it
+  exists for. `deleteSchema` also deletes the stored `jsonFile`, so a deleted version leaves no
+  document behind (`deleteApp` reaches it through `deleteSchemaRecord`, so an app delete frees
+  them too). `createApp` records the caller as `owner_id`/`owner_email` (the admin may override),
+  which is what makes `listApps` ownership-scoped for a developer.
+- `GET /api/admin/users` is the account directory behind the dashboard's pickers: it forwards to
+  ApexKit's `/api/v1/admin/users` with the **caller's** bearer (the machine token means nothing to
+  ApexKit), so it is a session-admin route and lists every account, whatever its role.
 - Webhooks: `app.created|updated|deleted`, `schema.uploaded|verified|rejected|deleted`, plus
   `ping` from the dashboard test button, which **bypasses the subscription filter** (it used to be
   filtered out, so the test button silently delivered nothing on a filtered endpoint).
