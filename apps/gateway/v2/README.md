@@ -114,7 +114,7 @@ sandbox's 1000 ms CPU budget.
 | `APEX_WORKSPACE_KEY` | default APXW key — 64 hex, 32-byte base64 or a passphrase |
 | `GATEWAY_ADMIN_EMAILS` | comma-separated emails that always act as admins |
 | `GATEWAY_PUBLIC_URL` | public base for share links and QR codes; defaults to `<origin>/api/v1/run/gateway` |
-| `BASE_URL` | ApexKit's own base URL, when it is not the request origin |
+| `BASE_URL` | ApexKit's own base URL, when it is not the request origin. ApexKit sets this itself from `x-forwarded-proto` + its bind address, so behind a proxy it reads `https://127.0.0.1:<port>`; that value is ignored in favour of a routable `x-forwarded-host` and loopback is always plain `http` |
 
 An app's own `workspaceKey` beats `APEX_WORKSPACE_KEY`, so a key rotation needs no re-upload.
 

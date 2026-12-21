@@ -233,7 +233,7 @@ async function settingsFor(origin: string): Promise<Settings> {
     readSetting('BASE_URL'),
   ])
   return {
-    baseUrl: baseUrl || origin,
+    baseUrl: baseUrlFor(origin, baseUrl),
     publicUrl: (publicUrl || `${origin}/api/v1/run/gateway`).replace(/\/+$/, ''),
     adminToken,
     adminEmails: adminEmails
@@ -1745,12 +1745,53 @@ async function contextFor(c: Context) {
   return { settings, base: settings.publicUrl }
 }
 
+const LOOPBACK_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)(:\d+)?$/i
+
+/**
+ * The URL the function calls ApexKit on. ApexKit sets `BASE_URL` itself from
+ * `x-forwarded-proto` and its own bind address, so behind a proxy it reads
+ * `https://127.0.0.1:<port>` — a scheme nothing listens on, which failed every sign-in with
+ * "error sending request". A loopback listener is plain HTTP, and when the request carries a
+ * routable forwarded host, that host is the address a caller can actually reach.
+ */
+function baseUrlFor(origin: string, configured: string): string {
+  if (!configured) return origin
+  let parsed: URL
+  try {
+    parsed = new URL(configured)
+  } catch {
+    return origin
+  }
+  if (!LOOPBACK_HOST.test(parsed.host)) return parsed.origin
+  const requestHost = (() => {
+    try {
+      return new URL(origin).host
+    } catch {
+      return ''
+    }
+  })()
+  if (!LOOPBACK_HOST.test(requestHost)) return origin
+  // Built as a string: the sandbox's URL polyfill ignores a `protocol` assignment.
+  return `http://${parsed.host}`
+}
+
+function firstHeader(c: Context, name: string): string {
+  return (c.req.header(name) ?? '').split(',')[0].trim()
+}
+
+/**
+ * The origin the function calls ApexKit on. A proxy in front of ApexKit forwards its own scheme
+ * (`x-forwarded-proto: https`) but may leave a loopback host, and composing the two produced
+ * `https://127.0.0.1:8090` — a URL nothing listens on, so every sign-in failed with
+ * "error sending request". A loopback listener is plain HTTP, so the forwarded scheme is dropped
+ * for it; `BASE_URL` overrides the whole derivation when ApexKit is reachable under another name.
+ */
 function originOf(c: Context): string {
   const url = new URL(c.req.url)
-  const forwardedProto = c.req.header('x-forwarded-proto')
-  const proto = forwardedProto ? forwardedProto.split(',')[0].trim() : url.protocol.replace(':', '')
-  const host = c.req.header('x-forwarded-host') ?? c.req.header('host') ?? url.host
-  return `${proto}://${host}`
+  const forwardedProto = firstHeader(c, 'x-forwarded-proto')
+  const proto = forwardedProto || url.protocol.replace(':', '')
+  const host = firstHeader(c, 'x-forwarded-host') || firstHeader(c, 'host') || url.host
+  return `${LOOPBACK_HOST.test(host) ? 'http' : proto}://${host}`
 }
 
 async function jsonBody(c: Context): Promise<Record<string, unknown>> {
