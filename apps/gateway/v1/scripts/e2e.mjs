@@ -5,7 +5,7 @@
  *   GATEWAY_URL=http://127.0.0.1:8090/api/v1/run/gateway \
  *   GATEWAY_ADMIN_TOKEN=dev-token \
  *   APEX_WORKSPACE_KEY=<64 hex> \
- *   node apps/gateway/scripts/e2e.mjs
+ *   node apps/gateway/v1/scripts/e2e.mjs
  *
  * Proves the whole promise: a plain JSON upload is stored, is NOT served while unverified,
  * is served as an APXW bundle once verified, and fires a signed webhook. The document is

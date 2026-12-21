@@ -1,0 +1,2058 @@
+/**
+ * The workspace gateway, as one ApexKit edge function.
+ *
+ * ApexKit transpiles the TypeScript on every invocation and resolves `https://` imports itself, so
+ * this file is the whole deployment: no bundler, no `node_modules`, no build step. Routing is
+ * Hono; hashing, HMACs and randomness come from `node:crypto`; gzip and AES-256-GCM (which the
+ * sandbox's `node:crypto` and `crypto.subtle` do not implement) come from two pinned ESM modules.
+ *
+ * Reach it at `<origin>/api/v1/run/gateway/<path>`: the handset's `GATEWAY_URL` is
+ * `<origin>/api/v1/run/gateway/api/workspaces`, the dashboard's API base is
+ * `<origin>/api/v1/run/gateway`.
+ *
+ * Configuration is read through `$env` (the sandbox's only route to secrets):
+ *
+ *   GATEWAY_ADMIN_TOKEN   bearer token for `/api/apps/**`; empty disables the admin API (503)
+ *   APEX_WORKSPACE_KEY    default APXW key (64 hex, base64 or passphrase)
+ *   GATEWAY_ADMIN_EMAILS  comma-separated emails that always act as admins
+ *   GATEWAY_PUBLIC_URL    public base for share links and QR codes
+ *   BASE_URL              ApexKit's own base URL, when it is not the request origin
+ */
+import { Hono } from 'https://esm.sh/hono@4.6.14'
+import { gzipSync } from 'https://esm.sh/fflate@0.8.2'
+import { gcm } from 'https://esm.sh/@noble/ciphers@1.2.0/aes'
+import { renderSVG } from 'https://esm.sh/uqr@0.1.3'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
+
+// --- types ------------------------------------------------------------------------------------
+
+type AppStatus = 'draft' | 'active' | 'expired' | 'revoked'
+
+interface WebhookEndpoint {
+  id: string
+  url: string
+  events: string[]
+  secret: string
+  active: boolean
+  createdAt: string
+}
+
+interface WebhookDelivery {
+  id: string
+  event: string
+  url: string
+  ok: boolean
+  status: number | null
+  error: string | null
+  attempts: number
+  at: string
+}
+
+interface AppRecord {
+  id: string
+  uid: string
+  name: string
+  description: string
+  version: string | null
+  schemaId: string | null
+  verified: boolean
+  manifestId: string | null
+  workspaceKey: string | null
+  ownerId: string | null
+  ownerEmail: string | null
+  expiresAt: string | null
+  revoked: boolean
+  plan: string
+  webhooks: WebhookEndpoint[]
+  webhookLog: WebhookDelivery[]
+  publishedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+interface SchemaRecord {
+  id: string
+  appId: string
+  name: string
+  version: string
+  jsonFile: string
+  sha256: string
+  size: number
+  verified: boolean
+  verifiedAt: string | null
+  notes: string
+  uploadedAt: string
+}
+
+type RequestStatus = 'pending' | 'approved' | 'rejected'
+
+interface WorkspaceRequest {
+  id: string
+  userId: string
+  email: string
+  name: string
+  slug: string
+  description: string
+  platform: string
+  status: RequestStatus
+  adminNote: string
+  appUid: string | null
+  createdAt: string
+  updatedAt: string
+  decidedAt: string | null
+}
+
+interface Complaint {
+  id: string
+  userId: string
+  email: string
+  subject: string
+  message: string
+  category: string
+  severity: 'low' | 'normal' | 'high'
+  appUid: string | null
+  status: 'open' | 'in_progress' | 'resolved' | 'closed'
+  adminNote: string
+  createdAt: string
+  updatedAt: string
+}
+
+interface UserRecord {
+  id: string
+  email: string
+  role: string
+  metadata: Record<string, unknown> | null
+}
+
+interface SessionUser {
+  id: string
+  email: string
+  name?: string
+  role: 'admin' | 'client'
+}
+
+/** What the runtime hands the handler; `auth` is ApexKit's verified bearer identity. */
+interface EdgeRequest {
+  url: string
+  method: string
+  headers: Headers
+  auth?: { id?: unknown; email?: unknown; role?: unknown } | null
+  json(): Promise<unknown>
+  text(): Promise<string>
+  arrayBuffer(): Promise<ArrayBuffer>
+}
+
+// --- configuration ----------------------------------------------------------------------------
+
+const APPS = 'apps'
+const SCHEMAS = 'json_schemas'
+const REQUESTS = 'workspace_requests'
+const COMPLAINTS = 'complaints'
+const COLLECTIONS = [APPS, SCHEMAS, REQUESTS, COMPLAINTS]
+const PER_PAGE = 200
+const MAX_SCHEMA_BYTES = 5 * 1024 * 1024
+const UID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,48}$/
+const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const JSON_TYPE = 'application/json; charset=utf-8'
+const APXW_MAGIC = [0x41, 0x50, 0x58, 0x57]
+const APXW_VERSION = 1
+const NONCE_BYTES = 12
+
+const WEBHOOK_EVENTS = [
+  'app.created',
+  'app.updated',
+  'app.deleted',
+  'schema.uploaded',
+  'schema.verified',
+  'schema.rejected',
+  'schema.deleted',
+] as const
+
+type WebhookEvent = (typeof WEBHOOK_EVENTS)[number]
+
+interface Settings {
+  baseUrl: string
+  publicUrl: string
+  adminToken: string
+  adminEmails: string[]
+  workspaceKey: string
+}
+
+async function readSetting(key: string): Promise<string> {
+  try {
+    const value = await $env.get(key)
+    return typeof value === 'string' ? value.trim() : ''
+  } catch {
+    return ''
+  }
+}
+
+/** One `$env` read per invocation; the sandbox rebuilds the runtime on every request. */
+async function settingsFor(origin: string): Promise<Settings> {
+  const [adminToken, workspaceKey, adminEmails, publicUrl, baseUrl] = await Promise.all([
+    readSetting('GATEWAY_ADMIN_TOKEN'),
+    readSetting('APEX_WORKSPACE_KEY'),
+    readSetting('GATEWAY_ADMIN_EMAILS'),
+    readSetting('GATEWAY_PUBLIC_URL'),
+    readSetting('BASE_URL'),
+  ])
+  return {
+    baseUrl: baseUrl || origin,
+    publicUrl: (publicUrl || `${origin}/api/v1/run/gateway`).replace(/\/+$/, ''),
+    adminToken,
+    adminEmails: adminEmails
+      .split(',')
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+    workspaceKey,
+  }
+}
+
+// --- errors and replies -----------------------------------------------------------------------
+
+/** An error that carries the status the router answers with. */
+class GatewayError extends Error {
+  status: number
+  data?: Record<string, unknown>
+
+  constructor(status: number, message: string, data?: Record<string, unknown>) {
+    super(message)
+    this.name = 'GatewayError'
+    this.status = status
+    this.data = data
+  }
+}
+
+function fail(status: number, message: string, data?: Record<string, unknown>): never {
+  throw new GatewayError(status, message, data)
+}
+
+const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type, if-none-match',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+  'access-control-expose-headers': 'etag, x-apex-version, x-apex-sha256',
+}
+
+const withCors = (headers: Record<string, string> = {}) => ({ ...CORS_HEADERS, ...headers })
+
+// --- bytes, digests and the APXW container ------------------------------------------------------
+
+const encoder = new TextEncoder()
+const decoder = new TextDecoder()
+
+function sha256Hex(input: Uint8Array | string): string {
+  return createHash('sha256').update(input).digest('hex')
+}
+
+function hmacSha256Hex(secret: string, body: string): string {
+  return createHmac('sha256', secret).update(body).digest('hex')
+}
+
+function randomHex(bytes: number): string {
+  return randomBytes(bytes).toString('hex')
+}
+
+function toBase64(bytes: Uint8Array): string {
+  return Buffer.from(bytes).toString('base64')
+}
+
+function fromBase64(value: string): Uint8Array {
+  return new Uint8Array(Buffer.from(value, 'base64'))
+}
+
+/** Compares two secrets without an early exit; `timingSafeEqual` is not in the sandbox. */
+function sameSecret(left: string, right: string): boolean {
+  if (!left || !right) return false
+  const a = new Uint8Array(createHash('sha256').update(left).digest())
+  const b = new Uint8Array(createHash('sha256').update(right).digest())
+  let diff = 0
+  for (let index = 0; index < a.length; index += 1) diff |= a[index] ^ b[index]
+  return diff === 0
+}
+
+/** 64 hex, a 32-byte base64 string, or a passphrase hashed to 32 bytes. */
+function workspaceKeyFrom(value: string | null | undefined): Uint8Array | null {
+  const trimmed = (value ?? '').trim()
+  if (!trimmed) return null
+  if (/^[0-9a-fA-F]{64}$/.test(trimmed)) {
+    const bytes = new Uint8Array(32)
+    for (let index = 0; index < 32; index += 1) {
+      bytes[index] = Number.parseInt(trimmed.slice(index * 2, index * 2 + 2), 16)
+    }
+    return bytes
+  }
+  if (/^[A-Za-z0-9+/]{43}=$/.test(trimmed)) return fromBase64(trimmed)
+  return new Uint8Array(createHash('sha256').update(trimmed).digest())
+}
+
+/**
+ * `"APXW" | version | nonce | AES-256-GCM(gzip(bundle))`, byte-compatible with
+ * `engine/workspace/WorkspaceCipher.kt`.
+ */
+function sealWorkspaceBin(json: string, key: Uint8Array): Uint8Array {
+  if (key.length !== 32) fail(500, 'the workspace key must be 32 bytes')
+  const nonce = new Uint8Array(randomBytes(NONCE_BYTES))
+  const sealed = gcm(key, nonce).encrypt(gzipSync(encoder.encode(json)))
+  const out = new Uint8Array(5 + NONCE_BYTES + sealed.length)
+  out.set([...APXW_MAGIC, APXW_VERSION], 0)
+  out.set(nonce, 5)
+  out.set(sealed, 5 + NONCE_BYTES)
+  return out
+}
+
+function isWorkspaceBin(bytes: Uint8Array): boolean {
+  return (
+    bytes.length > APXW_MAGIC.length + 1 + NONCE_BYTES + 16 &&
+    APXW_MAGIC.every((byte, index) => bytes[index] === byte)
+  )
+}
+
+// --- rows and records --------------------------------------------------------------------------
+
+interface Row {
+  id: string | number
+  data?: Record<string, unknown>
+  created?: string
+  updated?: string
+}
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '')
+const maybeText = (value: unknown): string | null => (typeof value === 'string' && value ? value : null)
+const bool = (value: unknown): boolean => value === true
+const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
+
+/** SQLite writes `YYYY-MM-DD HH:MM:SS`; the dashboard and the ETags want ISO instants. */
+function toIso(value: string | null | undefined, fallback: string): string {
+  if (!value) return fallback
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return `${value.replace(' ', 'T')}.000Z`
+  return value
+}
+
+const epoch = new Date(0).toISOString()
+
+async function listRows(collection: string, filter?: Record<string, unknown>): Promise<Row[]> {
+  const rows: Row[] = []
+  for (let page = 1; ; page += 1) {
+    const result = await $db.records.list(collection, {
+      page,
+      per_page: PER_PAGE,
+      ...(filter ? { filter } : {}),
+    })
+    const items = (result?.items ?? []) as Row[]
+    rows.push(...items)
+    if (items.length < PER_PAGE) return rows
+    if (rows.length >= (result?.total ?? 0)) return rows
+  }
+}
+
+async function getRow(collection: string, id: string): Promise<Row | null> {
+  const row = (await $db.records.get(collection, id)) as Row | null
+  return row ?? null
+}
+
+function toApp(row: Row): AppRecord {
+  const data = row.data ?? {}
+  const fallback = toIso(row.updated ?? row.created, epoch)
+  return {
+    id: String(row.id),
+    uid: text(data.uid),
+    name: text(data.name),
+    description: text(data.description),
+    version: maybeText(data.version),
+    schemaId: maybeText(data.schema_id),
+    verified: bool(data.verified),
+    manifestId: maybeText(data.manifest_id),
+    workspaceKey: maybeText(data.workspace_key),
+    ownerId: maybeText(data.owner_id),
+    ownerEmail: maybeText(data.owner_email),
+    expiresAt: maybeText(data.expires_at),
+    revoked: bool(data.revoked),
+    plan: text(data.plan) || 'standard',
+    webhooks: list<WebhookEndpoint>(data.webhooks),
+    webhookLog: list<WebhookDelivery>(data.webhook_log),
+    publishedAt: maybeText(data.published_at),
+    createdAt: toIso(row.created, fallback),
+    updatedAt: toIso(row.updated ?? row.created, fallback),
+  }
+}
+
+function toSchema(row: Row): SchemaRecord {
+  const data = row.data ?? {}
+  const fallback = toIso(row.updated ?? row.created, epoch)
+  return {
+    id: String(row.id),
+    appId: text(data.app_id),
+    name: text(data.name),
+    version: text(data.version),
+    jsonFile: text(data.json_file),
+    sha256: text(data.sha256),
+    size: typeof data.size === 'number' ? data.size : 0,
+    verified: bool(data.verified),
+    verifiedAt: maybeText(data.verified_at),
+    notes: text(data.notes),
+    uploadedAt: toIso(text(data.uploaded_at) || row.created, fallback),
+  }
+}
+
+function toRequest(row: Row): WorkspaceRequest {
+  const data = row.data ?? {}
+  const fallback = toIso(row.updated ?? row.created, epoch)
+  return {
+    id: String(row.id),
+    userId: text(data.user_id),
+    email: text(data.email),
+    name: text(data.name),
+    slug: text(data.slug),
+    description: text(data.description),
+    platform: text(data.platform),
+    status: (text(data.status) || 'pending') as RequestStatus,
+    adminNote: text(data.admin_note),
+    appUid: maybeText(data.app_uid),
+    createdAt: toIso(text(data.created_at) || row.created, fallback),
+    updatedAt: toIso(text(data.updated_at) || row.updated, fallback),
+    decidedAt: maybeText(data.decided_at),
+  }
+}
+
+function toComplaint(row: Row): Complaint {
+  const data = row.data ?? {}
+  const fallback = toIso(row.updated ?? row.created, epoch)
+  return {
+    id: String(row.id),
+    userId: text(data.user_id),
+    email: text(data.email),
+    subject: text(data.subject),
+    message: text(data.message),
+    category: text(data.category) || 'general',
+    severity: (text(data.severity) || 'normal') as Complaint['severity'],
+    appUid: maybeText(data.app_uid),
+    status: (text(data.status) || 'open') as Complaint['status'],
+    adminNote: text(data.admin_note),
+    createdAt: toIso(text(data.created_at) || row.created, fallback),
+    updatedAt: toIso(text(data.updated_at) || row.updated, fallback),
+  }
+}
+
+// --- apps -------------------------------------------------------------------------------------
+
+async function listApps(): Promise<AppRecord[]> {
+  const rows = await listRows(APPS)
+  return rows.map(toApp).sort((left, right) => left.uid.localeCompare(right.uid))
+}
+
+async function getApp(uid: string): Promise<AppRecord | null> {
+  const rows = await listRows(APPS, { uid })
+  return rows.length > 0 ? toApp(rows[0]) : null
+}
+
+async function requireApp(uid: string): Promise<AppRecord> {
+  const app = await getApp(uid)
+  if (!app) fail(404, `unknown app "${uid}"`)
+  return app
+}
+
+interface AppInput {
+  uid: string
+  name: string
+  description: string
+  manifestId?: string | null
+  workspaceKey?: string | null
+  ownerId?: string | null
+  ownerEmail?: string | null
+  expiresAt?: string | null
+  plan?: string
+}
+
+async function createApp(input: AppInput): Promise<AppRecord> {
+  const created = await $db.records.create(APPS, {
+    uid: input.uid,
+    name: input.name,
+    description: input.description,
+    version: null,
+    schema_id: null,
+    verified: false,
+    manifest_id: input.manifestId ?? null,
+    workspace_key: input.workspaceKey ?? null,
+    owner_id: input.ownerId ?? null,
+    owner_email: input.ownerEmail ?? null,
+    expires_at: input.expiresAt ?? null,
+    revoked: false,
+    plan: input.plan ?? 'standard',
+    webhooks: [],
+    webhook_log: [],
+    published_at: null,
+  })
+  const row = await getRow(APPS, String(created.id))
+  return toApp(row ?? { id: created.id, data: {} })
+}
+
+async function updateApp(uid: string, patch: Partial<AppRecord>): Promise<AppRecord> {
+  const app = await requireApp(uid)
+  const data: Record<string, unknown> = {}
+  const assign = (key: string, value: unknown) => {
+    if (value !== undefined) data[key] = value
+  }
+  assign('name', patch.name)
+  assign('description', patch.description)
+  assign('version', patch.version)
+  assign('schema_id', patch.schemaId)
+  assign('verified', patch.verified)
+  assign('manifest_id', patch.manifestId)
+  assign('workspace_key', patch.workspaceKey)
+  assign('owner_id', patch.ownerId)
+  assign('owner_email', patch.ownerEmail)
+  assign('expires_at', patch.expiresAt)
+  assign('revoked', patch.revoked)
+  assign('plan', patch.plan)
+  assign('webhooks', patch.webhooks)
+  assign('webhook_log', patch.webhookLog)
+  assign('published_at', patch.publishedAt)
+  if (Object.keys(data).length > 0) await $db.records.update(APPS, app.id, data)
+  const row = await getRow(APPS, app.id)
+  return toApp(row ?? { id: app.id, data: {} })
+}
+
+async function deleteApp(uid: string): Promise<void> {
+  const app = await getApp(uid)
+  if (app) await $db.records.delete(APPS, app.id)
+}
+
+// --- schemas ----------------------------------------------------------------------------------
+
+async function listSchemas(appId: string): Promise<SchemaRecord[]> {
+  const rows = await listRows(SCHEMAS, { app_id: appId })
+  return rows
+    .map(toSchema)
+    .sort((left, right) => right.uploadedAt.localeCompare(left.uploadedAt) || Number(right.id) - Number(left.id))
+}
+
+async function getSchema(id: string): Promise<SchemaRecord | null> {
+  const row = await getRow(SCHEMAS, id)
+  return row ? toSchema(row) : null
+}
+
+async function requireSchema(app: AppRecord, schemaId: string): Promise<SchemaRecord> {
+  const schema = await getSchema(schemaId)
+  if (!schema || schema.appId !== app.uid) fail(404, `app "${app.uid}" has no schema ${schemaId}`)
+  return schema
+}
+
+interface SchemaInput {
+  appId: string
+  name: string
+  version: string
+  jsonFile: string
+  sha256: string
+  size: number
+  notes?: string
+  uploadedAt?: string
+}
+
+async function createSchema(input: SchemaInput): Promise<SchemaRecord> {
+  const created = await $db.records.create(SCHEMAS, {
+    app_id: input.appId,
+    name: input.name,
+    version: input.version,
+    json_file: input.jsonFile,
+    sha256: input.sha256,
+    size: input.size,
+    verified: false,
+    verified_at: null,
+    notes: input.notes ?? '',
+    uploaded_at: input.uploadedAt ?? new Date().toISOString(),
+  })
+  const row = await getRow(SCHEMAS, String(created.id))
+  return toSchema(row ?? { id: created.id, data: {} })
+}
+
+async function updateSchema(id: string, patch: Partial<SchemaRecord>): Promise<SchemaRecord> {
+  const schema = await getSchema(id)
+  if (!schema) fail(404, `unknown schema "${id}"`)
+  const data: Record<string, unknown> = {}
+  if (patch.verified !== undefined) data.verified = patch.verified
+  if (patch.verifiedAt !== undefined) data.verified_at = patch.verifiedAt
+  if (patch.notes !== undefined) data.notes = patch.notes
+  if (patch.name !== undefined) data.name = patch.name
+  if (Object.keys(data).length > 0) await $db.records.update(SCHEMAS, schema.id, data)
+  const row = await getRow(SCHEMAS, schema.id)
+  return toSchema(row ?? { id: schema.id, data: {} })
+}
+
+async function deleteSchema(id: string): Promise<void> {
+  await $db.records.delete(SCHEMAS, id)
+}
+
+// --- stored documents -------------------------------------------------------------------------
+
+async function storeJson(bytes: Uint8Array, filename: string): Promise<string> {
+  const stored = await $files.save(filename, toBase64(bytes), 'application/json')
+  return stored.filename
+}
+
+async function readJson(schema: SchemaRecord): Promise<string> {
+  if (!schema.jsonFile) fail(500, `schema ${schema.id} has no stored document`)
+  return decoder.decode(fromBase64(await $files.read(schema.jsonFile)))
+}
+
+// --- webhooks ---------------------------------------------------------------------------------
+
+interface Notify {
+  (): Promise<WebhookDelivery[]>
+}
+
+const isWebhookEvent = (value: string): value is WebhookEvent =>
+  (WEBHOOK_EVENTS as readonly string[]).includes(value)
+
+function newWebhookEndpoint(input: { url: string; events?: string[]; secret?: string }): WebhookEndpoint {
+  return {
+    id: `wh_${randomHex(8)}`,
+    url: input.url,
+    events: input.events?.length ? input.events : [...WEBHOOK_EVENTS],
+    secret: input.secret?.trim() || `whsec_${randomHex(24)}`,
+    active: true,
+    createdAt: new Date().toISOString(),
+  }
+}
+
+function signWebhook(secret: string, body: string): string {
+  return `sha256=${hmacSha256Hex(secret, body)}`
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`timeout after ${ms}ms`)), ms)),
+  ])
+}
+
+function deliveryOf(
+  id: string,
+  event: string,
+  url: string,
+  ok: boolean,
+  status: number | null,
+  error: string | null,
+  attempts: number,
+): WebhookDelivery {
+  return { id, event, url, ok, status, error, attempts, at: new Date().toISOString() }
+}
+
+/**
+ * Best-effort fan-out: a broken receiver never fails the publish that triggered it. The signature
+ * is computed over the exact body, so a receiver can verify before parsing.
+ */
+async function dispatch(app: AppRecord, event: WebhookEvent | 'ping', data: unknown): Promise<WebhookDelivery[]> {
+  // `ping` is the dashboard's test action, so it bypasses the subscription filter.
+  const endpoints = (app.webhooks ?? []).filter(
+    (endpoint) =>
+      endpoint.active && (event === 'ping' || endpoint.events.length === 0 || endpoint.events.includes(event)),
+  )
+  if (endpoints.length === 0) return []
+  const attempts = 3
+  return Promise.all(
+    endpoints.map(async (endpoint) => {
+      const deliveryId = `evt_${randomHex(16)}`
+      const body = JSON.stringify({
+        id: deliveryId,
+        event,
+        createdAt: new Date().toISOString(),
+        app: { uid: app.uid, manifestId: app.manifestId, name: app.name },
+        data,
+      })
+      let status: number | null = null
+      let error: string | null = null
+      for (let attempt = 1; attempt <= attempts; attempt += 1) {
+        try {
+          const response = await withTimeout(
+            fetch(endpoint.url, {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                'user-agent': 'apex-gateway/0.2',
+                'x-apex-event': event,
+                'x-apex-delivery': deliveryId,
+                'x-apex-signature': signWebhook(endpoint.secret, body),
+              },
+              body,
+            }),
+            5000,
+          )
+          status = response.status
+          error = response.ok ? null : `HTTP ${response.status}`
+          if (response.ok) return deliveryOf(deliveryId, event, endpoint.url, true, status, null, attempt)
+        } catch (cause) {
+          status = null
+          error = cause instanceof Error ? cause.message : String(cause)
+        }
+        if (attempt < attempts) await $util.sleep(200 * attempt)
+      }
+      return deliveryOf(deliveryId, event, endpoint.url, false, status, error, attempts)
+    }),
+  )
+}
+
+/** Newest first, capped so an app record cannot grow without bound. */
+function appendDeliveryLog(log: WebhookDelivery[] | undefined, entries: WebhookDelivery[]): WebhookDelivery[] {
+  if (entries.length === 0) return log ?? []
+  return [...entries, ...(log ?? [])].slice(0, 25)
+}
+
+/** Logs deliveries onto the app record, so the dashboard can show what was sent. */
+async function recordDeliveries(uid: string, deliveries: WebhookDelivery[]): Promise<WebhookDelivery[]> {
+  if (deliveries.length === 0) return deliveries
+  const app = await getApp(uid)
+  if (app) await updateApp(uid, { webhookLog: appendDeliveryLog(app.webhookLog, deliveries) })
+  return deliveries
+}
+
+function notifyEvent(app: AppRecord, event: WebhookEvent, data: unknown): Notify {
+  return () => dispatch(app, event, data).then((sent) => recordDeliveries(app.uid, sent))
+}
+
+/** Webhook fan-out is awaited: the runtime is discarded as soon as the handler settles. */
+async function notify(deliveries: Notify): Promise<void> {
+  try {
+    await deliveries()
+  } catch {
+    // A broken receiver must never fail the publish that triggered it.
+  }
+}
+
+// --- sessions ---------------------------------------------------------------------------------
+
+function roleFor(settings: Settings, email: string, apexRole?: string): 'admin' | 'client' {
+  if (settings.adminEmails.includes(email.toLowerCase())) return 'admin'
+  if ((apexRole ?? '').toLowerCase() === 'admin') return 'admin'
+  return 'client'
+}
+
+function bearerOf(req: EdgeRequest): string {
+  const header = req.headers.get('authorization') ?? ''
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : ''
+}
+
+function sessionUser(req: EdgeRequest, settings: Settings): SessionUser | null {
+  const auth = req.auth
+  if (!auth || auth.email === undefined || auth.email === null) return null
+  const email = String(auth.email)
+  return { id: String(auth.id ?? email), email, role: roleFor(settings, email, String(auth.role ?? '')) }
+}
+
+function requireUser(req: EdgeRequest, settings: Settings): SessionUser {
+  const user = sessionUser(req, settings)
+  if (!user) fail(401, 'sign in to continue')
+  return user
+}
+
+function requireAdminUser(req: EdgeRequest, settings: Settings): SessionUser {
+  const user = requireUser(req, settings)
+  if (user.role !== 'admin') fail(403, 'administrator access required')
+  return user
+}
+
+/** `/api/apps/**`: the machine token (CI) or an admin account. */
+function requireAdminAccess(req: EdgeRequest, settings: Settings): SessionUser | null {
+  const presented = bearerOf(req)
+  if (presented && settings.adminToken && sameSecret(presented, settings.adminToken)) return null
+  const user = sessionUser(req, settings)
+  if (user?.role === 'admin') return user
+  if (!settings.adminToken && !user) {
+    fail(503, 'GATEWAY_ADMIN_TOKEN is not set and nobody is signed in; the admin API is disabled')
+  }
+  if (presented || user) fail(403, 'administrator access required')
+  fail(401, 'admin token or an admin session is required')
+}
+
+// --- accounts ---------------------------------------------------------------------------------
+
+function normaliseEmail(value: unknown): string {
+  const email = String(value ?? '').trim().toLowerCase()
+  if (!EMAIL_PATTERN.test(email)) fail(422, 'a valid email is required')
+  return email
+}
+
+function assertPassword(value: unknown): string {
+  const password = String(value ?? '')
+  if (password.length < 8) fail(422, 'password must be at least 8 characters')
+  return password
+}
+
+async function listUsers(settings: Settings, token: string): Promise<UserRecord[]> {
+  if (!token) fail(401, 'sign in to continue')
+  const response = await fetch(`${settings.baseUrl}/api/v1/admin/users?per_page=${PER_PAGE}`, {
+    headers: { authorization: `Bearer ${token}` },
+  })
+  const body = await response.text()
+  if (!response.ok) fail(response.status, `ApexKit /admin/users failed (${response.status})`)
+  const payload = JSON.parse(body) as {
+    items?: Array<{ id: string | number; email: string; role?: string; metadata?: Record<string, unknown> | null }>
+  }
+  return (payload.items ?? []).map((user) => ({
+    id: String(user.id),
+    email: user.email,
+    role: user.role ?? 'user',
+    metadata: user.metadata ?? null,
+  }))
+}
+
+async function loginWith(email: string, password: string, settings: Settings): Promise<{ user: UserRecord; token: string }> {
+  const response = await fetch(`${settings.baseUrl}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const body = await response.text()
+  if (!response.ok) {
+    fail(response.status === 400 || response.status === 401 ? 401 : response.status, 'email or password is incorrect')
+  }
+  const payload = JSON.parse(body) as {
+    token: string
+    user: { id: string | number; email: string; role?: string; metadata?: Record<string, unknown> | null }
+  }
+  return {
+    token: payload.token,
+    user: {
+      id: String(payload.user.id),
+      email: payload.user.email,
+      role: payload.user.role ?? 'user',
+      metadata: payload.user.metadata ?? null,
+    },
+  }
+}
+
+async function authenticate(
+  settings: Settings,
+  input: { email?: unknown; password?: unknown },
+): Promise<{ user: SessionUser; token: string }> {
+  const email = normaliseEmail(input.email)
+  const password = String(input.password ?? '')
+  if (!password) fail(422, 'password is required')
+  const login = await loginWith(email, password, settings)
+  return {
+    token: login.token,
+    user: {
+      id: login.user.id,
+      email: login.user.email,
+      name: typeof login.user.metadata?.name === 'string' ? login.user.metadata.name : undefined,
+      role: roleFor(settings, login.user.email, login.user.role),
+    },
+  }
+}
+
+async function registerAccount(
+  settings: Settings,
+  input: { email?: unknown; password?: unknown; name?: unknown; company?: unknown },
+): Promise<{ user: SessionUser; token: string }> {
+  const email = normaliseEmail(input.email)
+  const password = assertPassword(input.password)
+  const name = String(input.name ?? '').trim()
+  let created: { id: string | number; email?: string }
+  try {
+    created = await $db.users.create(email, password, 'client')
+  } catch {
+    fail(409, 'that email is already registered')
+  }
+  const login = await loginWith(email, password, settings)
+  return {
+    token: login.token,
+    user: { id: String(created.id), email: created.email ?? email, name: name || undefined, role: roleFor(settings, email, 'client') },
+  }
+}
+
+// --- validation -------------------------------------------------------------------------------
+
+function assertUid(value: unknown): string {
+  const uid = String(value ?? '').trim()
+  if (!UID_PATTERN.test(uid)) fail(422, 'app uid must be 2-49 chars of a-z, 0-9, "-" or "_"')
+  return uid
+}
+
+function assertVersion(value: unknown): string {
+  const version = String(value ?? '').trim()
+  if (!VERSION_PATTERN.test(version)) {
+    fail(422, 'version must be 1-32 chars of letters, digits, ".", "_", "+" or "-"')
+  }
+  return version
+}
+
+function parseDocument(bytes: Uint8Array): { text: string; parsed: Record<string, unknown> } {
+  if (bytes.length === 0) fail(422, 'empty body; upload a JSON document')
+  if (bytes.length > MAX_SCHEMA_BYTES) fail(413, `document is larger than ${MAX_SCHEMA_BYTES} bytes`)
+  const document = decoder.decode(bytes)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(document)
+  } catch (cause) {
+    fail(422, `not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`)
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    fail(422, 'the document must be a JSON object')
+  }
+  return { text: document, parsed: parsed as Record<string, unknown> }
+}
+
+/** `manifest.version` when it is a string, else the dev-server's `meta.version` triple. */
+function versionOf(parsed: Record<string, unknown>): string | null {
+  const manifest = parsed.manifest as Record<string, unknown> | undefined
+  const direct = manifest?.version ?? parsed.version
+  if (typeof direct === 'string' && direct.trim()) return direct.trim()
+  const meta = (parsed.meta as Record<string, unknown> | undefined)?.version
+  const parts = (meta ?? direct) as Record<string, unknown> | undefined
+  if (parts && typeof parts === 'object' && typeof parts.major === 'number') {
+    return `${parts.major}.${Number(parts.minor ?? 0)}.${Number(parts.patch ?? 0)}`
+  }
+  return null
+}
+
+/** `manifest.id` is the workspace id the handset stores the bundle under. */
+function manifestIdOf(parsed: Record<string, unknown>): string | null {
+  const manifest = parsed.manifest
+  if (!manifest || typeof manifest !== 'object') return null
+  const id = (manifest as Record<string, unknown>).id
+  return typeof id === 'string' && id.trim() ? id.trim() : null
+}
+
+/** `2026-12-31`, `2026-12-31T23:00:00Z` or a number of days from now. */
+function parseExpiry(value: unknown, now: Date = new Date()): string {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return new Date(now.getTime() + value * 86_400_000).toISOString()
+  }
+  const raw = String(value ?? '').trim()
+  if (!raw) fail(422, 'expiry is required')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const endOfDay = new Date(`${raw}T23:59:59.999Z`)
+    if (Number.isNaN(endOfDay.getTime())) fail(422, 'expiry must be an ISO date')
+    return endOfDay.toISOString()
+  }
+  const parsed = Date.parse(raw)
+  if (Number.isNaN(parsed)) fail(422, 'expiry must be an ISO date or a day count')
+  return new Date(parsed).toISOString()
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 49)
+}
+
+function optionalKey(value: unknown): string | null {
+  const raw = typeof value === 'string' ? value.trim() : ''
+  if (!raw) return null
+  if (!workspaceKeyFrom(raw)) fail(422, 'workspaceKey must be 32 bytes (64 hex, base64 or passphrase)')
+  return raw
+}
+
+function normaliseEvents(value: unknown): string[] {
+  if (value === undefined || value === null || value === '') return []
+  const entries = (Array.isArray(value) ? value : String(value).split(','))
+    .map((entry) => String(entry).trim())
+    .filter(Boolean)
+  const unknown = entries.filter((event) => !isWebhookEvent(event))
+  if (unknown.length > 0) fail(422, `unknown webhook events: ${unknown.join(', ')}`)
+  return entries
+}
+
+/** Expiry and revocation are evaluated at read time, so no cron job has to flip a flag. */
+function appStatus(app: AppRecord, now: Date = new Date()): AppStatus {
+  if (app.revoked) return 'revoked'
+  if (app.expiresAt) {
+    const expires = Date.parse(app.expiresAt)
+    if (Number.isFinite(expires) && expires <= now.getTime()) return 'expired'
+  }
+  return app.verified ? 'active' : 'draft'
+}
+
+// --- summaries --------------------------------------------------------------------------------
+
+function urlsFor(app: AppRecord, base = '') {
+  const prefix = base.replace(/\/+$/, '')
+  return {
+    index: `${prefix}/api/workspaces/${app.uid}/index.json`,
+    bin: `${prefix}/api/workspaces/${app.uid}/workspace.bin`,
+    share: `${prefix}/api/workspaces/${app.uid}/share`,
+  }
+}
+
+function summarise(app: AppRecord, schemaCount: number, now: Date, base: string) {
+  return {
+    uid: app.uid,
+    name: app.name,
+    description: app.description,
+    manifestId: app.manifestId,
+    version: app.version,
+    verified: app.verified,
+    status: appStatus(app, now),
+    ownerId: app.ownerId,
+    ownerEmail: app.ownerEmail,
+    expiresAt: app.expiresAt,
+    revoked: app.revoked,
+    plan: app.plan,
+    publishedAt: app.publishedAt,
+    schemaCount,
+    updatedAt: app.updatedAt,
+    urls: urlsFor(app, base),
+  }
+}
+
+async function summaryOf(app: AppRecord, base: string) {
+  return summarise(app, (await listSchemas(app.uid)).length, new Date(), base)
+}
+
+
+// --- apps and schemas -------------------------------------------------------------------------
+
+async function listAppsSummary(base: string) {
+  const apps = await listApps()
+  const summaries: Array<ReturnType<typeof summarise>> = []
+  for (const app of apps) summaries.push(await summaryOf(app, base))
+  return { count: summaries.length, apps: summaries }
+}
+
+async function appDetail(uid: string, base: string) {
+  const app = await requireApp(uid)
+  const schemas = await listSchemas(app.uid)
+  return {
+    app: summarise(app, schemas.length, new Date(), base),
+    schemas,
+    webhooks: app.webhooks,
+    deliveries: app.webhookLog,
+  }
+}
+
+async function createAppRecord(
+  base: string,
+  input: { uid?: unknown; name?: unknown; description?: unknown; manifestId?: unknown; workspaceKey?: unknown },
+) {
+  const uid = assertUid(input.uid)
+  if (await getApp(uid)) fail(409, `app "${uid}" already exists`)
+  const app = await createApp({
+    uid,
+    name: String(input.name ?? uid).trim() || uid,
+    description: String(input.description ?? '').trim(),
+    manifestId: input.manifestId ? String(input.manifestId).trim() : null,
+    workspaceKey: optionalKey(input.workspaceKey),
+  })
+  return {
+    app: await summaryOf(app, base),
+    notify: notifyEvent(app, 'app.created', { uid: app.uid, name: app.name }),
+  }
+}
+
+async function updateAppRecord(
+  base: string,
+  uid: string,
+  patch: { name?: unknown; description?: unknown; manifestId?: unknown; workspaceKey?: unknown },
+) {
+  const app = await requireApp(uid)
+  const updated = await updateApp(uid, {
+    name: patch.name !== undefined ? String(patch.name).trim() || app.name : undefined,
+    description: patch.description !== undefined ? String(patch.description).trim() : undefined,
+    manifestId:
+      patch.manifestId !== undefined ? (patch.manifestId ? String(patch.manifestId).trim() : null) : undefined,
+    workspaceKey: patch.workspaceKey !== undefined ? optionalKey(patch.workspaceKey) : undefined,
+  })
+  return {
+    app: await summaryOf(updated, base),
+    notify: notifyEvent(updated, 'app.updated', { uid, name: updated.name }),
+  }
+}
+
+async function deleteAppRecord(uid: string) {
+  const app = await requireApp(uid)
+  const notify = notifyEvent(app, 'app.deleted', { uid })
+  // The version rows belong to the app: leaving them behind makes the uid unusable on recreate,
+  // because a re-upload of the same version would collide with an orphan.
+  for (const schema of await listSchemas(uid)) await deleteSchema(schema.id)
+  await deleteApp(uid)
+  return { deleted: true as const, notify }
+}
+
+async function publishSchemaRecord(
+  base: string,
+  uid: string,
+  input: { bytes: Uint8Array; version: unknown; name?: unknown; notes?: unknown },
+) {
+  const app = await requireApp(uid)
+  const { parsed } = parseDocument(input.bytes)
+  const version = assertVersion(input.version || versionOf(parsed) || '')
+  const digest = sha256Hex(input.bytes)
+
+  const existing = (await listSchemas(uid)).find((schema) => schema.version === version)
+  if (existing) {
+    fail(409, `version ${version} already exists (${existing.id}); bump the version`, { schemaId: existing.id })
+  }
+
+  const jsonFile = await storeJson(input.bytes, `${uid}-${version}.json`)
+  const schema = await createSchema({
+    appId: uid,
+    name: String(input.name ?? `${uid} ${version}`).trim() || `${uid} ${version}`,
+    version,
+    jsonFile,
+    sha256: digest,
+    size: input.bytes.length,
+    notes: String(input.notes ?? '').trim(),
+    uploadedAt: new Date().toISOString(),
+  })
+
+  const manifestId = manifestIdOf(parsed)
+  if (manifestId && !app.manifestId) await updateApp(uid, { manifestId })
+
+  return {
+    schema,
+    notify: notifyEvent(app, 'schema.uploaded', {
+      schemaId: schema.id,
+      version: schema.version,
+      sha256: schema.sha256,
+      size: schema.size,
+      manifestId: manifestId ?? app.manifestId,
+      verified: false,
+    }),
+  }
+}
+
+async function verifySchemaRecord(base: string, uid: string, schemaId: string) {
+  const app = await requireApp(uid)
+  const schema = await requireSchema(app, schemaId)
+  const alreadyPublished = app.schemaId === schema.id && schema.verified
+  const publishedAt = new Date().toISOString()
+  const verified = await updateSchema(schema.id, { verified: true, verifiedAt: publishedAt })
+  const manifestId = await manifestIdFrom(verified)
+  const updated = await updateApp(uid, {
+    version: verified.version,
+    schemaId: verified.id,
+    verified: true,
+    publishedAt,
+    manifestId: app.manifestId ?? manifestId,
+  })
+
+  return {
+    app: await summaryOf(updated, base),
+    schema: verified,
+    alreadyPublished,
+    notify: alreadyPublished
+      ? async () => []
+      : notifyEvent(updated, 'schema.verified', {
+          schemaId: verified.id,
+          version: verified.version,
+          sha256: verified.sha256,
+          size: verified.size,
+          manifestId: updated.manifestId,
+          binUrl: urlsFor(updated, base).bin,
+        }),
+  }
+}
+
+async function rejectSchemaRecord(uid: string, schemaId: string, reason?: unknown) {
+  const app = await requireApp(uid)
+  const schema = await requireSchema(app, schemaId)
+  const wasPublished = app.schemaId === schema.id
+  const rejected = await updateSchema(schema.id, { verified: false, verifiedAt: null })
+  if (wasPublished) {
+    await updateApp(uid, { version: null, schemaId: null, verified: false, publishedAt: null })
+  }
+  return {
+    schema: rejected,
+    unpublished: wasPublished,
+    notify: notifyEvent(app, 'schema.rejected', {
+      schemaId: rejected.id,
+      version: rejected.version,
+      reason: String(reason ?? '').trim() || null,
+      unpublished: wasPublished,
+    }),
+  }
+}
+
+async function deleteSchemaRecord(uid: string, schemaId: string) {
+  const app = await requireApp(uid)
+  const schema = await requireSchema(app, schemaId)
+  if (app.schemaId === schema.id) fail(409, 'this version is published; reject it before deleting')
+  await deleteSchema(schema.id)
+  return {
+    deleted: true as const,
+    notify: notifyEvent(app, 'schema.deleted', { schemaId: schema.id, version: schema.version }),
+  }
+}
+
+async function schemaDocument(uid: string, schemaId: string) {
+  const app = await requireApp(uid)
+  const schema = await requireSchema(app, schemaId)
+  return { schema, document: await readJson(schema) }
+}
+
+// --- webhooks ---------------------------------------------------------------------------------
+
+async function addWebhookRecord(uid: string, input: { url?: unknown; events?: unknown; secret?: unknown }) {
+  const app = await requireApp(uid)
+  const url = String(input.url ?? '').trim()
+  if (!/^https?:\/\/[^\s]+$/.test(url)) fail(422, 'webhook url must be an http(s) URL')
+  const endpoint = newWebhookEndpoint({
+    url,
+    events: normaliseEvents(input.events),
+    secret: typeof input.secret === 'string' ? input.secret : undefined,
+  })
+  await updateApp(uid, { webhooks: [...app.webhooks, endpoint] })
+  return endpoint
+}
+
+async function removeWebhookRecord(uid: string, hookId: string) {
+  const app = await requireApp(uid)
+  const remaining = app.webhooks.filter((endpoint) => endpoint.id !== hookId)
+  if (remaining.length === app.webhooks.length) fail(404, `no webhook ${hookId}`)
+  await updateApp(uid, { webhooks: remaining })
+  return { deleted: true as const, id: hookId }
+}
+
+async function testWebhookRecord(uid: string, hookId: string) {
+  const app = await requireApp(uid)
+  const endpoint = app.webhooks.find((hook) => hook.id === hookId)
+  if (!endpoint) fail(404, `no webhook ${hookId}`)
+  const deliveries = await dispatch({ ...app, webhooks: [endpoint] }, 'ping', {
+    uid,
+    message: 'apex gateway test delivery',
+  })
+  await recordDeliveries(uid, deliveries)
+  return { deliveries }
+}
+
+
+// --- public workspace surface -----------------------------------------------------------------
+
+async function publishedSchema(app: AppRecord): Promise<SchemaRecord | null> {
+  if (!app.verified || !app.schemaId) return null
+  const schema = await getSchema(app.schemaId)
+  return schema && schema.verified ? schema : null
+}
+
+async function manifestIdFrom(schema: SchemaRecord): Promise<string | null> {
+  try {
+    const { parsed } = parseDocument(encoder.encode(await readJson(schema)))
+    return manifestIdOf(parsed)
+  } catch {
+    return null
+  }
+}
+
+/** Every app with a verified version, in the shape `DevWorkspaceImport.parseCatalogue` reads. */
+async function workspaceCatalogue(base: string) {
+  const apps = await listApps()
+  const now = new Date()
+  const workspaces: Array<Record<string, unknown>> = []
+  for (const app of apps) {
+    if (appStatus(app, now) !== 'active') continue
+    const published = await publishedSchema(app)
+    if (!published) continue
+    workspaces.push({
+      slug: app.uid,
+      manifestId: app.manifestId ?? app.uid,
+      title: app.name,
+      subtitle: app.description,
+      version: published.version,
+      sha256: published.sha256,
+      size: published.size,
+      verifiedAt: published.verifiedAt,
+      android: true,
+      ...urlsFor(app, base),
+    })
+  }
+  return { count: workspaces.length, workspaces }
+}
+
+/** Resolves a slug or `manifest.id` to the currently published, verified schema. */
+async function resolvePublished(slug: string) {
+  const apps = await listApps()
+  const app = apps.find((candidate) => candidate.uid === slug || candidate.manifestId === slug)
+  if (!app) fail(404, `unknown workspace "${slug}"`)
+  const status = appStatus(app, new Date())
+  if (status === 'expired') {
+    fail(410, `workspace "${app.uid}" expired on ${app.expiresAt}; renew it in the dashboard`, {
+      status,
+      expiresAt: app.expiresAt,
+    })
+  }
+  if (status === 'revoked') fail(403, `workspace "${app.uid}" was revoked by an administrator`, { status })
+  const schema = await publishedSchema(app)
+  if (!schema) fail(404, `workspace "${app.uid}" has no verified version published`)
+  return { app, schema }
+}
+
+async function workspaceDocument(slug: string) {
+  const { app, schema } = await resolvePublished(slug)
+  return { app, schema, document: await readJson(schema), etag: `"${schema.sha256}"` }
+}
+
+async function workspaceBin(settings: Settings, slug: string) {
+  const { app, schema } = await resolvePublished(slug)
+  const key = app.workspaceKey ? workspaceKeyFrom(app.workspaceKey) : workspaceKeyFrom(settings.workspaceKey)
+  if (!key) {
+    fail(
+      404,
+      "this gateway has no workspace key; set APEX_WORKSPACE_KEY (or the app's workspaceKey) to serve workspace.bin",
+    )
+  }
+  const document = await readJson(schema)
+  return { app, schema, bin: sealWorkspaceBin(document, key), etag: `"${schema.sha256}"` }
+}
+
+async function workspaceShare(settings: Settings, slug: string) {
+  const { app, schema } = await resolvePublished(slug)
+  const url = `${settings.publicUrl}${urlsFor(app).index}`
+  return {
+    slug: app.uid,
+    manifestId: app.manifestId ?? app.uid,
+    version: schema.version,
+    url,
+    qr: renderQr(url),
+  }
+}
+
+// --- licensing and ownership ------------------------------------------------------------------
+
+async function setAppLicense(
+  base: string,
+  uid: string,
+  patch: { ownerId?: unknown; ownerEmail?: unknown; expiresAt?: unknown; revoked?: unknown; plan?: unknown },
+) {
+  const app = await requireApp(uid)
+  const expiresAt =
+    patch.expiresAt === undefined
+      ? undefined
+      : patch.expiresAt === null || patch.expiresAt === ''
+        ? null
+        : parseExpiry(patch.expiresAt)
+  const updated = await updateApp(uid, {
+    ownerId: patch.ownerId === undefined ? undefined : patch.ownerId === null ? null : String(patch.ownerId),
+    ownerEmail:
+      patch.ownerEmail === undefined
+        ? undefined
+        : patch.ownerEmail === null || patch.ownerEmail === ''
+          ? null
+          : String(patch.ownerEmail).trim().toLowerCase(),
+    expiresAt,
+    revoked: patch.revoked === undefined ? undefined : Boolean(patch.revoked),
+    plan: patch.plan === undefined ? undefined : String(patch.plan).trim() || app.plan,
+  })
+  return {
+    app: await summaryOf(updated, base),
+    notify: notifyEvent(updated, 'app.updated', {
+      uid,
+      status: appStatus(updated),
+      ownerEmail: updated.ownerEmail,
+      expiresAt: updated.expiresAt,
+      revoked: updated.revoked,
+    }),
+  }
+}
+
+async function myWorkspaces(base: string, user: { id: string; email: string }) {
+  const apps = await listApps()
+  const now = new Date()
+  const owned = apps.filter(
+    (app) =>
+      (app.ownerId && app.ownerId === user.id) ||
+      (app.ownerEmail && app.ownerEmail.toLowerCase() === user.email.toLowerCase()),
+  )
+  const workspaces: Array<Record<string, unknown>> = []
+  for (const app of owned) {
+    const published = await publishedSchema(app)
+    workspaces.push({
+      uid: app.uid,
+      name: app.name,
+      description: app.description,
+      manifestId: app.manifestId,
+      version: app.version,
+      status: appStatus(app, now),
+      plan: app.plan,
+      expiresAt: app.expiresAt,
+      daysLeft: app.expiresAt ? Math.ceil((Date.parse(app.expiresAt) - now.getTime()) / 86_400_000) : null,
+      verified: app.verified,
+      sha256: published?.sha256 ?? null,
+      size: published?.size ?? null,
+      publishedAt: app.publishedAt,
+      urls: urlsFor(app, base),
+    })
+  }
+  return { count: workspaces.length, workspaces }
+}
+
+// --- requests and complaints ------------------------------------------------------------------
+
+async function listRequests(): Promise<WorkspaceRequest[]> {
+  const rows = await listRows(REQUESTS)
+  return rows.map(toRequest).sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+}
+
+async function getRequest(id: string): Promise<WorkspaceRequest | null> {
+  const row = await getRow(REQUESTS, id)
+  return row ? toRequest(row) : null
+}
+
+async function createRequest(input: {
+  userId: string
+  email: string
+  name: string
+  slug: string
+  description: string
+  platform: string
+}) {
+  const now = new Date().toISOString()
+  const created = await $db.records.create(REQUESTS, {
+    user_id: input.userId,
+    email: input.email,
+    name: input.name,
+    slug: input.slug,
+    description: input.description,
+    platform: input.platform,
+    status: 'pending',
+    admin_note: '',
+    app_uid: null,
+    created_at: now,
+    updated_at: now,
+    decided_at: null,
+  })
+  const row = await getRow(REQUESTS, String(created.id))
+  return toRequest(row ?? { id: created.id, data: {} })
+}
+
+async function updateRequest(id: string, patch: Partial<WorkspaceRequest>) {
+  const request = await getRequest(id)
+  if (!request) fail(404, `unknown request "${id}"`)
+  const data: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  if (patch.status !== undefined) data.status = patch.status
+  if (patch.adminNote !== undefined) data.admin_note = patch.adminNote
+  if (patch.appUid !== undefined) data.app_uid = patch.appUid
+  if (patch.decidedAt !== undefined) data.decided_at = patch.decidedAt
+  await $db.records.update(REQUESTS, request.id, data)
+  const row = await getRow(REQUESTS, request.id)
+  return toRequest(row ?? { id: request.id, data: {} })
+}
+
+async function submitRequest(
+  user: { id: string; email: string },
+  input: { name?: unknown; slug?: unknown; description?: unknown; platform?: unknown },
+) {
+  const name = String(input.name ?? '').trim()
+  if (name.length < 2) fail(422, 'workspace name must be at least 2 characters')
+  const slug = String(input.slug ?? slugify(name)).trim().toLowerCase()
+  if (!UID_PATTERN.test(slug)) fail(422, 'slug must be 2-49 chars of a-z, 0-9, "-" or "_"')
+  const requests = await listRequests()
+  const open = requests.find((request) => request.userId === user.id && request.status === 'pending')
+  if (open) fail(409, 'you already have a request under review', { requestId: open.id })
+  if (await getApp(slug)) fail(409, `the slug "${slug}" is taken; pick another`)
+  const claimed = requests.find(
+    (candidate) => candidate.slug === slug && candidate.status !== 'rejected' && candidate.userId !== user.id,
+  )
+  if (claimed) fail(409, `the slug "${slug}" is already requested; pick another`)
+  return {
+    request: await createRequest({
+      userId: user.id,
+      email: user.email,
+      name,
+      slug,
+      description: String(input.description ?? '').trim(),
+      platform: String(input.platform ?? '').trim(),
+    }),
+  }
+}
+
+async function requestsFor(user: { id: string }) {
+  const requests = (await listRequests()).filter((request) => request.userId === user.id)
+  return { count: requests.length, requests }
+}
+
+async function allRequests() {
+  const requests = await listRequests()
+  return { count: requests.length, requests }
+}
+
+/**
+ * Approves or rejects a request. Approval provisions the app, assigns it to the requester and
+ * starts its licence, so the workspace is one upload away from being served.
+ */
+async function decideRequest(
+  base: string,
+  requestId: string,
+  input: { status?: unknown; note?: unknown; expiresAt?: unknown; plan?: unknown },
+) {
+  const request = await getRequest(requestId)
+  if (!request) fail(404, `unknown request "${requestId}"`)
+  if (request.status !== 'pending') fail(409, `request already ${request.status}`)
+  const status = String(input.status ?? '').trim()
+  if (status !== 'approved' && status !== 'rejected') fail(422, 'status must be "approved" or "rejected"')
+  const now = new Date()
+  if (status === 'rejected') {
+    const rejected = await updateRequest(request.id, {
+      status: 'rejected',
+      adminNote: String(input.note ?? '').trim(),
+      decidedAt: now.toISOString(),
+    })
+    return { request: rejected }
+  }
+
+  let app = await getApp(request.slug)
+  if (!app) {
+    app = await createApp({
+      uid: request.slug,
+      name: request.name,
+      description: request.description,
+      ownerId: request.userId,
+      ownerEmail: request.email,
+      expiresAt: parseExpiry(input.expiresAt ?? 30, now),
+      plan: String(input.plan ?? 'standard').trim() || 'standard',
+    })
+  } else {
+    app = await updateApp(app.uid, {
+      ownerId: request.userId,
+      ownerEmail: request.email,
+      expiresAt: app.expiresAt ?? parseExpiry(input.expiresAt ?? 30, now),
+    })
+  }
+  const approved = await updateRequest(request.id, {
+    status: 'approved',
+    adminNote: String(input.note ?? '').trim(),
+    appUid: app.uid,
+    decidedAt: now.toISOString(),
+  })
+  return {
+    request: approved,
+    app: await summaryOf(app, base),
+    notify: notifyEvent(app, 'app.created', {
+      uid: app.uid,
+      name: app.name,
+      ownerEmail: app.ownerEmail,
+      expiresAt: app.expiresAt,
+    }),
+  }
+}
+
+async function listComplaints(): Promise<Complaint[]> {
+  const rows = await listRows(COMPLAINTS)
+  return rows.map(toComplaint).sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+}
+
+async function getComplaint(id: string): Promise<Complaint | null> {
+  const row = await getRow(COMPLAINTS, id)
+  return row ? toComplaint(row) : null
+}
+
+async function submitComplaint(
+  user: { id: string; email: string },
+  input: { subject?: unknown; message?: unknown; category?: unknown; severity?: unknown; appUid?: unknown },
+) {
+  const subject = String(input.subject ?? '').trim()
+  const message = String(input.message ?? '').trim()
+  if (subject.length < 3) fail(422, 'subject must be at least 3 characters')
+  if (message.length < 10) fail(422, 'describe the problem in at least 10 characters')
+  const severity = String(input.severity ?? 'normal').trim()
+  if (!['low', 'normal', 'high'].includes(severity)) fail(422, 'severity must be low, normal or high')
+  const now = new Date().toISOString()
+  const created = await $db.records.create(COMPLAINTS, {
+    user_id: user.id,
+    email: user.email,
+    subject,
+    message,
+    category: String(input.category ?? 'general').trim() || 'general',
+    severity,
+    app_uid: input.appUid ? String(input.appUid).trim() : null,
+    status: 'open',
+    admin_note: '',
+    created_at: now,
+    updated_at: now,
+  })
+  const row = await getRow(COMPLAINTS, String(created.id))
+  return { complaint: toComplaint(row ?? { id: created.id, data: {} }) }
+}
+
+async function complaintsFor(user: { id: string }) {
+  const complaints = (await listComplaints()).filter((entry) => entry.userId === user.id)
+  return { count: complaints.length, complaints }
+}
+
+async function allComplaints() {
+  const complaints = await listComplaints()
+  return { count: complaints.length, complaints }
+}
+
+async function updateComplaintRecord(id: string, input: { status?: unknown; note?: unknown }) {
+  const complaint = await getComplaint(id)
+  if (!complaint) fail(404, `unknown complaint "${id}"`)
+  const status = String(input.status ?? complaint.status).trim()
+  if (!['open', 'in_progress', 'resolved', 'closed'].includes(status)) {
+    fail(422, 'status must be open, in_progress, resolved or closed')
+  }
+  const data: Record<string, unknown> = { status, updated_at: new Date().toISOString() }
+  if (input.note !== undefined) data.admin_note = String(input.note).trim()
+  await $db.records.update(COMPLAINTS, complaint.id, data)
+  const row = await getRow(COMPLAINTS, complaint.id)
+  return { complaint: toComplaint(row ?? { id: complaint.id, data: {} }) }
+}
+
+/** One round trip for the dashboard's landing screen. */
+async function userOverview(base: string, user: { id: string; email: string; role: string }) {
+  const workspaces = await myWorkspaces(base, user)
+  const requests = await requestsFor(user)
+  const complaints = await complaintsFor(user)
+  return {
+    workspaces: workspaces.count,
+    activeWorkspaces: workspaces.workspaces.filter((workspace) => workspace.status === 'active').length,
+    pendingRequests: requests.requests.filter((request) => request.status === 'pending').length,
+    openComplaints: complaints.complaints.filter(
+      (complaint) => complaint.status === 'open' || complaint.status === 'in_progress',
+    ).length,
+    role: user.role,
+  }
+}
+
+
+// --- uploads and QR ---------------------------------------------------------------------------
+
+interface Part {
+  name: string
+  filename?: string
+  data: Uint8Array
+}
+
+/** `multipart/form-data`, parsed here because the sandbox has no `req.formData()`. */
+function parseMultipart(payload: Uint8Array, contentType: string): Part[] {
+  const match = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType)
+  const boundary = (match?.[1] ?? match?.[2] ?? '').trim()
+  if (!boundary) fail(422, 'multipart body without a boundary')
+  const delimiter = encoder.encode(`--${boundary}`)
+  const separator = encoder.encode('\r\n\r\n')
+  const parts: Part[] = []
+
+  const indexOf = (haystack: Uint8Array, needle: Uint8Array, from: number): number => {
+    outer: for (let index = from; index <= haystack.length - needle.length; index += 1) {
+      for (let offset = 0; offset < needle.length; offset += 1) {
+        if (haystack[index + offset] !== needle[offset]) continue outer
+      }
+      return index
+    }
+    return -1
+  }
+
+  let cursor = indexOf(payload, delimiter, 0)
+  while (cursor !== -1) {
+    const start = cursor + delimiter.length
+    const next = indexOf(payload, delimiter, start)
+    if (next === -1) break
+    const chunk = payload.subarray(start, next)
+    const headerEnd = indexOf(chunk, separator, 0)
+    if (headerEnd !== -1) {
+      const header = decoder.decode(chunk.subarray(0, headerEnd))
+      const name = /name="([^"]*)"/i.exec(header)?.[1] ?? ''
+      const filename = /filename="([^"]*)"/i.exec(header)?.[1]
+      let data = chunk.subarray(headerEnd + separator.length)
+      if (data.length >= 2 && data[data.length - 2] === 0x0d && data[data.length - 1] === 0x0a) {
+        data = data.subarray(0, data.length - 2)
+      }
+      parts.push({ name, filename, data })
+    }
+    cursor = next
+  }
+  return parts
+}
+
+/** Uploads accept multipart (the dashboard) or a raw JSON body (curl, CI). */
+async function readUpload(c: Context): Promise<{ bytes: Uint8Array; version: unknown; name: unknown; notes: unknown }> {
+  const contentType = (c.req.header('content-type') ?? '').toLowerCase()
+  let version: unknown = c.req.query('version') ?? undefined
+  let name: unknown = c.req.query('name') ?? undefined
+  let notes: unknown = c.req.query('notes') ?? undefined
+  const bytes = new Uint8Array(await c.req.arrayBuffer())
+
+  if (contentType.includes('multipart/form-data')) {
+    const parts = parseMultipart(bytes, contentType)
+    const file = parts.find((part) => part.name === 'file')
+    if (!file) fail(422, 'missing "file" part')
+    const field = (key: string) => {
+      const part = parts.find((entry) => entry.name === key)
+      return part ? decoder.decode(part.data) : undefined
+    }
+    version = field('version') ?? version
+    name = field('name') ?? name
+    notes = field('notes') ?? notes
+    return { bytes: file.data, version, name, notes }
+  }
+
+  return { bytes, version, name, notes }
+}
+
+const renderQr = (url: string): string => renderSVG(url)
+
+// --- request helpers --------------------------------------------------------------------------
+
+/** The slice of Hono's context this file uses; typed locally so `tsc` can check it. */
+interface Context {
+  req: {
+    url: string
+    method: string
+    path: string
+    raw: unknown
+    header(name: string): string | undefined
+    query(name: string): string | undefined
+    param(name: string): string
+    json(): Promise<unknown>
+    arrayBuffer(): Promise<ArrayBuffer>
+  }
+  json(body: unknown, status?: number): Response
+  body(body: unknown, status?: number, headers?: Record<string, string>): Response
+  header(name: string, value: string): void
+}
+
+async function contextFor(c: Context) {
+  const settings = await settingsFor(originOf(c))
+  return { settings, base: settings.publicUrl }
+}
+
+function originOf(c: Context): string {
+  const url = new URL(c.req.url)
+  const forwardedProto = c.req.header('x-forwarded-proto')
+  const proto = forwardedProto ? forwardedProto.split(',')[0].trim() : url.protocol.replace(':', '')
+  const host = c.req.header('x-forwarded-host') ?? c.req.header('host') ?? url.host
+  return `${proto}://${host}`
+}
+
+async function jsonBody(c: Context): Promise<Record<string, unknown>> {
+  try {
+    const parsed = await c.req.json()
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function etagMatches(c: Context, etag: string): boolean {
+  const header = c.req.header('if-none-match') ?? ''
+  return Boolean(header) && header.split(',').some((value) => value.trim() === etag)
+}
+
+function errorBody(status: number, message: string, data: unknown = null) {
+  return { status, statusMessage: message, message, data }
+}
+
+function errorResponse(status: number, message: string, data: unknown = null) {
+  return new Response(JSON.stringify(errorBody(status, message, data)), {
+    status,
+    headers: withCors({ 'content-type': JSON_TYPE }),
+  })
+}
+
+// --- the app ----------------------------------------------------------------------------------
+
+const app = new Hono()
+
+app.use('*', async (c: Context, next: () => Promise<void>) => {
+  if (c.req.method === 'OPTIONS') return c.body(null, 204, withCors())
+  await next()
+  for (const [key, value] of Object.entries(CORS_HEADERS)) c.header(key, value)
+})
+
+app.onError((error: Error, c: Context) => {
+  const known = error instanceof GatewayError
+  const status = known ? error.status : 500
+  const message = error instanceof Error ? error.message : String(error)
+  if (!known) console.error(`${c.req.method} ${c.req.path} failed: ${message}`)
+  return c.json(errorBody(status, message, known ? (error.data ?? null) : null), status as 500)
+})
+
+app.notFound((c: Context) => c.json(errorBody(404, `unknown route "${new URL(c.req.url).pathname}"`), 404))
+
+const health = async (c: Context) => {
+  const started = Date.now()
+  const { settings } = await contextFor(c)
+  return c.json({
+    status: 'ok',
+    runtime: 'apexkit-edge',
+    version: 'v2',
+    baseUrl: settings.baseUrl,
+    collections: COLLECTIONS,
+    binKeyConfigured: Boolean(workspaceKeyFrom(settings.workspaceKey)),
+    latencyMs: Date.now() - started,
+    time: new Date().toISOString(),
+  })
+}
+
+app.get('/', health)
+app.get('/api/health', health)
+
+// --- auth -------------------------------------------------------------------------------------
+
+app.post('/api/auth/login', async (c) => {
+  const { settings } = await contextFor(c)
+  return c.json(await authenticate(settings, await jsonBody(c)))
+})
+
+app.post('/api/auth/register', async (c) => {
+  const { settings } = await contextFor(c)
+  return c.json(await registerAccount(settings, await jsonBody(c)), 201)
+})
+
+app.get('/api/auth/me', async (c) => {
+  const { settings } = await contextFor(c)
+  return c.json({ user: sessionUser(c.req.raw as EdgeRequest, settings) })
+})
+
+// The token is the session; discarding it client-side is the logout.
+app.get('/api/auth/logout', (c) => c.json({ ok: true }))
+
+// --- workspaces: the handset's public surface -------------------------------------------------
+
+const catalogue = async (c: Context) => {
+  const { base } = await contextFor(c)
+  return c.json(await workspaceCatalogue(base))
+}
+
+app.get('/api/workspaces', catalogue)
+app.get('/api/workspaces/index.json', catalogue)
+
+app.get('/api/workspaces/:slug/index.json', async (c) => {
+  const { document, etag, schema } = await workspaceDocument(c.req.param('slug'))
+  if (etagMatches(c, etag)) return c.body(null, 304, withCors({ etag }))
+  return c.body(
+    document,
+    200,
+    withCors({
+      'content-type': JSON_TYPE,
+      'cache-control': 'no-cache',
+      etag,
+      'x-apex-version': schema.version,
+      'x-apex-sha256': schema.sha256,
+    }),
+  )
+})
+
+app.get('/api/workspaces/:slug/workspace.bin', async (c) => {
+  const { settings } = await contextFor(c)
+  const { bin, etag, schema } = await workspaceBin(settings, c.req.param('slug'))
+  if (etagMatches(c, etag)) return c.body(null, 304, withCors({ etag }))
+  return c.body(
+    bin,
+    200,
+    withCors({
+      'content-type': 'application/octet-stream',
+      'cache-control': 'no-cache',
+      etag,
+      'x-apex-version': schema.version,
+      'x-apex-sha256': schema.sha256,
+    }),
+  )
+})
+
+app.get('/api/workspaces/:slug/share', async (c) => {
+  const { settings } = await contextFor(c)
+  return c.json(await workspaceShare(settings, c.req.param('slug')))
+})
+
+// `/api/workspaces/<slug>` is the workspace view: the document plus its ETag.
+app.get('/api/workspaces/:slug', async (c) => {
+  const { document, etag } = await workspaceDocument(c.req.param('slug'))
+  return c.body(document, 200, withCors({ 'content-type': JSON_TYPE, etag }))
+})
+
+// --- the signed-in user -----------------------------------------------------------------------
+
+app.get('/api/me/overview', async (c) => {
+  const { settings, base } = await contextFor(c)
+  const user = requireUser(c.req.raw as EdgeRequest, settings)
+  return c.json({ user, summary: await userOverview(base, user) })
+})
+
+app.get('/api/me/workspaces', async (c) => {
+  const { settings, base } = await contextFor(c)
+  return c.json(await myWorkspaces(base, requireUser(c.req.raw as EdgeRequest, settings)))
+})
+
+app.get('/api/me/requests', async (c) => {
+  const { settings } = await contextFor(c)
+  return c.json(await requestsFor(requireUser(c.req.raw as EdgeRequest, settings)))
+})
+
+app.post('/api/me/requests', async (c) => {
+  const { settings } = await contextFor(c)
+  const user = requireUser(c.req.raw as EdgeRequest, settings)
+  return c.json(await submitRequest(user, await jsonBody(c)), 201)
+})
+
+app.get('/api/me/complaints', async (c) => {
+  const { settings } = await contextFor(c)
+  return c.json(await complaintsFor(requireUser(c.req.raw as EdgeRequest, settings)))
+})
+
+app.post('/api/me/complaints', async (c) => {
+  const { settings } = await contextFor(c)
+  const user = requireUser(c.req.raw as EdgeRequest, settings)
+  return c.json(await submitComplaint(user, await jsonBody(c)), 201)
+})
+
+// --- apps: the machine token or an admin account ----------------------------------------------
+
+const guardAdminAccess = async (c: Context) => {
+  const { settings, base } = await contextFor(c)
+  requireAdminAccess(c.req.raw as EdgeRequest, settings)
+  return { settings, base }
+}
+
+app.get('/api/apps', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  return c.json(await listAppsSummary(base))
+})
+
+app.post('/api/apps', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const { app, notify: fanOut } = await createAppRecord(base, await jsonBody(c))
+  await notify(fanOut)
+  return c.json(app, 201)
+})
+
+app.get('/api/apps/:uid', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  return c.json(await appDetail(c.req.param('uid'), base))
+})
+
+app.patch('/api/apps/:uid', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const { app, notify: fanOut } = await updateAppRecord(base, c.req.param('uid'), await jsonBody(c))
+  await notify(fanOut)
+  return c.json(app)
+})
+
+app.delete('/api/apps/:uid', async (c) => {
+  await guardAdminAccess(c)
+  const { notify: fanOut } = await deleteAppRecord(c.req.param('uid'))
+  await notify(fanOut)
+  return c.json({ deleted: true })
+})
+
+app.patch('/api/apps/:uid/license', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const { app, notify: fanOut } = await setAppLicense(base, c.req.param('uid'), await jsonBody(c))
+  await notify(fanOut)
+  return c.json({ app })
+})
+
+app.get('/api/apps/:uid/schemas', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const detail = await appDetail(c.req.param('uid'), base)
+  return c.json({ count: detail.schemas.length, schemas: detail.schemas, app: detail.app })
+})
+
+app.post('/api/apps/:uid/schemas', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const upload = await readUpload(c)
+  const { schema, notify: fanOut } = await publishSchemaRecord(base, c.req.param('uid'), upload)
+  await notify(fanOut)
+  return c.json(schema, 201)
+})
+
+app.get('/api/apps/:uid/schemas/:schemaId/download', async (c) => {
+  await guardAdminAccess(c)
+  const { schema, document } = await schemaDocument(c.req.param('uid'), c.req.param('schemaId'))
+  return c.body(
+    document,
+    200,
+    withCors({
+      'content-type': JSON_TYPE,
+      'x-apex-sha256': schema.sha256,
+      'x-apex-verified': String(schema.verified),
+      'content-disposition': `attachment; filename="${schema.name.replace(/[^\w.-]+/g, '_')}.json"`,
+    }),
+  )
+})
+
+app.post('/api/apps/:uid/schemas/:schemaId/verify', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const { app, schema, notify: fanOut } = await verifySchemaRecord(base, c.req.param('uid'), c.req.param('schemaId'))
+  await notify(fanOut)
+  return c.json({ app, schema })
+})
+
+app.post('/api/apps/:uid/schemas/:schemaId/reject', async (c) => {
+  await guardAdminAccess(c)
+  const payload = await jsonBody(c)
+  const { schema, unpublished, notify: fanOut } = await rejectSchemaRecord(
+    c.req.param('uid'),
+    c.req.param('schemaId'),
+    payload.reason,
+  )
+  await notify(fanOut)
+  return c.json({ schema, unpublished })
+})
+
+app.delete('/api/apps/:uid/schemas/:schemaId', async (c) => {
+  await guardAdminAccess(c)
+  const { notify: fanOut } = await deleteSchemaRecord(c.req.param('uid'), c.req.param('schemaId'))
+  await notify(fanOut)
+  return c.json({ deleted: true })
+})
+
+app.get('/api/apps/:uid/webhooks', async (c) => {
+  const { base } = await guardAdminAccess(c)
+  const detail = await appDetail(c.req.param('uid'), base)
+  return c.json({ count: detail.webhooks.length, webhooks: detail.webhooks, deliveries: detail.deliveries })
+})
+
+app.post('/api/apps/:uid/webhooks', async (c) => {
+  await guardAdminAccess(c)
+  return c.json(await addWebhookRecord(c.req.param('uid'), await jsonBody(c)), 201)
+})
+
+app.post('/api/apps/:uid/webhooks/:hookId/test', async (c) => {
+  await guardAdminAccess(c)
+  return c.json(await testWebhookRecord(c.req.param('uid'), c.req.param('hookId')))
+})
+
+app.delete('/api/apps/:uid/webhooks/:hookId', async (c) => {
+  await guardAdminAccess(c)
+  return c.json(await removeWebhookRecord(c.req.param('uid'), c.req.param('hookId')))
+})
+
+// --- admin ------------------------------------------------------------------------------------
+
+const guardAdminUser = async (c: Context) => {
+  const { settings, base } = await contextFor(c)
+  return { user: requireAdminUser(c.req.raw as EdgeRequest, settings), settings, base }
+}
+
+app.get('/api/admin/users', async (c) => {
+  const { settings } = await guardAdminUser(c)
+  const users = await listUsers(settings, bearerOf(c.req.raw as EdgeRequest))
+  return c.json({ count: users.length, users })
+})
+
+app.get('/api/admin/requests', async (c) => {
+  await guardAdminUser(c)
+  return c.json(await allRequests())
+})
+
+app.get('/api/admin/complaints', async (c) => {
+  await guardAdminUser(c)
+  return c.json(await allComplaints())
+})
+
+app.post('/api/admin/requests/:id/decide', async (c) => {
+  const { user, base } = await guardAdminUser(c)
+  const result = await decideRequest(base, c.req.param('id'), await jsonBody(c))
+  if (result.notify) await notify(result.notify)
+  return c.json({ request: result.request, app: result.app ?? null, decidedBy: user.email })
+})
+
+app.patch('/api/admin/complaints/:id', async (c) => {
+  await guardAdminUser(c)
+  return c.json(await updateComplaintRecord(c.req.param('id'), await jsonBody(c)))
+})
+
+export default async function (req: EdgeRequest) {
+  try {
+    return await app.fetch(req as unknown as Request)
+  } catch (error) {
+    const known = error instanceof GatewayError
+    const message = error instanceof Error ? error.message : String(error)
+    return errorResponse(known ? error.status : 500, message, known ? (error.data ?? null) : null)
+  }
+}
+

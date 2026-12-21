@@ -1,0 +1,400 @@
+#!/usr/bin/env node
+/**
+ * End-to-end check of `gateway.ts` against a real ApexKit instance.
+ *
+ *   node apps/gateway/v2/e2e.mjs                 # starts a scratch ApexKit, deploys, checks
+ *   APEXKIT_URL=http://127.0.0.1:8090 node ...   # reuse a running instance (it gets redeployed)
+ *
+ * The point of the run is the whole promise: a plain JSON upload is stored, is NOT served while
+ * unverified, is served as an APXW bundle once verified — and that bundle decrypts with Node's
+ * crypto, i.e. the bytes the handset's `WorkspaceCipher` will accept. Licensing, the request
+ * workflow and the signed webhook fan-out are exercised too.
+ */
+import { spawn, spawnSync } from 'node:child_process'
+import { createHmac, randomBytes } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { decodeWorkspaceBin, workspaceKeyFrom } from '@apex/workspace-bin'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const repo = join(here, '..', '..', '..')
+const apexkitBin = process.env.APEXKIT_BIN ?? join(repo, 'artifacts/apexkit/apexkit')
+const port = Number(process.env.APEXKIT_PORT ?? 8092)
+const external = process.env.APEXKIT_URL
+const origin = (external ?? `http://127.0.0.1:${port}`).replace(/\/+$/, '')
+const scriptName = 'gateway'
+const gateway = `${origin}/api/v1/run/${scriptName}`
+const adminToken = process.env.GATEWAY_ADMIN_TOKEN ?? 'e2e-admin-token'
+const keyText = process.env.APEX_WORKSPACE_KEY ?? randomBytes(32).toString('hex')
+const key = workspaceKeyFrom(keyText)
+if (!key) throw new Error('APEX_WORKSPACE_KEY must be 64 hex, base64 or a passphrase')
+
+const slug = `e2e-${Date.now().toString(36)}`
+const manifestId = slug.replace(/-/g, '_')
+const bundle = {
+  format: 'apex-workspace/1',
+  manifest: { id: manifestId, title: 'E2E', subtitle: 'gateway v2 e2e', version: '1.0.0' },
+  hub: { card: { type: 'container', items: [] } },
+  cards: [],
+  collections: [],
+  icons: {},
+}
+
+let failures = 0
+const check = (label, condition, detail = '') => {
+  if (condition) console.log(`  ok   ${label}`)
+  else {
+    failures += 1
+    console.error(`  FAIL ${label}${detail ? ` — ${detail}` : ''}`)
+  }
+}
+
+/** Compares two JSON documents ignoring key order (ApexKit re-serialises request bodies). */
+function sameDocument(left, right) {
+  const canonical = (value) =>
+    Array.isArray(value)
+      ? value.map(canonical)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(Object.keys(value).sort().map((entry) => [entry, canonical(value[entry])]))
+        : value
+  return JSON.stringify(canonical(JSON.parse(left))) === JSON.stringify(canonical(JSON.parse(right)))
+}
+
+async function call(path, init = {}, expected = 200) {
+  const headers = { ...(init.headers ?? {}) }
+  if (!('authorization' in headers)) headers.authorization = `Bearer ${adminToken}`
+  const response = await fetch(`${gateway}${path}`, { ...init, headers })
+  const body = await response.arrayBuffer()
+  const text = new TextDecoder().decode(body)
+  if (expected !== undefined && response.status !== expected) {
+    throw new Error(`${init.method ?? 'GET'} ${path} → ${response.status}: ${text.slice(0, 300)}`)
+  }
+  return { status: response.status, text, headers: response.headers, bytes: new Uint8Array(body) }
+}
+
+async function waitForServer(url, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) return
+    } catch {
+      // not listening yet
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  throw new Error(`ApexKit did not answer on ${url} within ${timeoutMs}ms`)
+}
+
+async function adminLogin() {
+  const response = await fetch(`${origin}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@apexkit.io', password: 'password' }),
+  })
+  if (!response.ok) throw new Error(`ApexKit login failed (${response.status})`)
+  return (await response.json()).token
+}
+
+let server = null
+let dataDir = null
+
+async function startApexKit() {
+  dataDir = mkdtempSync(join(tmpdir(), 'apex-gateway-v2-'))
+  server = spawn(apexkitBin, ['--port', String(port)], {
+    cwd: dataDir,
+    env: {
+      ...process.env,
+      GATEWAY_ADMIN_TOKEN: adminToken,
+      APEX_WORKSPACE_KEY: keyText,
+      GATEWAY_PUBLIC_URL: gateway,
+    },
+    stdio: 'ignore',
+  })
+  await waitForServer(`${origin}/`)
+}
+
+function stopApexKit() {
+  if (server) server.kill('SIGTERM')
+  if (dataDir) rmSync(dataDir, { recursive: true, force: true })
+}
+
+/** A local receiver for the webhook fan-out; the gateway runs in root scope, so loopback is fine. */
+async function startReceiver() {
+  const received = []
+  const listener = createServer((request, response) => {
+    const chunks = []
+    request.on('data', (chunk) => chunks.push(chunk))
+    request.on('end', () => {
+      received.push({ headers: request.headers, body: Buffer.concat(chunks).toString('utf8') })
+      response.writeHead(204).end()
+    })
+  })
+  await new Promise((resolve) => listener.listen(0, '127.0.0.1', resolve))
+  return { received, url: `http://127.0.0.1:${listener.address().port}/hook`, close: () => listener.close() }
+}
+
+try {
+  if (external) {
+    await waitForServer(`${origin}/`)
+  } else {
+    await startApexKit()
+  }
+
+  const apexToken = await adminLogin()
+  console.log(`deploying ${scriptName} to ${origin}`)
+  const deploy = spawnSync(process.execPath, [join(here, 'deploy.mjs')], {
+    env: { ...process.env, APEXKIT_URL: origin, APEXKIT_TOKEN: apexToken, GATEWAY_SCRIPT_NAME: scriptName },
+    stdio: 'inherit',
+  })
+  if (deploy.status !== 0) throw new Error('deploy failed')
+
+  // --- public surface -----------------------------------------------------------------------
+  const health = JSON.parse((await call('/api/health', {}, 200)).text)
+  check('health reports the v2 runtime', health.status === 'ok' && health.version === 'v2', health.runtime)
+  check('health lists the four collections', (health.collections ?? []).length === 4)
+  check('health sees the workspace key', health.binKeyConfigured === true)
+
+  // ApexKit answers OPTIONS itself (the script never sees it) and reflects the caller's origin,
+  // which is what makes the dashboard work from its own origin.
+  const preflight = await fetch(`${gateway}/api/workspaces`, {
+    method: 'OPTIONS',
+    headers: { origin: 'http://localhost:3100', 'access-control-request-method': 'GET' },
+  })
+  check('a CORS preflight answers 204', preflight.status === 204, String(preflight.status))
+  check(
+    'the preflight reflects the dashboard origin',
+    preflight.headers.get('access-control-allow-origin') === 'http://localhost:3100',
+    String(preflight.headers.get('access-control-allow-origin')),
+  )
+
+  const anonymous = await fetch(`${gateway}/api/apps`)
+  check('the admin API refuses an anonymous caller', anonymous.status === 401 || anonymous.status === 403, String(anonymous.status))
+
+  const emptyCatalogue = JSON.parse((await call('/api/workspaces', {}, 200)).text)
+  check('an empty catalogue answers zero', emptyCatalogue.count === 0)
+
+  // --- publishing ---------------------------------------------------------------------------
+  const created = await call('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: slug, name: 'E2E workspace', description: 'gateway v2 e2e' }),
+  }, 201)
+  const app = JSON.parse(created.text)
+  check('create app answers a summary', app.uid === slug && app.status === 'draft')
+
+  const duplicate = await call('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: slug, name: 'again' }),
+  }, 409)
+  check('a duplicate uid is refused', duplicate.status === 409)
+
+  const upload = await call(`/api/apps/${slug}/schemas?version=1.0.0`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(bundle),
+  }, 201)
+  const schema = JSON.parse(upload.text)
+  check('upload stores the version unverified', schema.version === '1.0.0' && schema.verified === false)
+  check('upload records the size', schema.size > 0)
+
+  const unverified = await call(`/api/workspaces/${slug}/index.json`, {}, 404)
+  check('an unverified version is not served', unverified.status === 404)
+  const catalogueBefore = JSON.parse((await call('/api/workspaces', {}, 200)).text)
+  check('an unverified app is absent from the catalogue', catalogueBefore.count === 0)
+
+  const verified = JSON.parse((await call(`/api/apps/${slug}/schemas/${schema.id}/verify`, { method: 'POST' }, 200)).text)
+  check('verify publishes the version', verified.app.status === 'active' && verified.app.version === '1.0.0')
+  check('verify resolves the manifest id from the bundle', verified.app.manifestId === manifestId)
+
+  const catalogue = JSON.parse((await call('/api/workspaces', {}, 200)).text)
+  const entry = (catalogue.workspaces ?? []).find((workspace) => workspace.slug === slug)
+  check('the catalogue lists the workspace', Boolean(entry))
+  check('the catalogue carries the manifest id', entry?.manifestId === manifestId)
+  check('the catalogue points at the gateway mount', (entry?.index ?? '').includes(`/api/v1/run/${scriptName}/`))
+
+  const document = await call(`/api/workspaces/${slug}/index.json`, {}, 200)
+  check('a public response carries CORS', document.headers.get('access-control-allow-origin') === '*')
+  check('the digest header is exposed to the browser', (document.headers.get('access-control-expose-headers') ?? '').includes('etag'))
+  check('index.json serves the uploaded document', sameDocument(document.text, JSON.stringify(bundle)))
+  check('index.json reports the version', document.headers.get('x-apex-version') === '1.0.0')
+  const etag = document.headers.get('etag')
+  check('index.json carries an ETag', Boolean(etag))
+  const cached = await call(`/api/workspaces/${slug}/index.json`, { headers: { 'if-none-match': etag } }, 304)
+  check('a matching If-None-Match answers 304', cached.status === 304)
+
+  const bin = await call(`/api/workspaces/${slug}/workspace.bin`, {}, 200)
+  check('workspace.bin starts with the APXW magic', new TextDecoder().decode(bin.bytes.subarray(0, 4)) === 'APXW')
+  check('workspace.bin is the versioned container', bin.bytes[4] === 1)
+  const decrypted = await decodeWorkspaceBin(bin.bytes, key)
+  check('workspace.bin decrypts with the workspace key', sameDocument(decrypted, JSON.stringify(bundle)))
+  check('workspace.bin reports the same ETag as index.json', bin.headers.get('etag') === etag)
+
+  const byManifest = await call(`/api/workspaces/${manifestId}/index.json`, {}, 200)
+  check('a slug resolves by manifest id too', byManifest.status === 200)
+
+  const share = JSON.parse((await call(`/api/workspaces/${slug}/share`, {}, 200)).text)
+  check('share answers the index URL', share.url.endsWith(`/api/workspaces/${slug}/index.json`))
+  check('share renders a QR', String(share.qr ?? '').startsWith('<svg'))
+
+  // --- multipart upload (the dashboard's path) ----------------------------------------------
+  const boundary = `----apex${Date.now()}`
+  const multipart = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="version"\r\n\r\n1.0.1\r\n`),
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="notes"\r\n\r\nsecond cut\r\n`),
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="bundle.json"\r\nContent-Type: application/json\r\n\r\n`),
+    Buffer.from(JSON.stringify({ ...bundle, manifest: { ...bundle.manifest, version: '1.0.1' } })),
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ])
+  const second = JSON.parse((await call(`/api/apps/${slug}/schemas`, {
+    method: 'POST',
+    headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+    body: multipart,
+  }, 201)).text)
+  check('multipart upload takes the version field', second.version === '1.0.1')
+  check('multipart upload takes the notes field', second.notes === 'second cut')
+
+  // --- webhooks -----------------------------------------------------------------------------
+  const receiver = await startReceiver()
+  const hook = JSON.parse((await call(`/api/apps/${slug}/webhooks`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: receiver.url, events: ['schema.verified'] }),
+  }, 201)).text)
+  check('a webhook endpoint answers a secret', String(hook.secret ?? '').startsWith('whsec_'))
+
+  await call(`/api/apps/${slug}/schemas/${second.id}/verify`, { method: 'POST' }, 200)
+  check('the verified event reached the receiver', receiver.received.length === 1)
+  const delivery = receiver.received[0]
+  const expected = `sha256=${createHmac('sha256', hook.secret).update(delivery?.body ?? '').digest('hex')}`
+  check('the delivery is signed over the exact body', delivery?.headers['x-apex-signature'] === expected)
+  const event = JSON.parse(delivery?.body ?? '{}')
+  check('the delivery names the event and the app', event.event === 'schema.verified' && event.app?.uid === slug)
+
+  const hooks = JSON.parse((await call(`/api/apps/${slug}/webhooks`, {}, 200)).text)
+  check('the delivery log is stored on the app', (hooks.deliveries ?? []).length === 1)
+  const ping = JSON.parse((await call(`/api/apps/${slug}/webhooks/${hook.id}/test`, { method: 'POST' }, 200)).text)
+  check('the test button delivers a ping', (ping.deliveries ?? []).some((entry) => entry.event === 'ping' && entry.ok))
+  receiver.close()
+
+  // --- licensing ----------------------------------------------------------------------------
+  const expired = await call(`/api/apps/${slug}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ expiresAt: '2020-01-01' }),
+  }, 200)
+  check('the licence accepts a past date', JSON.parse(expired.text).app.status === 'expired')
+  const expiredDocument = await call(`/api/workspaces/${slug}/index.json`, {}, 410)
+  check('an expired workspace answers 410', expiredDocument.status === 410)
+  const expiredCatalogue = JSON.parse((await call('/api/workspaces', {}, 200)).text)
+  check('an expired workspace leaves the catalogue', expiredCatalogue.count === 0)
+
+  await call(`/api/apps/${slug}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ expiresAt: null }),
+  }, 200)
+  await call(`/api/apps/${slug}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ revoked: true }),
+  }, 200)
+  const revoked = await call(`/api/workspaces/${slug}/index.json`, {}, 403)
+  check('a revoked workspace answers 403', revoked.status === 403)
+  await call(`/api/apps/${slug}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ revoked: false }),
+  }, 200)
+  check('clearing the licence restores the workspace', (await call(`/api/workspaces/${slug}/index.json`, {}, 200)).status === 200)
+
+  // --- accounts, requests and complaints ----------------------------------------------------
+  const clientEmail = `${slug}@example.com`
+  const registered = await fetch(`${gateway}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: clientEmail, password: 'password123', name: 'E2E client' }),
+  })
+  const registration = await registered.json()
+  check('registration answers a token', registered.status === 201 && Boolean(registration.token), JSON.stringify(registration).slice(0, 120))
+  const clientToken = registration.token
+  const asClient = (path, init = {}, expected = 200) =>
+    call(path, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${clientToken}` } }, expected)
+
+  const me = JSON.parse((await asClient('/api/auth/me', {}, 200)).text)
+  check('the token identifies the client', me.user?.email === clientEmail)
+
+  const overview = JSON.parse((await asClient('/api/me/overview', {}, 200)).text)
+  check('the overview answers counts', typeof overview.summary?.workspaces === 'number')
+
+  const request = JSON.parse((await asClient('/api/me/requests', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: `${slug} requested`, description: 'please provision' }),
+  }, 201)).text)
+  check('a client can request a workspace', request.request?.status === 'pending')
+
+  // `/api/admin/**` is session-only: the machine token opens `/api/apps/**`, not the admin UI.
+  const asAdmin = (path, init = {}, expected = 200) =>
+    call(path, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${apexToken}` } }, expected)
+
+  const pending = JSON.parse((await asAdmin('/api/admin/requests', {}, 200)).text)
+  check('the admin sees the pending request', (pending.requests ?? []).some((entry) => entry.id === request.request.id))
+
+  const decided = JSON.parse((await asAdmin(`/api/admin/requests/${request.request.id}/decide`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'approved', expiresAt: 30 }),
+  }, 200)).text)
+  check('approval provisions the app', decided.app?.status === 'draft' && Boolean(decided.app?.uid))
+  const mine = JSON.parse((await asClient('/api/me/workspaces', {}, 200)).text)
+  check('the approved workspace is the client’s', (mine.workspaces ?? []).some((entry) => entry.uid === decided.app.uid))
+
+  const complaint = JSON.parse((await asClient('/api/me/complaints', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ subject: 'E2E complaint', message: 'the terminal ate my shift report' }),
+  }, 201)).text)
+  check('a client can file a complaint', complaint.complaint?.status === 'open')
+  const patched = JSON.parse((await asAdmin(`/api/admin/complaints/${complaint.complaint.id}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ status: 'resolved', note: 'handled in e2e' }),
+  }, 200)).text)
+  check('an admin can resolve a complaint', patched.complaint?.status === 'resolved')
+
+  // --- teardown -----------------------------------------------------------------------------
+  await call(`/api/apps/${slug}`, { method: 'DELETE' }, 200)
+  const afterDelete = JSON.parse((await call('/api/workspaces', {}, 200)).text)
+  check('a deleted app leaves the catalogue', !(afterDelete.workspaces ?? []).some((workspace) => workspace.slug === slug))
+
+  // Deleting takes the version rows with it, so the uid can be provisioned again from scratch.
+  const recreated = await call('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: slug, name: 'E2E workspace' }),
+  }, 201)
+  check('a deleted uid can be created again', recreated.status === 201)
+  const reupload = await call(`/api/apps/${slug}/schemas?version=1.0.0`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(bundle),
+  }, 201)
+  check('the same version can be uploaded to the new app', reupload.status === 201)
+  await call(`/api/apps/${slug}`, { method: 'DELETE' }, 200)
+} catch (error) {
+  failures += 1
+  console.error(`  FAIL ${error instanceof Error ? error.message : String(error)}`)
+} finally {
+  stopApexKit()
+}
+
+if (failures > 0) {
+  console.error(`\n${failures} check(s) failed`)
+  process.exit(1)
+}
+console.log('\nall checks passed')

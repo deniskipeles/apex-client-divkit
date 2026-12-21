@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * Publishes the edge function to ApexKit: collections first, then the script itself.
+ * Publishes `gateway.ts` to ApexKit: collections first, then the script itself.
  *
  *   APEXKIT_URL=http://127.0.0.1:8090 APEXKIT_EMAIL=admin@apexkit.io APEXKIT_PASSWORD=password \
- *     node apps/gateway/scripts/deploy.mjs
+ *     node apps/gateway/v2/deploy.mjs
  *
  * `APEXKIT_TOKEN` skips the login. The script is upserted by name, so re-running deploys the
- * current bundle without touching the data.
+ * current source without touching the data. There is no build step: ApexKit transpiles the
+ * TypeScript on every invocation and resolves the `https://` imports itself.
  */
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { COLLECTIONS } from '../edge/src/collections.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const root = join(here, '..')
 const SCRIPT_NAME = process.env.GATEWAY_SCRIPT_NAME ?? 'gateway'
+const COLLECTIONS = JSON.parse(readFileSync(join(here, 'collections.json'), 'utf8'))
 
 const baseUrl = (process.env.APEXKIT_URL ?? 'http://127.0.0.1:8090').replace(/\/+$/, '')
 const email = process.env.APEXKIT_EMAIL ?? 'admin@apexkit.io'
@@ -28,11 +28,8 @@ async function login() {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email, password }),
   })
-  if (!response.ok) {
-    throw new Error(`ApexKit login failed (${response.status}); set APEXKIT_TOKEN instead`)
-  }
-  const payload = await response.json()
-  return payload.token
+  if (!response.ok) throw new Error(`ApexKit login failed (${response.status}); set APEXKIT_TOKEN instead`)
+  return (await response.json()).token
 }
 
 const token = await login()
@@ -72,33 +69,30 @@ async function ensureCollections() {
 }
 
 /**
- * Creates the script, or replaces it when the name is taken.
- *
- * `POST /api/v1/admin/scripts` upserts by name, so a redeploy never leaves two `gateway` scripts
- * behind — but the id it answers with is not the stored record's id when it updated one, so the
- * deployment is confirmed by reading the script back and comparing the code.
+ * Creates the script, or replaces it when the name is taken. The deployment is confirmed by
+ * reading the script back, because the upsert answers with a different id when it updated one.
  */
 async function upsertScript(code) {
   await call('POST', '/admin/scripts', {
     name: SCRIPT_NAME,
-    description: 'Apex Client workspace gateway: catalogue, publishing, licensing and APXW bundles.',
+    description: 'Apex Client workspace gateway v2: Hono + node:crypto edge function.',
     code,
     trigger_type: 'manual',
     active: true,
     visibility: 'public',
   })
-  const payloadList = (await call('GET', '/admin/scripts')) ?? {}
-  const scripts = payloadList.local ?? payloadList.scripts ?? (Array.isArray(payloadList) ? payloadList : [])
+  const payload = (await call('GET', '/admin/scripts')) ?? {}
+  const scripts = payload.local ?? payload.scripts ?? (Array.isArray(payload) ? payload : [])
   const stored = scripts.find((script) => script.name === SCRIPT_NAME)
   if (!stored) throw new Error(`ApexKit did not store the ${SCRIPT_NAME} script`)
   if (stored.code !== code) throw new Error(`ApexKit stored a different body for ${SCRIPT_NAME} (id ${stored.id})`)
   return stored.id
 }
 
-const code = readFileSync(join(root, 'edge/dist/gateway.mjs'), 'utf8')
+const code = readFileSync(join(here, 'gateway.ts'), 'utf8')
 await ensureCollections()
 const id = await upsertScript(code)
 
-console.log(`deployed script ${SCRIPT_NAME} (id ${id}) to ${baseUrl}`)
+console.log(`deployed ${SCRIPT_NAME} v2 (id ${id}, ${code.length} bytes) to ${baseUrl}`)
 console.log(`  dashboard API : ${baseUrl}/api/v1/run/${SCRIPT_NAME}`)
 console.log(`  handset URL   : ${baseUrl}/api/v1/run/${SCRIPT_NAME}/api/workspaces`)

@@ -479,69 +479,105 @@ A scanned bundle names its own workspace, so the dialog's target selection is no
 ### Workspace gateway (`apps/gateway`)
 
 The publish path for workspace bundles: plain JSON in, verified `APXW` out. The gateway is an
-**ApexKit edge function** — one `edge/dist/gateway.mjs` uploaded as a script — plus a React
-dashboard. There is no Nitro server, no Docker image and no platform preset: ApexKit is the
-stateful service (collections, records, file storage, users) and owns the catalogue. Run the
-**prebuilt binary** (`pnpm apexkit:fetch` → `artifacts/apexkit/apexkit`); never build the Rust
-workspace here. Deployment: [`docs/deployment/gateway.md`](docs/deployment/gateway.md).
+**ApexKit edge function** — one script uploaded to ApexKit — plus a React dashboard. There is no
+Nitro server, no Docker image and no platform preset: ApexKit is the stateful service
+(collections, records, file storage, users) and owns the catalogue. Run the **prebuilt binary**
+(`pnpm apexkit:fetch` → `artifacts/apexkit/apexkit`); never build the Rust workspace here.
+Deployment: [`docs/deployment/gateway.md`](docs/deployment/gateway.md).
+
+Two generations ship the **same HTTP contract**, so the handset and the dashboard cannot tell
+them apart:
+
+| | `apps/gateway/v1` | `apps/gateway/v2` |
+| --- | --- | --- |
+| Target | beta.1-era sandbox | **beta.3+ (current)** |
+| Ships as | `v1/edge/dist/gateway.mjs` (esbuild inlines everything) | `v2/gateway.ts` — ApexKit transpiles it, no build |
+| Router | hand-written segment matching | Hono from `https://esm.sh/hono@4.6.14` |
+| Crypto | hand-rolled SHA-256 + a `$wasm` AES module | `node:crypto` + `@noble/ciphers` |
+| gzip | `$zip`'s deflate + a hand-written gzip header | `fflate` |
+| Tests | 50 vitest unit tests + a stubbed smoke test | `v2/e2e.mjs`, 56 checks on a real binary |
+
+v2 is the target for new work; v1 stays until every deployment runs the newer binary.
 
 - Route base is `<origin>/api/v1/run/gateway`; the handset wants `<origin>/api/v1/run/gateway/api/workspaces`.
-  `edge/src/router.ts` strips the mount point (`pathOf`), so handlers see plain `/api/...` paths.
+  ApexKit strips that prefix before the script sees `req.url`, so v2's Hono routes are plain
+  `/api/...` paths (v1's `pathOf` strips it defensively for direct calls and tests).
 - Collections: `apps` (uid, name, description, version, schema_id, verified, manifest_id,
   workspace_key, owner_id, owner_email, expires_at, revoked, plan, webhooks, webhook_log,
   published_at), `json_schemas` (app_id, name, version, json_file, sha256, size, verified,
-  verified_at, notes), `workspace_requests` and `complaints`. `ensureCollections` creates them
-  and adds fields a stored schema predates; a field that exists is never rewritten.
+  verified_at, notes), `workspace_requests` and `complaints`. `deploy.mjs` creates them
+  (`v2/collections.json` is the same definition as data) and adds fields a stored schema
+  predates; a field that exists is never rewritten.
 - Verification is the publish gate. `POST /api/apps/:uid/schemas` stores bytes + a row with
   `verified: false`; nothing is served until `POST .../schemas/:id/verify`. Unverified versions
   answer `404` from `index.json`/`workspace.bin` and are absent from `/api/workspaces/index.json`.
   Rejecting the published version unpublishes the app; a published version cannot be deleted.
-- `workspace.bin` is sealed on read with `@apex/workspace-bin` (same `APXW` layout as
-  `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
-  beats `APEX_WORKSPACE_KEY`.
-- Accounts are **ApexKit users**: `register` creates them through the admin API, `login` returns
-  the ApexKit bearer token and the dashboard keeps it — the sandbox has no session store, so the
-  token *is* the session. Admin = email in `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin` role;
-  `GATEWAY_ADMIN_TOKEN` still works for CI.
+- `workspace.bin` is sealed on read (`APXW | 1 | nonce | AES-256-GCM(gzip(json))`, byte-compatible
+  with `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
+  beats `APEX_WORKSPACE_KEY`. v1 seals through `@apex/workspace-bin` (WebCrypto), v2 through
+  `@noble/ciphers`; `v2/e2e.mjs` decrypts the served bytes with the shared package, which is the
+  same implementation the dev-server and the worker use.
+- Accounts are **ApexKit users**: `register` creates them through `$db.users.create`, `login`
+  returns the ApexKit bearer token and the dashboard keeps it — the sandbox has no session store,
+  so the token *is* the session. Admin = email in `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin`
+  role.
 - Licensing is evaluated at read time (`appStatus`): `revoked` → 403, `expires_at` in the past →
   410, both absent from the catalogue. `PATCH /api/apps/:uid/license` owns owner/expiry/revoke/plan.
   A request approval provisions the app with the requester as owner and a 30-day licence.
-- Admin routes (`/api/apps/**`, `/api/admin/**`) accept an admin session or
-  `GATEWAY_ADMIN_TOKEN`; `/api/workspaces/**` is public because a handset has no credentials —
-  verification, expiry and revocation are the access control.
+- Admin gates differ: `/api/apps/**` accepts the `GATEWAY_ADMIN_TOKEN` machine token **or** an
+  admin session; `/api/admin/**` is **session-only**, so a CI token cannot read the admin UI.
+  `/api/workspaces/**` is public because a handset has no credentials — verification, expiry and
+  revocation are the access control.
 - Webhooks: `app.created|updated|deleted`, `schema.uploaded|verified|rejected|deleted`, plus
-  `ping` from the dashboard test button. `x-apex-signature: sha256=<hmac of raw body>`, three
-  attempts, last 25 deliveries on the app. Fan-out runs after the response.
+  `ping` from the dashboard test button, which **bypasses the subscription filter** (it used to be
+  filtered out, so the test button silently delivered nothing on a filtered endpoint).
+  `x-apex-signature: sha256=<hmac of raw body>`, three attempts, last 25 deliveries on the app.
+  Fan-out runs after the response.
 - `:slug` resolves an app `uid` **or** its `manifest.id`, so the handset's `owner_pos` and the
   gateway's `owner-pos` both work.
 
 ```bash
 pnpm apexkit:fetch
-pnpm -C apps/gateway dev        # ApexKit :8090, deploy the script, dashboard :3100
-pnpm test:gateway               # vitest (50)
-pnpm -C apps/gateway run build  # vite build + edge bundle + smoke test
-node apps/gateway/scripts/deploy.mjs   # upload edge/dist/gateway.mjs
-pnpm -C apps/gateway e2e        # live: upload → verify → .bin decrypt → webhook
+bash apps/gateway/v1/scripts/apexkit-dev.sh   # ApexKit :8090, data in apps/gateway/.data
+pnpm -C apps/gateway run v2:deploy            # collections + gateway.ts (GATEWAY_SCRIPT_NAME picks the name)
+pnpm -C apps/gateway run v2:check             # tsc --noEmit over the single file
+pnpm -C apps/gateway run v2:e2e               # its own ApexKit on :8092, 56 checks
+pnpm -C apps/gateway run v1:dev               # ApexKit + v1 + dashboard :3100
+pnpm -C apps/gateway run v1:test              # vitest (50)
+pnpm -C apps/gateway run v1:e2e               # live v1 flow
 ```
 
-**ApexKit sandbox traps (each one cost a crash or a silent zero).** The script runs inside
-ApexKit's JS sandbox, which is not Node:
+**ApexKit sandbox, measured on `v0.1.0-beta.3`** — each fact decides a design choice:
 
+- TypeScript is transpiled **per request and parsed as TSX**: a generic arrow needs `<T,>` and an
+  assertion must be `as Foo`. `<T>` / `<Foo>value` are JSX and fail with `expecting ';'`.
+- `import 'https://…'` is resolved and cached per process, so a remote import is fetched once per
+  server start — **pin the version** (`hono@4.6.14`, `fflate@0.8.2`, `@noble/ciphers@1.2.0`,
+  `uqr@0.1.3`). `@/esm/hono` is **not** present on this build; bare `hono` is not resolvable.
+- `node:crypto` exports `createHash`, `createHmac`, `randomBytes`, `randomUUID` — and **no
+  ciphers** (`createCipheriv` is missing, `timingSafeEqual` is missing). `crypto.subtle` has only
+  `digest`/`importKey`/`sign`/`verify`, so **AES-256-GCM must come from a library**: v2 uses
+  `@noble/ciphers`' `gcm`, v1 uses its wasm module. Neither can be replaced by `crypto.subtle`.
+- `node:zlib` and `CompressionStream` are absent; gzip comes from `fflate` (v1 built the gzip
+  header by hand around `$zip`'s raw deflate).
 - `$env.get(key)` is **async**; reading it without `await` yields a Promise and every setting
-  silently becomes `''` (a deployment with no admin token and no `.bin` key). `context.ts`
-  awaits every read.
-- Passing an **`AbortSignal` to `fetch` segfaults the runtime**. The webhook dispatcher races a
-  timer (`withTimeout`) instead; `tests/webhooks.test.ts` pins "no `signal`" plus the timeout.
+  silently becomes `''` (a deployment with no admin token and no `.bin` key).
+- Passing an **`AbortSignal` to `fetch` segfaulted the v1-era runtime**. The webhook dispatcher
+  races a timer (`withTimeout`) instead; `v1/tests/webhooks.test.ts` pins "no `signal`".
 - `$files.save(name, base64, contentType)` takes three arguments and **returns its own
   `<uuid>.json` filename** — store the returned name, not the one passed in. `$files.read(name)`
-  and `$files.list` are the read paths (`list` is not a function on this build).
+  and `$files.delete` are the read paths; `$files.list` is not a function on this build.
+- `$db.users` has `get`/`create` only — listing accounts goes through
+  `GET /api/v1/admin/users` with the caller's token.
 - A JSON request body arrives **re-serialised** (sorted keys, compact): `req.arrayBuffer()`
   returns that, so a served `index.json` is content-equal to the upload, not byte-equal. Compare
-  parsed documents in tests (`scripts/e2e.mjs` does).
+  parsed documents in tests (`v1/scripts/e2e.mjs` and `v2/e2e.mjs` do).
 - `POST /api/v1/admin/scripts` is an upsert keyed by name, so a redeploy needs no PATCH (the
   `/:id` route only answers DELETE).
-- Nothing on the request path may import `node:crypto`, `node:zlib`, `node:fs` or `node:http`;
-  `edge/src/platform.ts` holds the WebCrypto/`TextEncoder` helpers and `@apex/workspace-bin`
+- A `Uint8Array` body in `new Response(...)` / `c.body(...)` **does** round-trip as bytes, which is
+  what `workspace.bin` relies on. `Response` bodies are not streamed; buffer them.
+- v1 only: nothing on its request path may import `node:crypto`, `node:zlib`, `node:fs` or
+  `node:http` — `v1/edge/src/platform.ts` holds the WebCrypto helpers and `@apex/workspace-bin`
   seals with `CompressionStream` (its `encodeWorkspaceBin` is **async**).
 
 ### Peer workspace share (`⋮ → Share workspace`)

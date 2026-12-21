@@ -1,7 +1,14 @@
 name: Workspace Gateway
 
-# The gateway is one ApexKit edge function plus a Vite SPA, so its whole build is cheap enough to
-# run on every pull request that touches it — no ApexKit instance and no cargo.
+# Two generations live here:
+#   v1  a hand-bundled edge function (esbuild inlines everything, a wasm AES cipher, hand-rolled
+#       SHA-256/gzip) plus the Vite dashboard.
+#   v2  one TypeScript file that ApexKit transpiles itself: Hono, `node:crypto`, and two pinned
+#       ESM imports for the pieces the sandbox lacks (gzip, AES-256-GCM).
+#
+# The v2 job runs the real binary and drives the whole publish → verify → serve → decrypt flow,
+# because the sandbox surface (which `node:` modules exist, whether `crypto.subtle` can encrypt)
+# is exactly what a static build cannot tell you.
 on:
   push:
     branches:
@@ -25,7 +32,7 @@ concurrency:
 
 jobs:
   gateway:
-    name: Typecheck, test, edge bundle + smoke
+    name: v1 typecheck, test, edge bundle + smoke
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,16 +56,45 @@ jobs:
       - name: Unit tests
         run: pnpm -C apps/gateway run test
 
-      # Bundles `edge/dist/gateway.mjs` and drives it with stubbed ApexKit globals, so an import
-      # the sandbox cannot resolve fails here instead of at deploy time.
+      # Bundles `v1/edge/dist/gateway.mjs` and drives it with stubbed ApexKit globals, so an
+      # import the sandbox cannot resolve fails here instead of at deploy time.
       - name: Build dashboard + edge bundle + smoke test
         run: pnpm -C apps/gateway run build
 
-      # The sandbox has no `node:` builtins; the build refuses to emit a bundle that mentions one.
+      # v1's sandbox has no `node:` builtins; the build refuses to emit a bundle that mentions one.
       - name: Edge bundle is sandbox-clean
         run: |
-          if grep -qE "require\(['\"]node:|from ['\"]node:" apps/gateway/edge/dist/gateway.mjs; then
+          if grep -qE "require\(['\"]node:|from ['\"]node:" apps/gateway/v1/edge/dist/gateway.mjs; then
             echo "::error::edge bundle imports a node: builtin, which the ApexKit sandbox cannot resolve"
             exit 1
           fi
           echo "no node: builtins in the edge bundle"
+
+  gateway-v2:
+    name: v2 typecheck + real-stack e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck the edge function
+        run: node apps/gateway/v2/check.mjs
+
+      # The prebuilt server, not a Rust build: the gateway only ever talks to it over HTTP.
+      - name: Fetch ApexKit
+        run: bash apps/gateway/v1/scripts/fetch-apexkit.sh
+
+      # Starts its own ApexKit on a scratch data directory, deploys gateway.ts, and checks the
+      # whole contract — including that `workspace.bin` decrypts with Node's AES-256-GCM.
+      - name: End-to-end
+        run: node apps/gateway/v2/e2e.mjs

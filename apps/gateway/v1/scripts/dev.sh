@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # The whole loop: ApexKit on :8090, the gateway script deployed, and the dashboard on :3100.
-#   bash apps/gateway/scripts/dev.sh
+#   bash apps/gateway/v1/scripts/dev.sh
 #
 # ApexKit's first-run admin is admin@apexkit.io / password (see its README); set
 # APEXKIT_EMAIL/APEXKIT_PASSWORD or APEXKIT_TOKEN for a deployment that has been provisioned.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 PORT="${APEXKIT_PORT:-8090}"
 BASE="http://127.0.0.1:${PORT}"
 
-bash "$ROOT/apps/gateway/scripts/apexkit-dev.sh" > "$ROOT/apps/gateway/.data/apexkit.dev.log" 2>&1 &
+mkdir -p "$ROOT/apps/gateway/.data"
+bash "$ROOT/apps/gateway/v1/scripts/apexkit-dev.sh" > "$ROOT/apps/gateway/.data/apexkit.dev.log" 2>&1 &
 APEXKIT_PID=$!
 trap 'kill "$APEXKIT_PID" 2>/dev/null || true' EXIT
 
@@ -22,7 +23,7 @@ done
 
 export APEXKIT_URL="$BASE"
 pnpm -C "$ROOT/apps/gateway" edge:build
-pnpm -C "$ROOT/apps/gateway" exec node scripts/deploy.mjs
+node "$ROOT/apps/gateway/v1/scripts/deploy.mjs"
 
 echo
 echo "gateway script deployed; dashboard API base is $BASE/api/v1/run/gateway"
