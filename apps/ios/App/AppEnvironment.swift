@@ -65,7 +65,7 @@ final class AppEnvironment {
 
     func session(for entry: WorkspaceEntry) -> WorkspaceSession? {
         guard let manager else { return nil }
-        return WorkspaceSession(entry: entry, manager: manager)
+        return WorkspaceSession(entry: entry, manager: manager, filesDir: filesDir)
     }
 
     /// Keeps the launcher's copy of a workspace in step after Workspace Settings rebuilds it.

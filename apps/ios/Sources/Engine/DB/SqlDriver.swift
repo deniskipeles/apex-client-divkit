@@ -166,20 +166,37 @@ public final class DirectSqliteDriver: SqlDriver {
         return lastStepError
     }
 
+    /// One entry per open transaction level: true once that level called
+    /// `setTransactionSuccessful`. A nested level is a SAVEPOINT, so an inner failure rolls
+    /// back only the inner work — the platform driver's guarantee, and what makes a migration's
+    /// per-row import abort the whole copy instead of committing half of it.
+    private var transactions: [Bool] = []
+
     public func beginTransaction() {
         lock.lock(); defer { lock.unlock() }
-        sqlite3_exec(db, "BEGIN IMMEDIATE;", nil, nil, nil)
+        let depth = transactions.count
+        sqlite3_exec(db, depth == 0 ? "BEGIN IMMEDIATE;" : "SAVEPOINT sp_\(depth);", nil, nil, nil)
+        transactions.append(false)
     }
 
     public func setTransactionSuccessful() {
         lock.lock(); defer { lock.unlock() }
-        sqlite3_exec(db, "COMMIT;", nil, nil, nil)
+        if !transactions.isEmpty { transactions[transactions.count - 1] = true }
     }
 
     public func endTransaction() {
         lock.lock(); defer { lock.unlock() }
-        if sqlite3_get_autocommit(db) == 0 {
-            sqlite3_exec(db, "ROLLBACK;", nil, nil, nil)
+        guard let successful = transactions.popLast() else { return }
+        if transactions.isEmpty {
+            sqlite3_exec(db, successful ? "COMMIT;" : "ROLLBACK;", nil, nil, nil)
+            return
+        }
+        let savepoint = "sp_\(transactions.count)"
+        if successful {
+            sqlite3_exec(db, "RELEASE \(savepoint);", nil, nil, nil)
+        } else {
+            sqlite3_exec(db, "ROLLBACK TO \(savepoint);", nil, nil, nil)
+            sqlite3_exec(db, "RELEASE \(savepoint);", nil, nil, nil)
         }
     }
 }

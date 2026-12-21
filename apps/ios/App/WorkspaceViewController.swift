@@ -45,6 +45,15 @@ final class WorkspaceViewController: UIViewController {
             scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
+        // A restore or a received workspace swapped the database behind this session, so the
+        // host re-provisions instead of showing rows from the database that was replaced.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(workspaceDataReplaced),
+            name: .apexWorkspaceRestored,
+            object: nil
+        )
+
         tabs.accessibilityIdentifier = "workspace_tabs"
         tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
         navigationItem.titleView = tabs
@@ -237,6 +246,25 @@ final class WorkspaceViewController: UIViewController {
         render()
     }
 
+    /// Re-provisions the open workspace after a restore or an installed package. The database
+    /// behind the session is new, so the cached card state is dropped rather than merged.
+    @objc private func workspaceDataReplaced(_ note: Notification) {
+        guard let id = note.object as? String, id == session.entry.id else { return }
+        session.state.clear()
+        cardVariables.removeAll()
+        reloadTabs()
+        render()
+        let current = session
+        Task { [weak self] in
+            try? await current.provision()
+            await MainActor.run {
+                self?.reloadTabs()
+                self?.render()
+                self?.toast("Workspace data restored")
+            }
+        }
+    }
+
     @objc private func closePushedCard() {
         pushedCard = nil
         render()
@@ -278,6 +306,26 @@ final class WorkspaceViewController: UIViewController {
         switch menuAction {
         case .settings: presentSettings()
         case .update: updateWorkspace()
+        case .backup:
+            present(
+                UINavigationController(
+                    rootViewController: WorkspaceBackupViewController(
+                        workspaceId: session.entry.id,
+                        workspaceTitle: session.entry.title
+                    )
+                ),
+                animated: true
+            )
+        case .share:
+            present(
+                UINavigationController(
+                    rootViewController: WorkspaceShareViewController(
+                        workspaceId: session.entry.id,
+                        workspaceTitle: session.entry.title
+                    )
+                ),
+                animated: true
+            )
         case .reset: resetWorkspace()
         case .files: openFiles()
         case .notifications:

@@ -98,6 +98,7 @@ public final class EngineRouter {
         if url.hasPrefix("hardware://") { return handleHardware(url: url, payload: payload) }
         if url.hasPrefix("tools://") { return await handleTools(url: url, payload: payload ?? .object([])) }
         if url.hasPrefix("icons://") { return handleIcons(url: url, payload: payload) }
+        if url.hasPrefix("date://") { return handleDate(url: url, payload: payload) }
         if url == "workspace://clear_all" { return handleClearAll() }
         return .unhandled
     }
@@ -187,6 +188,71 @@ public final class EngineRouter {
         state.pushUpdate(name: "user.icon_material", value: .str(icon.material))
         state.pushUpdate(name: "user.icon_category", value: .str(icon.category.label))
         return .handled
+    }
+
+    /// `date://<op>?a=b&out=<variable>`. Every op publishes its full output set as
+    /// `user.date_*` (which is what the cards bind) and the primary result to `out`.
+    /// `pick` needs a host dialog, so it stays a card-side concern on this platform.
+    private func handleDate(url: String, payload: JsonValue?) -> ActionOutcome {
+        let body = payload ?? .object([])
+        let operation = String(url.dropFirst("date://".count))
+            .split(separator: "?", maxSplits: 1).first
+            .map { $0.split(separator: "/").first.map(String.init) ?? "" } ?? ""
+        var options = EngineRouter.queryParams(url)
+        for (key, value) in body["options"]?.objectPairs ?? [] {
+            if let text = value.stringOrNull { options[key] = text }
+        }
+        for (key, value) in body.objectPairs ?? [] where value.objectPairs == nil {
+            if let text = value.stringOrNull { options[key] = text }
+        }
+
+        let op = operation.isEmpty ? "now" : operation
+        guard op.lowercased() != "pick" else {
+            let message = "date://pick needs a host date picker"
+            emitError(message, payload: body)
+            return .error(message)
+        }
+        let result = DateOps.run(operation: op, options: options)
+
+        let primaryKey: String
+        switch op.lowercased() {
+        case "parse": primaryKey = "epoch_ms"
+        case "diff": primaryKey = "diff"
+        case "compare": primaryKey = "relation"
+        default: primaryKey = "date"
+        }
+        let target = body["output"]?[primaryKey]?.stringOrNull
+            ?? options["out"]
+            ?? body["var"]?.stringOrNull
+            ?? body["result_var"]?.stringOrNull
+        if let target, EngineRouter.matchesVarName(target), let primary = result.outputs[primaryKey] {
+            state.pushUpdate(name: target, value: .str(primary.contentOrNull ?? ""))
+        }
+        for (key, value) in result.outputs {
+            let variable = "user.date_\(key)"
+            guard WorkspaceVariableScope.isValid(variable) else { continue }
+            state.pushUpdate(name: variable, value: .str(value.contentOrNull ?? ""))
+        }
+        guard result.ok else {
+            let message = result.outputs["error"]?.stringOrNull ?? "date operation \(op) failed"
+            emitError(message, payload: body)
+            return .error(message)
+        }
+        return .handled
+    }
+
+    /// `?a=b&c=d`, percent-decoded. A bare key is not a parameter, so it is dropped.
+    static func queryParams(_ url: String) -> [String: String] {
+        guard let query = url.split(separator: "?", maxSplits: 1).dropFirst().first else { return [:] }
+        var out: [String: String] = [:]
+        for part in query.split(separator: "&") {
+            let pieces = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard pieces.count == 2, !pieces[0].isEmpty else { continue }
+            let key = String(pieces[0]).removingPercentEncoding ?? String(pieces[0])
+            let value = String(pieces[1]).replacingOccurrences(of: "+", with: " ")
+            out[key] = value.removingPercentEncoding ?? value
+        }
+        return out
     }
 
     private func handleClearAll() -> ActionOutcome {

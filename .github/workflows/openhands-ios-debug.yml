@@ -23,11 +23,6 @@ on:
       - 'openhands/**'
   workflow_dispatch:
     inputs:
-      channel:
-        description: Workspace channel (dev ships the plaintext bundles)
-        default: dev
-        type: choice
-        options: [dev, prod]
       app_key:
         description: APEX_APP_KEY (blank derives no identity)
         default: ''
@@ -45,9 +40,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The dev channel is the authoring client: the plaintext acme-pos / owner-pos / motorbike
-  # bundles with the full tool inventory wired, read straight from `apps/ios/Workspaces`.
-  APEX_CHANNEL: ${{ inputs.channel || 'dev' }}
+  # Dev only, on purpose. The dev channel is the authoring client: the plaintext bundles under
+  # `apps/ios/Workspaces` (acme-pos, apex-kiosk/owner-pos, motorbike, client-1-pos, …) with the
+  # full tool inventory wired, so a card that works on Android is exercised here without a
+  # sealed `workspace.bin` or a workspace key. A prod build has no plaintext bundles to launch,
+  # which is what the release path is for, not this workflow.
+  APEX_CHANNEL: dev
   APEX_APP_KEY: ${{ inputs.app_key || 'c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000' }}
   SCHEME: ApexClient
   PROJECT: ApexClient.xcodeproj
@@ -62,7 +60,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Cache SwiftPM, Homebrew and DerivedData
+      # Two caches, keyed differently on purpose. Dependencies change rarely, so their key is
+      # the lockfile: a hit skips every checkout. DerivedData changes on every commit, so its key
+      # carries the run id and only the prefix is shared — that always restores the newest
+      # DerivedData for this lockfile, which is what makes a warm debug run an incremental build
+      # instead of a full one. Keying DerivedData on the sources (the old layout) meant the cache
+      # never hit again after the first push of a branch.
+      - name: Cache SwiftPM checkouts and Homebrew
         uses: actions/cache@v4
         with:
           path: |
@@ -70,10 +74,18 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm
             ~/.swiftpm
             ~/Library/Caches/Homebrew
-            apps/ios/build/DerivedData
-          key: ios-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**', 'apps/ios/UITests/**', 'apps/ios/*.swift') }}
+          key: ios-spm-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/Package.swift') }}
           restore-keys: |
-            ios-${{ runner.os }}-
+            ios-spm-${{ runner.os }}-
+
+      - name: Cache DerivedData
+        uses: actions/cache@v4
+        with:
+          path: apps/ios/build/DerivedData
+          key: ios-derived-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/project.yml') }}-${{ github.run_id }}
+          restore-keys: |
+            ios-derived-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/project.yml') }}-
+            ios-derived-${{ runner.os }}-
 
       - name: Toolchain
         run: |

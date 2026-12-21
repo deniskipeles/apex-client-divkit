@@ -363,6 +363,88 @@ public final class ApexKitDatabaseEngine {
         return recordId
     }
 
+    /// Inserts a row that already has an identity and timestamps, which is what a workspace
+    /// migration and a cross-device snapshot need: the source's text id, `created` and
+    /// `updated` are preserved verbatim, and the schema's own field defaults fill anything the
+    /// row omits. A required field still missing aborts the copy rather than writing a partial
+    /// row. Mirrors `engine.db.ApexKitDatabaseEngine.importRecord`.
+    @discardableResult
+    public func importRecord(
+        collectionName: String,
+        id: String,
+        data: JsonValue,
+        created: String = "",
+        updated: String = "",
+        user: Claims? = nil
+    ) throws -> String {
+        guard let col = getCollection(collectionName) else {
+            throw EngineError.validation("Collection '\(collectionName)' not found in schema.")
+        }
+        let schema = col.schema ?? CollectionSchema()
+        var dict = data.asDictionary
+        dict.removeValue(forKey: "id")
+
+        for (fieldName, fieldDef) in schema.fields where dict[fieldName] == nil {
+            if let fallback = fieldDef.defaultValue { dict[fieldName] = fallback }
+        }
+        for (fieldName, fieldDef) in schema.fields where fieldDef.required && dict[fieldName] == nil {
+            throw EngineError.validation("Field '\(fieldName)' is required in collection '\(collectionName)'.")
+        }
+
+        let policySql = PolicyEngine.compileToSql(schema.policies.create, user: user)
+        if policySql == "1=0" {
+            throw EngineError.accessDenied("Record creation rejected by policy on collection '\(collectionName)'.")
+        }
+
+        let recordId = id.trimmingCharacters(in: .whitespaces)
+        guard !recordId.isEmpty else {
+            throw EngineError.validation("Record 'id' must not be empty.")
+        }
+        let now = String(Int64(Date().timeIntervalSince1970 * 1000))
+        let payload = JsonValue.object(dict.map { ($0.key, $0.value) })
+
+        driver.beginTransaction()
+        do {
+            let affected = driver.executeUpdate(
+                identifier: nil,
+                sql: "INSERT INTO records (id, collection_id, data, created, updated) VALUES (?, ?, ?, ?, ?)",
+                parameters: 5
+            ) { st in
+                st.bindString(index: 0, string: recordId)
+                st.bindLong(index: 1, long: col.id)
+                st.bindString(index: 2, string: payload.serialized)
+                st.bindString(index: 3, string: created.isEmpty ? now : created)
+                st.bindString(index: 4, string: updated.isEmpty ? now : updated)
+            }
+            if affected <= 0 || driver.lastErrorMessage() != nil {
+                driver.endTransaction()
+                throw translateConstraintError(
+                    driver.lastErrorMessage() ?? "",
+                    schema: schema,
+                    dict: dict,
+                    collectionName: collectionName
+                )
+            }
+            insertRelationRows(schema: schema, recordId: recordId, dict: dict)
+            driver.setTransactionSuccessful()
+        } catch {
+            driver.endTransaction()
+            throw error
+        }
+        driver.endTransaction()
+        return recordId
+    }
+
+    /// True when a record with this text id exists anywhere in the workspace.
+    public func hasRecord(_ id: String) -> Bool {
+        let cursor = driver.executeQuery(
+            identifier: nil,
+            sql: "SELECT 1 FROM records WHERE id = ? LIMIT 1",
+            parameters: 1
+        ) { st in st.bindString(index: 0, string: id) }
+        return cursor.next()
+    }
+
     /// Resolves a record id: a supplied non-empty value is preserved as text, otherwise a
     /// value is drawn from `_record_id_sequence` and stored as text.
     private func resolveRecordId(_ input: JsonValue?) throws -> String {
