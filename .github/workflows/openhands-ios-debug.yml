@@ -18,9 +18,20 @@
 name: iOS debug
 
 on:
+  # A gateway or docs push must not queue a macOS runner; `workflow_dispatch` stays unfiltered for
+  # a deliberate debug build.
   push:
     branches:
       - 'openhands/**'
+    paths:
+      - 'apps/ios/**'
+      - 'packages/contract/**'
+      - 'packages/pos-ui/**'
+      - 'apps/dev-server/workspaces/**'
+      - 'apps/dev-server/scripts/**'
+      - 'tools/ios_ui_debug/**'
+      - '.github/workflows/openhands-ios-debug.yml'
+      - 'pnpm-lock.yaml'
   workflow_dispatch:
     inputs:
       app_key:
