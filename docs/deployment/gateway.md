@@ -91,7 +91,7 @@ dashboard's build environment.
 | `APEX_WORKSPACE_KEY` | yes for prod bundles | default `APXW` key: 64 hex, base64 (32 bytes) or a passphrase (SHA-256) |
 | `GATEWAY_ADMIN_EMAILS` | no | comma-separated emails that always get the admin console |
 | `GATEWAY_PUBLIC_URL` | no | public base for share links and QR codes; defaults to `<origin>/api/v1/run/gateway` |
-| `BASE_URL` | no | ApexKit's base URL when the script must reach it by an internal name |
+| `BASE_URL` | no | ApexKit's base URL when the script must reach it by an internal name. ApexKit's own injected value (`x-forwarded-proto` + bind address) is corrected: a loopback host is plain `http`, and a routable `x-forwarded-host` wins |
 
 Without `APEX_WORKSPACE_KEY` (and no per-app `workspaceKey`) `index.json` still works and
 `workspace.bin` answers `404` with `this gateway has no workspace key`, which keeps a dev-only
