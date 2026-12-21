@@ -85,9 +85,15 @@ pnpm -C apps/gateway run preview      # vite build + vite preview on :3100
 pnpm -C apps/gateway run dev:client   # vite only; needs APEXKIT_URL (default :8090)
 ```
 
-`vite.config.ts` owns both servers: `root` is `client/`, `server.port` and `preview.port` are
-`:3100`, and both proxy `/api` to `APEXKIT_URL` (default `http://127.0.0.1:8090`) with
+`vite.config.ts` owns both servers: `root` is `client/`, the port is `$PORT` (default `3100`) with
+`strictPort`, and both proxy `/api` to `APEXKIT_URL` (default `http://127.0.0.1:8090`) with
 `changeOrigin`, so the function derives its `baseUrl` from ApexKit rather than from `localhost`.
+
+Both servers bind `0.0.0.0` and trust any host (`host: true`, `allowedHosts: true`). That is what
+makes the dashboard reachable from outside a container or workspace: the platform proxy connects
+over the container's address rather than loopback and forwards its own hostname, and Vite otherwise
+answers `Blocked request. This host "…" is not allowed` (403) — which surfaces upstream as
+"nothing answered on the app's port".
 The dashboard always calls `/api/v1/run/<script>` relative to its own origin, so no build-time URL
 is baked in: the same `dist/client` works behind ApexKit, behind `vite`, and behind
 `vite preview`. Point `VITE_APEX_EDGE_URL` at a different mount if the script is deployed under
