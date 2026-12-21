@@ -274,6 +274,12 @@ try {
   const share = JSON.parse((await call(`/api/workspaces/${slug}/share`, {}, 200)).text)
   check('share answers the index URL', share.url.endsWith(`/api/workspaces/${slug}/index.json`))
   check('share renders a QR', String(share.qr ?? '').startsWith('<svg'))
+  check(
+    'share offers the sealed container for a prod handset',
+    share.bin?.url.endsWith(`/api/workspaces/${slug}/workspace.bin`) && share.bin?.sealed === true,
+    JSON.stringify(share.bin),
+  )
+  check('share renders a QR for the container too', String(share.bin?.qr ?? '').startsWith('<svg'))
 
   // --- multipart upload (the dashboard's path) ----------------------------------------------
   const boundary = `----apex${Date.now()}`

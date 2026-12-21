@@ -1,4 +1,5 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Copy, X } from 'lucide-react'
 import type { AppStatus, ComplaintStatus, RequestStatus } from '../api'
 
@@ -187,9 +188,11 @@ export function Modal({
   }, [open, onClose])
 
   if (!open) return null
-  return (
+  // A portal, because a Card's `backdrop-blur` is a containing block for `position: fixed`:
+  // a modal rendered inside one was clipped to the card.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/80 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
       role="presentation"
     >
@@ -222,7 +225,8 @@ export function Modal({
           </footer>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

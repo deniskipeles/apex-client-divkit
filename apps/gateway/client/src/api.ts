@@ -113,6 +113,20 @@ export interface MyWorkspace {
   urls: { index: string; bin: string; share: string }
 }
 
+export type ShareFormat = 'bin' | 'json'
+
+/** `GET /api/workspaces/<slug>/share`: the two install links a handset understands. */
+export interface ShareDocument {
+  slug: string
+  manifestId: string
+  version: string
+  /** Plaintext bundle: the dev import path. */
+  url: string
+  qr: string
+  /** Sealed APXW container: the prod update path. `qr` is null when the gateway has no key. */
+  bin?: { url: string; qr: string | null; sealed: boolean }
+}
+
 export interface WorkspaceRequest {
   id: string
   userId: string

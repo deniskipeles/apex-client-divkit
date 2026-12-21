@@ -23,6 +23,8 @@ import {
   type DeveloperQuota,
   type SessionUser,
   type UserRecord,
+  type ShareDocument,
+  type ShareFormat,
 } from '../api'
 import { UserPickerModal, PickerTrigger } from '../components/EntityPickerModal'
 import { BundleUploadModal } from '../components/BundleUploadModal'
@@ -32,6 +34,7 @@ import {
   Button,
   Card,
   ConfirmModal,
+  CopyRow,
   EmptyState,
   Field,
   Meter,
@@ -424,26 +427,33 @@ function AppHeaderCard({
   onDelete: () => void
   onUpload: () => void
 }) {
-  const [share, setShare] = useState<{ url: string; qr: string } | null>(null)
+  const [share, setShare] = useState<ShareDocument | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [format, setFormat] = useState<ShareFormat>('bin')
 
   const openShare = async () => {
     setSharing(true)
     try {
       const response = await fetch(app.urls.share)
       if (!response.ok) throw new ApiError(`share endpoint answered ${response.status}`, response.status)
-      setShare((await response.json()) as { url: string; qr: string })
+      const document = (await response.json()) as ShareDocument
+      setShare(document)
+      // A gateway with no workspace key cannot seal a container, so offer what it can serve.
+      setFormat(document.bin?.sealed ? 'bin' : 'json')
     } finally {
       setSharing(false)
     }
   }
 
+  const variant = share ? (format === 'bin' ? share.bin : { url: share.url, qr: share.qr, sealed: true }) : null
+  const qr = variant?.qr ?? null
+
   const downloadQr = () => {
-    if (!share) return
-    const blob = new Blob([share.qr], { type: 'image/svg+xml' })
+    if (!qr) return
+    const blob = new Blob([qr], { type: 'image/svg+xml' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `${app.uid}-qr.svg`
+    link.download = `${app.uid}-${format === 'bin' ? 'workspace' : 'index'}-qr.svg`
     link.click()
     URL.revokeObjectURL(link.href)
   }
@@ -501,12 +511,12 @@ function AppHeaderCard({
 
       <Modal
         open={share !== null}
-        title={`${app.name} · import link`}
-        subtitle="Scan from the launcher's dev tools, or paste it into Share link."
+        title={`${app.name} · install link`}
+        subtitle="Prod handsets pull the sealed container; dev builds import the plaintext bundle."
         onClose={() => setShare(null)}
         footer={
           <>
-            <Button onClick={downloadQr} disabled={!share}>
+            <Button onClick={downloadQr} disabled={!qr}>
               Download .svg
             </Button>
             <Button variant="primary" onClick={() => setShare(null)}>
@@ -517,16 +527,56 @@ function AppHeaderCard({
       >
         {share && (
           <div className="space-y-3">
-            <div
-              className="mx-auto w-full max-w-[240px] rounded-xl bg-white p-3 [&_svg]:h-auto [&_svg]:w-full"
-              dangerouslySetInnerHTML={{ __html: share.qr }}
-            />
-            <code className="block break-all rounded-lg border border-slate-800 bg-ink-950/60 p-2 font-mono text-[11px] text-slate-300">
-              {share.url}
-            </code>
-            <p className="text-[11px] text-slate-500">
-              The QR encodes the origin this browser used. Open the dashboard on the LAN address the handset can
-              reach.
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-900/50 p-1">
+              {(
+                [
+                  { id: 'bin', label: 'Prod · workspace.bin', hint: 'APXW, sealed' },
+                  { id: 'json', label: 'Dev · index.json', hint: 'plaintext' },
+                ] as const
+              ).map((option) => {
+                const available = option.id === 'json' || share.bin?.sealed
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={!available}
+                    onClick={() => setFormat(option.id)}
+                    aria-pressed={format === option.id}
+                    className={[
+                      'rounded-md px-2 py-1.5 text-[11px] font-medium transition',
+                      format === option.id
+                        ? 'bg-violet-600 text-white'
+                        : available
+                          ? 'text-slate-300 hover:bg-slate-800/60'
+                          : 'cursor-not-allowed text-slate-600',
+                    ].join(' ')}
+                  >
+                    {option.label}
+                    <span className="ml-1 font-normal opacity-60">{option.hint}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {format === 'bin' && !share.bin?.sealed ? (
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] leading-relaxed text-amber-200">
+                This gateway has no workspace key, so <code className="font-mono">workspace.bin</code> answers 404. Set{' '}
+                <code className="font-mono">APEX_WORKSPACE_KEY</code> (or the app's own key) and reload.
+              </p>
+            ) : qr ? (
+              <div
+                className="mx-auto w-full max-w-[240px] rounded-xl bg-white p-3 [&_svg]:h-auto [&_svg]:w-full"
+                dangerouslySetInnerHTML={{ __html: qr }}
+              />
+            ) : null}
+
+            <CopyRow label={format === 'bin' ? 'workspace.bin' : 'index.json'} path={variant?.url ?? ''} />
+
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              {format === 'bin'
+                ? 'The handset decodes APXW with its build key, so the prod APK must be built with the same workspace key. Scan from the workspace QR scanner or the launcher dev tools.'
+                : 'Plaintext bundle: dev builds import it, a prod build refuses it. Scan from the launcher dev tools → Scan QR, or paste it into Share link.'}{' '}
+              The QR encodes the origin this browser used — open the dashboard on the address the handset can reach.
             </p>
           </div>
         )}
