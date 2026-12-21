@@ -56,10 +56,22 @@ jobs:
       - name: Unit tests
         run: pnpm -C apps/gateway run test
 
-      # Bundles `v1/edge/dist/gateway.mjs` and drives it with stubbed ApexKit globals, so an
-      # import the sandbox cannot resolve fails here instead of at deploy time.
+      # The dashboard is shared, not v1's: `apps/gateway/client` is the only source and
+      # `dist/client` the only artefact, so a copy reappearing under a generation fails here.
+      - name: The dashboard is shared
+        run: |
+          test -d apps/gateway/client/src || { echo "::error::apps/gateway/client is missing"; exit 1; }
+          for stray in apps/gateway/v1/client apps/gateway/v2/client apps/gateway/v1/public; do
+            if [ -e "$stray" ]; then
+              echo "::error::$stray exists; the dashboard lives once, at apps/gateway/client"
+              exit 1
+            fi
+          done
+
+      # Builds the shared dashboard, bundles `v1/edge/dist/gateway.mjs` and drives it with stubbed
+      # ApexKit globals, so an import the sandbox cannot resolve fails here instead of at deploy.
       - name: Build dashboard + edge bundle + smoke test
-        run: pnpm -C apps/gateway run build
+        run: pnpm -C apps/gateway run v1:build
 
       # v1's sandbox has no `node:` builtins; the build refuses to emit a bundle that mentions one.
       - name: Edge bundle is sandbox-clean
@@ -87,8 +99,10 @@ jobs:
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck the edge function
-        run: node apps/gateway/v2/check.mjs
+      # Same script as v1's build, so the one dashboard is proven to build for this generation
+      # too before the function is exercised.
+      - name: Build the shared dashboard + typecheck the edge function
+        run: pnpm -C apps/gateway run v2:build
 
       # The prebuilt server, not a Rust build: the gateway only ever talks to it over HTTP.
       - name: Fetch ApexKit

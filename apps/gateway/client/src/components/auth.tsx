@@ -74,7 +74,7 @@ export function AuthScreen({
           <span className={`dot ${health?.status === 'ok' ? 'ok' : 'fail'}`} />
           {health ? (
             <span>
-              ApexKit <code>{health.apexkit}</code> · {health.latencyMs} ms ·{' '}
+              ApexKit <code>{health.runtime}</code> · {health.latencyMs} ms ·{' '}
               {health.binKeyConfigured ? 'signing key ready' : 'no signing key'}
             </span>
           ) : (

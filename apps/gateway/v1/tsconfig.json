@@ -14,6 +14,6 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["client/src", "edge/src", "edge/globals.d.ts", "scripts", "tests", "vite.config.ts"],
-  "exclude": ["node_modules", "public", "edge/dist", ".output"]
+  "include": ["../client/src", "edge/src", "edge/globals.d.ts", "scripts", "tests", "../vite.config.ts"],
+  "exclude": ["node_modules", "../dist", "edge/dist", ".output"]
 }

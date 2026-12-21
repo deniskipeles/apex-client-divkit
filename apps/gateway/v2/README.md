@@ -52,6 +52,9 @@ Versions are pinned: a remote module is fetched once per ApexKit process and cac
 an unpinned `https://esm.sh/hono` would silently change under a running server.
 
 **Module evaluation is charged to the request that triggers it, against the 1000 ms budget.**
+Hono is fetched on the first request of a cold ApexKit process and that fetch is charged to the
+same request, so a slow network can interrupt it — `deploy.mjs` therefore ends with one tolerated
+`GET /api/health` (three attempts) that warms the module cache; every later request imports in ~5 ms.
 Importing all four at module scope cost ~600 ms on a fast machine (`hono` ~350, `noble` ~145,
 `fflate` ~50, `uqr` ~50) and over the budget on a GitHub runner, where the *first* request died
 with `Error: interrupted` inside fflate's top-level code — a `500` on `GET /api/health`, which
@@ -69,7 +72,7 @@ Either mistake surfaces as `expecting ';'` from the transpiler, not as a type er
 
 ## The HTTP contract
 
-Identical to v1 — the handset and the dashboard in [`../v1/client`](../v1/client) cannot tell the
+Identical to v1 — the handset and the shared dashboard in [`../client`](../client) cannot tell the
 two apart. Public routes carry no credentials (a handset has none); verification, expiry and
 revocation are the access control.
 
