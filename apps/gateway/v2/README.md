@@ -1,0 +1,153 @@
+# Gateway v2 — one edge function on current ApexKit
+
+`gateway.ts` is the whole deployment. ApexKit transpiles the TypeScript per request (oxc, parsed
+as TSX) and resolves the `https://` imports itself, so there is **no build step, no bundle and no
+`node_modules`** in what ships. That is the difference from [`../v1`](../v1), which predates the
+sandbox's Node compatibility layer and had to inline everything through esbuild, hand-roll
+SHA-256 and gzip, and carry a wasm AES module.
+
+```
+apps/gateway/v2/
+  gateway.ts        the edge function (Hono + node:crypto)
+  collections.json  the four collections deploy.mjs creates (data, not code)
+  deploy.mjs        upserts collections, then uploads gateway.ts by name
+  e2e.mjs           starts a scratch ApexKit, deploys, checks the whole contract
+  check.mjs         `tsc --noEmit` over gateway.ts (globals.d.ts supplies the sandbox surface)
+```
+
+## The runtime, as measured
+
+Probed against the pinned `v0.1.0-beta.3` binary rather than assumed, because the differences
+decide the design:
+
+| Capability | v0.1.0-beta.3 | Consequence |
+| :--- | :--- | :--- |
+| TypeScript source | transpiled per request | `gateway.ts` is uploaded as-is |
+| `import 'https://…'` | resolved and cached per process | Hono, fflate, `@noble/ciphers`, `uqr` load directly |
+| `import '@/esm/hono'` | **absent** on this build | do not rely on the vendored module |
+| `node:crypto` | `createHash`, `createHmac`, `randomBytes`, `randomUUID`, … | all hashing/HMAC/randomness |
+| `node:crypto` ciphers | **absent** (`createCipheriv` is not exported) | AES comes from `@noble/ciphers` |
+| `crypto.subtle` | `digest`, `importKey`, `sign`, `verify` only | **no** `encrypt`/`decrypt` |
+| `node:zlib`, `CompressionStream` | **absent** | gzip comes from `fflate` |
+| `$db`, `$files`, `$env`, `$util`, `$zip`, `$wasm` | present | storage and configuration |
+| `Response` with a `Uint8Array` body | binary round-trips | `workspace.bin` is served as bytes |
+
+So the file uses exactly four remote modules — but only **Hono is imported at module scope**:
+
+```ts
+import { Hono } from 'https://esm.sh/hono@4.6.14'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
+
+const sealer = memo(async () => {
+  const [fflate, aes] = await Promise.all([
+    import('https://esm.sh/fflate@0.8.2'),
+    import('https://esm.sh/@noble/ciphers@1.2.0/aes'),
+  ])
+  return { gzipSync: fflate.gzipSync, gcm: aes.gcm }
+})
+const qrRenderer = memo(async () => (await import('https://esm.sh/uqr@0.1.3')).renderSVG)
+```
+
+Versions are pinned: a remote module is fetched once per ApexKit process and cached forever, so
+an unpinned `https://esm.sh/hono` would silently change under a running server.
+
+**Module evaluation is charged to the request that triggers it, against the 1000 ms budget.**
+Importing all four at module scope cost ~600 ms on a fast machine (`hono` ~350, `noble` ~145,
+`fflate` ~50, `uqr` ~50) and over the budget on a GitHub runner, where the *first* request died
+with `Error: interrupted` inside fflate's top-level code — a `500` on `GET /api/health`, which
+needs none of them. Loading on first use means a cold start pays for Hono alone; the request that
+seals a bin pays for the sealer once, and one that renders a QR pays for `uqr` once.
+
+### Two TSX traps
+
+Scripts are parsed as **TSX**, so `<` is a JSX tag by default:
+
+- a generic arrow needs a trailing comma — `const list = <T,>(value: unknown): T[] => …`;
+- type assertions must use `as`, never `<Foo>value`.
+
+Either mistake surfaces as `expecting ';'` from the transpiler, not as a type error.
+
+## The HTTP contract
+
+Identical to v1 — the handset and the dashboard in [`../v1/client`](../v1/client) cannot tell the
+two apart. Public routes carry no credentials (a handset has none); verification, expiry and
+revocation are the access control.
+
+| Route | Notes |
+| :--- | :--- |
+| `GET /api/health` | runtime, collections, whether a workspace key is configured |
+| `POST /api/auth/login`, `/register`, `GET /auth/me`, `/auth/logout` | accounts are ApexKit users; the token is the session |
+| `GET /api/workspaces`, `/api/workspaces/index.json` | catalogue for `DevWorkspaceImport.parseCatalogue` |
+| `GET /api/workspaces/:slug` (or `/index.json`) | the published document, `etag` + `x-apex-version` + `x-apex-sha256` |
+| `GET /api/workspaces/:slug/workspace.bin` | sealed `APXW`, `404` without a key |
+| `GET /api/workspaces/:slug/share` | `{ url, qr }` for the dashboard's QR panel |
+| `GET/POST /api/me/{overview,workspaces,requests,complaints}` | the signed-in user |
+| `/api/apps/**` | admin token **or** an admin session |
+| `/api/admin/**` | admin session only (the machine token does not open the admin UI) |
+
+`:slug` resolves an app `uid` or its `manifest.id`, so `owner_pos` and `owner-pos` both work.
+
+### The sealed bundle
+
+`workspace.bin` is byte-compatible with `engine/workspace/WorkspaceCipher.kt`:
+
+```
+"APXW" | version (1) | nonce (12) | AES-256-GCM(gzip(bundle JSON))
+```
+
+`sealWorkspaceBin` gzips with fflate, encrypts with `@noble/ciphers`' `gcm` (ciphertext‖tag, the
+same layout Java's `Cipher` emits) and prefixes the header. `e2e.mjs` proves the round trip by
+decrypting the served bytes with `@apex/workspace-bin`, the same implementation the dev-server and
+the Cloudflare worker use.
+
+Cost is not a problem: a 40 KB bundle gzips and seals in ~25 ms inside QuickJS, against the
+sandbox's 1000 ms CPU budget.
+
+## Configuration (`$env`)
+
+| Variable | Effect |
+| :--- | :--- |
+| `GATEWAY_ADMIN_TOKEN` | bearer token for `/api/apps/**`; unset disables the admin API (`503`) |
+| `APEX_WORKSPACE_KEY` | default APXW key — 64 hex, 32-byte base64 or a passphrase |
+| `GATEWAY_ADMIN_EMAILS` | comma-separated emails that always act as admins |
+| `GATEWAY_PUBLIC_URL` | public base for share links and QR codes; defaults to `<origin>/api/v1/run/gateway` |
+| `BASE_URL` | ApexKit's own base URL, when it is not the request origin |
+
+An app's own `workspaceKey` beats `APEX_WORKSPACE_KEY`, so a key rotation needs no re-upload.
+
+## Run it
+
+```bash
+pnpm apexkit:fetch                       # the prebuilt binary, never a Rust build
+bash apps/gateway/v1/scripts/apexkit-dev.sh   # ApexKit on :8090
+
+GATEWAY_ADMIN_TOKEN=dev-token \
+APEX_WORKSPACE_KEY=$(openssl rand -hex 32) \
+GATEWAY_SCRIPT_NAME=gateway-v2 \
+  node apps/gateway/v2/deploy.mjs        # collections + gateway.ts
+
+node apps/gateway/v2/check.mjs           # tsc --noEmit
+node apps/gateway/v2/e2e.mjs             # its own ApexKit on :8092, 56 checks
+```
+
+Point the handset at `GATEWAY_URL=<origin>/api/v1/run/gateway/api/workspaces`. The dashboard is the
+same SPA: `pnpm -C apps/gateway run dev:client` proxies `/api` to `:8090`, and every call it makes
+is a v2 route.
+
+## What `e2e.mjs` proves
+
+Publish → verify → serve → decrypt, plus the parts that are easy to break:
+
+- an unverified version answers `404` and is absent from the catalogue;
+- `index.json` carries the version, the digest and an `ETag`, and `If-None-Match` answers `304`;
+- `workspace.bin` decrypts with the workspace key and reports the same `ETag`;
+- a slug resolves by manifest id; `share` returns an `<svg>` QR;
+- multipart upload (the dashboard's path) takes `version`/`notes` fields;
+- a webhook delivery is signed `sha256=<hmac>` over the exact body, logged on the app, and the
+  dashboard's test button delivers a `ping` even when the endpoint subscribes to specific events;
+- an expired licence answers `410`, a revoked one `403`, and both leave the catalogue;
+- registration, the request workflow (approval provisions the app for the requester), complaints;
+- deleting an app removes it from the catalogue **and takes its version rows with it**, so the
+  same uid and version can be provisioned again;
+- the CORS preflight is ApexKit's (the script never sees `OPTIONS`) and reflects the dashboard's
+  origin, while our responses carry `access-control-allow-origin` and expose the digest headers.

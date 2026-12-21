@@ -2,7 +2,7 @@
 # Downloads the prebuilt ApexKit server binary (the BaaS the gateway stores data in).
 # Nothing is compiled here: the GitHub release ships one archive per target.
 #
-#   bash apps/gateway/scripts/fetch-apexkit.sh [--small] [--force]
+#   bash apps/gateway/v1/scripts/fetch-apexkit.sh [--small] [--force]
 #
 # Override the release with APEXKIT_VERSION=v0.1.0-beta.3. `--version` reports the crate
 # version, not the tag, so the tag is stamped next to the binary and a bump re-downloads.
@@ -10,7 +10,7 @@ set -euo pipefail
 
 VERSION="${APEXKIT_VERSION:-v0.1.0-beta.3}"
 BASE="https://github.com/deniskipeles/apexkit/releases/download/${VERSION}"
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 DEST="${APEXKIT_DIR:-$ROOT/artifacts/apexkit}"
 FLAVOUR="perf"
 FORCE=""

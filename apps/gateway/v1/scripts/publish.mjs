@@ -2,7 +2,7 @@
 /**
  * Uploads a workspace bundle to the gateway and, unless told otherwise, publishes it.
  *
- *   node apps/gateway/scripts/publish.mjs \
+ *   node apps/gateway/v1/scripts/publish.mjs \
  *     --app owner-pos \
  *     --bundle http://localhost:3000/api/workspaces/owner-pos/index.json \
  *     --version 1.4.0 --verify

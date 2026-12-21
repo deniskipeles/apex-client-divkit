@@ -6,8 +6,8 @@
  * everything (uqr included) and the wasm cipher travels as base64, so what is uploaded is
  * exactly what the sandbox runs.
  *
- *   node apps/gateway/scripts/build-edge.mjs            # write edge/dist/gateway.mjs
- *   node apps/gateway/scripts/build-edge.mjs --check    # fail when it is stale
+ *   node apps/gateway/v1/scripts/build-edge.mjs            # write edge/dist/gateway.mjs
+ *   node apps/gateway/v1/scripts/build-edge.mjs --check    # fail when it is stale
  */
 import { build } from 'esbuild'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'

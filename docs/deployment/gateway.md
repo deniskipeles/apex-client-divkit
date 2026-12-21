@@ -1,8 +1,13 @@
 # Deploying the workspace gateway
 
 `apps/gateway` publishes workspace bundles to the terminal. It is not a server: it is one
-JavaScript module executed by **ApexKit**'s script runtime, plus a static dashboard. There is
-nothing to containerise, no platform preset and no Node process on the request path.
+script executed by **ApexKit**'s runtime, plus a static dashboard. There is nothing to
+containerise, no platform preset and no Node process on the request path.
+
+Two generations ship the same contract: [`v1`](../../apps/gateway/v1) (a pre-bundled
+`gateway.mjs` for the older sandbox) and [`v2`](../../apps/gateway/v2) (one `gateway.ts` that
+ApexKit transpiles, built on Hono and `node:crypto`). Use v2 on ApexKit `v0.1.0-beta.3` or newer;
+the steps below are identical apart from which deploy script you run.
 
 ```
 browser ──▶ static dashboard (any host)          handset
@@ -30,7 +35,7 @@ Any host that can run the ApexKit binary works — a VM, a container, a PaaS. Tw
   keep it across upgrades.
 
 ```bash
-scripts/fetch-apexkit.sh                 # or: pnpm apexkit:fetch
+apps/gateway/v1/scripts/fetch-apexkit.sh  # or: pnpm apexkit:fetch
 artifacts/apexkit/apexkit --help
 ```
 
@@ -39,11 +44,21 @@ account (`admin@apexkit.io` / `password` unless `APEXKIT_ADMIN_PASSWORD` is set)
 
 ## 2. Build and upload the function
 
+v2 — no build step, the source is what ships:
+
 ```bash
-pnpm -C apps/gateway run build     # vite build + edge bundle + smoke test
 APEXKIT_URL=https://apexkit.example.com \
 APEXKIT_EMAIL=admin@example.com APEXKIT_PASSWORD=… \
-  node apps/gateway/scripts/deploy.mjs
+  node apps/gateway/v2/deploy.mjs
+```
+
+v1 — bundle first, then upload:
+
+```bash
+pnpm -C apps/gateway run v1:build     # vite build + edge bundle + smoke test
+APEXKIT_URL=https://apexkit.example.com \
+APEXKIT_EMAIL=admin@example.com APEXKIT_PASSWORD=… \
+  node apps/gateway/v1/scripts/deploy.mjs
 ```
 
 `deploy.mjs` creates the four collections (idempotent), then creates or updates the script named
@@ -55,9 +70,14 @@ deployed script gateway (id 24) to https://apexkit.example.com
   handset URL   : https://apexkit.example.com/api/v1/run/gateway/api/workspaces
 ```
 
-`pnpm -C apps/gateway run build` also runs `scripts/smoke-edge.mjs`, which imports the built
-bundle with stubbed sandbox globals and drives publish → verify → serve → decrypt, so a broken
-bundle fails the build instead of the deployment.
+`pnpm -C apps/gateway run v1:build` also runs `v1/scripts/smoke-edge.mjs`, which imports the
+built bundle with stubbed sandbox globals and drives publish → verify → serve → decrypt, so a
+broken bundle fails the build instead of the deployment.
+
+v2 has no bundle to smoke: `node apps/gateway/v2/e2e.mjs` starts its own ApexKit on a scratch
+data directory, deploys `gateway.ts` and drives the same flow over real HTTP — including
+decrypting the served `workspace.bin`. Run it after any change to the function; it is also the
+`gateway-v2` CI job.
 
 ## 3. Configure the deployment
 
@@ -82,14 +102,14 @@ it (`WorkspaceRepository.key()`); a mismatch fails closed on the device.
 
 ## 4. Host the dashboard
 
-`pnpm -C apps/gateway run build` writes the SPA to `apps/gateway/public/`. Serve that directory
+`pnpm -C apps/gateway run v1:build` writes the SPA to `apps/gateway/v1/public/`. Serve that directory
 from any static host — the same ApexKit origin, a CDN, or the same reverse proxy.
 
 The API base is baked in at build time:
 
 ```bash
 VITE_APEX_EDGE_URL=https://apexkit.example.com/api/v1/run/gateway \
-  pnpm -C apps/gateway run build
+  pnpm -C apps/gateway run v1:build
 ```
 
 The default is the relative `/api/v1/run/gateway`, which works when the dashboard is served
@@ -163,7 +183,8 @@ workspace base.
 ## 7. Verify the deployment
 
 ```bash
-pnpm -C apps/gateway e2e        # full flow over HTTP (create → upload → verify → decrypt)
+pnpm -C apps/gateway run v2:e2e  # its own ApexKit: create → upload → verify → decrypt (56 checks)
+pnpm -C apps/gateway run v1:e2e  # the same flow against a deployed v1
 ```
 
 The checks that catch a misconfigured deployment, in order:
@@ -181,16 +202,16 @@ The checks that catch a misconfigured deployment, in order:
 
 ```bash
 pnpm apexkit:fetch
-pnpm -C apps/gateway dev        # ApexKit :8090, deploy the script, Vite :3100
+pnpm -C apps/gateway run v1:dev  # ApexKit :8090, deploy v1, Vite :3100
 ```
 
-`scripts/apexkit-dev.sh` keeps ApexKit's data in `apps/gateway/.data/apexkit` (gitignored), so a
-re-created database is one `rm -rf` away. `scripts/dev.sh` re-deploys the bundle on start, so the
+`v1/scripts/apexkit-dev.sh` keeps ApexKit's data in `apps/gateway/.data/apexkit` (gitignored), so a
+re-created database is one `rm -rf` away. `v1/scripts/dev.sh` re-deploys the bundle on start, so the
 script under test is always the one on disk.
 
 ## Upgrading
 
-- **Script change** — `pnpm -C apps/gateway run build && node scripts/deploy.mjs`. The upload
+- **Script change** — `node apps/gateway/v2/deploy.mjs` (v2) or `pnpm -C apps/gateway run v1:deploy` (v1). The upload
   replaces the script in place; ApexKit keeps its collections and documents.
 - **Key rotation** — set the new `APEX_WORKSPACE_KEY` on ApexKit and rebuild the APK with the same
   value. `workspace.bin` is sealed on read, so nothing needs re-uploading.
