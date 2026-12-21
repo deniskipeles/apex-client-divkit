@@ -102,8 +102,11 @@ it (`WorkspaceRepository.key()`); a mismatch fails closed on the device.
 
 ## 4. Host the dashboard
 
-`pnpm -C apps/gateway run v1:build` writes the SPA to `apps/gateway/v1/public/`. Serve that directory
-from any static host — the same ApexKit origin, a CDN, or the same reverse proxy.
+There is one dashboard, not one per generation: `apps/gateway/client/` is the only source, and
+`pnpm -C apps/gateway run build:client` writes it to `apps/gateway/dist/client/`. `v1:build` and
+`v2:build` both call that script, so whichever function you deployed is served by the same
+bundle. Serve `dist/client/` from any static host — the same ApexKit origin, a CDN, or the same
+reverse proxy.
 
 The API base is baked in at build time:
 

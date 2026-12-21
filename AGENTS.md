@@ -486,7 +486,13 @@ Nitro server, no Docker image and no platform preset: ApexKit is the stateful se
 Deployment: [`docs/deployment/gateway.md`](docs/deployment/gateway.md).
 
 Two generations ship the **same HTTP contract**, so the handset and the dashboard cannot tell
-them apart:
+them apart. The dashboard is neither generation's: `apps/gateway/client/` is the only source and
+`pnpm -C apps/gateway run build:client` the only build (`dist/client`), which `v1:build` and
+`v2:build` both call. Never put a `client/` or `public/` under `v1/` or `v2/` — the
+`gateway-v1` CI job fails when one reappears, and the dashboard reads only fields both functions
+answer (`GET /api/health` → `status`, `runtime`, `collections`, `binKeyConfigured`, `latencyMs`,
+`time`; there is no `apexkit` field, which is what left the auth screen stuck at
+"probing ApexKit…" against v2).
 
 | | `apps/gateway/v1` | `apps/gateway/v2` |
 | --- | --- | --- |
@@ -542,6 +548,8 @@ bash apps/gateway/v1/scripts/apexkit-dev.sh   # ApexKit :8090, data in apps/gate
 pnpm -C apps/gateway run v2:deploy            # collections + gateway.ts (GATEWAY_SCRIPT_NAME picks the name)
 pnpm -C apps/gateway run v2:check             # tsc --noEmit over the single file
 pnpm -C apps/gateway run v2:e2e               # its own ApexKit on :8092, 56 checks
+pnpm -C apps/gateway run build:client         # the shared SPA -> apps/gateway/dist/client
+pnpm -C apps/gateway run v2:build             # the shared SPA + v2 typecheck
 pnpm -C apps/gateway run v1:dev               # ApexKit + v1 + dashboard :3100
 pnpm -C apps/gateway run v1:test              # vitest (50)
 pnpm -C apps/gateway run v1:e2e               # live v1 flow
@@ -554,6 +562,11 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
 - `import 'https://…'` is resolved and cached per process, so a remote import is fetched once per
   server start — **pin the version** (`hono@4.6.14`, `fflate@0.8.2`, `@noble/ciphers@1.2.0`,
   `uqr@0.1.3`). `@/esm/hono` is **not** present on this build; bare `hono` is not resolvable.
+- **Module evaluation is charged to the request that triggers it**, against a 1000 ms budget, so
+  only Hono may be imported at module scope. Four static imports cost ~600 ms here and over the
+  whole budget on a GitHub runner, where `GET /api/health` died with `Error: interrupted` inside
+  fflate's top-level code. v2 fetches fflate/noble/uqr through memoised dynamic imports on first
+  use; a new remote import belongs there too, not at the top of the file.
 - `node:crypto` exports `createHash`, `createHmac`, `randomBytes`, `randomUUID` — and **no
   ciphers** (`createCipheriv` is missing, `timingSafeEqual` is missing). `crypto.subtle` has only
   `digest`/`importKey`/`sign`/`verify`, so **AES-256-GCM must come from a library**: v2 uses

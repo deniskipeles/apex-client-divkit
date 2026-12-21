@@ -73,7 +73,7 @@ apps/android/src/dev/resources/demo/
 # apex gateway (ApexKit edge function + Vite dashboard, ApexKit local data)
 # edge/dist is the bundle scripts/deploy.mjs uploads; scripts/build-edge.mjs regenerates it.
 apps/gateway/v1/edge/dist
-apps/gateway/v1/public
+apps/gateway/dist
 apps/gateway/.data
 apps/gateway/.env
 apps/ios/Workspaces/*

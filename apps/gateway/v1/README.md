@@ -16,7 +16,7 @@ as an `APXW` `workspace.bin` for the prod channel.
 There is no server to deploy. The gateway is one JavaScript module that runs **inside ApexKit's
 QuickJS sandbox**, so ApexKit is not a database behind a Node process — it is the whole runtime:
 it stores the catalogue, holds the uploaded documents, mints the accounts and executes this
-script at `<origin>/api/v1/run/gateway/<path>`. The React dashboard in `client/` is a static SPA
+script at `<origin>/api/v1/run/gateway/<path>`. The React dashboard in `../client/` is a static SPA
 that talks to that URL.
 
 ```

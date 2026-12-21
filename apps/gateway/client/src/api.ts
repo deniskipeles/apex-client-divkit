@@ -70,11 +70,18 @@ export interface AppDetail {
   deliveries: WebhookDelivery[]
 }
 
+/**
+ * `GET /api/health`, identical in v1 and v2 — the dashboard is served by either, so it reads the
+ * fields both functions answer and never a generation-specific one.
+ */
 export interface Health {
   status: string
-  apexkit: string
+  runtime: string
+  baseUrl?: string
+  collections: string[]
   binKeyConfigured: boolean
   latencyMs: number
+  time: string
 }
 
 export interface MyWorkspace {

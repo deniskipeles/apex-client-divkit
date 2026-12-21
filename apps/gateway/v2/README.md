@@ -69,7 +69,7 @@ Either mistake surfaces as `expecting ';'` from the transpiler, not as a type er
 
 ## The HTTP contract
 
-Identical to v1 — the handset and the dashboard in [`../v1/client`](../v1/client) cannot tell the
+Identical to v1 — the handset and the shared dashboard in [`../client`](../client) cannot tell the
 two apart. Public routes carry no credentials (a handset has none); verification, expiry and
 revocation are the access control.
 
