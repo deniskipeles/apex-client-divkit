@@ -223,6 +223,15 @@ async function readSetting(key: string): Promise<string> {
   }
 }
 
+/** Server-side diagnostics; the client only ever sees a generic credentials message. */
+function log(message: string): void {
+  try {
+    console.error(`[gateway] ${message}`)
+  } catch {
+    /* the sandbox may not expose console */
+  }
+}
+
 /** One `$env` read per invocation; the sandbox rebuilds the runtime on every request. */
 async function settingsFor(origin: string): Promise<Settings> {
   const [adminToken, workspaceKey, adminEmails, publicUrl, baseUrl] = await Promise.all([
@@ -841,7 +850,14 @@ async function loginWith(email: string, password: string, settings: Settings): P
   })
   const body = await response.text()
   if (!response.ok) {
-    fail(response.status === 400 || response.status === 401 ? 401 : response.status, 'email or password is incorrect')
+    // Only ApexKit's own 400/401 means "wrong credentials". Anything else (a 5xx, a body it could
+    // not parse) is an upstream failure, and reporting it as a bad password sends the operator
+    // looking for a typo that does not exist.
+    if (response.status === 400 || response.status === 401) {
+      log(`sign-in rejected (${response.status}): ${body.slice(0, 200)}`)
+      fail(401, 'email or password is incorrect')
+    }
+    fail(502, `ApexKit could not verify the sign-in (${response.status})`)
   }
   const payload = JSON.parse(body) as {
     token: string
@@ -887,8 +903,12 @@ async function registerAccount(
   let created: { id: string | number; email?: string }
   try {
     created = await $db.users.create(email, password, 'client')
-  } catch {
-    fail(409, 'that email is already registered')
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause)
+    // A unique violation is the only "already registered"; swallowing every other failure as a
+    // 409 told an operator the account existed when it had never been written.
+    if (/unique constraint/i.test(message)) fail(409, 'that email is already registered')
+    fail(500, `could not create the account: ${message}`)
   }
   const login = await loginWith(email, password, settings)
   return {
