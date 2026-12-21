@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // Absolute, so `vite build --config vite.config.ts` from anywhere still finds the SPA.
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -23,7 +24,7 @@ const port = Number(process.env.PORT ?? 3100)
 
 export default defineConfig({
   root: here('./client'),
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   build: {
     outDir: here('./dist/client'),
     emptyOutDir: true,

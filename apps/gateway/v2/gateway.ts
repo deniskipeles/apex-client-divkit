@@ -800,7 +800,10 @@ async function updateSchema(id: string, patch: Partial<SchemaRecord>): Promise<S
 }
 
 async function deleteSchema(id: string): Promise<void> {
+  const row = await getRow(SCHEMAS, id)
+  const file = row ? toSchema(row).jsonFile : ''
   await $db.records.delete(SCHEMAS, id)
+  if (file) await $files.delete(file).catch(() => {})
 }
 
 // --- stored documents -------------------------------------------------------------------------
@@ -2222,7 +2225,8 @@ app.post('/api/apps/:uid/schemas', async (c) => {
 })
 
 app.get('/api/apps/:uid/schemas/:schemaId/download', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   const { schema, document } = await schemaDocument(c.req.param('uid'), c.req.param('schemaId'))
   return c.body(
     document,
@@ -2246,7 +2250,8 @@ app.post('/api/apps/:uid/schemas/:schemaId/verify', async (c) => {
 })
 
 app.post('/api/apps/:uid/schemas/:schemaId/reject', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   const payload = await jsonBody(c)
   const { schema, unpublished, notify: fanOut } = await rejectSchemaRecord(
     c.req.param('uid'),
@@ -2258,7 +2263,8 @@ app.post('/api/apps/:uid/schemas/:schemaId/reject', async (c) => {
 })
 
 app.delete('/api/apps/:uid/schemas/:schemaId', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   const { notify: fanOut } = await deleteSchemaRecord(c.req.param('uid'), c.req.param('schemaId'))
   await notify(fanOut)
   return c.json({ deleted: true })
@@ -2273,17 +2279,20 @@ app.get('/api/apps/:uid/webhooks', async (c) => {
 })
 
 app.post('/api/apps/:uid/webhooks', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   return c.json(await addWebhookRecord(c.req.param('uid'), await jsonBody(c)), 201)
 })
 
 app.post('/api/apps/:uid/webhooks/:hookId/test', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   return c.json(await testWebhookRecord(c.req.param('uid'), c.req.param('hookId')))
 })
 
 app.delete('/api/apps/:uid/webhooks/:hookId', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   return c.json(await removeWebhookRecord(c.req.param('uid'), c.req.param('hookId')))
 })
 
@@ -2295,6 +2304,33 @@ const guardAdminUser = async (c: Context) => {
 }
 
 // --- admin: the developer budgets -----------------------------------------------------------------
+
+/**
+ * Every ApexKit account, so a picker can offer a `client`, a `developer` or an `admin` as the
+ * owner of a workspace. `?search=` is passed through: the platform filters, we do not.
+ */
+app.get('/api/admin/users', async (c) => {
+  const { settings } = await guardAdminUser(c)
+  // The caller's own ApexKit token is the one ApexKit's admin API accepts; GATEWAY_ADMIN_TOKEN is
+  // the gateway's machine secret and means nothing to ApexKit.
+  const token = bearerOf(c.req.raw as EdgeRequest) || settings.adminToken
+  if (!token) fail(503, 'an ApexKit admin token is required to list accounts')
+  const search = c.req.query('search') ?? ''
+  const url = `${settings.baseUrl}/api/v1/admin/users?per_page=${PER_PAGE}${search ? `&search=${encodeURIComponent(search)}` : ''}`
+  const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } })
+  const body = await response.text()
+  if (!response.ok) fail(response.status, `ApexKit /admin/users failed (${response.status})`)
+  const payload = JSON.parse(body) as {
+    items?: Array<{ id: string | number; email: string; role?: string; metadata?: Record<string, unknown> | null }>
+  }
+  const users = (payload.items ?? []).map((user) => ({
+    id: String(user.id),
+    email: user.email,
+    role: user.role ?? 'user',
+    name: typeof user.metadata?.name === 'string' ? user.metadata.name : null,
+  }))
+  return c.json({ count: users.length, users })
+})
 
 app.get('/api/admin/developers', async (c) => {
   await guardAdminUser(c)

@@ -144,12 +144,12 @@ export interface Complaint {
   updatedAt: string
 }
 
+/** An ApexKit account as `GET /api/admin/users` reports it. */
 export interface UserRecord {
   id: string
   email: string
   role: string
-  metadata: Record<string, unknown> | null
-  createdAt: string | null
+  name: string | null
 }
 
 export interface Overview {
@@ -197,9 +197,14 @@ export function apiUrl(path: string): string {
   return `${EDGE_BASE}${path.startsWith('/') ? path : `/${path}`}`
 }
 
-export function createApi(token = session.token()) {
+export function createApi(initialToken = '') {
+  // Read the token per request: `login` stores it after this object exists, and a token captured
+  // at construction made every call after signing in anonymous.
+  const bearer = () => session.token() || initialToken
+
   const call = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
     const headers: Record<string, string> = { ...(init.headers as Record<string, string>) }
+    const token = bearer()
     if (token) headers.authorization = `Bearer ${token}`
     if (init.body && !(init.body instanceof FormData)) headers['content-type'] = 'application/json'
     const response = await fetch(apiUrl(path), { ...init, headers })
@@ -258,7 +263,7 @@ export function createApi(token = session.token()) {
     myWorkspaces: () => call<{ count: number; workspaces: MyWorkspace[] }>('/api/me/workspaces'),
     myRequests: () => call<{ count: number; requests: WorkspaceRequest[] }>('/api/me/requests'),
     createRequest: (body: { name: string; slug: string; description: string; platform: string }) =>
-      call<WorkspaceRequest>('/api/me/requests', { method: 'POST', body: JSON.stringify(body) }),
+      call<{ request: WorkspaceRequest }>('/api/me/requests', { method: 'POST', body: JSON.stringify(body) }),
     myComplaints: () => call<{ count: number; complaints: Complaint[] }>('/api/me/complaints'),
     createComplaint: (body: {
       subject: string
@@ -266,20 +271,35 @@ export function createApi(token = session.token()) {
       category: string
       severity: string
       appUid?: string
-    }) => call<Complaint>('/api/me/complaints', { method: 'POST', body: JSON.stringify(body) }),
+    }) => call<{ complaint: Complaint }>('/api/me/complaints', { method: 'POST', body: JSON.stringify(body) }),
 
     // --- admin -------------------------------------------------------------------------------
     listApps: () => call<{ count: number; apps: AppSummary[] }>('/api/apps'),
     getApp: (uid: string) => call<AppDetail>(`/api/apps/${encodeURIComponent(uid)}`),
-    createApp: (body: { uid: string; name: string; description?: string }) =>
-      call<{ app: AppSummary }>('/api/apps', { method: 'POST', body: JSON.stringify(body) }),
-    deleteApp: (uid: string) => call(`/api/apps/${encodeURIComponent(uid)}`, { method: 'DELETE' }),
+    createApp: (body: {
+      uid: string
+      name: string
+      description?: string
+      manifestId?: string
+      workspaceKey?: string
+      days?: number
+      expiresAt?: string
+      ownerId?: string | null
+      ownerEmail?: string | null
+    }) => call<AppSummary>('/api/apps', { method: 'POST', body: JSON.stringify(body) }),
+    updateApp: (
+      uid: string,
+      body: { name?: string; description?: string; manifestId?: string | null; workspaceKey?: string },
+    ) => call<AppSummary>(`/api/apps/${encodeURIComponent(uid)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    deleteApp: (uid: string) => call<{ deleted: boolean }>(`/api/apps/${encodeURIComponent(uid)}`, { method: 'DELETE' }),
     setLicense: (
       uid: string,
       body: {
         ownerId?: string | null
         ownerEmail?: string | null
         expiresAt?: string | null
+        /** Licence-days to grant; the gateway charges the difference against the budget. */
+        days?: number
         revoked?: boolean
         plan?: string
       },
@@ -288,12 +308,22 @@ export function createApi(token = session.token()) {
         method: 'PATCH',
         body: JSON.stringify(body),
       }),
-    upload: (uid: string, file: File, version: string, notes: string) => {
+    upload: (uid: string, file: File, version: string, notes: string, name = '') => {
       const form = new FormData()
       form.append('file', file)
       form.append('version', version)
       if (notes) form.append('notes', notes)
+      if (name) form.append('name', name)
       return call<SchemaRecord>(`/api/apps/${encodeURIComponent(uid)}/schemas`, { method: 'POST', body: form })
+    },
+    /** The stored bundle, as text — the inspector parses it, so no JSON round-trip here. */
+    downloadSchemaText: async (uid: string, id: string): Promise<string> => {
+      const response = await fetch(
+        apiUrl(`/api/apps/${encodeURIComponent(uid)}/schemas/${encodeURIComponent(id)}/download`),
+        { headers: bearer() ? { authorization: `Bearer ${bearer()}` } : {} },
+      )
+      if (!response.ok) throw new ApiError(`download failed (${response.status})`, response.status)
+      return response.text()
     },
     verify: (uid: string, id: string) =>
       call(`/api/apps/${encodeURIComponent(uid)}/schemas/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
@@ -317,6 +347,10 @@ export function createApi(token = session.token()) {
         { method: 'POST' },
       ),
 
+    adminUsers: (search = '') =>
+      call<{ count: number; users: UserRecord[] }>(
+        `/api/admin/users${search ? `?search=${encodeURIComponent(search)}` : ''}`,
+      ),
     developers: () => call<{ count: number; developers: DeveloperQuota[] }>('/api/admin/developers'),
     createDeveloper: (body: {
       email: string
