@@ -34,10 +34,31 @@ on:
         description: 'Model calls per minute (free tier budget)'
         required: false
         default: '15'
+  # Same rule as the Android job: only a change that can reach the app runs a macOS runner.
   pull_request:
+    paths:
+      - 'apps/ios/**'
+      - 'packages/contract/**'
+      - 'packages/pos-ui/**'
+      - 'apps/dev-server/workspaces/**'
+      - 'apps/dev-server/scripts/**'
+      - 'tools/ios_ui_debug/**'
+      - 'tools/llm_rate_proxy.py'
+      - '.github/workflows/ios-ui-debug.yml'
+      - 'pnpm-lock.yaml'
   # The working branches: a push here runs the same job the PR does.
   push:
     branches: ['openhands/**']
+    paths:
+      - 'apps/ios/**'
+      - 'packages/contract/**'
+      - 'packages/pos-ui/**'
+      - 'apps/dev-server/workspaces/**'
+      - 'apps/dev-server/scripts/**'
+      - 'tools/ios_ui_debug/**'
+      - 'tools/llm_rate_proxy.py'
+      - '.github/workflows/ios-ui-debug.yml'
+      - 'pnpm-lock.yaml'
 
 permissions:
   contents: read

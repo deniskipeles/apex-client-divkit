@@ -30,10 +30,33 @@ on:
         description: 'Model calls per minute (free tier budget)'
         required: false
         default: '15'
+  # Only a change that can reach the APK runs the emulator: engine, contract fixtures, the
+  # render layer, the workspace bundles the demo resources are generated from, the harness itself.
+  # A gateway or docs change is covered by the gateway jobs and must not spend emulator minutes.
   pull_request:
+    paths:
+      - 'apps/android/**'
+      - 'packages/contract/**'
+      - 'packages/pos-ui/**'
+      - 'apps/dev-server/workspaces/**'
+      - 'apps/dev-server/scripts/**'
+      - 'tools/android_ui_debug/**'
+      - 'tools/llm_rate_proxy.py'
+      - '.github/workflows/android-ui-debug.yml'
+      - 'pnpm-lock.yaml'
   # The working branches: a push here runs the same job the PR does.
   push:
     branches: ['openhands/**']
+    paths:
+      - 'apps/android/**'
+      - 'packages/contract/**'
+      - 'packages/pos-ui/**'
+      - 'apps/dev-server/workspaces/**'
+      - 'apps/dev-server/scripts/**'
+      - 'tools/android_ui_debug/**'
+      - 'tools/llm_rate_proxy.py'
+      - '.github/workflows/android-ui-debug.yml'
+      - 'pnpm-lock.yaml'
 
 permissions:
   contents: read
