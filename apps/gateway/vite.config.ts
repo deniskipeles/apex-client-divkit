@@ -19,6 +19,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 // `baseUrl` from ApexKit rather than from `localhost:3100`, which is what a handset needs.
 const apexkit = (process.env.APEXKIT_URL ?? 'http://127.0.0.1:8090').replace(/\/+$/, '')
 const proxy = { '/api': { target: apexkit, changeOrigin: true } }
+const port = Number(process.env.PORT ?? 3100)
 
 export default defineConfig({
   root: here('./client'),
@@ -29,6 +30,11 @@ export default defineConfig({
     target: 'es2022',
   },
   // `vite` (dev, HMR) and `vite preview` (the built bundle) both serve the dashboard on :3100.
-  server: { port: 3100, proxy },
-  preview: { port: 3100, proxy },
+  //
+  // `host` and `allowedHosts` are what make it reachable from outside the container: a workspace
+  // proxy connects over the container's address (not loopback) and forwards its own hostname, and
+  // Vite answers `Blocked request. This host ... is not allowed` unless that host is trusted.
+  // `strictPort` fails loudly instead of moving to :3101, where nothing is looking for the app.
+  server: { host: true, port, strictPort: true, allowedHosts: true, proxy },
+  preview: { host: true, port, strictPort: true, allowedHosts: true, proxy },
 })
