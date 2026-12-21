@@ -14,6 +14,12 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
  * same bundle works whether the deployed script is `v1/edge/dist/gateway.mjs` or `v2/gateway.ts`.
  * `VITE_APEX_EDGE_URL` overrides it for a script deployed under a different name.
  */
+// The dashboard calls `/api/v1/run/<script>` relative to its own origin, so the dev and preview
+// servers forward `/api` to a local ApexKit. `changeOrigin` makes the function derive its own
+// `baseUrl` from ApexKit rather than from `localhost:3100`, which is what a handset needs.
+const apexkit = (process.env.APEXKIT_URL ?? 'http://127.0.0.1:8090').replace(/\/+$/, '')
+const proxy = { '/api': { target: apexkit, changeOrigin: true } }
+
 export default defineConfig({
   root: here('./client'),
   plugins: [react()],
@@ -22,7 +28,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
   },
-  server: {
-    proxy: { '/api': 'http://127.0.0.1:8090' },
-  },
+  // `vite` (dev, HMR) and `vite preview` (the built bundle) both serve the dashboard on :3100.
+  server: { port: 3100, proxy },
+  preview: { port: 3100, proxy },
 })

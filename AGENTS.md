@@ -548,6 +548,9 @@ bash apps/gateway/v1/scripts/apexkit-dev.sh   # ApexKit :8090, data in apps/gate
 pnpm -C apps/gateway run v2:deploy            # collections + gateway.ts (GATEWAY_SCRIPT_NAME picks the name)
 pnpm -C apps/gateway run v2:check             # tsc --noEmit over the single file
 pnpm -C apps/gateway run v2:e2e               # its own ApexKit on :8092, 56 checks
+pnpm -C apps/gateway run dev                  # ApexKit + deploy v2 + Vite :3100 (HMR)
+pnpm -C apps/gateway run dev:v1               # the same loop against the v1 function
+pnpm -C apps/gateway run preview              # vite build + vite preview of dist/client :3100
 pnpm -C apps/gateway run build:client         # the shared SPA -> apps/gateway/dist/client
 pnpm -C apps/gateway run v2:build             # the shared SPA + v2 typecheck
 pnpm -C apps/gateway run v1:dev               # ApexKit + v1 + dashboard :3100
