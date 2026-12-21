@@ -347,10 +347,7 @@ public enum WorkspaceMigration {
         let targetDir = filesDir.appendingPathComponent("workspaces/\(targetId)", isDirectory: true)
         guard let walker = fm.enumerator(at: sourceDir, includingPropertiesForKeys: [.isDirectoryKey]) else { return }
         for case let entry as URL in walker {
-            let relative = entry.path.hasPrefix(sourceDir.path + "/")
-                ? String(entry.path.dropFirst(sourceDir.path.count + 1))
-                : entry.lastPathComponent
-            guard !relative.isEmpty else { continue }
+            guard let relative = entry.relativePath(from: sourceDir) else { continue }
             let destination = targetDir.appendingPathComponent(relative)
             let isDirectory = (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
             if isDirectory {

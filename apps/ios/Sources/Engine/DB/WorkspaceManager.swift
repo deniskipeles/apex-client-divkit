@@ -166,9 +166,7 @@ public final class WorkspaceManager {
         try fm.createDirectory(at: to, withIntermediateDirectories: true)
         guard let walker = fm.enumerator(at: from, includingPropertiesForKeys: [.isDirectoryKey]) else { return }
         for case let entry as URL in walker {
-            let relative = entry.path.hasPrefix(from.path + "/")
-                ? String(entry.path.dropFirst(from.path.count + 1))
-                : entry.lastPathComponent
+            guard let relative = entry.relativePath(from: from) else { continue }
             let destination = to.appendingPathComponent(relative)
             let isDirectory = (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
             if isDirectory {

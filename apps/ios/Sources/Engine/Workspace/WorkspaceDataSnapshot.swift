@@ -37,9 +37,7 @@ public enum WorkspaceDataSnapshot {
             for case let entry as URL in walker {
                 let isDirectory = (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
                 guard !isDirectory else { continue }
-                let relative = entry.path.hasPrefix(sourceDir.path + "/")
-                    ? String(entry.path.dropFirst(sourceDir.path.count + 1))
-                    : entry.lastPathComponent
+                guard let relative = entry.relativePath(from: sourceDir) else { continue }
                 guard let bytes = try? Data(contentsOf: entry) else { continue }
                 files.append((relative, .string(bytes.base64EncodedString())))
             }
