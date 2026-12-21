@@ -96,3 +96,29 @@ const id = await upsertScript(code)
 console.log(`deployed ${SCRIPT_NAME} v2 (id ${id}, ${code.length} bytes) to ${baseUrl}`)
 console.log(`  dashboard API : ${baseUrl}/api/v1/run/${SCRIPT_NAME}`)
 console.log(`  handset URL   : ${baseUrl}/api/v1/run/${SCRIPT_NAME}/api/workspaces`)
+
+/**
+ * Warms the module cache. ApexKit resolves the script's `https://esm.sh/hono@4.6.14` import on the
+ * first request and charges that fetch to the same 1000 ms evaluation budget the script runs
+ * under, so on a slow network the very first request of a cold process can be interrupted. Every
+ * request after it is served from the per-process cache, so one tolerated call here is enough.
+ */
+async function warm() {
+  const url = `${baseUrl}/api/v1/run/${SCRIPT_NAME}/api/health`
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url)
+      if (response.ok) {
+        console.log(`  warmed        : ${url} (attempt ${attempt})`)
+        return
+      }
+      console.log(`  warming       : attempt ${attempt} answered ${response.status}`)
+    } catch (error) {
+      console.log(`  warming       : attempt ${attempt} failed (${error.message})`)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  console.log('  cold          : the first request may 500 while esm.sh is fetched')
+}
+
+await warm()
