@@ -111,7 +111,7 @@ function AppsTab({
   const [apps, setApps] = useState<AppSummary[]>([])
   const [detail, setDetail] = useState<AppDetail | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [users, setUsers] = useState<Array<{ id: string; email: string }>>([])
+  const [owners, setOwners] = useState<Array<{ id: string; email: string }>>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
 
@@ -143,9 +143,9 @@ function AppsTab({
   useEffect(() => {
     void load()
     api
-      .adminUsers()
-      .then((result) => setUsers(result.users))
-      .catch(() => setUsers([]))
+      .developers()
+      .then((result) => setOwners(result.developers.map((entry) => ({ id: entry.userId, email: entry.email }))))
+      .catch(() => setOwners([]))
   }, [load, api])
 
   useEffect(() => {
@@ -249,7 +249,7 @@ function AppsTab({
           <LicenceCard
             api={api}
             app={detail.app}
-            users={users}
+            owners={owners}
             onSaved={() => void refresh('licence updated')}
             onError={onError}
           />
@@ -333,13 +333,13 @@ function NewAppForm({
 function LicenceCard({
   api,
   app,
-  users,
+  owners,
   onSaved,
   onError,
 }: {
   api: Api
   app: AppSummary
-  users: UserRecord[]
+  owners: Array<{ id: string; email: string }>
   onSaved: () => void
   onError: (message: string) => void
 }) {
@@ -379,8 +379,8 @@ function LicenceCard({
             placeholder="owner@company.com"
           />
           <datalist id="gateway-users">
-            {users.map((user) => (
-              <option key={user.id} value={user.email} />
+            {owners.map((owner) => (
+              <option key={owner.email} value={owner.email} />
             ))}
           </datalist>
         </Field>
@@ -404,7 +404,7 @@ function LicenceCard({
           onClick={() =>
             void save({
               ownerEmail: ownerEmail.trim() || null,
-              ownerId: users.find((user) => user.email === ownerEmail.trim())?.id ?? null,
+              ownerId: owners.find((owner) => owner.email === ownerEmail.trim())?.id || null,
               expiresAt: expiresAt || null,
               plan: plan.trim() || 'standard',
               revoked,
