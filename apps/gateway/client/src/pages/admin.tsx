@@ -7,7 +7,7 @@ import {
   type AppSummary,
   type Complaint,
   type SessionUser,
-  type UserRecord,
+  type DeveloperQuota,
   type WorkspaceRequest,
 } from '../api'
 import { UploadCard, VersionsTable, WebhooksPanel } from '../components/panels'
@@ -26,7 +26,7 @@ import {
 } from '../components/ui'
 import { PageHeader } from './user'
 
-type Tab = 'apps' | 'requests' | 'complaints' | 'users'
+type Tab = 'apps' | 'requests' | 'complaints' | 'developers'
 
 export function AdminPage({
   api,
@@ -40,7 +40,7 @@ export function AdminPage({
   onDone: (message: string) => void
 }) {
   const [tab, setTab] = useState<Tab>('apps')
-  const [counts, setCounts] = useState({ apps: 0, requests: 0, complaints: 0, users: 0 })
+  const [counts, setCounts] = useState({ apps: 0, requests: 0, complaints: 0, developers: 0 })
 
   const setCount = (key: keyof typeof counts, value: number) =>
     setCounts((current) => ({ ...current, [key]: value }))
@@ -67,7 +67,7 @@ export function AdminPage({
           hint="open or in progress"
           tone={counts.complaints ? 'warn' : undefined}
         />
-        <Stat label="Accounts" value={counts.users} hint="ApexKit users" />
+        <Stat label="Developers" value={counts.developers} hint="workspace owners with a budget" />
       </div>
 
       <Tabs
@@ -77,7 +77,7 @@ export function AdminPage({
           { id: 'apps', label: 'Apps' },
           { id: 'requests', label: 'Requests', count: counts.requests },
           { id: 'complaints', label: 'Complaints', count: counts.complaints },
-          { id: 'users', label: 'Users', count: counts.users },
+          { id: 'developers', label: 'Developers', count: counts.developers },
         ]}
       />
 
@@ -90,7 +90,9 @@ export function AdminPage({
       {tab === 'complaints' && (
         <ComplaintsTab api={api} onError={onError} onDone={onDone} onCount={(n) => setCount('complaints', n)} />
       )}
-      {tab === 'users' && <UsersTab api={api} onError={onError} onCount={(n) => setCount('users', n)} />}
+      {tab === 'developers' && (
+        <DevelopersTab api={api} onError={onError} onDone={onDone} onCount={(n) => setCount('developers', n)} />
+      )}
     </div>
   )
 }
@@ -109,7 +111,7 @@ function AppsTab({
   const [apps, setApps] = useState<AppSummary[]>([])
   const [detail, setDetail] = useState<AppDetail | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [users, setUsers] = useState<UserRecord[]>([])
+  const [owners, setOwners] = useState<Array<{ id: string; email: string }>>([])
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
 
@@ -141,9 +143,9 @@ function AppsTab({
   useEffect(() => {
     void load()
     api
-      .adminUsers()
-      .then((result) => setUsers(result.users))
-      .catch(() => setUsers([]))
+      .developers()
+      .then((result) => setOwners(result.developers.map((entry) => ({ id: entry.userId, email: entry.email }))))
+      .catch(() => setOwners([]))
   }, [load, api])
 
   useEffect(() => {
@@ -247,7 +249,7 @@ function AppsTab({
           <LicenceCard
             api={api}
             app={detail.app}
-            users={users}
+            owners={owners}
             onSaved={() => void refresh('licence updated')}
             onError={onError}
           />
@@ -331,13 +333,13 @@ function NewAppForm({
 function LicenceCard({
   api,
   app,
-  users,
+  owners,
   onSaved,
   onError,
 }: {
   api: Api
   app: AppSummary
-  users: UserRecord[]
+  owners: Array<{ id: string; email: string }>
   onSaved: () => void
   onError: (message: string) => void
 }) {
@@ -377,8 +379,8 @@ function LicenceCard({
             placeholder="owner@company.com"
           />
           <datalist id="gateway-users">
-            {users.map((user) => (
-              <option key={user.id} value={user.email} />
+            {owners.map((owner) => (
+              <option key={owner.email} value={owner.email} />
             ))}
           </datalist>
         </Field>
@@ -402,7 +404,7 @@ function LicenceCard({
           onClick={() =>
             void save({
               ownerEmail: ownerEmail.trim() || null,
-              ownerId: users.find((user) => user.email === ownerEmail.trim())?.id ?? null,
+              ownerId: owners.find((owner) => owner.email === ownerEmail.trim())?.id || null,
               expiresAt: expiresAt || null,
               plan: plan.trim() || 'standard',
               revoked,
@@ -792,66 +794,159 @@ function TriageModal({
   )
 }
 
-function UsersTab({
+function DevelopersTab({
   api,
   onError,
+  onDone,
   onCount,
 }: {
   api: Api
   onError: (message: string) => void
+  onDone: (message: string) => void
   onCount: (count: number) => void
 }) {
-  const [users, setUsers] = useState<UserRecord[]>([])
+  const [developers, setDevelopers] = useState<DeveloperQuota[]>([])
   const [loading, setLoading] = useState(true)
+  const [email, setEmail] = useState('')
+  const [credits, setCredits] = useState('30')
+  const [maxWorkspaces, setMaxWorkspaces] = useState('3')
+  const [maxLicenceDays, setMaxLicenceDays] = useState('30')
+  const [busy, setBusy] = useState(false)
+  const [missing, setMissing] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true)
     api
-      .adminUsers()
+      .developers()
       .then((result) => {
-        setUsers(result.users)
+        setDevelopers(result.developers)
         onCount(result.count)
       })
-      .catch((cause) => onError(cause instanceof Error ? cause.message : String(cause)))
+      .catch((cause) => {
+        // v1 has no developer budgets: say so instead of shouting a 404.
+        if (cause instanceof Error && /unknown route|404/i.test(cause.message)) {
+          setMissing(true)
+          onCount(0)
+          return
+        }
+        onError(cause instanceof Error ? cause.message : String(cause))
+      })
       .finally(() => setLoading(false))
   }, [api, onCount, onError])
 
+  useEffect(load, [load])
+
+  const create = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      await api.createDeveloper({
+        email: email.trim(),
+        credits: Number(credits),
+        maxWorkspaces: Number(maxWorkspaces),
+        maxLicenceDays: Number(maxLicenceDays),
+      })
+      onDone(`${email.trim()} can now publish ${maxWorkspaces} workspace(s) on ${credits} licence-day(s)`)
+      setEmail('')
+      load()
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const adjust = async (developer: DeveloperQuota, patch: { credits?: number; active?: boolean }) => {
+    try {
+      await api.updateDeveloper(developer.id, patch)
+      load()
+    } catch (cause) {
+      onError(cause instanceof Error ? cause.message : String(cause))
+    }
+  }
+
+  if (missing) {
+    return (
+      <Card title="Developer budgets" subtitle="Available on the v2 gateway.">
+        <p className="muted small">
+          This gateway generation does not carry developer budgets. Deploy v2 to assign licence-days
+          and workspace limits.
+        </p>
+      </Card>
+    )
+  }
+
   return (
-    <Card title="Accounts" subtitle="ApexKit owns the users; the gateway only reads them.">
-      {loading ? (
-        <Spinner />
-      ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Name</th>
-              <th>Company</th>
-              <th>Joined</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id}>
-                <td>
-                  <strong>{user.email}</strong>
-                  <div className="muted small">#{user.id}</div>
-                </td>
-                <td>
-                  <Badge tone={user.role === 'admin' ? 'accent' : 'muted'}>{user.role}</Badge>
-                </td>
-                <td>{String(user.metadata?.name ?? '—')}</td>
-                <td className="muted">{String(user.metadata?.company ?? '—')}</td>
-                <td className="muted small">{user.createdAt ? when(user.createdAt) : '—'}</td>
+    <div className="stack">
+      <Card
+        title="Assign a budget"
+        subtitle="Accounts are ApexKit's. Create the account there, then say what it may publish."
+      >
+        <form className="row" onSubmit={create}>
+          <Field label="Account email">
+            <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="dev@company.com" />
+          </Field>
+          <Field label="Licence-days" hint="the developer's spend across all workspaces">
+            <input value={credits} onChange={(event) => setCredits(event.target.value)} inputMode="numeric" />
+          </Field>
+          <Field label="Workspaces">
+            <input value={maxWorkspaces} onChange={(event) => setMaxWorkspaces(event.target.value)} inputMode="numeric" />
+          </Field>
+          <Field label="Max days / workspace">
+            <input value={maxLicenceDays} onChange={(event) => setMaxLicenceDays(event.target.value)} inputMode="numeric" />
+          </Field>
+          <Button variant="primary" type="submit" disabled={busy || !email.trim()}>
+            {busy ? 'saving…' : 'Assign'}
+          </Button>
+        </form>
+      </Card>
+
+      <Card title="Developers" subtitle="Each row is one ApexKit account and what it may spend.">
+        {loading ? (
+          <Spinner />
+        ) : developers.length === 0 ? (
+          <EmptyState title="No developers yet" body="Assign a budget to an ApexKit account above." />
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Workspaces</th>
+                <th>Licence-days left</th>
+                <th>Max / workspace</th>
+                <th>State</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <p className="muted small">
-        {users.length} accounts. Roles come from ApexKit, while <code>GATEWAY_ADMIN_EMAILS</code> always
-        grants the admin console.
-      </p>
-    </Card>
+            </thead>
+            <tbody>
+              {developers.map((developer) => (
+                <tr key={developer.id}>
+                  <td>
+                    <strong>{developer.email}</strong>
+                    <div className="muted small">#{developer.id}</div>
+                  </td>
+                  <td>
+                    {developer.usedWorkspaces} / {developer.maxWorkspaces || '∞'}
+                  </td>
+                  <td>{developer.credits}</td>
+                  <td>{developer.maxLicenceDays || '∞'}</td>
+                  <td>
+                    <Badge tone={developer.active ? 'accent' : 'muted'}>
+                      {developer.active ? 'active' : 'suspended'}
+                    </Badge>
+                  </td>
+                  <td className="row">
+                    <Button onClick={() => adjust(developer, { credits: developer.credits + 30 })}>+30 days</Button>
+                    <Button onClick={() => adjust(developer, { active: !developer.active })}>
+                      {developer.active ? 'Suspend' : 'Restore'}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </div>
   )
 }

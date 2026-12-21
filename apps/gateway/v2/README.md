@@ -70,6 +70,49 @@ Scripts are parsed as **TSX**, so `<` is a JSX tag by default:
 
 Either mistake surfaces as `expecting ';'` from the transpiler, not as a type error.
 
+## Who may do what
+
+Two kinds of people use the dashboard, and the gateway never stores either one's credentials:
+
+| role | who | may |
+| --- | --- | --- |
+| `admin` | the app owner — an ApexKit `admin`, or an email in `GATEWAY_ADMIN_EMAILS` | everything: every workspace, verification, licences, and the developer budgets |
+| `developer` | a workspace owner — any ApexKit account with a row in `developers` | create and publish their own workspaces inside the budget they were given |
+
+A developer's budget is a row in the `developers` collection:
+
+| field | meaning |
+| --- | --- |
+| `credits` | licence-days left. Every day a workspace is licensed for is drawn from this pool |
+| `max_workspaces` | how many workspaces the developer may own at once (`0` = no limit) |
+| `max_licence_days` | the longest single licence they may set (`0` = no limit) |
+
+Creating a workspace costs its `days`; extending a licence costs the difference between what the
+workspace already has and what is being asked for, so renewals are charged fairly and a refusal
+costs nothing. A licence that would outlast the pool answers `402`, as does a third workspace when
+`max_workspaces` is 2. Suspending a developer (`active: false`) drops them to `403` on every
+workspace route while leaving their workspaces in place.
+
+`GET /api/apps` and every `/api/apps/:uid/**` route are scoped by ownership: a developer sees only
+their own, and another owner's uid answers `404` rather than `403` so a uid is not confirmed. Only
+the admin may reassign an owner, change a plan or revoke.
+
+## Accounts are ApexKit's
+
+There is no sign-up, sign-in or password route in this script. The dashboard SPA is served by
+ApexKit, so it posts credentials to ApexKit's own `/api/v1/auth/login`, keeps the JWT and sends it
+back as `Authorization: Bearer`; `req.auth` is ApexKit's verified identity. Create developer
+accounts in ApexKit (its Users page, or `/api/v1/auth/register` where that is enabled), then assign
+the budget here with `POST /api/admin/developers`:
+
+```bash
+curl -s -X POST -H "authorization: Bearer $APEX_TOKEN" -H 'content-type: application/json' \
+  -d '{"email":"dev@company.com","credits":30,"maxWorkspaces":3,"maxLicenceDays":30}' \
+  https://<host>/api/v1/run/gateway/api/admin/developers
+```
+
+`GET /api/me` answers the caller's role and budget, which is what the dashboard's sidebar reads.
+
 ## The HTTP contract
 
 Identical to v1 — the handset and the shared dashboard in [`../client`](../client) cannot tell the

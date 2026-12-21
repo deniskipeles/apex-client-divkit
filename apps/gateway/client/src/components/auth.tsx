@@ -5,7 +5,7 @@ import { Button, Field } from './ui'
 
 const FEATURES = [
   ['Signed bundles only', 'APXW · AES-256-GCM · gzip, sealed in the worker before it leaves ApexKit.'],
-  ['Users live in ApexKit', 'Passwords, accounts and roles are ApexKit records — the gateway only signs sessions.'],
+  ['Users live in ApexKit', 'Sign-in, passwords and accounts are ApexKit\'s; the gateway only records licence budgets.'],
   ['Licences, not guesswork', 'Assign a workspace to an account, set an expiry date, revoke it in one click.'],
 ]
 
@@ -18,11 +18,8 @@ export function AuthScreen({
   health: Health | null
   onSignedIn: (user: SessionUser) => void
 }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [name, setName] = useState('')
-  const [company, setCompany] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -31,10 +28,8 @@ export function AuthScreen({
     setBusy(true)
     setError(null)
     try {
-      const result =
-        mode === 'login'
-          ? await api.login(email.trim(), password)
-          : await api.register({ email: email.trim(), password, name: name.trim(), company: company.trim() })
+      const result = await api.login(email.trim(), password)
+      if (!result.user) throw new ApiError('sign-in did not return a session', 401)
       onSignedIn(result.user)
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : cause instanceof Error ? cause.message : String(cause))
@@ -85,34 +80,7 @@ export function AuthScreen({
 
       <div className="auth-panel">
         <div className="auth-card">
-          <div className="segmented">
-            <button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')} type="button">
-              Sign in
-            </button>
-            <button
-              className={mode === 'register' ? 'active' : ''}
-              onClick={() => setMode('register')}
-              type="button"
-            >
-              Create account
-            </button>
-          </div>
-
           <form onSubmit={submit} className="auth-form">
-            {mode === 'register' && (
-              <>
-                <Field label="Your name">
-                  <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Ada Lovelace" />
-                </Field>
-                <Field label="Company" hint="optional — shown on the admin console">
-                  <input
-                    value={company}
-                    onChange={(event) => setCompany(event.target.value)}
-                    placeholder="Acme Retail"
-                  />
-                </Field>
-              </>
-            )}
             <Field label="Email">
               <input
                 type="email"
@@ -123,10 +91,10 @@ export function AuthScreen({
                 required
               />
             </Field>
-            <Field label="Password" hint={mode === 'register' ? 'at least 8 characters' : undefined}>
+            <Field label="Password">
               <input
                 type="password"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
@@ -137,13 +105,13 @@ export function AuthScreen({
             {error && <div className="flash fail">{error}</div>}
 
             <Button variant="primary" block type="submit" disabled={busy || !email.trim() || password.length < 8}>
-              {busy ? 'working…' : mode === 'login' ? 'Sign in' : 'Create account'}
+              {busy ? 'working…' : 'Sign in'}
             </Button>
           </form>
 
           <p className="fineprint">
-            Accounts are ApexKit users. The gateway stores no password: it registers you through the
-            ApexKit admin API and keeps only a signed session cookie.
+            Accounts, passwords and roles are ApexKit's. Ask the administrator for an account; the
+            gateway only records what a workspace owner may publish.
           </p>
         </div>
       </div>

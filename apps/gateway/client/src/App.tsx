@@ -6,6 +6,7 @@ import {
   type Health,
   type MyWorkspace,
   type Overview,
+  type DeveloperQuota,
   type SessionUser,
   type WorkspaceRequest,
 } from './api'
@@ -31,6 +32,7 @@ const NAV: Array<{ id: Route; label: string; glyph: string; admin?: boolean }> =
 export default function App() {
   const api = useMemo(() => createApi(), [])
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined)
+  const [quota, setQuota] = useState<DeveloperQuota | null>(null)
   const [health, setHealth] = useState<Health | null>(null)
   const [route, setRoute] = useState<Route>('overview')
   const [summary, setSummary] = useState<Overview | null>(null)
@@ -51,6 +53,7 @@ export default function App() {
     try {
       const session = await api.me()
       setUser(session.user)
+      setQuota(session.developer ?? null)
     } catch {
       setUser(null)
     }
@@ -105,9 +108,14 @@ export default function App() {
         <AuthScreen
           api={api}
           health={health}
-          onSignedIn={(signedIn) => {
+          onSignedIn={async (signedIn) => {
             setUser(signedIn)
             setRoute('overview')
+            try {
+              setQuota((await api.me()).developer ?? null)
+            } catch {
+              setQuota(null)
+            }
           }}
         />
         {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
@@ -151,6 +159,16 @@ export default function App() {
         </nav>
 
         <div className="sidebar-foot">
+          {quota && (
+            <div className="quota" title="Licence-days left and workspaces in use">
+              <span>
+                <strong>{quota.credits}</strong> licence-day{quota.credits === 1 ? '' : 's'} left
+              </span>
+              <span className="muted small">
+                {quota.usedWorkspaces} / {quota.maxWorkspaces || '∞'} workspaces
+              </span>
+            </div>
+          )}
           <div className="health-row">
             <span className={`dot ${health?.status === 'ok' ? 'ok' : 'fail'}`} />
             <span className="muted small">

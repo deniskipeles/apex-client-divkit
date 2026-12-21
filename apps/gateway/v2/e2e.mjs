@@ -89,6 +89,40 @@ async function waitForServer(url, timeoutMs = 30_000) {
   throw new Error(`ApexKit did not answer on ${url} within ${timeoutMs}ms`)
 }
 
+/** Creates an ApexKit account through its own sandbox API, as its admin console does. */
+async function createApexUser(email, password) {
+  const script = `export default async function () {
+  const created = await $db.users.create(${JSON.stringify(email)}, ${JSON.stringify(password)}, 'client')
+  return new Response(JSON.stringify({ id: created.id, email: created.email }))
+}`
+  const name = `e2e-create-user-${Date.now().toString(36)}`
+  const published = await fetch(`${origin}/api/v1/admin/scripts`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${await adminLogin()}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      name,
+      description: 'e2e account creation',
+      code: script,
+      trigger_type: 'manual',
+      active: true,
+      visibility: 'public',
+    }),
+  })
+  if (!published.ok) throw new Error(`could not publish the account script (${published.status})`)
+  const run = await fetch(`${origin}/api/v1/run/${name}`)
+  if (!run.ok) throw new Error(`could not create ${email} (${run.status})`)
+}
+
+async function login(email, password) {
+  const response = await fetch(`${origin}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (!response.ok) throw new Error(`ApexKit login for ${email} failed (${response.status})`)
+  return (await response.json()).token
+}
+
 async function adminLogin() {
   const response = await fetch(`${origin}/api/v1/auth/login`, {
     method: 'POST',
@@ -313,19 +347,17 @@ try {
   check('clearing the licence restores the workspace', (await call(`/api/workspaces/${slug}/index.json`, {}, 200)).status === 200)
 
   // --- accounts, requests and complaints ----------------------------------------------------
+  //
+  // The gateway has no sign-up of its own: accounts are ApexKit users, created through ApexKit's
+  // own admin surface, and the token comes from ApexKit's `/auth/login`.
   const clientEmail = `${slug}@example.com`
-  const registered = await fetch(`${gateway}/api/auth/register`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: clientEmail, password: 'password123', name: 'E2E client' }),
-  })
-  const registration = await registered.json()
-  check('registration answers a token', registered.status === 201 && Boolean(registration.token), JSON.stringify(registration).slice(0, 120))
-  const clientToken = registration.token
+  await createApexUser(clientEmail, 'password123')
+  const clientToken = await login(clientEmail, 'password123')
+  check('ApexKit issues the client token', Boolean(clientToken))
   const asClient = (path, init = {}, expected = 200) =>
     call(path, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${clientToken}` } }, expected)
 
-  const me = JSON.parse((await asClient('/api/auth/me', {}, 200)).text)
+  const me = JSON.parse((await asClient('/api/me', {}, 200)).text)
   check('the token identifies the client', me.user?.email === clientEmail)
 
   const overview = JSON.parse((await asClient('/api/me/overview', {}, 200)).text)
@@ -366,6 +398,102 @@ try {
     body: JSON.stringify({ status: 'resolved', note: 'handled in e2e' }),
   }, 200)).text)
   check('an admin can resolve a complaint', patched.complaint?.status === 'resolved')
+
+  // --- developer budgets: what an owner may publish ------------------------------------------
+  //
+  // The admin owns the terminal and hands a developer licence-days and a workspace count; every
+  // licence day is drawn from that budget, so a developer cannot outlive the subscription.
+  const devEmail = `dev-${slug}@example.com`
+  await createApexUser(devEmail, 'password123')
+  const budget = JSON.parse((await asAdmin('/api/admin/developers', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: devEmail, credits: 10, maxWorkspaces: 2, maxLicenceDays: 7 }),
+  }, 201)).text)
+  check('the admin assigns a developer budget', budget.credits === 10 && budget.maxWorkspaces === 2)
+
+  const devToken = await login(devEmail, 'password123')
+  const asDev = (path, init = {}, expected = 200) =>
+    call(path, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${devToken}` } }, expected)
+
+  const devMe = JSON.parse((await asDev('/api/me', {}, 200)).text)
+  check('the budget row makes the account a developer', devMe.user?.role === 'developer' && devMe.developer?.credits === 10)
+
+  const devUid = `${slug}-dev`
+  const devCreated = await asDev('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: devUid, name: 'Developer workspace', days: 5 }),
+  }, 201)
+  check('a developer publishes inside the budget', devCreated.status === 201)
+  const afterCreate = JSON.parse((await asDev('/api/me', {}, 200)).text)
+  check('creating draws licence-days from the budget', afterCreate.developer?.credits === 5 && afterCreate.developer?.usedWorkspaces === 1)
+
+  const tooLong = await asDev('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: `${slug}-long`, name: 'Too long', days: 8 }),
+  }, 402)
+  check('a licence past the per-workspace cap is refused', tooLong.status === 402)
+
+  const tooDear = await asDev('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: `${slug}-dear`, name: 'Too dear', days: 6 }),
+  }, 402)
+  check('a licence past the remaining credits is refused', tooDear.status === 402)
+
+  await asDev('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: `${slug}-dev2`, name: 'Second workspace', days: 1 }),
+  }, 201)
+  const overCount = await asDev('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: `${slug}-dev3`, name: 'Third workspace', days: 1 }),
+  }, 402)
+  check('the workspace count cap is enforced', overCount.status === 402)
+
+  const devList = JSON.parse((await asDev('/api/apps', {}, 200)).text)
+  check(
+    'a developer only lists their own workspaces',
+    devList.apps.every((app) => app.uid.startsWith(`${slug}-dev`)),
+    devList.apps.map((app) => app.uid).join(','),
+  )
+  const foreign = await asDev(`/api/apps/${slug}`, {}, 404)
+  check('a developer cannot read another owner’s workspace', foreign.status === 404)
+  const reassign = await asDev(`/api/apps/${devUid}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ownerEmail: 'someone@else.example' }),
+  }, 403)
+  check('a developer cannot reassign a workspace', reassign.status === 403)
+
+  const extended = JSON.parse((await asDev(`/api/apps/${devUid}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ days: 6 }),
+  }, 200)).text)
+  const afterExtend = JSON.parse((await asDev('/api/me', {}, 200)).text)
+  check('extending a licence charges the difference', afterExtend.developer?.credits === 3 && Boolean(extended.app?.expiresAt))
+
+  const adminList = JSON.parse((await asAdmin('/api/admin/developers', {}, 200)).text)
+  const row = (adminList.developers ?? []).find((entry) => entry.email === devEmail)
+  check('the admin sees the developer’s usage', row?.usedWorkspaces === 2 && row?.credits === 3)
+
+  await asAdmin(`/api/admin/developers/${budget.id}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ active: false }),
+  }, 200)
+  const suspended = await asDev('/api/apps', {}, 403)
+  check('a suspended developer loses workspace access', suspended.status === 403)
+
+  // The admin owns every workspace, including the developer's.
+  const adminView = JSON.parse((await call(`/api/apps/${devUid}`, {}, 200)).text)
+  check('the admin can read a developer’s workspace', adminView.app?.uid === devUid)
+  for (const uid of [`${slug}-dev`, `${slug}-dev2`]) await call(`/api/apps/${uid}`, { method: 'DELETE' }, 200)
 
   // --- teardown -----------------------------------------------------------------------------
   await call(`/api/apps/${slug}`, { method: 'DELETE' }, 200)

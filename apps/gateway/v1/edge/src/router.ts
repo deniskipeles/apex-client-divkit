@@ -249,9 +249,10 @@ async function route(ctx: GatewayContext, req: GatewayRequest): Promise<Reply> {
     const { user, token } = await registerAccount(ctx, await body(req))
     return json({ user, token }, 201)
   }
-  if (route === '/api/auth/me') {
+  if (route === '/api/auth/me' || route === '/api/me') {
     const user = sessionUser(req, ctx)
-    return json({ user })
+    // v1 has no developer budgets; the shared dashboard reads both shapes from `/api/me`.
+    return json({ user, developer: null })
   }
   if (route === '/api/auth/logout') {
     // The token is the session; discarding it client-side is the logout.
