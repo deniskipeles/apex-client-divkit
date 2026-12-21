@@ -56,7 +56,9 @@ working. The dashboard is neither generation's: `client/` is the source and `bui
 pnpm apexkit:fetch                 # prebuilt ApexKit binary -> artifacts/apexkit/apexkit
 pnpm apexkit:dev                   # ApexKit on :8090, data in apps/gateway/.data (gitignored)
 
-pnpm -C apps/gateway run v1:dev    # ApexKit + deploy v1 + dashboard on :3100
+pnpm -C apps/gateway run dev        # ApexKit + deploy v2 + dashboard on :3100 (HMR)
+pnpm -C apps/gateway run dev:v1     # the same loop against the v1 function
+pnpm -C apps/gateway run preview    # build the SPA, then serve dist/client on :3100
 pnpm -C apps/gateway run v1:test    # 50 vitest tests
 pnpm -C apps/gateway run v1:e2e     # HTTP flow against a deployed v1
 
@@ -66,6 +68,34 @@ pnpm -C apps/gateway run v2:check    # tsc --noEmit over gateway.ts
 pnpm -C apps/gateway run v2:deploy  # collections + gateway.ts (GATEWAY_SCRIPT_NAME selects the name)
 pnpm -C apps/gateway run v2:e2e     # starts its own ApexKit, 56 checks, decrypts workspace.bin
 ```
+
+## Preview the dashboard
+
+Three ways to look at it, in the order you usually want them:
+
+```bash
+# 1. HMR against a live function — the editing loop
+pnpm -C apps/gateway run dev          # v2; `dev:v1` for the legacy function
+#    ApexKit :8090 -> script deployed -> Vite :3100, `/api` proxied to ApexKit
+
+# 2. The production bundle, still proxied — the "does the build work" loop
+pnpm -C apps/gateway run preview      # vite build + vite preview on :3100
+
+# 3. Just the server, when ApexKit is already running and the script deployed
+pnpm -C apps/gateway run dev:client   # vite only; needs APEXKIT_URL (default :8090)
+```
+
+`vite.config.ts` owns both servers: `root` is `client/`, `server.port` and `preview.port` are
+`:3100`, and both proxy `/api` to `APEXKIT_URL` (default `http://127.0.0.1:8090`) with
+`changeOrigin`, so the function derives its `baseUrl` from ApexKit rather than from `localhost`.
+The dashboard always calls `/api/v1/run/<script>` relative to its own origin, so no build-time URL
+is baked in: the same `dist/client` works behind ApexKit, behind `vite`, and behind
+`vite preview`. Point `VITE_APEX_EDGE_URL` at a different mount if the script is deployed under
+another name.
+
+Editing a component reloads the page. Editing `gateway.ts` needs a redeploy
+(`pnpm -C apps/gateway run v2:deploy`); ApexKit transpiles the TypeScript per request, so there is
+no watcher and no build for the function itself.
 
 Deployment for a real host — Render, a VM, a container — is
 [`docs/deployment/gateway.md`](../../docs/deployment/gateway.md).

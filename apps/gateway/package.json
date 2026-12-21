@@ -5,7 +5,7 @@
   "type": "module",
   "description": "ApexKit workspace gateway: v1 (legacy sandbox) and v2 (Hono + node:crypto edge function).",
   "scripts": {
-    "dev": "bash v1/scripts/dev.sh",
+    "dev": "bash scripts/dev.sh",
     "dev:client": "vite --config vite.config.ts",
     "build:client": "vite build --config vite.config.ts",
     "typecheck": "tsc -p v1/tsconfig.json --noEmit",
@@ -18,7 +18,7 @@
     "apexkit:dev": "bash v1/scripts/apexkit-dev.sh",
     "e2e": "node v1/scripts/e2e.mjs",
     "smoke:edge": "node v1/scripts/smoke-edge.mjs",
-    "v1:dev": "bash v1/scripts/dev.sh",
+    "v1:dev": "GATEWAY_GENERATION=v1 bash scripts/dev.sh",
     "v1:build": "pnpm build:client && node v1/scripts/build-edge.mjs && node v1/scripts/smoke-edge.mjs",
     "v1:deploy": "node v1/scripts/build-edge.mjs && node v1/scripts/deploy.mjs",
     "v1:e2e": "node v1/scripts/e2e.mjs",
@@ -26,7 +26,11 @@
     "v2:build": "pnpm build:client && node v2/check.mjs",
     "v2:deploy": "node v2/deploy.mjs",
     "v2:e2e": "node v2/e2e.mjs",
-    "v2:check": "node v2/check.mjs"
+    "v2:check": "node v2/check.mjs",
+    "dev:v2": "GATEWAY_GENERATION=v2 bash scripts/dev.sh",
+    "dev:v1": "GATEWAY_GENERATION=v1 bash scripts/dev.sh",
+    "preview:client": "vite preview --config vite.config.ts",
+    "preview": "pnpm build:client && pnpm preview:client"
   },
   "dependencies": {
     "react": "^19.0.0",
