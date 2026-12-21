@@ -32,18 +32,31 @@ decide the design:
 | `$db`, `$files`, `$env`, `$util`, `$zip`, `$wasm` | present | storage and configuration |
 | `Response` with a `Uint8Array` body | binary round-trips | `workspace.bin` is served as bytes |
 
-So the file imports exactly four things:
+So the file uses exactly four remote modules — but only **Hono is imported at module scope**:
 
 ```ts
 import { Hono } from 'https://esm.sh/hono@4.6.14'
-import { gzipSync } from 'https://esm.sh/fflate@0.8.2'
-import { gcm } from 'https://esm.sh/@noble/ciphers@1.2.0/aes'
-import { renderSVG } from 'https://esm.sh/uqr@0.1.3'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
+
+const sealer = memo(async () => {
+  const [fflate, aes] = await Promise.all([
+    import('https://esm.sh/fflate@0.8.2'),
+    import('https://esm.sh/@noble/ciphers@1.2.0/aes'),
+  ])
+  return { gzipSync: fflate.gzipSync, gcm: aes.gcm }
+})
+const qrRenderer = memo(async () => (await import('https://esm.sh/uqr@0.1.3')).renderSVG)
 ```
 
 Versions are pinned: a remote module is fetched once per ApexKit process and cached forever, so
 an unpinned `https://esm.sh/hono` would silently change under a running server.
+
+**Module evaluation is charged to the request that triggers it, against the 1000 ms budget.**
+Importing all four at module scope cost ~600 ms on a fast machine (`hono` ~350, `noble` ~145,
+`fflate` ~50, `uqr` ~50) and over the budget on a GitHub runner, where the *first* request died
+with `Error: interrupted` inside fflate's top-level code — a `500` on `GET /api/health`, which
+needs none of them. Loading on first use means a cold start pays for Hono alone; the request that
+seals a bin pays for the sealer once, and one that renders a QR pays for `uqr` once.
 
 ### Two TSX traps
 

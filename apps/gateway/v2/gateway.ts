@@ -6,6 +6,12 @@
  * Hono; hashing, HMACs and randomness come from `node:crypto`; gzip and AES-256-GCM (which the
  * sandbox's `node:crypto` and `crypto.subtle` do not implement) come from two pinned ESM modules.
  *
+ * Only Hono is imported at module scope. Every other remote module is fetched on first use
+ * (`loaders` below) because the sandbox charges module evaluation to the request that triggers it
+ * against a 1000 ms budget: evaluating all four up front made the very first request — `GET
+ * /api/health`, which needs none of them — exceed it and fail with `Error: interrupted`. ApexKit
+ * caches a resolved module for the process, so the cost is paid once, by the request that needs it.
+ *
  * Reach it at `<origin>/api/v1/run/gateway/<path>`: the handset's `GATEWAY_URL` is
  * `<origin>/api/v1/run/gateway/api/workspaces`, the dashboard's API base is
  * `<origin>/api/v1/run/gateway`.
@@ -19,10 +25,39 @@
  *   BASE_URL              ApexKit's own base URL, when it is not the request origin
  */
 import { Hono } from 'https://esm.sh/hono@4.6.14'
-import { gzipSync } from 'https://esm.sh/fflate@0.8.2'
-import { gcm } from 'https://esm.sh/@noble/ciphers@1.2.0/aes'
-import { renderSVG } from 'https://esm.sh/uqr@0.1.3'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
+
+// --- lazily resolved remote modules -----------------------------------------------------------
+
+type GcmFactory = (key: Uint8Array, nonce: Uint8Array) => { encrypt(plain: Uint8Array): Uint8Array }
+
+interface Sealer {
+  gzipSync(input: Uint8Array): Uint8Array
+  gcm: GcmFactory
+}
+
+const memo = <T,>(load: () => Promise<T>): (() => Promise<T>) => {
+  let pending: Promise<T> | null = null
+  return () => {
+    if (!pending) pending = load()
+    return pending
+  }
+}
+
+/** fflate (gzip) and @noble/ciphers (AES-256-GCM), fetched only when a bin is sealed. */
+const sealer = memo(async (): Promise<Sealer> => {
+  const [fflate, aes] = await Promise.all([
+    import('https://esm.sh/fflate@0.8.2'),
+    import('https://esm.sh/@noble/ciphers@1.2.0/aes'),
+  ])
+  return { gzipSync: fflate.gzipSync, gcm: aes.gcm }
+})
+
+/** uqr, fetched only when a share panel asks for a QR. */
+const qrRenderer = memo(async (): Promise<(url: string) => string> => {
+  const uqr = await import('https://esm.sh/uqr@0.1.3')
+  return uqr.renderSVG
+})
 
 // --- types ------------------------------------------------------------------------------------
 
@@ -291,8 +326,9 @@ function workspaceKeyFrom(value: string | null | undefined): Uint8Array | null {
  * `"APXW" | version | nonce | AES-256-GCM(gzip(bundle))`, byte-compatible with
  * `engine/workspace/WorkspaceCipher.kt`.
  */
-function sealWorkspaceBin(json: string, key: Uint8Array): Uint8Array {
+async function sealWorkspaceBin(json: string, key: Uint8Array): Promise<Uint8Array> {
   if (key.length !== 32) fail(500, 'the workspace key must be 32 bytes')
+  const { gzipSync, gcm } = await sealer()
   const nonce = new Uint8Array(randomBytes(NONCE_BYTES))
   const sealed = gcm(key, nonce).encrypt(gzipSync(encoder.encode(json)))
   const out = new Uint8Array(5 + NONCE_BYTES + sealed.length)
@@ -1295,7 +1331,7 @@ async function workspaceBin(settings: Settings, slug: string) {
     )
   }
   const document = await readJson(schema)
-  return { app, schema, bin: sealWorkspaceBin(document, key), etag: `"${schema.sha256}"` }
+  return { app, schema, bin: await sealWorkspaceBin(document, key), etag: `"${schema.sha256}"` }
 }
 
 async function workspaceShare(settings: Settings, slug: string) {
@@ -1306,7 +1342,7 @@ async function workspaceShare(settings: Settings, slug: string) {
     manifestId: app.manifestId ?? app.uid,
     version: schema.version,
     url,
-    qr: renderQr(url),
+    qr: await renderQr(url),
   }
 }
 
@@ -1682,7 +1718,7 @@ async function readUpload(c: Context): Promise<{ bytes: Uint8Array; version: unk
   return { bytes, version, name, notes }
 }
 
-const renderQr = (url: string): string => renderSVG(url)
+const renderQr = async (url: string): Promise<string> => (await qrRenderer())(url)
 
 // --- request helpers --------------------------------------------------------------------------
 
