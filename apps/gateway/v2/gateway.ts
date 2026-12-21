@@ -242,7 +242,7 @@ async function settingsFor(origin: string): Promise<Settings> {
     readSetting('BASE_URL'),
   ])
   return {
-    baseUrl: baseUrlFor(origin, baseUrl),
+    baseUrl: apiBaseUrl(baseUrl, origin),
     publicUrl: (publicUrl || `${origin}/api/v1/run/gateway`).replace(/\/+$/, ''),
     adminToken,
     adminEmails: adminEmails
@@ -1768,31 +1768,34 @@ async function contextFor(c: Context) {
 const LOOPBACK_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)(:\d+)?$/i
 
 /**
- * The URL the function calls ApexKit on. ApexKit sets `BASE_URL` itself from
- * `x-forwarded-proto` and its own bind address, so behind a proxy it reads
- * `https://127.0.0.1:<port>` — a scheme nothing listens on, which failed every sign-in with
- * "error sending request". A loopback listener is plain HTTP, and when the request carries a
- * routable forwarded host, that host is the address a caller can actually reach.
+ * The URL the function calls ApexKit on. The function runs *inside* ApexKit, so this is always the
+ * address it is bound to — never the public host. ApexKit sets `BASE_URL` itself as
+ * `x-forwarded-proto` + bind address, which behind a TLS proxy reads `https://127.0.0.1:<port>`;
+ * the scheme is the proxy's, the host is ours, so the scheme is replaced with plain HTTP.
+ *
+ * Sending these calls to the forwarded host instead means a round trip out through the public
+ * proxy, which answered `403` to the function's own sign-in. `publicUrl` (share links, QR) is the
+ * one place the forwarded host belongs.
  */
-function baseUrlFor(origin: string, configured: string): string {
-  if (!configured) return origin
-  let parsed: URL
-  try {
-    parsed = new URL(configured)
-  } catch {
-    return origin
-  }
-  if (!LOOPBACK_HOST.test(parsed.host)) return parsed.origin
-  const requestHost = (() => {
-    try {
-      return new URL(origin).host
-    } catch {
-      return ''
-    }
+function apiBaseUrl(configured: string, origin: string): string {
+  const fallback = (() => {
+    const parsed = tryUrl(origin)
+    return parsed && LOOPBACK_HOST.test(parsed.host) ? `http://${parsed.host}` : origin
   })()
-  if (!LOOPBACK_HOST.test(requestHost)) return origin
+  if (!configured) return fallback
+  const parsed = tryUrl(configured)
+  if (!parsed) return fallback
+  if (!LOOPBACK_HOST.test(parsed.host)) return parsed.origin
   // Built as a string: the sandbox's URL polyfill ignores a `protocol` assignment.
   return `http://${parsed.host}`
+}
+
+function tryUrl(value: string): URL | null {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
 }
 
 function firstHeader(c: Context, name: string): string {
