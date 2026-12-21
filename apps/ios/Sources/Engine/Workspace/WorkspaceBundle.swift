@@ -415,6 +415,39 @@ public enum WorkspaceBundleCodec {
         }
     }
 
+    /// The manifest a materialised folder needs: the bundle's own manifest plus the pointers
+    /// `fromDirectory` reads back. A bundle document carries its cards and collections as
+    /// arrays, so without this the written `workspace.json` would name neither and the import
+    /// would read back empty.
+    public static func materialManifest(_ bundle: WorkspaceBundle) -> JsonValue {
+        var pairs = (bundle.manifest.objectPairs ?? []).filter { $0.0 != "hub" && $0.0 != "cards" && $0.0 != "collections" }
+        pairs.append(("hub", bundle.manifest["hub"] ?? .string("card.json")))
+
+        var cardPairs = (bundle.manifest["cards"]?.objectPairs ?? []).filter { $0.0 != "dir" && $0.0 != "order" }
+        let order = (bundle.manifest["cards"]?["order"]?.arrayValue ?? []).compactMap { $0.stringOrNull }
+        let names = order.isEmpty ? bundle.cards.map(\.name) : order
+        cardPairs.insert(("dir", .string(bundle.manifest["cards"]?["dir"]?.stringOrNull ?? "tools")), at: 0)
+        cardPairs.append(("order", .array(names.map { .string($0) })))
+        pairs.append(("cards", .object(cardPairs)))
+
+        if !bundle.collections.isEmpty || bundle.manifest["collections"] != nil {
+            var collectionPairs = (bundle.manifest["collections"]?.objectPairs ?? []).filter { $0.0 != "dir" && $0.0 != "files" }
+            let declared = (bundle.manifest["collections"]?["files"]?.arrayValue ?? []).compactMap { $0.stringOrNull }
+            let files = declared.isEmpty
+                ? bundle.collections.enumerated().map { index, collection in
+                    "\(collection["name"]?.stringOrNull ?? "collection_\(index)").json"
+                }
+                : declared
+            collectionPairs.insert(("dir", .string(bundle.manifest["collections"]?["dir"]?.stringOrNull ?? "collections")), at: 0)
+            collectionPairs.append(("files", .array(files.map { .string($0) })))
+            pairs.append(("collections", .object(collectionPairs)))
+        }
+        if !bundle.icons.isEmpty, bundle.manifest["icons"] == nil {
+            pairs.append(("icons", .string("icons/icons.json")))
+        }
+        return .object(pairs)
+    }
+
     /// `index.json` may carry the revision at the top level as well as inside the manifest.
     /// The manifest wins; the top-level copy keeps a payload readable on its own.
     static func withRootVersion(_ manifest: JsonValue, _ root: JsonValue) -> JsonValue {

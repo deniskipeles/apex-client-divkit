@@ -1390,6 +1390,34 @@ See `docs/tool-cases/README.md`.
   `composeRule.setContent` dies with `AppNotIdleException`. With the fork the whole suite runs in
   ~4 min; without it, the same suite took 25 min and failed 36 tests.
 
+### iOS debug workflow (`openhands/*`)
+
+`.github/workflows/openhands-ios-debug.yml` runs on every push to an `openhands/**` branch and
+on `workflow_dispatch`: `swift test` (the portable Engine + Contract package), the
+`tools/ios_ui_debug` harness unit tests, an XcodeGen simulator build, one launch that asserts the
+app found at least one packaged workspace, then the `smoke` / `apex_pos_tools` / `hub_about`
+scenarios. It is pinned to the **dev** channel on purpose — the plaintext bundles are the
+authoring client with every tool wired, and a prod build has no bundles to launch.
+
+- **Order matters:** `apps/ios/Workspaces` is generated and gitignored, so
+  `apps/ios/scripts/sync-workspaces.sh` must run **before** `swift test` (the `client-1-pos`
+  migration tests read that tree). The script copies the committed dev bundles from
+  `apps/dev-server/client/public/workspaces`, which is the single source.
+- **Two caches, keyed differently.** SwiftPM checkouts and Homebrew key on `Package.resolved`;
+  DerivedData keys on the lockfile plus `github.run_id` with a shared prefix, so each run
+  restores the newest DerivedData and builds incrementally. Keying DerivedData on the sources
+  makes the cache miss on every push, which defeats a warm run.
+
+### Path prefixes on macOS (the `/var` symlink)
+
+`FileManager.enumerator` resolves `/var` to `/private/var` while the folder handed to it keeps
+the link, so `entry.path.hasPrefix(root.path + "/")` fails and every entry collapses to
+`lastPathComponent`. Use `URL.relativePath(from:)` (`Sources/Engine/FS/WorkspaceFileSystem.swift`),
+which resolves both sides — it is what keeps `files/media/a.jpg` from becoming `files/a.jpg` in a
+backup archive, a migration sandbox copy or a data snapshot. Linux CI cannot catch a regression
+here (`/tmp` is not a symlink); `WorkspaceFileManagerTests.testAnEntryUnderASymlinkedRootKeepsItsSubdirectory`
+does, by walking a real symlink.
+
 ### Verifying every platform from Linux
 
 The Android and desktop suites run natively; iOS needs a toolchain that is not preinstalled.
