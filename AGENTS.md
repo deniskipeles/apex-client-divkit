@@ -1421,6 +1421,10 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   a shared contract fixture**, or when the user asks for a run. Those are the changes that can
   actually break the terminal.
 - "Merge it" means the checks for that change already passed: merge, don't re-trigger.
+- The app workflows self-filter: `android-ui-debug.yml`, `ios-ui-debug.yml` and
+  `openhands-ios-debug.yml` carry `paths:` lists (platform tree, `packages/contract`,
+  `packages/pos-ui`, the dev-server workspace bundles, the harness), so a gateway push queues no
+  emulator or macOS runner. `workflow_dispatch` stays unfiltered.
 
 ## Testing conventions
 
