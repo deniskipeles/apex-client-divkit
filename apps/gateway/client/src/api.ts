@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'client'
+export type Role = 'admin' | 'developer' | 'client'
 export type AppStatus = 'draft' | 'active' | 'expired' | 'revoked'
 export type RequestStatus = 'pending' | 'approved' | 'rejected'
 export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
@@ -8,6 +8,18 @@ export interface SessionUser {
   email: string
   name?: string
   role: Role
+}
+
+/** What a workspace owner may still spend: licence-days and how many workspaces. */
+export interface DeveloperQuota {
+  id: string
+  email: string
+  userId: string
+  credits: number
+  maxWorkspaces: number
+  maxLicenceDays: number
+  active: boolean
+  usedWorkspaces: number
 }
 
 export interface AppSummary {
@@ -210,27 +222,35 @@ export function createApi(token = session.token()) {
     health: () => call<Health>('/api/health'),
 
     // --- session -----------------------------------------------------------------------------
-    me: () => call<{ user: SessionUser | null }>('/api/auth/me'),
+    //
+    // Credentials, registration and the token belong to ApexKit: the SPA is served by ApexKit, so
+    // its auth API is same-origin and there is nothing for the gateway to proxy.
+    me: () => call<{ user: SessionUser | null; developer: DeveloperQuota | null }>('/api/me'),
     login: async (email: string, password: string) => {
-      const result = await call<{ user: SessionUser; token: string }>('/api/auth/login', {
+      const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
       })
+      const text = await response.text()
+      if (!response.ok) {
+        let message = `${response.status} ${response.statusText}`
+        try {
+          const body = JSON.parse(text)
+          message = body.message ?? body.statusMessage ?? message
+        } catch {
+          if (text) message = text
+        }
+        throw new ApiError(message, response.status)
+      }
+      const result = JSON.parse(text) as { token: string }
       session.set(result.token)
-      return result
-    },
-    register: async (body: { email: string; password: string; name: string; company: string }) => {
-      const result = await call<{ user: SessionUser; token: string }>('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      })
-      session.set(result.token)
-      return result
+      const session_ = await call<{ user: SessionUser | null; developer: DeveloperQuota | null }>('/api/me')
+      return { ...session_, token: result.token }
     },
     logout: async () => {
-      const result = await call<{ ok: boolean }>('/api/auth/logout', { method: 'POST' })
       session.set(null)
-      return result
+      return { ok: true }
     },
 
     // --- the signed-in user ------------------------------------------------------------------
@@ -297,7 +317,18 @@ export function createApi(token = session.token()) {
         { method: 'POST' },
       ),
 
-    adminUsers: () => call<{ count: number; users: UserRecord[] }>('/api/admin/users'),
+    developers: () => call<{ count: number; developers: DeveloperQuota[] }>('/api/admin/developers'),
+    createDeveloper: (body: {
+      email: string
+      credits: number
+      maxWorkspaces: number
+      maxLicenceDays: number
+    }) =>
+      call<DeveloperQuota>('/api/admin/developers', { method: 'POST', body: JSON.stringify(body) }),
+    updateDeveloper: (id: string, body: Partial<{ credits: number; maxWorkspaces: number; maxLicenceDays: number; active: boolean }>) =>
+      call<DeveloperQuota>(`/api/admin/developers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    deactivateDeveloper: (id: string) =>
+      call<{ deactivated: boolean }>(`/api/admin/developers/${id}`, { method: 'DELETE' }),
     adminRequests: () => call<{ count: number; requests: WorkspaceRequest[] }>('/api/admin/requests'),
     decideRequest: (id: string, body: { status: 'approved' | 'rejected'; note?: string; expiresAt?: string }) =>
       call<{ request: WorkspaceRequest; app: AppSummary | null }>(

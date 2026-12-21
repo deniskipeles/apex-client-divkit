@@ -523,10 +523,23 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   beats `APEX_WORKSPACE_KEY`. v1 seals through `@apex/workspace-bin` (WebCrypto), v2 through
   `@noble/ciphers`; `v2/e2e.mjs` decrypts the served bytes with the shared package, which is the
   same implementation the dev-server and the worker use.
-- Accounts are **ApexKit users**: `register` creates them through `$db.users.create`, `login`
-  returns the ApexKit bearer token and the dashboard keeps it — the sandbox has no session store,
-  so the token *is* the session. Admin = email in `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin`
-  role.
+- Accounts are **ApexKit users**, and v2 keeps none of that machinery: the dashboard posts to
+  ApexKit's `/api/v1/auth/login` itself (the SPA is served by ApexKit, so it is same-origin), keeps
+  the JWT and sends `Authorization: Bearer`, and `req.auth` is ApexKit's verified identity. There is
+  no sign-up, session cookie or password route in `v2/gateway.ts`; create accounts in ApexKit and
+  attach a budget. Admin = email in `GATEWAY_ADMIN_EMAILS` or an ApexKit `admin` role.
+  (`GATEWAY_ADMIN_TOKEN` opens `/api/apps/**` for CI; v1 keeps its own `/api/auth/*`, which the
+  shared dashboard no longer calls, and answers `/api/me` for the session read.)
+- **Workspace ownership is a budget, not a flag.** The `developers` collection holds one row per
+  workspace-owning ApexKit account: `credits` (licence-days, the pool every licence is drawn from),
+  `max_workspaces`, `max_licence_days`, `active`. A caller with an active row is a `developer`
+  (`GET /api/me` reports the role); the admin owns the terminal and is uncapped. `POST /api/apps`
+  charges its `days`, a licence extension charges the difference, and a request that would outlast
+  the pool answers `402` rather than a silently clamped licence. `/api/apps*` is ownership-scoped:
+  a developer's list is their own, another owner's uid is a `404` (not a `403`, which would confirm
+  the uid), and only the admin may reassign an owner, change a plan or revoke. Suspending a
+  developer is `active: false`; their workspaces stay. `max_licence_days` may exceed the pool — the
+  cap is per workspace, the pool is the real limit.
 - Licensing is evaluated at read time (`appStatus`): `revoked` → 403, `expires_at` in the past →
   410, both absent from the catalogue. `PATCH /api/apps/:uid/license` owns owner/expiry/revoke/plan.
   A request approval provisions the app with the requester as owner and a 30-day licence.

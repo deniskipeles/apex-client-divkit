@@ -279,5 +279,60 @@
         }
       }
     }
+  },
+  {
+    "name": "developers",
+    "schema": {
+      "fields": {
+        "user_id": {
+          "type": "string",
+          "required": false,
+          "sql_indexed": true,
+          "auto": false
+        },
+        "email": {
+          "type": "string",
+          "required": true,
+          "unique": true,
+          "sql_indexed": true,
+          "auto": false
+        },
+        "credits": {
+          "type": "number",
+          "required": false,
+          "auto": false
+        },
+        "max_workspaces": {
+          "type": "number",
+          "required": false,
+          "auto": false
+        },
+        "max_licence_days": {
+          "type": "number",
+          "required": false,
+          "auto": false
+        },
+        "active": {
+          "type": "boolean",
+          "required": false,
+          "auto": false
+        },
+        "created_by": {
+          "type": "string",
+          "required": false,
+          "auto": false
+        },
+        "created_at": {
+          "type": "string",
+          "required": false,
+          "auto": false
+        },
+        "updated_at": {
+          "type": "string",
+          "required": false,
+          "auto": false
+        }
+      }
+    }
   }
 ]

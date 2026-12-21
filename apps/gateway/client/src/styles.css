@@ -298,3 +298,14 @@ textarea { resize: vertical; min-height: 84px; }
   .span-2 { grid-column: span 1; }
   .qr-panel { grid-template-columns: 1fr; }
 }
+
+.quota {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+}

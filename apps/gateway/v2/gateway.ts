@@ -559,6 +559,180 @@ async function updateApp(uid: string, patch: Partial<AppRecord>): Promise<AppRec
   return toApp(row ?? { id: app.id, data: {} })
 }
 
+// --- developers: workspace owners, their licence credits and caps -------------------------------
+//
+// The admin owns the terminal and hands a developer a budget: how many workspaces they may publish
+// (`max_workspaces`) and how many licence-days they may spend (`credits`, capped per workspace by
+// `max_licence_days`). Every day a workspace is licensed for is drawn from that budget, so a
+// developer cannot outlive the subscription the admin sold them. Users themselves are ApexKit's;
+// this row only records the budget for an ApexKit account.
+
+const DEVELOPERS = 'developers'
+
+interface DeveloperRecord {
+  id: string
+  userId: string
+  email: string
+  credits: number
+  maxWorkspaces: number
+  maxLicenceDays: number
+  active: boolean
+}
+
+function toDeveloper(row: Row): DeveloperRecord {
+  const data = row.data ?? {}
+  return {
+    id: String(row.id),
+    userId: String(data.user_id ?? ''),
+    email: String(data.email ?? '').toLowerCase(),
+    credits: Number(data.credits ?? 0),
+    maxWorkspaces: Number(data.max_workspaces ?? 0),
+    maxLicenceDays: Number(data.max_licence_days ?? 0),
+    active: data.active === undefined ? true : Boolean(data.active),
+  }
+}
+
+async function listDevelopers(): Promise<DeveloperRecord[]> {
+  const rows = await listRows(DEVELOPERS)
+  return rows.map(toDeveloper).sort((left, right) => left.email.localeCompare(right.email))
+}
+
+async function developerByEmail(email: string): Promise<DeveloperRecord | null> {
+  const rows = await listRows(DEVELOPERS, { email: email.toLowerCase() })
+  return rows.length > 0 ? toDeveloper(rows[0]) : null
+}
+
+/** The caller's budget row, or null when they are not a workspace owner. */
+async function developerFor(settings: Settings, user: SessionUser | null): Promise<DeveloperRecord | null> {
+  if (!user) return null
+  const developer = await developerByEmail(user.email)
+  return developer && developer.active ? developer : null
+}
+
+function developerView(developer: DeveloperRecord, usedWorkspaces: number) {
+  return {
+    id: developer.id,
+    email: developer.email,
+    userId: developer.userId,
+    credits: developer.credits,
+    maxWorkspaces: developer.maxWorkspaces,
+    maxLicenceDays: developer.maxLicenceDays,
+    active: developer.active,
+    usedWorkspaces,
+  }
+}
+
+async function ownedApps(developer: DeveloperRecord): Promise<AppRecord[]> {
+  const apps = await listApps()
+  return apps.filter(
+    (app) =>
+      (developer.userId && app.ownerId === developer.userId) ||
+      (app.ownerEmail && app.ownerEmail === developer.email),
+  )
+}
+
+/** Licence length in whole days, from a `days` count or an absolute `expires_at`. */
+function licenceDays(requested: { days?: unknown; expiresAt?: unknown }, now = new Date()): number | null {
+  if (requested.days !== undefined && requested.days !== null && requested.days !== '') {
+    const days = Math.floor(Number(requested.days))
+    if (!Number.isFinite(days) || days <= 0) fail(422, 'days must be a positive whole number')
+    return days
+  }
+  if (requested.expiresAt !== undefined && requested.expiresAt !== null && requested.expiresAt !== '') {
+    const at = parseExpiry(requested.expiresAt)
+    const days = Math.ceil((new Date(at).getTime() - now.getTime()) / 86_400_000)
+    return Math.max(1, days)
+  }
+  return null
+}
+
+function expiryFromDays(days: number, now = new Date()): string {
+  return new Date(now.getTime() + days * 86_400_000).toISOString()
+}
+
+/** Charges `days` against the developer's budget, refusing what they cannot afford. */
+async function spendCredits(developer: DeveloperRecord, days: number): Promise<DeveloperRecord> {
+  if (developer.maxLicenceDays > 0 && days > developer.maxLicenceDays) {
+    fail(402, `a licence may not exceed ${developer.maxLicenceDays} day(s)`)
+  }
+  if (days > developer.credits) {
+    fail(402, `not enough credits: ${developer.credits} day(s) left, ${days} requested`)
+  }
+  await $db.records.update(DEVELOPERS, developer.id, { credits: developer.credits - days })
+  return { ...developer, credits: developer.credits - days }
+}
+
+interface WorkspaceCaller {
+  settings: Settings
+  base: string
+  user: SessionUser | null
+  developer: DeveloperRecord | null
+  isAdmin: boolean
+}
+
+/** Admin (the app owner) or a developer with a budget; anyone else has no workspace access. */
+async function workspaceCaller(c: Context): Promise<WorkspaceCaller> {
+  const { settings, base, user } = await contextFor(c)
+  // The machine token is the CI publisher: it owns everything, but it is not an account.
+  const presented = bearerOf(c.req.raw as EdgeRequest)
+  if (presented && settings.adminToken && sameSecret(presented, settings.adminToken)) {
+    return { settings, base, user: null, developer: null, isAdmin: true }
+  }
+  if (!user) fail(401, 'sign in to continue')
+  if (user.role === 'admin') return { settings, base, user, developer: null, isAdmin: true }
+  const developer = await developerFor(settings, user)
+  if (!developer) fail(403, 'a workspace owner account is required')
+  return { settings, base, user, developer, isAdmin: false }
+}
+
+/** A developer only ever sees their own workspaces; a stranger's uid reads as unknown. */
+function assertOwns(caller: WorkspaceCaller, app: AppRecord): void {
+  if (caller.isAdmin) return
+  const budget = caller.developer!
+  const mine =
+    (budget.userId && app.ownerId === budget.userId) ||
+    (budget.email && app.ownerEmail === budget.email)
+  if (!mine) fail(404, `unknown app "${app.uid}"`)
+}
+
+async function ownedByCaller(caller: WorkspaceCaller): Promise<AppRecord[]> {
+  const apps = await listApps()
+  if (caller.isAdmin) return apps
+  const budget = caller.developer!
+  return apps.filter(
+    (app) =>
+      (budget.userId && app.ownerId === budget.userId) ||
+      (budget.email && app.ownerEmail === budget.email),
+  )
+}
+
+/** A non-negative whole number from a request body, defaulted when absent. */
+function wholeNumber(value: unknown, field: string, fallback: number): number {
+  if (value === undefined || value === null || value === '') return fallback
+  const number = Number(value)
+  if (!Number.isFinite(number) || number < 0) fail(422, `${field} must be zero or a positive number`)
+  return Math.floor(number)
+}
+
+/**
+ * The ApexKit account id for an email, when the deployment configured an admin token to ask with.
+ * The budget keys on the email either way, so a missing token is not fatal.
+ */
+async function apexUserId(settings: Settings, email: string): Promise<string> {
+  if (!settings.adminToken) return ''
+  try {
+    const response = await fetch(`${settings.baseUrl}/api/v1/admin/users?per_page=${PER_PAGE}`, {
+      headers: { authorization: `Bearer ${settings.adminToken}` },
+    })
+    if (!response.ok) return ''
+    const payload = (await response.json()) as { items?: Array<{ id: string | number; email: string }> }
+    const match = (payload.items ?? []).find((user) => user.email.toLowerCase() === email)
+    return match ? String(match.id) : ''
+  } catch {
+    return ''
+  }
+}
+
 async function deleteApp(uid: string): Promise<void> {
   const app = await getApp(uid)
   if (app) await $db.records.delete(APPS, app.id)
@@ -812,110 +986,6 @@ function requireAdminAccess(req: EdgeRequest, settings: Settings): SessionUser |
 
 // --- accounts ---------------------------------------------------------------------------------
 
-function normaliseEmail(value: unknown): string {
-  const email = String(value ?? '').trim().toLowerCase()
-  if (!EMAIL_PATTERN.test(email)) fail(422, 'a valid email is required')
-  return email
-}
-
-function assertPassword(value: unknown): string {
-  const password = String(value ?? '')
-  if (password.length < 8) fail(422, 'password must be at least 8 characters')
-  return password
-}
-
-async function listUsers(settings: Settings, token: string): Promise<UserRecord[]> {
-  if (!token) fail(401, 'sign in to continue')
-  const response = await fetch(`${settings.baseUrl}/api/v1/admin/users?per_page=${PER_PAGE}`, {
-    headers: { authorization: `Bearer ${token}` },
-  })
-  const body = await response.text()
-  if (!response.ok) fail(response.status, `ApexKit /admin/users failed (${response.status})`)
-  const payload = JSON.parse(body) as {
-    items?: Array<{ id: string | number; email: string; role?: string; metadata?: Record<string, unknown> | null }>
-  }
-  return (payload.items ?? []).map((user) => ({
-    id: String(user.id),
-    email: user.email,
-    role: user.role ?? 'user',
-    metadata: user.metadata ?? null,
-  }))
-}
-
-async function loginWith(email: string, password: string, settings: Settings): Promise<{ user: UserRecord; token: string }> {
-  const response = await fetch(`${settings.baseUrl}/api/v1/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-  const body = await response.text()
-  if (!response.ok) {
-    // Only ApexKit's own 400/401 means "wrong credentials". Anything else (a 5xx, a body it could
-    // not parse) is an upstream failure, and reporting it as a bad password sends the operator
-    // looking for a typo that does not exist.
-    if (response.status === 400 || response.status === 401) {
-      log(`sign-in rejected (${response.status}): ${body.slice(0, 200)}`)
-      fail(401, 'email or password is incorrect')
-    }
-    fail(502, `ApexKit could not verify the sign-in (${response.status})`)
-  }
-  const payload = JSON.parse(body) as {
-    token: string
-    user: { id: string | number; email: string; role?: string; metadata?: Record<string, unknown> | null }
-  }
-  return {
-    token: payload.token,
-    user: {
-      id: String(payload.user.id),
-      email: payload.user.email,
-      role: payload.user.role ?? 'user',
-      metadata: payload.user.metadata ?? null,
-    },
-  }
-}
-
-async function authenticate(
-  settings: Settings,
-  input: { email?: unknown; password?: unknown },
-): Promise<{ user: SessionUser; token: string }> {
-  const email = normaliseEmail(input.email)
-  const password = String(input.password ?? '')
-  if (!password) fail(422, 'password is required')
-  const login = await loginWith(email, password, settings)
-  return {
-    token: login.token,
-    user: {
-      id: login.user.id,
-      email: login.user.email,
-      name: typeof login.user.metadata?.name === 'string' ? login.user.metadata.name : undefined,
-      role: roleFor(settings, login.user.email, login.user.role),
-    },
-  }
-}
-
-async function registerAccount(
-  settings: Settings,
-  input: { email?: unknown; password?: unknown; name?: unknown; company?: unknown },
-): Promise<{ user: SessionUser; token: string }> {
-  const email = normaliseEmail(input.email)
-  const password = assertPassword(input.password)
-  const name = String(input.name ?? '').trim()
-  let created: { id: string | number; email?: string }
-  try {
-    created = await $db.users.create(email, password, 'client')
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : String(cause)
-    // A unique violation is the only "already registered"; swallowing every other failure as a
-    // 409 told an operator the account existed when it had never been written.
-    if (/unique constraint/i.test(message)) fail(409, 'that email is already registered')
-    fail(500, `could not create the account: ${message}`)
-  }
-  const login = await loginWith(email, password, settings)
-  return {
-    token: login.token,
-    user: { id: String(created.id), email: created.email ?? email, name: name || undefined, role: roleFor(settings, email, 'client') },
-  }
-}
 
 // --- validation -------------------------------------------------------------------------------
 
@@ -1062,8 +1132,8 @@ async function summaryOf(app: AppRecord, base: string) {
 
 // --- apps and schemas -------------------------------------------------------------------------
 
-async function listAppsSummary(base: string) {
-  const apps = await listApps()
+async function listAppsSummary(base: string, only?: AppRecord[]) {
+  const apps = only ?? (await listApps())
   const summaries: Array<ReturnType<typeof summarise>> = []
   for (const app of apps) summaries.push(await summaryOf(app, base))
   return { count: summaries.length, apps: summaries }
@@ -1081,18 +1151,69 @@ async function appDetail(uid: string, base: string) {
 }
 
 async function createAppRecord(
-  base: string,
-  input: { uid?: unknown; name?: unknown; description?: unknown; manifestId?: unknown; workspaceKey?: unknown },
+  caller: WorkspaceCaller,
+  input: {
+    uid?: unknown
+    name?: unknown
+    description?: unknown
+    manifestId?: unknown
+    workspaceKey?: unknown
+    days?: unknown
+    expiresAt?: unknown
+    ownerId?: unknown
+    ownerEmail?: unknown
+  },
 ) {
+  const { base, user, developer, isAdmin } = caller
   const uid = assertUid(input.uid)
   if (await getApp(uid)) fail(409, `app "${uid}" already exists`)
+
+  // A developer publishes inside the budget the admin gave them; the admin owns the terminal and
+  // is not capped. Everything is validated before the row exists, so a refusal leaves no app.
+  let expiresAt: string | null = null
+  let charge = 0
+  if (isAdmin) {
+    const days = licenceDays(input)
+    expiresAt = days ? expiryFromDays(days) : input.expiresAt ? parseExpiry(input.expiresAt) : null
+  } else {
+    const budget = developer!
+    const owned = await ownedApps(budget)
+    if (budget.maxWorkspaces > 0 && owned.length >= budget.maxWorkspaces) {
+      fail(402, `workspace limit reached (${budget.maxWorkspaces})`)
+    }
+    charge = licenceDays(input) ?? Math.min(budget.maxLicenceDays || budget.credits, budget.credits)
+    if (charge <= 0) fail(402, 'no credits left; ask the administrator for more')
+    if (budget.maxLicenceDays > 0 && charge > budget.maxLicenceDays) {
+      fail(402, `a licence may not exceed ${budget.maxLicenceDays} day(s)`)
+    }
+    if (charge > budget.credits) {
+      fail(402, `not enough credits: ${budget.credits} day(s) left, ${charge} requested`)
+    }
+    expiresAt = expiryFromDays(charge)
+  }
+
   const app = await createApp({
     uid,
     name: String(input.name ?? uid).trim() || uid,
     description: String(input.description ?? '').trim(),
     manifestId: input.manifestId ? String(input.manifestId).trim() : null,
     workspaceKey: optionalKey(input.workspaceKey),
+    ownerId: isAdmin ? (input.ownerId ? String(input.ownerId) : null) : user!.id,
+    ownerEmail: isAdmin
+      ? input.ownerEmail
+        ? String(input.ownerEmail).trim().toLowerCase()
+        : null
+      : user!.email,
+    expiresAt,
   })
+  if (charge > 0) {
+    try {
+      await spendCredits(developer!, charge)
+    } catch (cause) {
+      await deleteApp(uid)
+      throw cause
+    }
+  }
   return {
     app: await summaryOf(app, base),
     notify: notifyEvent(app, 'app.created', { uid: app.uid, name: app.name }),
@@ -1369,11 +1490,54 @@ async function workspaceShare(settings: Settings, slug: string) {
 // --- licensing and ownership ------------------------------------------------------------------
 
 async function setAppLicense(
-  base: string,
+  caller: WorkspaceCaller,
   uid: string,
-  patch: { ownerId?: unknown; ownerEmail?: unknown; expiresAt?: unknown; revoked?: unknown; plan?: unknown },
+  patch: {
+    ownerId?: unknown
+    ownerEmail?: unknown
+    expiresAt?: unknown
+    days?: unknown
+    revoked?: unknown
+    plan?: unknown
+  },
 ) {
+  const { base } = caller
   const app = await requireApp(uid)
+  assertOwns(caller, app)
+  if (!caller.isAdmin) {
+    // Owners move their own expiry, and only as far as their budget reaches. Ownership, plan and
+    // revocation stay with the admin who sold the subscription.
+    if (patch.ownerId !== undefined || patch.ownerEmail !== undefined) {
+      fail(403, 'only the administrator can reassign a workspace')
+    }
+    if (patch.revoked !== undefined || patch.plan !== undefined) {
+      fail(403, 'only the administrator can change the plan or revoke a workspace')
+    }
+    const budget = caller.developer!
+    const requested = licenceDays(patch)
+    if (requested === null) fail(422, 'send days or expires_at')
+    const currentExpiry = app.expiresAt ? new Date(app.expiresAt).getTime() : 0
+    const remaining = Math.max(0, Math.ceil((currentExpiry - Date.now()) / 86_400_000))
+    const charge = Math.max(0, requested - remaining)
+    if (budget.maxLicenceDays > 0 && requested > budget.maxLicenceDays) {
+      fail(402, `a licence may not exceed ${budget.maxLicenceDays} day(s)`)
+    }
+    if (charge > budget.credits) {
+      fail(402, `not enough credits: ${budget.credits} day(s) left, ${charge} more needed`)
+    }
+    const updated = await updateApp(uid, { expiresAt: expiryFromDays(requested) })
+    if (charge > 0) await spendCredits(budget, charge)
+    return {
+      app: await summaryOf(updated, base),
+      notify: notifyEvent(updated, 'app.updated', {
+        uid,
+        status: appStatus(updated),
+        ownerEmail: updated.ownerEmail,
+        expiresAt: updated.expiresAt,
+        revoked: updated.revoked,
+      }),
+    }
+  }
   const expiresAt =
     patch.expiresAt === undefined
       ? undefined
@@ -1402,6 +1566,13 @@ async function setAppLicense(
       revoked: updated.revoked,
     }),
   }
+}
+
+async function quotaFor(settings: Settings, user: SessionUser | null) {
+  const developer = await developerFor(settings, user)
+  if (!developer) return null
+  const owned = await ownedApps(developer)
+  return developerView(developer, owned.length)
 }
 
 async function myWorkspaces(base: string, user: { id: string; email: string }) {
@@ -1762,7 +1933,7 @@ interface Context {
 
 async function contextFor(c: Context) {
   const settings = await settingsFor(originOf(c))
-  return { settings, base: settings.publicUrl }
+  return { settings, base: settings.publicUrl, user: sessionUser(c.req.raw as EdgeRequest, settings) }
 }
 
 const LOOPBACK_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)(:\d+)?$/i
@@ -1880,25 +2051,19 @@ const health = async (c: Context) => {
 app.get('/', health)
 app.get('/api/health', health)
 
-// --- auth -------------------------------------------------------------------------------------
+// --- identity ---------------------------------------------------------------------------------
+//
+// Sign-in, registration, password changes and the token are ApexKit's: the dashboard posts to
+// `/api/v1/auth/login` itself and carries the JWT it gets back, and `req.auth` is ApexKit's
+// verified identity. This script answers only what the workspace model adds to it.
 
-app.post('/api/auth/login', async (c) => {
-  const { settings } = await contextFor(c)
-  return c.json(await authenticate(settings, await jsonBody(c)))
+app.get('/api/me', async (c) => {
+  const { settings, user } = await contextFor(c)
+  const developer = await quotaFor(settings, user)
+  // ApexKit calls them a `client`; the budget row is what makes them a workspace owner.
+  const role = developer && user && user.role !== 'admin' ? 'developer' : user?.role
+  return c.json({ user: user ? { ...user, role } : null, developer })
 })
-
-app.post('/api/auth/register', async (c) => {
-  const { settings } = await contextFor(c)
-  return c.json(await registerAccount(settings, await jsonBody(c)), 201)
-})
-
-app.get('/api/auth/me', async (c) => {
-  const { settings } = await contextFor(c)
-  return c.json({ user: sessionUser(c.req.raw as EdgeRequest, settings) })
-})
-
-// The token is the session; discarding it client-side is the logout.
-app.get('/api/auth/logout', (c) => c.json({ ok: true }))
 
 // --- workspaces: the handset's public surface -------------------------------------------------
 
@@ -1998,51 +2163,58 @@ const guardAdminAccess = async (c: Context) => {
 }
 
 app.get('/api/apps', async (c) => {
-  const { base } = await guardAdminAccess(c)
-  return c.json(await listAppsSummary(base))
+  const caller = await workspaceCaller(c)
+  return c.json(await listAppsSummary(caller.base, await ownedByCaller(caller)))
 })
 
 app.post('/api/apps', async (c) => {
-  const { base } = await guardAdminAccess(c)
-  const { app, notify: fanOut } = await createAppRecord(base, await jsonBody(c))
+  const caller = await workspaceCaller(c)
+  const { app, notify: fanOut } = await createAppRecord(caller, await jsonBody(c))
   await notify(fanOut)
   return c.json(app, 201)
 })
 
 app.get('/api/apps/:uid', async (c) => {
-  const { base } = await guardAdminAccess(c)
-  return c.json(await appDetail(c.req.param('uid'), base))
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  return c.json(await appDetail(c.req.param('uid'), caller.base))
 })
 
 app.patch('/api/apps/:uid', async (c) => {
-  const { base } = await guardAdminAccess(c)
-  const { app, notify: fanOut } = await updateAppRecord(base, c.req.param('uid'), await jsonBody(c))
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  const { app, notify: fanOut } = await updateAppRecord(caller.base, c.req.param('uid'), await jsonBody(c))
   await notify(fanOut)
   return c.json(app)
 })
 
 app.delete('/api/apps/:uid', async (c) => {
-  await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
   const { notify: fanOut } = await deleteAppRecord(c.req.param('uid'))
   await notify(fanOut)
   return c.json({ deleted: true })
 })
 
 app.patch('/api/apps/:uid/license', async (c) => {
-  const { base } = await guardAdminAccess(c)
-  const { app, notify: fanOut } = await setAppLicense(base, c.req.param('uid'), await jsonBody(c))
+  const caller = await workspaceCaller(c)
+  const { app, notify: fanOut } = await setAppLicense(caller, c.req.param('uid'), await jsonBody(c))
   await notify(fanOut)
   return c.json({ app })
 })
 
 app.get('/api/apps/:uid/schemas', async (c) => {
-  const { base } = await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  const { base } = caller
   const detail = await appDetail(c.req.param('uid'), base)
   return c.json({ count: detail.schemas.length, schemas: detail.schemas, app: detail.app })
 })
 
 app.post('/api/apps/:uid/schemas', async (c) => {
-  const { base } = await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  const { base } = caller
   const upload = await readUpload(c)
   const { schema, notify: fanOut } = await publishSchemaRecord(base, c.req.param('uid'), upload)
   await notify(fanOut)
@@ -2065,7 +2237,9 @@ app.get('/api/apps/:uid/schemas/:schemaId/download', async (c) => {
 })
 
 app.post('/api/apps/:uid/schemas/:schemaId/verify', async (c) => {
-  const { base } = await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  const { base } = caller
   const { app, schema, notify: fanOut } = await verifySchemaRecord(base, c.req.param('uid'), c.req.param('schemaId'))
   await notify(fanOut)
   return c.json({ app, schema })
@@ -2091,7 +2265,9 @@ app.delete('/api/apps/:uid/schemas/:schemaId', async (c) => {
 })
 
 app.get('/api/apps/:uid/webhooks', async (c) => {
-  const { base } = await guardAdminAccess(c)
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  const { base } = caller
   const detail = await appDetail(c.req.param('uid'), base)
   return c.json({ count: detail.webhooks.length, webhooks: detail.webhooks, deliveries: detail.deliveries })
 })
@@ -2118,10 +2294,94 @@ const guardAdminUser = async (c: Context) => {
   return { user: requireAdminUser(c.req.raw as EdgeRequest, settings), settings, base }
 }
 
-app.get('/api/admin/users', async (c) => {
+// --- admin: the developer budgets -----------------------------------------------------------------
+
+app.get('/api/admin/developers', async (c) => {
+  await guardAdminUser(c)
+  const developers = await listDevelopers()
+  const apps = await listApps()
+  return c.json({
+    count: developers.length,
+    developers: developers.map((developer) =>
+      developerView(
+        developer,
+        apps.filter(
+          (app) =>
+            (developer.userId && app.ownerId === developer.userId) ||
+            (developer.email && app.ownerEmail === developer.email),
+        ).length,
+      ),
+    ),
+  })
+})
+
+/**
+ * Records what a developer may spend. The account itself belongs to ApexKit — create it there
+ * (its Users page, or `/api/v1/auth/register` where that is enabled) and then attach the budget.
+ */
+app.post('/api/admin/developers', async (c) => {
   const { settings } = await guardAdminUser(c)
-  const users = await listUsers(settings, bearerOf(c.req.raw as EdgeRequest))
-  return c.json({ count: users.length, users })
+  const body = await jsonBody(c)
+  const email = String(body.email ?? '').trim().toLowerCase()
+  if (!EMAIL_PATTERN.test(email)) fail(422, 'a valid email is required')
+  if (await developerByEmail(email)) fail(409, `${email} already has a budget`)
+
+  const userId = await apexUserId(settings, email)
+  const credits = wholeNumber(body.credits, 'credits', 0)
+  const maxWorkspaces = wholeNumber(body.maxWorkspaces, 'maxWorkspaces', 1)
+  const maxLicenceDays = wholeNumber(body.maxLicenceDays, 'maxLicenceDays', 0)
+  const row = await $db.records.create(DEVELOPERS, {
+    user_id: userId,
+    email,
+    credits,
+    max_workspaces: maxWorkspaces,
+    max_licence_days: maxLicenceDays,
+    active: body.active === undefined ? true : Boolean(body.active),
+    created_by: 'admin',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  })
+  const created = toDeveloper((await getRow(DEVELOPERS, String(row.id))) ?? { id: row.id, data: {} })
+  return c.json(developerView(created, 0), 201)
+})
+
+app.patch('/api/admin/developers/:id', async (c) => {
+  await guardAdminUser(c)
+  const row = await getRow(DEVELOPERS, c.req.param('id'))
+  if (!row) fail(404, 'unknown developer')
+  const current = toDeveloper(row)
+  const body = await jsonBody(c)
+  const credits = body.credits === undefined ? current.credits : wholeNumber(body.credits, 'credits', 0)
+  const maxWorkspaces =
+    body.maxWorkspaces === undefined ? current.maxWorkspaces : wholeNumber(body.maxWorkspaces, 'maxWorkspaces', 1)
+  const maxLicenceDays =
+    body.maxLicenceDays === undefined ? current.maxLicenceDays : wholeNumber(body.maxLicenceDays, 'maxLicenceDays', 0)
+  await $db.records.update(DEVELOPERS, current.id, {
+    credits,
+    max_workspaces: maxWorkspaces,
+    max_licence_days: maxLicenceDays,
+    active: body.active === undefined ? current.active : Boolean(body.active),
+    updated_at: new Date().toISOString(),
+  })
+  const updated = toDeveloper((await getRow(DEVELOPERS, current.id)) ?? row)
+  const apps = await listApps()
+  const used = apps.filter(
+    (app) =>
+      (updated.userId && app.ownerId === updated.userId) ||
+      (updated.email && app.ownerEmail === updated.email),
+  ).length
+  return c.json(developerView(updated, used))
+})
+
+app.delete('/api/admin/developers/:id', async (c) => {
+  await guardAdminUser(c)
+  const row = await getRow(DEVELOPERS, c.req.param('id'))
+  if (!row) fail(404, 'unknown developer')
+  await $db.records.update(DEVELOPERS, String(row.id), {
+    active: false,
+    updated_at: new Date().toISOString(),
+  })
+  return c.json({ deactivated: true })
 })
 
 app.get('/api/admin/requests', async (c) => {
