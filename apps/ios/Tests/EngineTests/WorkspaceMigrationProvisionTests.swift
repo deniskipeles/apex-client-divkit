@@ -29,8 +29,14 @@ final class WorkspaceMigrationProvisionTests: XCTestCase {
             .appendingPathComponent("Workspaces", isDirectory: true)
     }
 
+    /// The bundle tree is generated (`apps/ios/scripts/sync-workspaces.sh`), not committed, so a
+    /// checkout without it skips with the command instead of failing on "missing workspace.json".
     private func bundle(_ slug: String) throws -> WorkspaceBundle {
-        try WorkspaceBundleCodec.fromDirectory(
+        let folder = packagedWorkspaces.appendingPathComponent(slug, isDirectory: true)
+        guard FileManager.default.fileExists(atPath: folder.appendingPathComponent("workspace.json").path) else {
+            throw XCTSkip("no generated bundle at \(folder.path); run apps/ios/scripts/sync-workspaces.sh")
+        }
+        return try WorkspaceBundleCodec.fromDirectory(
             source: DirectoryWorkspaceSource(root: packagedWorkspaces.appendingPathComponent(slug, isDirectory: true)),
             origin: "builtin"
         )
