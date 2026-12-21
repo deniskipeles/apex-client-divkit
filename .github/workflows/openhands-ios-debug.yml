@@ -93,6 +93,12 @@ jobs:
           xcodebuild -version
           python3 --version
 
+      # The bundles are generated, not committed: `apps/ios/Workspaces` is gitignored and
+      # `apps/dev-server/client/public/workspaces` is the single copy, so the engine tests that
+      # read `client-1-pos` (its `migration` block) need the sync before `swift test`, not after.
+      - name: Package the dev workspace bundles
+        run: ./apps/ios/scripts/sync-workspaces.sh
+
       - name: Test the engine and contract
         working-directory: apps/ios
         run: swift test --parallel
@@ -111,9 +117,6 @@ jobs:
             echo "XCODEGEN=$(ls -d /opt/homebrew/Cellar/xcodegen/*/bin/xcodegen | head -n1)" >> "$GITHUB_ENV"
           fi
           "${XCODEGEN:-xcodegen}" --version
-
-      - name: Package the dev workspace bundles
-        run: ./apps/ios/scripts/sync-workspaces.sh
 
       - name: Generate the Xcode project
         working-directory: apps/ios
