@@ -558,6 +558,16 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
 - `GET /api/admin/users` is the account directory behind the dashboard's pickers: it forwards to
   ApexKit's `/api/v1/admin/users` with the **caller's** bearer (the machine token means nothing to
   ApexKit), so it is a session-admin route and lists every account, whatever its role.
+- `GET /api/workspaces/<slug>/share` returns **both** install links: `url`/`qr` for the plaintext
+  `index.json` (the dev import path, and still the top-level shape the handset's
+  `WorkspaceShareLink` follows) and `bin: { url, qr, sealed }` for the sealed `workspace.bin` a
+  prod handset pulls. `sealed` is false and `bin.qr` null when neither the app nor the gateway
+  carries a workspace key, because that route answers 404 — the dashboard turns that into an
+  amber "set APEX_WORKSPACE_KEY" note instead of a QR that cannot install anything.
+- **A `Modal` must be portalled.** `Card` uses `backdrop-blur`, which is a containing block for
+  `position: fixed`, so a modal rendered inside one was clipped to the card (the install-link QR
+  lost its header and footer). `ui.tsx`'s `Modal` returns `createPortal(…, document.body)`; any
+  new overlay should do the same rather than rely on `z-50`.
 - Webhooks: `app.created|updated|deleted`, `schema.uploaded|verified|rejected|deleted`, plus
   `ping` from the dashboard test button, which **bypasses the subscription filter** (it used to be
   filtered out, so the test button silently delivered nothing on a filtered endpoint).

@@ -1481,12 +1481,18 @@ async function workspaceBin(settings: Settings, slug: string) {
 async function workspaceShare(settings: Settings, slug: string) {
   const { app, schema } = await resolvePublished(slug)
   const url = `${settings.publicUrl}${urlsFor(app).index}`
+  const binUrl = `${settings.publicUrl}${urlsFor(app).bin}`
+  // A prod handset installs the sealed container, a dev one the plaintext bundle. Without a key
+  // `workspace.bin` answers 404, so `sealed: false` lets the panel say that instead of handing out
+  // a QR that cannot install anything.
+  const sealed = Boolean(app.workspaceKey ? workspaceKeyFrom(app.workspaceKey) : workspaceKeyFrom(settings.workspaceKey))
   return {
     slug: app.uid,
     manifestId: app.manifestId ?? app.uid,
     version: schema.version,
     url,
     qr: await renderQr(url),
+    bin: { url: binUrl, qr: sealed ? await renderQr(binUrl) : null, sealed },
   }
 }
 
