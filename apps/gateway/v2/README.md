@@ -154,3 +154,38 @@ Publish → verify → serve → decrypt, plus the parts that are easy to break:
   same uid and version can be provisioned again;
 - the CORS preflight is ApexKit's (the script never sees `OPTIONS`) and reflects the dashboard's
   origin, while our responses carry `access-control-allow-origin` and expose the digest headers.
+
+## When sign-in says the password is wrong
+
+`email or password is incorrect` is ApexKit's own answer, not a guess: the function forwards the
+credentials to `POST {baseUrl}/api/v1/auth/login`. Two things worth knowing before hunting a typo:
+
+- **The account may not exist.** Registration writes the row through `$db.users.create` and then
+  signs in; if the second step failed (a proxy/base-URL problem, say), the dashboard showed an
+  error and the account may still be there — but a registration attempted while the base URL was
+  wrong could also have failed before the row was written. `409 that email is already registered`
+  means it exists; a `201` means it did not.
+- **The password is stored exactly as typed**, trailing space included, and an admin can replace
+  it without deleting the account.
+
+Check and repair against ApexKit directly (its default admin is `admin@apexkit.io` / `password`
+until changed):
+
+```bash
+APEXKIT=https://8090-….studios.litng.ai          # or http://127.0.0.1:8090
+TOKEN=$(curl -s -X POST -H 'content-type: application/json' \
+  -d '{"email":"admin@apexkit.io","password":"password"}' $APEXKIT/api/v1/auth/login \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+
+# does the address exist, and what is its id?
+curl -s -H "authorization: Bearer $TOKEN" $APEXKIT/api/v1/admin/users | python3 -m json.tool
+
+# replace the password (verified: the old one stops working, the new one signs in)
+curl -s -X PATCH -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"password":"YourNewPassw0rd!"}' $APEXKIT/api/v1/admin/users/<id>
+```
+
+If the address is absent, register it again through the dashboard. A `502 ApexKit could not verify
+the sign-in` is a transport failure rather than a credential one, and
+`GET /api/health` prints the `baseUrl` the function is using.
+
