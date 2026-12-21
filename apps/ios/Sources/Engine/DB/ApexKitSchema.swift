@@ -17,14 +17,26 @@ public struct FieldDefinition: Sendable {
     public var relationTo: String?
     public var uid: String
     public var sqlIndexed: Bool
+    /// Applied when a write omits the field, which is what makes a copied row satisfy a
+    /// `required` field it never carried.
+    public var defaultValue: JsonValue?
 
-    public init(type: FieldType, required: Bool = false, unique: Bool? = nil, relationTo: String? = nil, uid: String = "", sqlIndexed: Bool = false) {
+    public init(
+        type: FieldType,
+        required: Bool = false,
+        unique: Bool? = nil,
+        relationTo: String? = nil,
+        uid: String = "",
+        sqlIndexed: Bool = false,
+        defaultValue: JsonValue? = nil
+    ) {
         self.type = type
         self.required = required
         self.unique = unique
         self.relationTo = relationTo
         self.uid = uid
         self.sqlIndexed = sqlIndexed
+        self.defaultValue = defaultValue
     }
 }
 
@@ -109,7 +121,8 @@ public struct CollectionSchema: Sendable {
                         unique: def["unique"]?.boolOrNull,
                         relationTo: def["relation_to"]?.stringOrNull,
                         uid: def["uid"]?.stringOrNull ?? "",
-                        sqlIndexed: def["sql_indexed"]?.boolOrNull ?? false
+                        sqlIndexed: def["sql_indexed"]?.boolOrNull ?? false,
+                        defaultValue: def["default"]
                     )
                 }
             case "relations":

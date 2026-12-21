@@ -150,17 +150,22 @@ public final class WorkspaceSession {
     public let renderer: DivCardRenderer
     public let state: EngineState
     public let config: EngineConfig
+    /// Where dev imports, applied updates and workspace sandboxes live. A migration needs it to
+    /// copy the source sandbox and to rewrite `workspaces/<id>/` paths.
+    public let filesDir: URL?
 
     public init(
         entry: WorkspaceEntry,
         manager: WorkspaceManager,
         registry: EngineRegistry = EngineRegistry(),
-        state: EngineState = .shared
+        state: EngineState = .shared,
+        filesDir: URL? = nil
     ) {
         self.entry = entry
         self.manager = manager
         self.registry = registry
         self.state = state
+        self.filesDir = filesDir
         config = EngineConfig(
             tenantId: entry.id,
             schemaVersion: entry.versionLabel,
@@ -184,6 +189,7 @@ public final class WorkspaceSession {
     /// inserted only into an empty collection, and the seed ops are reads that refresh state.
     public func provision() async throws {
         let db = manager.getDriver(entry.id)
+        try migrateIfConfigured(db)
         if !entry.bundle.collections.isEmpty {
             let package = TenantSchemaPackage.decode(.object([
                 ("collections", .array(entry.bundle.collections))
@@ -194,6 +200,35 @@ public final class WorkspaceSession {
             guard let url = op["url"]?.stringOrNull else { continue }
             _ = await router.handle(url: url, payload: op["payload"])
         }
+    }
+
+    /// A bundle can inherit another workspace's records by declaring a `migration` block in
+    /// `workspace.json`. The first configured source that exists on this device is copied in one
+    /// transaction; `_workspace_migrations` keeps a later provision from copying twice.
+    private func migrateIfConfigured(_ db: SqlDriver) throws {
+        guard let config = WorkspaceMigration.Config.parse(entry.bundle.manifest["migration"]),
+              let filesDir else { return }
+        guard let sourceId = WorkspaceMigration.firstAvailableSource(
+            entry.bundle.manifest["migration"],
+            databaseExists: { manager.hasDatabase($0) }
+        ) else { return }
+
+        let target = WorkspaceDatabase(driver: db)
+        guard WorkspaceMigration.shouldRun(
+            target: target,
+            config: config,
+            targetId: entry.id,
+            sourceId: sourceId
+        ) else { return }
+        _ = try WorkspaceMigration.run(
+            target: target,
+            targetId: entry.id,
+            targetCollections: entry.bundle.collections,
+            config: config,
+            sourceId: sourceId,
+            source: WorkspaceDatabase(driver: manager.getDriver(sourceId)),
+            filesDir: filesDir
+        )
     }
 
     private var seedOps: [JsonValue] {

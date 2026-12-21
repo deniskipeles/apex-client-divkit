@@ -232,6 +232,68 @@ public final class WorkspaceRepository {
     public func updatedBundle(_ id: String) -> WorkspaceBundle? {
         WorkspaceUpdate.updatedBundle(id, filesDir: filesDir, mode: mode, workspaceKey: workspaceKey)
     }
+
+    // MARK: - Materialising imports
+
+    /// Writes `bundle` to `filesDir/workspaces/<id>` as a plaintext folder tree, which is the
+    /// form `fromDirectory` and the gateway both read back. Dev only: a prod build has no
+    /// plaintext import path by design.
+    @discardableResult
+    public static func materialize(_ bundle: WorkspaceBundle, filesDir: URL) throws -> URL {
+        let fm = FileManager.default
+        let dir = importRoot(filesDir).appendingPathComponent(bundle.id, isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        func write(_ relative: String, _ text: String) throws {
+            let url = dir.appendingPathComponent(relative)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        }
+
+        try write("workspace.json", WorkspaceBundleCodec.materialManifest(bundle).serialized)
+        try write("card.json", bundle.hub.serialized)
+        if let catalog = bundle.catalog { try write("tool_catalog.json", catalog.serialized) }
+        for card in bundle.cards { try write("tools/\(card.name).json", card.body.serialized) }
+
+        var collectionNames: [String] = []
+        for (index, collection) in bundle.collections.enumerated() {
+            let name = collection["name"]?.stringOrNull ?? "collection_\(index)"
+            collectionNames.append("\(name).json")
+            try write("collections/\(name).json", collection.serialized)
+        }
+        try write(
+            "collections/index.json",
+            JsonValue.object([
+                ("version", .int(1)),
+                ("collections", .array(collectionNames.map { .string($0) })),
+            ]).serialized
+        )
+        if !bundle.icons.isEmpty {
+            try write(
+                "icons/icons.json",
+                JsonValue.object(bundle.icons.sorted { $0.key < $1.key }.map { ($0.key, .string($0.value)) }).serialized
+            )
+        }
+        return dir
+    }
+
+    /// Deletes an imported copy, so the packaged bundle shows again. Returns false when the
+    /// workspace was never imported.
+    public static func unload(_ id: String, filesDir: URL) -> Bool {
+        let dir = importRoot(filesDir).appendingPathComponent(id, isDirectory: true)
+        guard FileManager.default.fileExists(atPath: dir.path) else { return false }
+        try? FileManager.default.removeItem(at: dir)
+        return !FileManager.default.fileExists(atPath: dir.path)
+    }
+
+    /// Deletes every imported copy; the dev tools' "reset" action.
+    public static func resetImports(_ filesDir: URL) {
+        try? FileManager.default.removeItem(at: importRoot(filesDir))
+    }
+
+    public static func importRoot(_ filesDir: URL) -> URL {
+        filesDir.appendingPathComponent(IMPORT_ROOT, isDirectory: true)
+    }
 }
 
 /// One workspace update installed on this device.

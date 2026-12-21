@@ -1,10 +1,13 @@
 import UIKit
 
-/// The workspace app-bar menu. Mirrors the Android overflow menu item for item, minus the two
-/// entries iOS has no engine for (peer share over Wi-Fi and `.apxbak` backup/restore).
+/// The workspace app-bar menu. Mirrors the Android overflow menu item for item. The two
+/// transfer entries exist on both platforms; only the transport differs (AirDrop/Files here, a
+/// local hotspot on Android).
 enum WorkspaceMenuAction {
     case settings
     case update
+    case backup
+    case share
     case reset
     case files
     case notifications
@@ -32,6 +35,13 @@ enum WorkspaceMenu {
             attributes: .destructive
         ) { _ in handler(.reset) }
 
+        let backup = UIAction(title: "Backup & restore", image: UIImage(systemName: "externaldrive")) { _ in
+            handler(.backup)
+        }
+        let share = UIAction(title: "Share workspace", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+            handler(.share)
+        }
+
         let files = UIAction(title: "Workspace Files", image: UIImage(systemName: "folder")) { _ in handler(.files) }
         let notifications = UIAction(title: "Notifications", image: UIImage(systemName: "bell")) { _ in
             handler(.notifications)
@@ -44,6 +54,7 @@ enum WorkspaceMenu {
 
         var children: [UIMenuElement] = [
             UIMenu(options: .displayInline, children: [settings, update, reset]),
+            UIMenu(options: .displayInline, children: [backup, share]),
             UIMenu(options: .displayInline, children: [files, notifications, about])
         ]
         if devChannel {

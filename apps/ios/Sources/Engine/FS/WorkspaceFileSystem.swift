@@ -34,14 +34,41 @@ public struct FsEntry: Sendable, Equatable {
 
 /// A workspace sandbox folder plus the tenant database that belongs to it. Mirrors
 /// `engine.fs.WorkspaceFolder`.
+///
+/// `sandboxBytes` and `databaseBytes` are reported separately so the UI can answer "is this
+/// workspace's footprint media or SQLite?"; `sizeBytes` is their sum. `databaseBytes` includes
+/// the WAL/SHM/journal sidecars, which is where most of an idle tenant database's bytes live.
 public struct WorkspaceFolder: Sendable, Equatable {
     public let workspaceId: String
     public let displayName: String
     public let dirPath: String
     public let databasePath: String?
-    public let sizeBytes: Int64
+    public let sandboxBytes: Int64
+    public let databaseBytes: Int64
     public let fileCount: Int
     public let lastModified: Int64
+
+    public init(
+        workspaceId: String,
+        displayName: String,
+        dirPath: String,
+        databasePath: String?,
+        sandboxBytes: Int64,
+        databaseBytes: Int64,
+        fileCount: Int,
+        lastModified: Int64
+    ) {
+        self.workspaceId = workspaceId
+        self.displayName = displayName
+        self.dirPath = dirPath
+        self.databasePath = databasePath
+        self.sandboxBytes = sandboxBytes
+        self.databaseBytes = databaseBytes
+        self.fileCount = fileCount
+        self.lastModified = lastModified
+    }
+
+    public var sizeBytes: Int64 { sandboxBytes + databaseBytes }
 }
 
 /// Pure filesystem operations backing the workspace file manager. Mirrors
@@ -198,59 +225,91 @@ public final class WorkspaceFileManager {
         (databasesDir as NSString).appendingPathComponent("workspace_\(workspaceId).db")
     }
 
+    /// Main database plus every SQLite sidecar that currently exists.
+    public func databaseFiles(_ workspaceId: String) -> [String] {
+        WorkspaceFileManager.databaseSuffixes
+            .map { (databasesDir as NSString).appendingPathComponent("workspace_\(workspaceId).db\($0)") }
+            .filter { FileManager.default.fileExists(atPath: $0) }
+    }
+
     /// Lists workspace folders. Every provisioned `knownWorkspaceIds` entry is reported even
-    /// before its sandbox exists, and any extra folder on disk is included so it can still be
-    /// inspected and cleaned up.
+    /// before its sandbox exists, any extra folder on disk (e.g. a deleted tenant's leftovers)
+    /// is included, and a tenant database without a sandbox still appears so its bytes are not
+    /// silently dropped from the storage report.
     public func listWorkspaceFolders(
         knownWorkspaceIds: [String],
         displayNames: [String: String] = [:]
     ) -> [WorkspaceFolder] {
         let root = workspacesRoot
-        let onDisk = ((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? [])
-            .filter { path in
-                var isDir: ObjCBool = false
-                _ = FileManager.default.fileExists(atPath: (root as NSString).appendingPathComponent(path), isDirectory: &isDir)
-                return isDir.boolValue
-            }
+        let onDisk = Set(((try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []).filter { path in
+            var isDir: ObjCBool = false
+            _ = FileManager.default.fileExists(atPath: (root as NSString).appendingPathComponent(path), isDirectory: &isDir)
+            return isDir.boolValue
+        })
+        let databaseIds = ((try? FileManager.default.contentsOfDirectory(atPath: databasesDir)) ?? [])
+            .compactMap { WorkspaceFileManager.databaseId($0) }
+
         var seen = Set<String>()
-        let ids = (knownWorkspaceIds + onDisk).filter { seen.insert($0).inserted }
+        let ids = (knownWorkspaceIds + onDisk.sorted() + databaseIds).filter { seen.insert($0).inserted }
 
         return ids.compactMap { id -> WorkspaceFolder? in
             let dir = (root as NSString).appendingPathComponent(id)
-            guard FileManager.default.fileExists(atPath: dir) else { return nil }
-            let db = databaseFile(id)
-            let dbExists = FileManager.default.fileExists(atPath: db)
-            let dbSize = dbExists ? (((try? FileManager.default.attributesOfItem(atPath: db))?[.size] as? NSNumber)?.int64Value ?? 0) : 0
-            let dbModified = dbExists ? Int64(((try? FileManager.default.attributesOfItem(atPath: db))?[.modificationDate] as? Date ?? Date.distantPast).timeIntervalSince1970 * 1000) : 0
-            let dirModified = Int64(((try? FileManager.default.attributesOfItem(atPath: dir))?[.modificationDate] as? Date ?? Date.distantPast).timeIntervalSince1970 * 1000)
+            let hasDir = onDisk.contains(id) || FileManager.default.fileExists(atPath: dir)
+            let dbFiles = databaseFiles(id)
+            // A provisioned id with no sandbox and no database yet has nothing to show.
+            if !hasDir && dbFiles.isEmpty { return nil }
+            let mainDb = dbFiles.first { $0 == (databasesDir as NSString).appendingPathComponent("workspace_\(id).db") }
+            let sandboxBytes = hasDir ? WorkspaceFileSystem.directorySize(dir) : 0
+            let databaseBytes = dbFiles.reduce(Int64(0)) { total, path in
+                total + (((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.int64Value ?? 0)
+            }
+            let dirModified = hasDir ? Int64(((try? FileManager.default.attributesOfItem(atPath: dir))?[.modificationDate] as? Date ?? Date.distantPast).timeIntervalSince1970 * 1000) : 0
+            let dbModified = dbFiles.reduce(Int64(0)) { newest, path in
+                let stamp = Int64(((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date ?? Date.distantPast).timeIntervalSince1970 * 1000)
+                return max(newest, stamp)
+            }
             return WorkspaceFolder(
                 workspaceId: id,
-                displayName: displayNames[id] ?? id,
+                displayName: displayNames[id] ?? (hasDir ? id : "\(id) (database only)"),
                 dirPath: dir,
-                databasePath: dbExists ? db : nil,
-                sizeBytes: WorkspaceFileSystem.directorySize(dir) + dbSize,
-                fileCount: countFiles(dir),
+                databasePath: mainDb,
+                sandboxBytes: sandboxBytes,
+                databaseBytes: databaseBytes,
+                fileCount: (hasDir ? countFiles(dir) : 0) + dbFiles.count,
                 lastModified: max(dirModified, dbModified)
             )
         }
         .sorted { $0.workspaceId.lowercased() < $1.workspaceId.lowercased() }
     }
 
-    /// Directory entries for `folder`, with the tenant database appended as a read-only entry.
+    /// Directory entries for `folder`, with the tenant database files appended as read-only entries.
     public func entriesForFolder(_ folder: WorkspaceFolder) -> [FsEntry] {
         var entries = WorkspaceFileSystem.listEntries(folder.dirPath)
-        if let dbPath = folder.databasePath, FileManager.default.fileExists(atPath: dbPath) {
-            entries.append(WorkspaceFileSystem.toEntry(dbPath, readOnly: true))
-        }
+        entries.append(contentsOf: databaseFiles(folder.workspaceId)
+            .sorted()
+            .map { WorkspaceFileSystem.toEntry($0, readOnly: true) })
         return WorkspaceFileSystem.sort(entries)
     }
 
-    /// Lists `dir` for the browser. At the workspace root the read-only tenant database is
+    /// Lists `dir` for the browser. At the workspace root the read-only tenant databases are
     /// appended; deeper directories are plain listings.
     public func listForBrowse(_ folder: WorkspaceFolder, dir: String) -> [FsEntry] {
         (dir as NSString).standardizingPath == (folder.dirPath as NSString).standardizingPath
             ? entriesForFolder(folder)
             : WorkspaceFileSystem.listEntries(dir)
+    }
+
+    /// `""` is the main database; the rest are SQLite's WAL/journal sidecars.
+    static let databaseSuffixes = ["", "-wal", "-shm", "-journal"]
+    static let databaseName = try! NSRegularExpression(pattern: "^workspace_(.+)\\.db$")
+
+    /// The workspace id a `workspace_<id>.db` file name carries, or nil for any other file.
+    static func databaseId(_ name: String) -> String? {
+        let range = NSRange(name.startIndex..<name.endIndex, in: name)
+        guard let match = databaseName.firstMatch(in: name, options: [], range: range),
+              match.numberOfRanges > 1,
+              let group = Range(match.range(at: 1), in: name) else { return nil }
+        return String(name[group])
     }
 
     private func countFiles(_ dir: String) -> Int {
