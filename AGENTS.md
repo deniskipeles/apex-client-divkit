@@ -1407,6 +1407,18 @@ Rules that bite:
 
 See `docs/tool-cases/README.md`.
 
+## CI: when to trigger and when to wait
+
+Do not spend CI minutes re-proving a change that cannot affect the job.
+
+- **Gateway-only work** (`apps/gateway/**`, `docs/deployment/gateway.md`, gateway docs) is covered
+  by the `gateway-v1` / `gateway-v2` jobs. Run them, then merge — do not wait on the Android APK or
+  iOS vision-agent jobs, and do not re-run a suite that already passed for the same head commit.
+- **Trigger the heavy jobs when the change touches `apps/android`, `apps/ios`, `packages/pos-ui` or
+  a shared contract fixture**, or when the user asks for a run. Those are the changes that can
+  actually break the terminal.
+- "Merge it" means the checks for that change already passed: merge, don't re-trigger.
+
 ## Testing conventions
 
 - **Text-only APK debugging.** Use `tools/android_ui_debug` and
