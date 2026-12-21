@@ -324,3 +324,19 @@ public final class WorkspaceFileManager {
         return count
     }
 }
+
+extension URL {
+    /// Path of this entry relative to `base`, comparing symlink-resolved paths.
+    ///
+    /// `FileManager.enumerator` hands back URLs whose `/var` prefix is resolved to
+    /// `/private/var` on macOS, while the folder it was asked to walk keeps `/var`. A raw
+    /// `path.hasPrefix(base.path)` test then fails and collapses every entry to its file name,
+    /// so a copied sandbox loses `media/a.jpg`'s folder and a backup archive stores the wrong
+    /// entry names.
+    func relativePath(from base: URL) -> String? {
+        let basePath = base.standardizedFileURL.resolvingSymlinksInPath().path
+        let path = standardizedFileURL.resolvingSymlinksInPath().path
+        guard path != basePath, path.hasPrefix(basePath + "/") else { return nil }
+        return String(path.dropFirst(basePath.count + 1))
+    }
+}

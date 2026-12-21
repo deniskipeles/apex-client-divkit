@@ -82,4 +82,21 @@ final class WorkspaceFileManagerTests: XCTestCase {
         let ids = manager.listWorkspaceFolders(knownWorkspaceIds: []).map(\.workspaceId)
         XCTAssertEqual(ids, ["Alpha", "zulu"])
     }
+
+    /// macOS puts `NSTemporaryDirectory()` under `/var`, a symlink to `/private/var`, and
+    /// `FileManager.enumerator` resolves it while the folder it was given keeps the link. A raw
+    /// `path.hasPrefix` comparison then fails and every entry collapses to its file name, which
+    /// is how a backup archived `files/a.jpg` instead of `files/media/a.jpg`.
+    func testAnEntryUnderASymlinkedRootKeepsItsSubdirectory() throws {
+        let real = root.appendingPathComponent("real/media", isDirectory: true)
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try Data("jpeg".utf8).write(to: real.appendingPathComponent("a.jpg"))
+        let link = root.appendingPathComponent("link", isDirectory: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: root.appendingPathComponent("real"))
+
+        let entry = real.appendingPathComponent("a.jpg")
+        XCTAssertEqual(entry.relativePath(from: link), "media/a.jpg")
+        XCTAssertEqual(entry.relativePath(from: real), "a.jpg")
+        XCTAssertNil(entry.relativePath(from: root.appendingPathComponent("elsewhere")))
+    }
 }

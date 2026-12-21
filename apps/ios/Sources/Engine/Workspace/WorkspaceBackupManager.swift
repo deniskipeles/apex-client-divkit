@@ -594,9 +594,7 @@ public enum WorkspaceBackupManager {
         for case let entry as URL in walker {
             let isDirectory = (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
             guard !isDirectory else { continue }
-            let relative = entry.path.hasPrefix(root.path + "/")
-                ? String(entry.path.dropFirst(root.path.count + 1))
-                : entry.lastPathComponent
+            guard let relative = entry.relativePath(from: root) else { continue }
             out.append((relative, entry))
         }
         return out.sorted { $0.0 < $1.0 }
