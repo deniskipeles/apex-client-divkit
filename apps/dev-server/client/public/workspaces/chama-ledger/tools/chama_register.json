@@ -2404,45 +2404,100 @@
                 "top": 10,
                 "bottom": 4
               },
-              "text": "DATE PAID (YYYY-MM-DD)",
+              "text": "DATE PAID",
               "text_color": "#64748B"
             },
             {
-              "type": "input",
+              "type": "custom",
               "id": "in_contrib_date",
-              "text_variable": "chama.contrib_date",
-              "hint_text": "2026-12-12",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
               "width": {
                 "type": "match_parent"
               },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
+              "custom_type": "date_input",
+              "custom_props": {
+                "variable": "chama.contrib_date",
+                "mode": "date",
+                "format": "yyyy-MM-dd",
+                "placeholder": "Pick the day the money arrived",
+                "on_change": {
+                  "actions": [
+                    {
+                      "url": "date://format?value=%40%7Bchama.contrib_date%7D&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "container",
+              "content_alignment_vertical": "center",
+              "items": [
                 {
-                  "type": "solid",
-                  "color": "#F8FAFC"
+                  "type": "text",
+                  "font_size": 12,
+                  "text": "@{chama.contrib_date_label != '' ? chama.contrib_date_label : 'No day picked yet'}",
+                  "text_color": "#475569",
+                  "width": {
+                    "type": "match_parent",
+                    "weight": 1
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=chama.contrib_date"
+                    },
+                    {
+                      "url": "date://format?value=%40%7Buser.date_date%7D&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#EFF6FF"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 8,
+                    "stroke": {
+                      "color": "#BFDBFE",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 8
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 30
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "text": "Today",
+                      "text_color": "#1D4ED8"
+                    }
+                  ],
+                  "paddings": {
+                    "left": 12,
+                    "right": 12
+                  },
+                  "width": {
+                    "type": "wrap_content"
+                  }
                 }
               ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
+              "margins": {
+                "top": 6
+              },
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
               }
             },
             {

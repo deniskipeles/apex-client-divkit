@@ -187,6 +187,7 @@ export interface DateInputOptions {
   /** Dispatched after the picker returns a value (`PICKED`, not on cancel). */
   on_change?: DivAction | DivAction[]
   id?: string
+  width?: DivNode
 }
 
 /** Native date/time field bound to a variable (`date://pick` on Android). */
@@ -205,6 +206,7 @@ export const dateInput = (opts: DateInputOptions): DivNode => {
   if (opts.on_change) props.on_change = actionList(opts.on_change)
   const node: DivNode = { type: 'custom', custom_type: 'date_input', custom_props: props }
   if (opts.id) node.id = opts.id
+  if (opts.width) node.width = opts.width
   return node
 }
 
@@ -217,6 +219,7 @@ export interface SearchInputOptions {
   /** Defaults to `on_search` when omitted. */
   on_clear?: DivAction | DivAction[]
   id?: string
+  width?: DivNode
 }
 
 /** Search field bound to a variable; every keystroke writes the variable. */
@@ -231,6 +234,7 @@ export const searchInput = (opts: SearchInputOptions): DivNode => {
   if (opts.on_clear) props.on_clear = actionList(opts.on_clear)
   const node: DivNode = { type: 'custom', custom_type: 'search_input', custom_props: props }
   if (opts.id) node.id = opts.id
+  if (opts.width) node.width = opts.width
   return node
 }
 

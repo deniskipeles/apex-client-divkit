@@ -647,116 +647,143 @@
               "content_alignment_vertical": "center",
               "items": [
                 {
-                  "type": "input",
+                  "type": "custom",
                   "id": "tx_search_in",
-                  "text_variable": "chama.tx_search",
-                  "hint_text": "Search member, ref or notes",
-                  "hint_color": "#94A3B8",
-                  "text_color": "#0F172A",
-                  "font_size": 14,
-                  "keyboard_type": "single_line_text",
-                  "native_interface": {
-                    "color": "#00000000"
-                  },
                   "width": {
                     "type": "match_parent",
                     "weight": 1
                   },
-                  "paddings": {
-                    "top": 10,
-                    "bottom": 10,
-                    "left": 12,
-                    "right": 12
-                  },
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F8FAFC"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "stroke": {
-                      "color": "#CBD5E1",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "focus": {
-                    "on_blur": [
-                      {
-                        "log_id": "sync_txs_blur",
-                        "typed": {
-                          "type": "set_variable",
-                          "value": {
-                            "type": "string",
-                            "value": "@{chama.tx_search}"
-                          },
-                          "variable_name": "chama.tx_search"
-                        }
-                      },
-                      {
-                        "log_id": "txs_blur",
-                        "url": "local-db://op/db.query",
-                        "payload": {
-                          "collection": "transactions",
-                          "filter": {
-                            "$or": [
-                              {
-                                "party_name": {
-                                  "$contains": "@{chama.tx_search}"
+                  "custom_type": "search_input",
+                  "custom_props": {
+                    "variable": "chama.tx_search",
+                    "placeholder": "Search member, ref or notes",
+                    "debounce_ms": 300,
+                    "on_search": {
+                      "actions": [
+                        {
+                          "log_id": "txs_typed",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "transactions",
+                            "filter": {
+                              "$or": [
+                                {
+                                  "party_name": {
+                                    "$contains": "@{chama.tx_search}"
+                                  }
+                                },
+                                {
+                                  "reference": {
+                                    "$contains": "@{chama.tx_search}"
+                                  }
+                                },
+                                {
+                                  "notes": {
+                                    "$contains": "@{chama.tx_search}"
+                                  }
                                 }
-                              },
-                              {
-                                "reference": {
-                                  "$contains": "@{chama.tx_search}"
-                                }
-                              },
-                              {
-                                "notes": {
-                                  "$contains": "@{chama.tx_search}"
-                                }
-                              }
-                            ]
-                          },
-                          "select": {
-                            "id": "id",
-                            "date": "date",
-                            "type": "type",
-                            "direction": "direction",
-                            "member_id": "member_id",
-                            "party_name": "party_name",
-                            "cycle_id": "cycle_id",
-                            "cycle_label": "cycle_label",
-                            "loan_id": "loan_id",
-                            "amount": "amount",
-                            "reference": "reference",
-                            "notes": "notes",
-                            "attachment_url": "attachment_url",
-                            "created_by": "created_by",
-                            "created_at": "created_at",
-                            "reverses_transaction_id": "reverses_transaction_id",
-                            "reversed_by_transaction_id": "reversed_by_transaction_id",
-                            "status": "status"
-                          },
-                          "orderBy": [
-                            {
-                              "date": "desc"
+                              ]
                             },
-                            {
-                              "created_at": "desc"
+                            "select": {
+                              "id": "id",
+                              "date": "date",
+                              "type": "type",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "cycle_id": "cycle_id",
+                              "cycle_label": "cycle_label",
+                              "loan_id": "loan_id",
+                              "amount": "amount",
+                              "reference": "reference",
+                              "notes": "notes",
+                              "attachment_url": "attachment_url",
+                              "created_by": "created_by",
+                              "created_at": "created_at",
+                              "reverses_transaction_id": "reverses_transaction_id",
+                              "reversed_by_transaction_id": "reversed_by_transaction_id",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "date": "desc"
+                              },
+                              {
+                                "created_at": "desc"
+                              }
+                            ],
+                            "limit": 100,
+                            "output": {
+                              "_json": "chama.tx_json",
+                              "_count": "chama.tx_count"
                             }
-                          ],
-                          "limit": 100,
-                          "output": {
-                            "_json": "chama.tx_json",
-                            "_count": "chama.tx_count"
                           }
                         }
-                      }
-                    ]
+                      ]
+                    },
+                    "on_clear": {
+                      "actions": [
+                        {
+                          "log_id": "txs_clear",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "transactions",
+                            "filter": {
+                              "$or": [
+                                {
+                                  "party_name": {
+                                    "$contains": "@{chama.tx_search}"
+                                  }
+                                },
+                                {
+                                  "reference": {
+                                    "$contains": "@{chama.tx_search}"
+                                  }
+                                },
+                                {
+                                  "notes": {
+                                    "$contains": "@{chama.tx_search}"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "date": "date",
+                              "type": "type",
+                              "direction": "direction",
+                              "member_id": "member_id",
+                              "party_name": "party_name",
+                              "cycle_id": "cycle_id",
+                              "cycle_label": "cycle_label",
+                              "loan_id": "loan_id",
+                              "amount": "amount",
+                              "reference": "reference",
+                              "notes": "notes",
+                              "attachment_url": "attachment_url",
+                              "created_by": "created_by",
+                              "created_at": "created_at",
+                              "reverses_transaction_id": "reverses_transaction_id",
+                              "reversed_by_transaction_id": "reversed_by_transaction_id",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "date": "desc"
+                              },
+                              {
+                                "created_at": "desc"
+                              }
+                            ],
+                            "limit": 100,
+                            "output": {
+                              "_json": "chama.tx_json",
+                              "_count": "chama.tx_count"
+                            }
+                          }
+                        }
+                      ]
+                    }
                   }
                 },
                 {

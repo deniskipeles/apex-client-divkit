@@ -585,6 +585,13 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   prod handset pulls. `sealed` is false and `bin.qr` null when neither the app nor the gateway
   carries a workspace key, because that route answers 404 — the dashboard turns that into an
   amber "set APEX_WORKSPACE_KEY" note instead of a QR that cannot install anything.
+- **The Manifest id field cannot hold a dash.** `WorkspaceBundleCodec.validateManifest` refuses
+  anything outside `[a-z0-9_]{2,40}`, and the app row's id is stamped into every sealed bundle, so
+  the dashboard normalises as you type (`toManifestId`) and `POST/PATCH /api/apps` answers `422`
+  with a `suggestion`. A row created before that guard no longer poisons a bundle either:
+  `injectWorkspaceControls` keeps the authored id when the row's one is invalid. The upload
+  dropzone says the upload is the whole folder (a zipped `index.json` is a complete app on its
+  own) — publishing individual JSON files is what breaks a tree.
 - **A `Modal` must be portalled.** `Card` uses `backdrop-blur`, which is a containing block for
   `position: fixed`, so a modal rendered inside one was clipped to the card (the install-link QR
   lost its header and footer). `ui.tsx`'s `Modal` returns `createPortal(…, document.body)`; any
@@ -842,6 +849,25 @@ from) and the contract icon catalog. Output is always
 stale one shows up as a plain `diff`. `pnpm schemas:check` verifies without writing. Both
 workflows run the generator and then fail when `git status` is dirty, so a stale schema can
 never be built into a demo APK — commit the regenerated output.
+
+### Search and date fields (`search_input`, `date_input` in every workspace)
+
+Every search box is the `searchInput` custom block, never a plain `input`: the block writes its
+variable on each keystroke and fires `on_search` (debounced), so a list narrows while the operator
+types instead of waiting for a blur. `on_search` carries the query action alone —
+`<name>QueryAction(logId)` — because the block already wrote the variable; the `setVar` copy in the
+older `<name>SearchActions` helper only stays for the Find/blur buttons that still use it.
+
+Every date is entered through `dateInput`, never a text field: the native picker writes ISO
+(`yyyy-MM-dd`) into the variable, and its `on_change` publishes a readable label through the
+`date://` plane — `pickDay(variable, labelVar)` formats to `dd MMM yyyy`, `todayInto(...)` seeds
+today, and `date://add` with `days: 30` is the "In 30 days" chip. `dateAction(op, options)` is the
+kit's URL builder: it percent-encodes values, so a format with spaces (`dd MMM yyyy`) survives
+`DivActionUrl`.
+
+`apps/dev-server/tests/workspaces.test.ts` walks every bundled card and fails when a `*search`
+variable is bound to a plain input, when a `search_input` has no `debounce_ms`, or when a date
+entry is a plain input instead of a `date_input` whose `on_change` formats through `date://`.
 
 ### Kiosk (`owner_pos`) card idioms
 

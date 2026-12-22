@@ -520,103 +520,117 @@
               "content_alignment_vertical": "center",
               "items": [
                 {
-                  "type": "input",
+                  "type": "custom",
                   "id": "mem_search_in",
-                  "text_variable": "chama.mem_search",
-                  "hint_text": "Search name, number or phone",
-                  "hint_color": "#94A3B8",
-                  "text_color": "#0F172A",
-                  "font_size": 14,
-                  "keyboard_type": "single_line_text",
-                  "native_interface": {
-                    "color": "#00000000"
-                  },
                   "width": {
                     "type": "match_parent",
                     "weight": 1
                   },
-                  "paddings": {
-                    "top": 10,
-                    "bottom": 10,
-                    "left": 12,
-                    "right": 12
-                  },
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F8FAFC"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "stroke": {
-                      "color": "#CBD5E1",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "focus": {
-                    "on_blur": [
-                      {
-                        "log_id": "sync_ms_blur",
-                        "typed": {
-                          "type": "set_variable",
-                          "value": {
-                            "type": "string",
-                            "value": "@{chama.mem_search}"
-                          },
-                          "variable_name": "chama.mem_search"
-                        }
-                      },
-                      {
-                        "log_id": "ms_blur",
-                        "url": "local-db://op/db.query",
-                        "payload": {
-                          "collection": "members",
-                          "filter": {
-                            "$or": [
-                              {
-                                "name": {
-                                  "$contains": "@{chama.mem_search}"
+                  "custom_type": "search_input",
+                  "custom_props": {
+                    "variable": "chama.mem_search",
+                    "placeholder": "Search name, number or phone",
+                    "debounce_ms": 300,
+                    "on_search": {
+                      "actions": [
+                        {
+                          "log_id": "ms_typed",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "members",
+                            "filter": {
+                              "$or": [
+                                {
+                                  "name": {
+                                    "$contains": "@{chama.mem_search}"
+                                  }
+                                },
+                                {
+                                  "member_no": {
+                                    "$contains": "@{chama.mem_search}"
+                                  }
+                                },
+                                {
+                                  "phone": {
+                                    "$contains": "@{chama.mem_search}"
+                                  }
                                 }
-                              },
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "member_no": "member_no",
+                              "name": "name",
+                              "phone": "phone",
+                              "join_date": "join_date",
+                              "status": "status",
+                              "rotation_position": "rotation_position",
+                              "role": "role"
+                            },
+                            "orderBy": [
                               {
-                                "member_no": {
-                                  "$contains": "@{chama.mem_search}"
-                                }
-                              },
-                              {
-                                "phone": {
-                                  "$contains": "@{chama.mem_search}"
-                                }
+                                "rotation_position": "asc"
                               }
-                            ]
-                          },
-                          "select": {
-                            "id": "id",
-                            "member_no": "member_no",
-                            "name": "name",
-                            "phone": "phone",
-                            "join_date": "join_date",
-                            "status": "status",
-                            "rotation_position": "rotation_position",
-                            "role": "role"
-                          },
-                          "orderBy": [
-                            {
-                              "rotation_position": "asc"
+                            ],
+                            "limit": 100,
+                            "output": {
+                              "_json": "chama.members_json",
+                              "_count": "chama.members_count"
                             }
-                          ],
-                          "limit": 100,
-                          "output": {
-                            "_json": "chama.members_json",
-                            "_count": "chama.members_count"
                           }
                         }
-                      }
-                    ]
+                      ]
+                    },
+                    "on_clear": {
+                      "actions": [
+                        {
+                          "log_id": "ms_clear",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "members",
+                            "filter": {
+                              "$or": [
+                                {
+                                  "name": {
+                                    "$contains": "@{chama.mem_search}"
+                                  }
+                                },
+                                {
+                                  "member_no": {
+                                    "$contains": "@{chama.mem_search}"
+                                  }
+                                },
+                                {
+                                  "phone": {
+                                    "$contains": "@{chama.mem_search}"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "member_no": "member_no",
+                              "name": "name",
+                              "phone": "phone",
+                              "join_date": "join_date",
+                              "status": "status",
+                              "rotation_position": "rotation_position",
+                              "role": "role"
+                            },
+                            "orderBy": [
+                              {
+                                "rotation_position": "asc"
+                              }
+                            ],
+                            "limit": 100,
+                            "output": {
+                              "_json": "chama.members_json",
+                              "_count": "chama.members_count"
+                            }
+                          }
+                        }
+                      ]
+                    }
                   }
                 },
                 {

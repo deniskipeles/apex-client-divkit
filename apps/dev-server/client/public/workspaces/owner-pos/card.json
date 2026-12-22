@@ -1440,100 +1440,113 @@
                                         "content_alignment_vertical": "center",
                                         "items": [
                                           {
-                                            "type": "input",
+                                            "type": "custom",
                                             "id": "pos_search_input",
-                                            "text_variable": "owner.pos_search",
-                                            "hint_text": "Search SKU, barcode or name",
-                                            "hint_color": "#94A3B8",
-                                            "text_color": "#0F172A",
-                                            "font_size": 13,
-                                            "native_interface": {
-                                              "color": "#00000000"
-                                            },
                                             "width": {
                                               "type": "match_parent",
                                               "weight": 1
                                             },
-                                            "paddings": {
-                                              "top": 9,
-                                              "bottom": 9,
-                                              "left": 12,
-                                              "right": 12
-                                            },
-                                            "background": [
-                                              {
-                                                "type": "solid",
-                                                "color": "#FFFFFF"
-                                              }
-                                            ],
-                                            "border": {
-                                              "corner_radius": 10,
-                                              "stroke": {
-                                                "color": "#CBD5E1",
-                                                "width": 1
-                                              },
-                                              "border": {
-                                                "corner_radius": 10
-                                              }
-                                            },
-                                            "focus": {
-                                              "on_blur": [
-                                                {
-                                                  "log_id": "sync_pos_search_blur",
-                                                  "typed": {
-                                                    "type": "set_variable",
-                                                    "value": {
-                                                      "type": "string",
-                                                      "value": "@{owner.pos_search}"
-                                                    },
-                                                    "variable_name": "owner.pos_search"
-                                                  }
-                                                },
-                                                {
-                                                  "log_id": "pos_search_blur",
-                                                  "url": "local-db://op/db.query",
-                                                  "payload": {
-                                                    "collection": "inventory",
-                                                    "filter": {
-                                                      "$or": [
-                                                        {
-                                                          "name": {
-                                                            "$contains": "@{owner.pos_search}"
+                                            "custom_type": "search_input",
+                                            "custom_props": {
+                                              "variable": "owner.pos_search",
+                                              "placeholder": "Search SKU, barcode or name",
+                                              "debounce_ms": 300,
+                                              "on_search": {
+                                                "actions": [
+                                                  {
+                                                    "log_id": "pos_search_typed",
+                                                    "url": "local-db://op/db.query",
+                                                    "payload": {
+                                                      "collection": "inventory",
+                                                      "filter": {
+                                                        "$or": [
+                                                          {
+                                                            "name": {
+                                                              "$contains": "@{owner.pos_search}"
+                                                            }
+                                                          },
+                                                          {
+                                                            "sku": {
+                                                              "$contains": "@{owner.pos_search}"
+                                                            }
+                                                          },
+                                                          {
+                                                            "barcode": {
+                                                              "$contains": "@{owner.pos_search}"
+                                                            }
                                                           }
-                                                        },
+                                                        ]
+                                                      },
+                                                      "select": {
+                                                        "id": "id",
+                                                        "name": "name",
+                                                        "sku": "sku",
+                                                        "price": "price",
+                                                        "stock": "stock",
+                                                        "photo_url": "photo_url"
+                                                      },
+                                                      "orderBy": [
                                                         {
-                                                          "sku": {
-                                                            "$contains": "@{owner.pos_search}"
-                                                          }
-                                                        },
-                                                        {
-                                                          "barcode": {
-                                                            "$contains": "@{owner.pos_search}"
-                                                          }
+                                                          "name": "asc"
                                                         }
-                                                      ]
-                                                    },
-                                                    "select": {
-                                                      "id": "id",
-                                                      "name": "name",
-                                                      "sku": "sku",
-                                                      "price": "price",
-                                                      "stock": "stock",
-                                                      "photo_url": "photo_url"
-                                                    },
-                                                    "orderBy": [
-                                                      {
-                                                        "name": "asc"
+                                                      ],
+                                                      "limit": 50,
+                                                      "output": {
+                                                        "_json": "owner.catalog_json",
+                                                        "_count": "owner.catalog_count"
                                                       }
-                                                    ],
-                                                    "limit": 50,
-                                                    "output": {
-                                                      "_json": "owner.catalog_json",
-                                                      "_count": "owner.catalog_count"
                                                     }
                                                   }
-                                                }
-                                              ]
+                                                ]
+                                              },
+                                              "on_clear": {
+                                                "actions": [
+                                                  {
+                                                    "log_id": "pos_search_clear",
+                                                    "url": "local-db://op/db.query",
+                                                    "payload": {
+                                                      "collection": "inventory",
+                                                      "filter": {
+                                                        "$or": [
+                                                          {
+                                                            "name": {
+                                                              "$contains": "@{owner.pos_search}"
+                                                            }
+                                                          },
+                                                          {
+                                                            "sku": {
+                                                              "$contains": "@{owner.pos_search}"
+                                                            }
+                                                          },
+                                                          {
+                                                            "barcode": {
+                                                              "$contains": "@{owner.pos_search}"
+                                                            }
+                                                          }
+                                                        ]
+                                                      },
+                                                      "select": {
+                                                        "id": "id",
+                                                        "name": "name",
+                                                        "sku": "sku",
+                                                        "price": "price",
+                                                        "stock": "stock",
+                                                        "photo_url": "photo_url"
+                                                      },
+                                                      "orderBy": [
+                                                        {
+                                                          "name": "asc"
+                                                        }
+                                                      ],
+                                                      "limit": 50,
+                                                      "output": {
+                                                        "_json": "owner.catalog_json",
+                                                        "_count": "owner.catalog_count"
+                                                      }
+                                                    }
+                                                  }
+                                                ]
+                                              }
                                             }
                                           },
                                           {
@@ -4549,101 +4562,113 @@
                               "content_alignment_vertical": "center",
                               "items": [
                                 {
-                                  "type": "input",
+                                  "type": "custom",
                                   "id": "inv_search_input",
-                                  "text_variable": "owner.inv_search",
-                                  "hint_text": "Filter inventory by name or SKU",
-                                  "hint_color": "#94A3B8",
-                                  "text_color": "#0F172A",
-                                  "font_size": 14,
-                                  "keyboard_type": "single_line_text",
-                                  "native_interface": {
-                                    "color": "#00000000"
-                                  },
                                   "width": {
                                     "type": "match_parent",
                                     "weight": 1
                                   },
-                                  "paddings": {
-                                    "top": 10,
-                                    "bottom": 10,
-                                    "left": 12,
-                                    "right": 12
-                                  },
-                                  "background": [
-                                    {
-                                      "type": "solid",
-                                      "color": "#F8FAFC"
-                                    }
-                                  ],
-                                  "border": {
-                                    "corner_radius": 10,
-                                    "stroke": {
-                                      "color": "#CBD5E1",
-                                      "width": 1
-                                    },
-                                    "border": {
-                                      "corner_radius": 10
-                                    }
-                                  },
-                                  "focus": {
-                                    "on_blur": [
-                                      {
-                                        "log_id": "sync_inv_search_blur",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{owner.inv_search}"
-                                          },
-                                          "variable_name": "owner.inv_search"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "inv_search_blur",
-                                        "url": "local-db://op/db.query",
-                                        "payload": {
-                                          "collection": "inventory",
-                                          "filter": {
-                                            "$or": [
-                                              {
-                                                "name": {
-                                                  "$contains": "@{owner.inv_search}"
+                                  "custom_type": "search_input",
+                                  "custom_props": {
+                                    "variable": "owner.inv_search",
+                                    "placeholder": "Filter inventory by name or SKU",
+                                    "debounce_ms": 300,
+                                    "on_search": {
+                                      "actions": [
+                                        {
+                                          "log_id": "inv_search_typed",
+                                          "url": "local-db://op/db.query",
+                                          "payload": {
+                                            "collection": "inventory",
+                                            "filter": {
+                                              "$or": [
+                                                {
+                                                  "name": {
+                                                    "$contains": "@{owner.inv_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "sku": {
+                                                    "$contains": "@{owner.inv_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "barcode": {
+                                                    "$contains": "@{owner.inv_search}"
+                                                  }
                                                 }
-                                              },
+                                              ]
+                                            },
+                                            "select": {
+                                              "id": "id",
+                                              "name": "name",
+                                              "sku": "sku",
+                                              "price": "price",
+                                              "stock": "stock",
+                                              "photo_url": "photo_url"
+                                            },
+                                            "orderBy": [
                                               {
-                                                "sku": {
-                                                  "$contains": "@{owner.inv_search}"
-                                                }
-                                              },
-                                              {
-                                                "barcode": {
-                                                  "$contains": "@{owner.inv_search}"
-                                                }
+                                                "name": "asc"
                                               }
-                                            ]
-                                          },
-                                          "select": {
-                                            "id": "id",
-                                            "name": "name",
-                                            "sku": "sku",
-                                            "price": "price",
-                                            "stock": "stock",
-                                            "photo_url": "photo_url"
-                                          },
-                                          "orderBy": [
-                                            {
-                                              "name": "asc"
+                                            ],
+                                            "limit": 100,
+                                            "output": {
+                                              "_json": "owner.inventory_json",
+                                              "_count": "owner.inventory_count"
                                             }
-                                          ],
-                                          "limit": 100,
-                                          "output": {
-                                            "_json": "owner.inventory_json",
-                                            "_count": "owner.inventory_count"
                                           }
                                         }
-                                      }
-                                    ]
+                                      ]
+                                    },
+                                    "on_clear": {
+                                      "actions": [
+                                        {
+                                          "log_id": "inv_search_clear",
+                                          "url": "local-db://op/db.query",
+                                          "payload": {
+                                            "collection": "inventory",
+                                            "filter": {
+                                              "$or": [
+                                                {
+                                                  "name": {
+                                                    "$contains": "@{owner.inv_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "sku": {
+                                                    "$contains": "@{owner.inv_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "barcode": {
+                                                    "$contains": "@{owner.inv_search}"
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            "select": {
+                                              "id": "id",
+                                              "name": "name",
+                                              "sku": "sku",
+                                              "price": "price",
+                                              "stock": "stock",
+                                              "photo_url": "photo_url"
+                                            },
+                                            "orderBy": [
+                                              {
+                                                "name": "asc"
+                                              }
+                                            ],
+                                            "limit": 100,
+                                            "output": {
+                                              "_json": "owner.inventory_json",
+                                              "_count": "owner.inventory_count"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
                                   }
                                 },
                                 {

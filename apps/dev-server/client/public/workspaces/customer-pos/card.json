@@ -1511,109 +1511,129 @@
                               "content_alignment_vertical": "center",
                               "items": [
                                 {
-                                  "type": "input",
+                                  "type": "custom",
                                   "id": "cust_search_input",
-                                  "text_variable": "cust.receipts_search",
-                                  "hint_text": "Search receipt # or shop",
-                                  "hint_color": "#94A3B8",
-                                  "text_color": "#0F172A",
-                                  "font_size": 14,
-                                  "keyboard_type": "single_line_text",
-                                  "native_interface": {
-                                    "color": "#00000000"
-                                  },
                                   "width": {
                                     "type": "match_parent",
                                     "weight": 1
                                   },
-                                  "paddings": {
-                                    "top": 10,
-                                    "bottom": 10,
-                                    "left": 12,
-                                    "right": 12
-                                  },
-                                  "background": [
-                                    {
-                                      "type": "solid",
-                                      "color": "#F8FAFC"
-                                    }
-                                  ],
-                                  "border": {
-                                    "corner_radius": 10,
-                                    "stroke": {
-                                      "color": "#CBD5E1",
-                                      "width": 1
-                                    },
-                                    "border": {
-                                      "corner_radius": 10
-                                    }
-                                  },
-                                  "focus": {
-                                    "on_blur": [
-                                      {
-                                        "log_id": "sync_cust_search_blur",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{cust.receipts_search}"
-                                          },
-                                          "variable_name": "cust.receipts_search"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "cust_search_blur",
-                                        "url": "local-db://op/db.query",
-                                        "payload": {
-                                          "collection": "cust_receipts",
-                                          "filter": {
-                                            "$or": [
-                                              {
-                                                "receipt_no": {
-                                                  "$contains": "@{cust.receipts_search}"
+                                  "custom_type": "search_input",
+                                  "custom_props": {
+                                    "variable": "cust.receipts_search",
+                                    "placeholder": "Search receipt # or shop",
+                                    "debounce_ms": 300,
+                                    "on_search": {
+                                      "actions": [
+                                        {
+                                          "log_id": "cust_search_typed",
+                                          "url": "local-db://op/db.query",
+                                          "payload": {
+                                            "collection": "cust_receipts",
+                                            "filter": {
+                                              "$or": [
+                                                {
+                                                  "receipt_no": {
+                                                    "$contains": "@{cust.receipts_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "shop_name": {
+                                                    "$contains": "@{cust.receipts_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "payment_method": {
+                                                    "$contains": "@{cust.receipts_search}"
+                                                  }
                                                 }
-                                              },
+                                              ]
+                                            },
+                                            "select": {
+                                              "id": "id",
+                                              "receipt_no": "receipt_no",
+                                              "shop_name": "shop_name",
+                                              "shop_terminal": "shop_terminal",
+                                              "order_id": "order_id",
+                                              "payment_method": "payment_method",
+                                              "status": "status",
+                                              "total": "total",
+                                              "total_display": "total_display",
+                                              "item_count": "item_count",
+                                              "lines_json": "lines_json",
+                                              "payload_json": "payload_json",
+                                              "checksum": "checksum",
+                                              "received_at": "received_at"
+                                            },
+                                            "orderBy": [
                                               {
-                                                "shop_name": {
-                                                  "$contains": "@{cust.receipts_search}"
-                                                }
-                                              },
-                                              {
-                                                "payment_method": {
-                                                  "$contains": "@{cust.receipts_search}"
-                                                }
+                                                "id": "desc"
                                               }
-                                            ]
-                                          },
-                                          "select": {
-                                            "id": "id",
-                                            "receipt_no": "receipt_no",
-                                            "shop_name": "shop_name",
-                                            "shop_terminal": "shop_terminal",
-                                            "order_id": "order_id",
-                                            "payment_method": "payment_method",
-                                            "status": "status",
-                                            "total": "total",
-                                            "total_display": "total_display",
-                                            "item_count": "item_count",
-                                            "lines_json": "lines_json",
-                                            "payload_json": "payload_json",
-                                            "checksum": "checksum",
-                                            "received_at": "received_at"
-                                          },
-                                          "orderBy": [
-                                            {
-                                              "id": "desc"
+                                            ],
+                                            "limit": 50,
+                                            "output": {
+                                              "_json": "cust.receipts_json",
+                                              "_count": "cust.receipts_count"
                                             }
-                                          ],
-                                          "limit": 50,
-                                          "output": {
-                                            "_json": "cust.receipts_json",
-                                            "_count": "cust.receipts_count"
                                           }
                                         }
-                                      }
-                                    ]
+                                      ]
+                                    },
+                                    "on_clear": {
+                                      "actions": [
+                                        {
+                                          "log_id": "cust_search_clear",
+                                          "url": "local-db://op/db.query",
+                                          "payload": {
+                                            "collection": "cust_receipts",
+                                            "filter": {
+                                              "$or": [
+                                                {
+                                                  "receipt_no": {
+                                                    "$contains": "@{cust.receipts_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "shop_name": {
+                                                    "$contains": "@{cust.receipts_search}"
+                                                  }
+                                                },
+                                                {
+                                                  "payment_method": {
+                                                    "$contains": "@{cust.receipts_search}"
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            "select": {
+                                              "id": "id",
+                                              "receipt_no": "receipt_no",
+                                              "shop_name": "shop_name",
+                                              "shop_terminal": "shop_terminal",
+                                              "order_id": "order_id",
+                                              "payment_method": "payment_method",
+                                              "status": "status",
+                                              "total": "total",
+                                              "total_display": "total_display",
+                                              "item_count": "item_count",
+                                              "lines_json": "lines_json",
+                                              "payload_json": "payload_json",
+                                              "checksum": "checksum",
+                                              "received_at": "received_at"
+                                            },
+                                            "orderBy": [
+                                              {
+                                                "id": "desc"
+                                              }
+                                            ],
+                                            "limit": 50,
+                                            "output": {
+                                              "_json": "cust.receipts_json",
+                                              "_count": "cust.receipts_count"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
                                   }
                                 },
                                 {

@@ -117,11 +117,13 @@ const INPUT_CLASS =
 export function Field({
   label,
   hint,
+  error,
   children,
   className = '',
 }: {
   label: string
   hint?: ReactNode
+  error?: string | null
   children: ReactNode
   className?: string
 }) {
@@ -129,6 +131,7 @@ export function Field({
     <label className={`flex flex-col gap-1.5 ${className}`}>
       <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</span>
       {children}
+      {error && <span className="text-[11px] leading-snug text-rose-300">{error}</span>}
       {hint && <span className="text-[11px] leading-snug text-slate-500">{hint}</span>}
     </label>
   )

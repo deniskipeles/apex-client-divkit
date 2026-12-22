@@ -24,6 +24,7 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
+import { searchInput } from '../../../core/kit/custom.ts'
 
 const variables = [
   new StringVariable({ name: 'chama.tx_filter', value: 'All' }),
@@ -61,16 +62,18 @@ const variables = [
   new StringVariable({ name: 'chama.chair_auth_status', value: 'IDLE' }),
 ]
 
+const txQueryAction = (logId: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...transactionsSearchQuery('@{chama.tx_search}'),
+    output: { _json: 'chama.tx_json', _count: 'chama.tx_count' },
+  },
+})
+
 const txSearchActions = (logId: string) => [
   setVar(`sync_${logId}`, 'chama.tx_search', expression('@{chama.tx_search}')),
-  {
-    log_id: logId,
-    url: 'local-db://op/db.query',
-    payload: {
-      ...transactionsSearchQuery('@{chama.tx_search}'),
-      output: { _json: 'chama.tx_json', _count: 'chama.tx_count' },
-    },
-  },
+  txQueryAction(logId),
 ]
 
 const txTypePill = (label: string, txType: string, direction: 'in' | 'out') =>
@@ -628,7 +631,15 @@ export const ledgerCard = divCard({}, {
                     margins: { bottom: 12 },
                     content_alignment_vertical: 'center',
                     items: [
-                      formInput('tx_search_in', 'chama.tx_search', 'Search member, ref or notes', 'single_line_text', weighted(1), txSearchActions('txs_blur')),
+                      searchInput({
+                        variable: 'chama.tx_search',
+                        placeholder: 'Search member, ref or notes',
+                        debounceMs: 300,
+                        on_search: [txQueryAction('txs_typed')],
+                        on_clear: [txQueryAction('txs_clear')],
+                        id: 'tx_search_in',
+                        width: weighted(1),
+                      }),
                       container({
                         width: { type: 'wrap_content' },
                         height: { type: 'fixed', value: 40 },

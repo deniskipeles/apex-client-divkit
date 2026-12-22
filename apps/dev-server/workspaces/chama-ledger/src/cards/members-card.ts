@@ -22,6 +22,7 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
+import { searchInput } from '../../../core/kit/custom.ts'
 
 const variables = [
   new StringVariable({ name: 'chama.mem_filter', value: 'All' }),
@@ -52,16 +53,18 @@ const variables = [
   new StringVariable({ name: 'chama.stmt_tx_json', value: '[]' }),
 ]
 
+const memQueryAction = (logId: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...membersSearchQuery('@{chama.mem_search}'),
+    output: { _json: 'chama.members_json', _count: 'chama.members_count' },
+  },
+})
+
 const memSearchActions = (logId: string) => [
   setVar(`sync_${logId}`, 'chama.mem_search', expression('@{chama.mem_search}')),
-  {
-    log_id: logId,
-    url: 'local-db://op/db.query',
-    payload: {
-      ...membersSearchQuery('@{chama.mem_search}'),
-      output: { _json: 'chama.members_json', _count: 'chama.members_count' },
-    },
-  },
+  memQueryAction(logId),
 ]
 
 const memberRowCard = container({
@@ -385,7 +388,15 @@ export const membersCard = divCard({}, {
                     margins: { bottom: 12 },
                     content_alignment_vertical: 'center',
                     items: [
-                      formInput('mem_search_in', 'chama.mem_search', 'Search name, number or phone', 'single_line_text', weighted(1), memSearchActions('ms_blur')),
+                      searchInput({
+                        variable: 'chama.mem_search',
+                        placeholder: 'Search name, number or phone',
+                        debounceMs: 300,
+                        on_search: [memQueryAction('ms_typed')],
+                        on_clear: [memQueryAction('ms_clear')],
+                        id: 'mem_search_in',
+                        width: weighted(1),
+                      }),
                       container({
                         width: { type: 'wrap_content' },
                         height: { type: 'fixed', value: 40 },

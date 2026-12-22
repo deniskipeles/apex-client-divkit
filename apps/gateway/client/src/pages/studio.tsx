@@ -28,6 +28,24 @@ import {
 } from '../api'
 import { UserPickerModal, PickerTrigger } from '../components/EntityPickerModal'
 import { BundleUploadModal } from '../components/BundleUploadModal'
+
+/**
+ * The handset's `manifest.id` rule (`WorkspaceBundleCodec.validateManifest`). A dash here is
+ * sealed into every bundle and every phone answers "Rejected", so the field cannot hold one.
+ */
+const MANIFEST_ID = /^[a-z0-9_]{2,40}$/
+
+const toManifestId = (raw: string): string =>
+  raw.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+/, '').slice(0, 40)
+
+const manifestIdIssue = (raw: string): string | null => {
+  const id = raw.trim()
+  if (!id || MANIFEST_ID.test(id)) return null
+  const suggestion = toManifestId(id)
+  return suggestion
+    ? `the handset refuses "-": use ${suggestion} (lowercase letters, digits or _)`
+    : 'the handset refuses anything outside a-z, 0-9 and _'
+}
 import { VersionsTable, WebhooksPanel } from '../components/panels'
 import {
   Badge,
@@ -871,10 +889,14 @@ function CreateAppModal({
             placeholder="what this workspace is for"
           />
         </Field>
-        <Field label="Manifest id" hint="optional — the bundle's `manifest.id`, when it differs from the uid">
+        <Field
+          label="Manifest id"
+          hint="optional — the bundle's `manifest.id`, when it differs from the uid. Lowercase letters, digits or _; a - is refused by the handset"
+          error={manifestIdIssue(manifestId)}
+        >
           <TextInput
             value={manifestId}
-            onChange={(event) => setManifestId(event.target.value)}
+            onChange={(event) => setManifestId(toManifestId(event.target.value))}
             placeholder="acme_pos"
           />
         </Field>
@@ -995,8 +1017,12 @@ function EditAppModal({
         <Field label="Description">
           <TextArea value={description} onChange={(event) => setDescription(event.target.value)} />
         </Field>
-        <Field label="Manifest id" hint="the bundle's `manifest.id`; empty clears it">
-          <TextInput value={manifestId} onChange={(event) => setManifestId(event.target.value)} />
+        <Field
+          label="Manifest id"
+          hint="the bundle's `manifest.id`; empty clears it. Lowercase letters, digits or _ — a - makes every phone reject the bundle"
+          error={manifestIdIssue(manifestId)}
+        >
+          <TextInput value={manifestId} onChange={(event) => setManifestId(toManifestId(event.target.value))} />
         </Field>
         <Field label="Workspace key" hint="64 hex, base64 or a passphrase; leave empty to keep the deployment key">
           <div className="flex gap-1.5">

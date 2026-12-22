@@ -247,6 +247,14 @@ export function BundleUploadModal({
               ? `${sizeLabel(file.size)} · ${scan ? `${scan.files.length} files scanned` : 'packed JSON'}`
               : `workspace.json + card.json + tools/ + collections/ · zip up to ${sizeLabel(MAX_UPLOAD_BYTES)}`}
           </p>
+          <p className="max-w-md text-[11px] text-slate-500">
+            Zip the <span className="text-slate-300">whole workspace folder</span> (the folder holding
+            <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">workspace.json</code>
+            and <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">card.json</code>) — a
+            zipped <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">index.json</code> is
+            also a complete app on its own. Publishing individual JSON files one by one is what breaks a
+            tree: the gateway reads the whole structure, stamps the licence and seals it.
+          </p>
           <input
             ref={inputRef}
             type="file"

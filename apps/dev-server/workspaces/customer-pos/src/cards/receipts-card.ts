@@ -23,6 +23,7 @@ import {
   refreshReceiptsActions,
   setVar,
 } from './shared.ts'
+import { searchInput } from '../../../core/kit/custom.ts'
 
 const variables = [
   new StringVariable({ name: 'cust.pay_filter', value: 'All' }),
@@ -146,16 +147,18 @@ const filterQueryAction = (logId: string, method?: PaymentMethod) => ({
   },
 })
 
+const receiptsQueryAction = (logId: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...receiptsSearchQuery('@{cust.receipts_search}'),
+    output: { _json: 'cust.receipts_json', _count: 'cust.receipts_count' },
+  },
+})
+
 const searchActions = (logId: string) => [
   setVar(`sync_${logId}`, 'cust.receipts_search', expression('@{cust.receipts_search}')),
-  {
-    log_id: logId,
-    url: 'local-db://op/db.query',
-    payload: {
-      ...receiptsSearchQuery('@{cust.receipts_search}'),
-      output: { _json: 'cust.receipts_json', _count: 'cust.receipts_count' },
-    },
-  },
+  receiptsQueryAction(logId),
 ]
 
 const receiptRowCard = container({
@@ -375,14 +378,15 @@ const mainReceiptsLayer = container({
           margins: { bottom: 12 },
           content_alignment_vertical: 'center',
           items: [
-            formInput(
-              'cust_search_input',
-              'cust.receipts_search',
-              'Search receipt # or shop',
-              'single_line_text',
-              weighted(1),
-              searchActions('cust_search_blur'),
-            ),
+            searchInput({
+              variable: 'cust.receipts_search',
+              placeholder: 'Search receipt # or shop',
+              debounceMs: 300,
+              on_search: [receiptsQueryAction('cust_search_typed')],
+              on_clear: [receiptsQueryAction('cust_search_clear')],
+              id: 'cust_search_input',
+              width: weighted(1),
+            }),
             container({
               width: { type: 'wrap_content' },
               height: { type: 'fixed', value: 40 },

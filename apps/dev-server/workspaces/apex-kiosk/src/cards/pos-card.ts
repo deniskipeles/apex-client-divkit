@@ -14,6 +14,7 @@ import {
 } from '@divkitframework/jsonbuilder'
 import { inventoryList, inventorySearch, salesList } from '../queries.ts'
 import { container, headerBar, listBlock, setVar } from './shared.ts'
+import { searchInput } from '../../../core/kit/custom.ts'
 
 const variables = [
   new StringVariable({ name: 'owner.pos_view', value: 'quick_items' }),
@@ -437,26 +438,15 @@ const quickItemsView = new DivGallery({
       margins: { bottom: 10 },
       content_alignment_vertical: 'center',
       items: [
-        {
-          type: 'input',
+        searchInput({
+          variable: 'owner.pos_search',
+          placeholder: 'Search SKU, barcode or name',
+          debounceMs: 300,
+          on_search: [queryCatalogAction('pos_search_typed', true)],
+          on_clear: [queryCatalogAction('pos_search_clear', true)],
           id: 'pos_search_input',
-          text_variable: 'owner.pos_search',
-          hint_text: 'Search SKU, barcode or name',
-          hint_color: '#94A3B8',
-          text_color: '#0F172A',
-          font_size: 13,
-          native_interface: { color: '#00000000' },
           width: weighted(1),
-          paddings: { top: 9, bottom: 9, left: 12, right: 12 },
-          background: [{ type: 'solid', color: '#FFFFFF' }],
-          border: { corner_radius: 10, stroke: { color: '#CBD5E1', width: 1 } },
-          focus: {
-            on_blur: [
-              setVar('sync_pos_search_blur', 'owner.pos_search', expression('@{owner.pos_search}')),
-              queryCatalogAction('pos_search_blur', true),
-            ],
-          },
-        },
+        }),
         container({
           width: { type: 'wrap_content' },
           height: { type: 'fixed', value: 38 },

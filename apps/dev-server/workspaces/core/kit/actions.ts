@@ -54,6 +54,25 @@ export const sheetPresent = (cardId: string): DivAction => action(`sheet://prese
 
 export const sheetDismiss = (): DivAction => action('sheet://dismiss')
 
+/** `date://<op>?k=v` — the date plane: `now`, `parse`, `format`, `add`, `diff`, `compare`, `pick`. */
+export const dateAction = (operation: string, options: Record<string, string | number> = {}): DivAction => {
+  const query = Object.entries(options)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&')
+  return action(`date://${operation}${query ? `?${query}` : ''}`)
+}
+
+/** Picks a day, stores it ISO in `variable`, and publishes a readable `labelVar` (`12 Dec 2026`). */
+export const pickDay = (variable: string, labelVar: string): DivAction[] => [
+  dateAction('format', { value: `@{${variable}}`, input_format: 'yyyy-MM-dd', format: 'dd MMM yyyy', out: labelVar }),
+]
+
+/** Sets `variable` to today (ISO) and `labelVar` to the same day, spelled out. */
+export const todayInto = (variable: string, labelVar: string): DivAction[] => [
+  dateAction('now', { format: 'yyyy-MM-dd', out: variable }),
+  dateAction('format', { value: '@{user.date_date}', input_format: 'yyyy-MM-dd', format: 'dd MMM yyyy', out: labelVar }),
+]
+
 /** `div-action://set_variable?name=user.x&value=y` */
 export const setVariable = (name: string, value: string): DivAction =>
   action(`div-action://set_variable?name=${encodeURIComponent(name)}&value=${encodeURIComponent(value)}`)

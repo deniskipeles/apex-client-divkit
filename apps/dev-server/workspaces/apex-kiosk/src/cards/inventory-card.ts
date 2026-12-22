@@ -19,6 +19,7 @@ import {
   inventoryStockValue,
 } from '../queries.ts'
 import { container, filterPill, formInput, headerBar, kpiCard, listBlock, setVar } from './shared.ts'
+import { searchInput } from '../../../core/kit/custom.ts'
 
 const variables = [
   new StringVariable({ name: 'owner.inv_filter', value: 'All' }),
@@ -79,16 +80,18 @@ const invFilterQuery = (modeValue: string, band: 'all' | 'low' | 'healthy' = 'al
   },
 })
 
+const invQueryAction = (logId: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...inventorySearch('@{owner.inv_search}', 100),
+    output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
+  },
+})
+
 const invSearchActions = (logId: string) => [
   setVar(`sync_${logId}`, 'owner.inv_search', expression('@{owner.inv_search}')),
-  {
-    log_id: logId,
-    url: 'local-db://op/db.query',
-    payload: {
-      ...inventorySearch('@{owner.inv_search}', 100),
-      output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
-    },
-  },
+  invQueryAction(logId),
 ]
 
 const inventoryRowCard = container({
@@ -297,7 +300,15 @@ const mainInventoryLayer = container({
           margins: { bottom: 12 },
           content_alignment_vertical: 'center',
           items: [
-            formInput('inv_search_input', 'owner.inv_search', 'Filter inventory by name or SKU', 'single_line_text', weighted(1), invSearchActions('inv_search_blur')),
+            searchInput({
+              variable: 'owner.inv_search',
+              placeholder: 'Filter inventory by name or SKU',
+              debounceMs: 300,
+              on_search: [invQueryAction('inv_search_typed')],
+              on_clear: [invQueryAction('inv_search_clear')],
+              id: 'inv_search_input',
+              width: weighted(1),
+            }),
             container({
               width: { type: 'wrap_content' },
               height: { type: 'fixed', value: 40 },

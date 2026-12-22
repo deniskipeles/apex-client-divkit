@@ -23,6 +23,8 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
+import { dateInput } from '../../../core/kit/custom.ts'
+import { pickDay, todayInto } from '../../../core/kit/actions.ts'
 
 const variables = [
   new StringVariable({ name: 'chama.reg_view', value: 'contributions' }),
@@ -39,6 +41,7 @@ const variables = [
   new StringVariable({ name: 'chama.contrib_cycle_label', value: 'Cycle 3 · Dec 2026' }),
   new StringVariable({ name: 'chama.contrib_amount', value: '2000' }),
   new StringVariable({ name: 'chama.contrib_date', value: '' }),
+  new StringVariable({ name: 'chama.contrib_date_label', value: '' }),
   new StringVariable({ name: 'chama.contrib_ref', value: '' }),
   new StringVariable({ name: 'chama.contrib_notes', value: '' }),
   new StringVariable({ name: 'chama.contrib_photo', value: '' }),
@@ -238,8 +241,39 @@ const contribModalLayer = container({
         }),
         new DivText({ text: 'AMOUNT RECEIVED', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 4 } }),
         formInput('in_contrib_amt', 'chama.contrib_amount', '2000', 'number'),
-        new DivText({ text: 'DATE PAID (YYYY-MM-DD)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
-        formInput('in_contrib_date', 'chama.contrib_date', '2026-12-12'),
+        new DivText({ text: 'DATE PAID', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        dateInput({
+          variable: 'chama.contrib_date',
+          id: 'in_contrib_date',
+          placeholder: 'Pick the day the money arrived',
+          on_change: pickDay('chama.contrib_date', 'chama.contrib_date_label'),
+          width: matchParent(),
+        }),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 6 },
+          content_alignment_vertical: 'center',
+          items: [
+            new DivText({
+              text: expression("@{chama.contrib_date_label != '' ? chama.contrib_date_label : 'No day picked yet'}"),
+              font_size: 12,
+              text_color: '#475569',
+              width: weighted(1),
+            }),
+            container({
+              width: { type: 'wrap_content' },
+              height: { type: 'fixed', value: 30 },
+              paddings: { left: 12, right: 12 },
+              background: [new DivSolidBackground({ color: '#EFF6FF' })],
+              border: { corner_radius: 8, stroke: { color: '#BFDBFE', width: 1 } },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: todayInto('chama.contrib_date', 'chama.contrib_date_label'),
+              items: [new DivText({ text: 'Today', font_size: 11, font_weight: 'bold', text_color: '#1D4ED8' })],
+            }),
+          ],
+        }),
         new DivText({ text: 'REFERENCE NUMBER', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
         formInput('in_contrib_ref', 'chama.contrib_ref', 'e.g. CASH-DEC-03 or MPESA-REF'),
         new DivText({ text: 'NOTES', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),

@@ -22,6 +22,14 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
+import { dateInput } from '../../../core/kit/custom.ts'
+import { dateAction, pickDay } from '../../../core/kit/actions.ts'
+
+/** A loan falls due 30 days out: `date://add` then the readable label. */
+const dueIn30Days = [
+  dateAction('add', { value: '@{format_date(now(), \'yyyy-MM-dd\')}', input_format: 'yyyy-MM-dd', days: 30, format: 'yyyy-MM-dd', out: 'chama.form_loan_due' }),
+  dateAction('format', { value: '@{chama.form_loan_due}', input_format: 'yyyy-MM-dd', format: 'dd MMM yyyy', out: 'chama.form_loan_due_label' }),
+]
 
 const variables = [
   new StringVariable({ name: 'chama.loan_tab', value: 'out' }),
@@ -37,6 +45,7 @@ const variables = [
   new StringVariable({ name: 'chama.form_loan_principal', value: '' }),
   new StringVariable({ name: 'chama.form_loan_rate', value: '10' }),
   new StringVariable({ name: 'chama.form_loan_due', value: '' }),
+  new StringVariable({ name: 'chama.form_loan_due_label', value: '' }),
   new StringVariable({ name: 'chama.form_loan_ref', value: '' }),
   new StringVariable({ name: 'chama.last_loan_id', value: '' }),
   // Loan detail + repayment modal
@@ -222,8 +231,39 @@ const newLoanModalLayer = container({
             }),
           ],
         }),
-        new DivText({ text: 'DUE DATE (YYYY-MM-DD)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
-        formInput('in_loan_due', 'chama.form_loan_due', '2027-01-31'),
+        new DivText({ text: 'DUE DATE', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
+        dateInput({
+          variable: 'chama.form_loan_due',
+          id: 'in_loan_due',
+          placeholder: 'Pick the day the loan falls due',
+          on_change: pickDay('chama.form_loan_due', 'chama.form_loan_due_label'),
+          width: matchParent(),
+        }),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 6 },
+          content_alignment_vertical: 'center',
+          items: [
+            new DivText({
+              text: expression("@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : 'No due date picked yet'}"),
+              font_size: 12,
+              text_color: '#475569',
+              width: weighted(1),
+            }),
+            container({
+              width: { type: 'wrap_content' },
+              height: { type: 'fixed', value: 30 },
+              paddings: { left: 12, right: 12 },
+              background: [new DivSolidBackground({ color: '#EFF6FF' })],
+              border: { corner_radius: 8, stroke: { color: '#BFDBFE', width: 1 } },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: dueIn30Days,
+              items: [new DivText({ text: 'In 30 days', font_size: 11, font_weight: 'bold', text_color: '#1D4ED8' })],
+            }),
+          ],
+        }),
         new DivText({ text: 'REFERENCE', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
         formInput('in_loan_ref', 'chama.form_loan_ref', 'e.g. LN-003'),
         container({
