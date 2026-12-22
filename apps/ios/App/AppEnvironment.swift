@@ -26,7 +26,9 @@ final class AppEnvironment {
     /// matching `WorkspaceRepository.isDev()` on Android.
     var isDevChannel: Bool { channel == "dev" }
 
-    var workspaceKey: String {
+    /// The `APXW` key the prod channel seals a bundle with (`APEX_WORKSPACE_KEY`). This is a
+    /// secret: it never leaves the app, and it is not what a QR carries.
+    var bundleKey: String {
         (Bundle.main.object(forInfoDictionaryKey: "ApexWorkspaceKey") as? String) ?? ""
     }
 
@@ -44,7 +46,7 @@ final class AppEnvironment {
             rootDir: documents.appendingPathComponent("databases", isDirectory: true).path
         )
         repository = channel == "prod"
-            ? WorkspaceRepository.prod(filesDir: documents, workspaceKey: workspaceKey)
+            ? WorkspaceRepository.prod(filesDir: documents, workspaceKey: bundleKey)
             : WorkspaceRepository.dev(filesDir: documents)
         reload()
     }

@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.example.enginehost.SduiEngineUiState
 import com.example.ui.NotificationTrayActions
 import com.example.ui.NotificationsTabContent
+import com.example.ui.scopeNotifications
 import com.example.ui.rememberMaxSheetHeight
 import com.example.ui.theme.MyApplicationTheme
 import org.junit.Assert.assertEquals
@@ -71,7 +72,8 @@ class NotificationsTabUiTest {
         uiState: SduiEngineUiState,
         actions: NotificationTrayActions = NotificationTrayActions(),
         showHeader: Boolean = true,
-        fillHeight: Boolean = true
+        fillHeight: Boolean = true,
+        workspaceScope: String? = null
     ) {
         composeRule.setContent {
             MyApplicationTheme {
@@ -79,10 +81,31 @@ class NotificationsTabUiTest {
                     uiState = uiState,
                     actions = actions,
                     showHeader = showHeader,
-                    fillHeight = fillHeight
+                    fillHeight = fillHeight,
+                    workspaceScope = workspaceScope
                 )
             }
         }
+    }
+
+    @Test
+    fun `the scoping rule keeps one workspace and passes everything through otherwise`() {
+        val all = NotificationSeed.demo(now)
+        val pos = all.filter { it.workspaceId == "acme_pos" }
+
+        assertEquals(pos.map { it.id }, scopeNotifications(all, "acme_pos").map { it.id })
+        assertEquals(all.map { it.id }, scopeNotifications(all, null).map { it.id })
+        assertTrue(scopeNotifications(all, "no_such_workspace").isEmpty())
+    }
+
+    @Test
+    fun `a workspace-scoped sheet lists only that workspace and drops the chip row`() {
+        val pos = NotificationSeed.demo(now).filter { it.workspaceId == "acme_pos" }
+        render(state(notifications = pos), showHeader = false, fillHeight = false, workspaceScope = "Apex POS Terminal")
+
+        composeRule.onNodeWithText("2 unread in Apex POS Terminal").assertIsDisplayed()
+        composeRule.onNodeWithText("Marketing Workspace", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("notifications_tab_filters").assertDoesNotExist()
     }
 
     @Test

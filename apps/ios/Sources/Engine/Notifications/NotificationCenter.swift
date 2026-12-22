@@ -182,6 +182,16 @@ public enum NotificationCenter {
         notifications.filter { $0.workspaceId == workspaceId && $0.isUnread }.count
     }
 
+    /// The feed a workspace-scoped surface shows: only that workspace's rows, or all of them
+    /// when `workspaceId` is nil (the Hub tab). Mirrors Android's `scopeNotifications`.
+    public static func scoped(
+        _ notifications: [WorkspaceNotification],
+        workspaceId: String?
+    ) -> [WorkspaceNotification] {
+        guard let workspaceId else { return notifications }
+        return notifications.filter { $0.workspaceId == workspaceId }
+    }
+
     /// Groups notifications by workspace, newest group first, newest notification first within
     /// a group. Read notifications remain visible, matching the reference tray.
     public static func group(_ notifications: [WorkspaceNotification]) -> [NotificationGroup] {

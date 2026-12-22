@@ -321,7 +321,8 @@ final class WorkspaceViewController: UIViewController {
                 UINavigationController(
                     rootViewController: WorkspaceShareViewController(
                         workspaceId: session.entry.id,
-                        workspaceTitle: session.entry.title
+                        workspaceTitle: session.entry.title,
+                        workspaceKey: session.entry.workspaceKey
                     )
                 ),
                 animated: true
@@ -329,7 +330,14 @@ final class WorkspaceViewController: UIViewController {
         case .reset: resetWorkspace()
         case .files: openFiles()
         case .notifications:
-            navigationController?.pushViewController(NotificationsViewController(), animated: true)
+            // Scoped to the open workspace: this is that workspace's feed, not the Hub's.
+            navigationController?.pushViewController(
+                NotificationsViewController(
+                    workspaceId: session.entry.id,
+                    workspaceTitle: session.entry.title
+                ),
+                animated: true
+            )
         case .about:
             present(UINavigationController(rootViewController: AboutViewController()), animated: true)
         case .diagnostics: showDiagnostics()
@@ -442,7 +450,7 @@ final class WorkspaceViewController: UIViewController {
     private func installUpdate(_ data: Data) throws {
         let filesDir = AppEnvironment.shared.filesDir
         if WorkspaceCipher.isEncrypted(data) {
-            guard let key = try? WorkspaceCipher.key(from: AppEnvironment.shared.workspaceKey) else {
+            guard let key = try? WorkspaceCipher.key(from: AppEnvironment.shared.bundleKey) else {
                 throw WorkspaceFormatError("this build has no workspace key, so a sealed update cannot be installed")
             }
             _ = try WorkspaceUpdate.store(

@@ -639,7 +639,9 @@ fun PosTerminalTab(
                         uiState = uiState,
                         viewModel = viewModel,
                         showHeader = false,
-                        fillHeight = false
+                        fillHeight = false,
+                        workspaceId = spec.tenantId,
+                        workspaceName = spec.displayName
                     )
                     ActiveHostOverlay.SHARE_WORKSPACE -> WorkspaceShareSheet(spec = spec)
                     ActiveHostOverlay.WORKSPACE_BACKUP -> WorkspaceBackupSheet(

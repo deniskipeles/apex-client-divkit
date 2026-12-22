@@ -52,7 +52,7 @@ class AboutSheetUiTest {
         val opened = mutableListOf<String>()
         composeRule.setContent { MyApplicationTheme { AboutSheet(onOpenLink = { opened += it }) } }
 
-        assertEquals(4, ABOUT_LINKS.size)
+        assertEquals(6, ABOUT_LINKS.size)
         ABOUT_LINKS.forEach { link ->
             composeRule.onNodeWithTag("about_link_${link.key}")
                 .performScrollTo()
@@ -79,6 +79,11 @@ class AboutSheetUiTest {
         assertEquals("https://discord.gg/JXfHSW46F6", byKey.getValue("discord").url)
         assertEquals("https://chat.whatsapp.com/BnTvgxKEHAb5rqdVWVBjef", byKey.getValue("whatsapp_community").url)
         assertEquals("https://whatsapp.com/channel/0029Vb8oKCIJuyAHJf3Q893p", byKey.getValue("whatsapp_channel").url)
+        assertEquals(
+            "https://www.facebook.com/profile.php?id=61598138450153",
+            byKey.getValue("facebook_page").url
+        )
+        assertEquals("https://facebook.com/groups/1539360564755134/", byKey.getValue("facebook_group").url)
         assertEquals("https://apexclient-terminal.pages.dev", byKey.getValue("website").url)
         assertTrue(ABOUT_LINKS.all { it.url.startsWith("https://") })
     }

@@ -59,6 +59,16 @@ final class NotificationCenterTests: XCTestCase {
         XCTAssertEqual(total, perWorkspace)
     }
 
+    func testScopedKeepsOnlyOneWorkspaceAndNilKeepsEverything() {
+        XCTAssertEqual(NotificationCenter.scoped(seed, workspaceId: nil), seed)
+        let workspace = seed.first!.workspaceId
+        let scoped = NotificationCenter.scoped(seed, workspaceId: workspace)
+        XCTAssertFalse(scoped.isEmpty)
+        XCTAssertTrue(scoped.allSatisfy { $0.workspaceId == workspace })
+        XCTAssertEqual(scoped.count, seed.filter { $0.workspaceId == workspace }.count)
+        XCTAssertTrue(NotificationCenter.scoped(seed, workspaceId: "no_such_workspace").isEmpty)
+    }
+
     func testMarkReadAffectsOnlyTheTargetNotification() {
         let target = seed.first { $0.isUnread }!
         let updated = NotificationCenter.markRead(seed, id: target.id)

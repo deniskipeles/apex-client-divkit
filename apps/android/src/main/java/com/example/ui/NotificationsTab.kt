@@ -24,6 +24,7 @@ import com.example.enginehost.SduiEngineViewModel
 import engine.icons.nativeIconVector
 import engine.notifications.NotificationCenter
 import engine.notifications.NotificationGroup
+import engine.notifications.WorkspaceNotification
 
 /**
  * Full-page workspace notifications tab.
@@ -41,27 +42,58 @@ fun NotificationsTab(
     viewModel: SduiEngineViewModel,
     showHeader: Boolean = true,
     /** `false` inside a bottom sheet: the sheet caps the height, so the feed must not fill it. */
-    fillHeight: Boolean = true
+    fillHeight: Boolean = true,
+    /** Non-null inside a workspace: the feed and mark-all-read cover that workspace only. */
+    workspaceId: String? = null,
+    workspaceName: String? = null
 ) {
-    val actions = rememberNotificationTrayActions(uiState, viewModel, onDismiss = {})
+    val scopedState = remember(uiState, workspaceId) {
+        uiState.copy(notifications = scopeNotifications(uiState.notifications, workspaceId))
+    }
+    val base = rememberNotificationTrayActions(scopedState, viewModel, onDismiss = {})
+    val actions = if (workspaceId == null) {
+        base
+    } else {
+        base.copy(
+            onMarkAllRead = {
+                viewModel.markWorkspaceNotificationsRead(workspaceId, workspaceName ?: workspaceId)
+            },
+            onSimulateIncoming = { viewModel.simulateIncomingNotification(workspaceId) }
+        )
+    }
     NotificationsTabContent(
-        uiState = uiState,
+        uiState = scopedState,
         actions = actions,
         showHeader = showHeader,
-        fillHeight = fillHeight
+        fillHeight = fillHeight,
+        workspaceScope = workspaceName?.takeIf { workspaceId != null }
     )
 }
 
 /**
+ * The feed a surface shows: every workspace on the launcher tab, one workspace inside a
+ * workspace's own sheet. Pure so the scoping rule is unit-testable without a view model.
+ */
+internal fun scopeNotifications(
+    notifications: List<WorkspaceNotification>,
+    workspaceId: String?
+): List<WorkspaceNotification> =
+    if (workspaceId == null) notifications else notifications.filter { it.workspaceId == workspaceId }
+
+/**
  * State-driven body of [NotificationsTab]. Rendering it directly with recording
  * [NotificationTrayActions] keeps the layout testable without a live view model.
+ *
+ * [workspaceScope] names the single workspace the feed is already filtered to; the chip row is
+ * dropped because there is nothing to switch between.
  */
 @Composable
 internal fun NotificationsTabContent(
     uiState: SduiEngineUiState,
     actions: NotificationTrayActions,
     showHeader: Boolean = true,
-    fillHeight: Boolean = true
+    fillHeight: Boolean = true,
+    workspaceScope: String? = null
 ) {
     val compact = LocalConfiguration.current.screenWidthDp < 600
     val now = remember(uiState.notifications) { engine.crypto.currentTimeMillis() }
@@ -90,6 +122,7 @@ internal fun NotificationsTabContent(
             workspaceCount = allGroups.size,
             settingsOpen = uiState.notificationSettingsOpen,
             showTitle = showHeader,
+            workspaceScope = workspaceScope,
             onMarkAllRead = actions.onMarkAllRead,
             onToggleSettings = actions.onToggleSettings
         )
@@ -102,7 +135,7 @@ internal fun NotificationsTabContent(
             )
         }
 
-        if (allGroups.isNotEmpty()) {
+        if (allGroups.isNotEmpty() && workspaceScope == null) {
             WorkspaceFilterRow(
                 groups = allGroups,
                 selectedWorkspaceId = workspaceFilter,
@@ -138,6 +171,7 @@ private fun NotificationsTabHeader(
     workspaceCount: Int,
     settingsOpen: Boolean,
     showTitle: Boolean,
+    workspaceScope: String?,
     onMarkAllRead: () -> Unit,
     onToggleSettings: () -> Unit
 ) {
@@ -174,6 +208,8 @@ private fun NotificationsTabHeader(
             }
             Text(
                 text = when {
+                    workspaceScope != null && totalUnread > 0 -> "$totalUnread unread in $workspaceScope"
+                    workspaceScope != null -> "No unread notifications in $workspaceScope"
                     totalUnread > 0 && workspaceCount > 0 ->
                         "$totalUnread unread across $workspaceCount ${if (workspaceCount == 1) "workspace" else "workspaces"}"
                     totalUnread > 0 -> "$totalUnread unread"

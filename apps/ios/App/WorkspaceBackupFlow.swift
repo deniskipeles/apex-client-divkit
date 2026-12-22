@@ -101,8 +101,9 @@ final class WorkspaceBackupViewController: UIViewController {
         dismiss(animated: true)
     }
 
-    private var workspaceKey: [UInt8]? {
-        let text = AppEnvironment.shared.workspaceKey
+    /// The `APXW` bundle key as bytes; nil in a build without one.
+    private var bundleKey: [UInt8]? {
+        let text = AppEnvironment.shared.bundleKey
         return text.isEmpty ? nil : try? WorkspaceCipher.key(from: text)
     }
 
@@ -124,7 +125,7 @@ final class WorkspaceBackupViewController: UIViewController {
                     cacheDir: cacheDir,
                     output: output,
                     passphrase: passphrase.isEmpty ? nil : passphrase,
-                    workspaceKey: self?.workspaceKey,
+                    workspaceKey: self?.bundleKey,
                     plain: plain
                 )
                 DispatchQueue.main.async {
@@ -160,7 +161,7 @@ final class WorkspaceBackupViewController: UIViewController {
                     filesDir: filesDir,
                     cacheDir: cacheDir,
                     passphrase: passphrase.isEmpty ? nil : passphrase,
-                    workspaceKey: self?.workspaceKey,
+                    workspaceKey: self?.bundleKey,
                     appId: WorkspaceProvisioner.currentAppId,
                     overwrite: overwrite
                 )

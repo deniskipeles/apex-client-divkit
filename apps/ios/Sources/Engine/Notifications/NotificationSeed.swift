@@ -87,6 +87,32 @@ public enum NotificationSeed {
                 target: NotificationTarget(type: "file", id: "product_roadmap.pdf")
             ),
 
+            // ---- APEX Owner (the kiosk demo tenant) ----
+            WorkspaceNotification(
+                id: "ntf_owner_1",
+                workspaceId: "owner_pos",
+                workspaceName: "APEX Owner",
+                workspaceIcon: "storefront",
+                title: "Shift handoff ready",
+                message: "Yesterday's till count is reconciled; open the Sales tab to review it.",
+                createdAt: nowMillis - 12 * minute,
+                type: .system,
+                target: NotificationTarget(type: "workspace", id: "owner_pos")
+            ),
+
+            // ---- BODA BODA (the motorbike demo tenant) ----
+            WorkspaceNotification(
+                id: "ntf_boda_1",
+                workspaceId: "motorbike",
+                workspaceName: "BODA BODA",
+                workspaceIcon: "delivery",
+                title: "Trip receipt logged",
+                message: "A 4.2 km ride was recorded and its fare added to today's expenses.",
+                createdAt: nowMillis - 34 * minute,
+                type: .assignment,
+                target: NotificationTarget(type: "workspace", id: "motorbike")
+            ),
+
             // ---- Support Desk ----
             WorkspaceNotification(
                 id: "ntf_sup_1",

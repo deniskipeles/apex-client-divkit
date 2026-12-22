@@ -45,6 +45,8 @@ val ABOUT_LINKS = listOf(
     AboutLink("discord", "Discord community", "https://discord.gg/JXfHSW46F6"),
     AboutLink("whatsapp_community", "WhatsApp community", "https://chat.whatsapp.com/BnTvgxKEHAb5rqdVWVBjef"),
     AboutLink("whatsapp_channel", "WhatsApp channel", "https://whatsapp.com/channel/0029Vb8oKCIJuyAHJf3Q893p"),
+    AboutLink("facebook_page", "Facebook page", "https://www.facebook.com/profile.php?id=61598138450153"),
+    AboutLink("facebook_group", "Facebook group", "https://facebook.com/groups/1539360564755134/"),
     AboutLink("website", "Website", "https://apexclient-terminal.pages.dev"),
 )
 

@@ -14,7 +14,7 @@ public struct AboutLink: Sendable, Equatable {
 }
 
 /// The community destinations the About screen offers. Mirrors the Android `ABOUT_LINKS` list;
-/// `AboutLinksTests` pins the same four URLs on both sides so the terminals stay in step.
+/// `AboutLinksTests` pins the same URLs on both sides so the terminals stay in step.
 public enum AboutLinks {
 
     public static let all: [AboutLink] = [
@@ -28,6 +28,16 @@ public enum AboutLinks {
             key: "whatsapp_channel",
             title: "WhatsApp channel",
             url: "https://whatsapp.com/channel/0029Vb8oKCIJuyAHJf3Q893p"
+        ),
+        AboutLink(
+            key: "facebook_page",
+            title: "Facebook page",
+            url: "https://www.facebook.com/profile.php?id=61598138450153"
+        ),
+        AboutLink(
+            key: "facebook_group",
+            title: "Facebook group",
+            url: "https://facebook.com/groups/1539360564755134/"
         ),
         AboutLink(key: "website", title: "ApexClient website", url: "https://apexclient-terminal.pages.dev")
     ]

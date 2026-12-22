@@ -7,20 +7,32 @@ import Engine
 /// The model is the shared engine `NotificationCenter`, so grouping and unread counts are the
 /// engine's rules rather than a second implementation in the host. `Foundation` also declares a
 /// `NotificationCenter`, so every call is qualified.
+///
+/// A `workspaceId` scopes the feed to one workspace: the workspace menu's Notifications entry
+/// shows only that workspace's rows, while the Hub tab (`workspaceId == nil`) shows every row.
 final class NotificationsViewController: UITableViewController {
 
     private var notifications: [WorkspaceNotification]
     private let nowMillis: Int64
+    private let workspaceId: String?
+    private let workspaceTitle: String?
 
     /// Fired whenever the unread count changes, so the Hub tab can badge itself.
     var onUnreadChange: ((Int) -> Void)?
 
     init(
         notifications: [WorkspaceNotification]? = nil,
-        nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+        nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+        workspaceId: String? = nil,
+        workspaceTitle: String? = nil
     ) {
         self.nowMillis = nowMillis
-        self.notifications = notifications ?? NotificationSeed.demo(nowMillis: nowMillis)
+        self.workspaceId = workspaceId
+        self.workspaceTitle = workspaceTitle
+        self.notifications = Engine.NotificationCenter.scoped(
+            notifications ?? NotificationSeed.demo(nowMillis: nowMillis),
+            workspaceId: workspaceId
+        )
         super.init(style: .insetGrouped)
     }
 
@@ -29,7 +41,7 @@ final class NotificationsViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Notifications"
+        title = workspaceTitle.map { "\($0) notifications" } ?? "Notifications"
         tableView.accessibilityIdentifier = "notifications_table"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "notification")
         navigationItem.rightBarButtonItem = UIBarButtonItem(
@@ -38,6 +50,7 @@ final class NotificationsViewController: UITableViewController {
             target: self,
             action: #selector(markAllRead)
         )
+        updateEmptyState()
         publishUnread()
     }
 
@@ -63,11 +76,32 @@ final class NotificationsViewController: UITableViewController {
     private func mutate(_ transform: ([WorkspaceNotification]) -> [WorkspaceNotification]) {
         notifications = transform(notifications)
         tableView.reloadData()
+        updateEmptyState()
         publishUnread()
     }
 
     @objc private func markAllRead() {
-        mutate(Engine.NotificationCenter.markAllRead)
+        guard let workspaceId else {
+            mutate(Engine.NotificationCenter.markAllRead)
+            return
+        }
+        mutate { Engine.NotificationCenter.markWorkspaceRead($0, workspaceId: workspaceId) }
+    }
+
+    /// A workspace can legitimately have nothing to report; say so instead of a blank table.
+    private func updateEmptyState() {
+        guard groups.isEmpty else {
+            tableView.backgroundView = nil
+            return
+        }
+        let label = UILabel()
+        label.text = workspaceTitle.map { "No notifications for \($0)" } ?? "No notifications"
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.textColor = .secondaryLabel
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.accessibilityIdentifier = "notifications_empty"
+        tableView.backgroundView = label
     }
 
     // MARK: - Table
