@@ -43,7 +43,7 @@ on:
         default: ''
         required: false
       drive_url:
-        description: Apex Drive base URL (blank uses the repo variable APEX_DRIVE_URL)
+        description: Apex Drive base URL, tenant-scoped (blank uses the repo variable APEX_DRIVE_URL)
         required: false
         type: string
       screenshot_base:
@@ -77,7 +77,7 @@ env:
   # The gallery is the Apex Drive: an upload returns a permanent public URL, so there is no
   # session to create, no CSRF gate and nothing that expires. `screenshot_base` keeps the older
   # session store available for a run that wants it, and is blank by default.
-  APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space' }}
+  APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space/tenant/apexkit-drive' }}
   APEX_DRIVE_TOKEN: ${{ secrets.APEX_DRIVE_TOKEN }}
   APEX_DRIVE_APP: 'https://apexkit-drive.pages.dev/'
   # A workspace path, not `runner.temp`: the runner context is not available in

@@ -35,7 +35,7 @@ on:
         required: false
         default: '15'
       drive_url:
-        description: 'Apex Drive base URL (blank uses APEX_DRIVE_URL)'
+        description: 'Apex Drive base URL, tenant-scoped (blank uses APEX_DRIVE_URL)'
         required: false
       screenshot_base:
         description: 'Session-store base URL (blank = publish to the Apex Drive)'
@@ -89,7 +89,7 @@ env:
   # studio URL moves on redeploy, so it is a repo variable with the current value as a fallback.
   # Screenshots go to the Apex Drive: a permanent public URL per file, so the gallery is just a
   # job-summary block of images and `screenshot_base` is only needed for the older session store.
-  APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space' }}
+  APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space/tenant/apexkit-drive' }}
   APEX_DRIVE_TOKEN: ${{ secrets.APEX_DRIVE_TOKEN }}
   APEX_DRIVE_APP: 'https://apexkit-drive.pages.dev/'
   # A workspace path, not `runner.temp`: the runner context is not available in
