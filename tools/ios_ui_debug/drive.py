@@ -22,12 +22,10 @@ Standard library only: the harness runs on a stock macOS runner with no extra pa
 from __future__ import annotations
 
 import json
-import mimetypes
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, Optional
