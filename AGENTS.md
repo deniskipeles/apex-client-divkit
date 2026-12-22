@@ -627,6 +627,15 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
   carries one. A tenant-scoped token reaches `/tenant/<id>/api/v1/…` and gets an empty `403` on the
   root routes; a tenant's own scripts live there too (`GET /tenant/<id>/api/v1/admin/scripts`
   answers `200` where the root answers `403`).
+- **"Rejected" is three different failures, and the size of `workspace.bin` is not one of them.**
+  The upload is a folder tree (~106 KB zipped, ~117 KB packed JSON) and the sealed bin is that
+  same JSON gzipped (~18 KB), so a "too small" bin is normal. `apps/gateway/scripts/probe-workspace-bin.mjs`
+  now prints the phone's own verdict — `accepted`, `workspace key expired on …`, `pinned to another
+  device (your App ID: …)`, `not a workspace bundle (…)` — by porting `WorkspaceBundleCodec.decodeAny`
+  (both shapes: packed `cards` array and dev-server `cards` object + `order`) and
+  `WorkspaceAccessPolicy`. `packWorkspaceUpload` applies `WorkspaceBundleCodec.validateManifest` at
+  upload time (id `[a-z0-9_]{2,40}`, `format` `apex.workspace/1`, array `capabilities`), so a
+  `workspace.json` a phone would refuse is a `422` instead of a published version.
 - **A proxy that rewrites `Host` puts `127.0.0.1` in every install link.** `originOf` prefers
   `x-forwarded-host`, then `Host`, then the bind address, and `GATEWAY_PUBLIC_URL` overrides the
   lot; cloudflared's default sets `Host` to the origin service, so the served `index.json`/`share`

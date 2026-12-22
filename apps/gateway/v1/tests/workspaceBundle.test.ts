@@ -42,6 +42,21 @@ function tree(overrides: Record<string, string | Uint8Array> = {}, root = 'owner
 const pack = (bytes: Uint8Array) => packWorkspaceUpload(bytes, unzipSync)
 
 describe('workspace bundle packing', () => {
+  it('refuses a manifest the handset would reject, at upload time', async () => {
+    // `WorkspaceBundleCodec.validateManifest` refuses these, so they are a 422 here rather than a
+    // published version that answers "Scan failed" on every phone.
+    for (const manifest of [
+      { id: 'Owner Pos', title: 'APEX Owner' },
+      { id: 'owner-pos', title: 'APEX Owner' },
+      { id: 'x', title: 'APEX Owner' },
+      { id: 'owner_pos', title: 'APEX Owner', format: 'apex-workspace/1' },
+      { id: 'owner_pos', title: 'APEX Owner', capabilities: 'scanner' },
+    ]) {
+      const bytes = tree({ 'workspace.json': JSON.stringify(manifest) })
+      await expect(pack(bytes)).rejects.toThrow(/invalid/)
+    }
+  })
+
   it('recognises the zip magic and packs the folder into one document', async () => {
     const bytes = tree()
     expect(isZip(bytes)).toBe(true)

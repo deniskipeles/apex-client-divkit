@@ -26,7 +26,8 @@ const bundle = (id: string, version: string) =>
   Buffer.from(
     JSON.stringify({
       format: 'apex-workspace/1',
-      manifest: { id, title: 'Demo', subtitle: 'bundle', version },
+      // The handset refuses a dash in manifest.id, so a fixture id normalises like a slug does.
+      manifest: { id: id.replace(/-/g, '_'), title: 'Demo', subtitle: 'bundle', version },
       hub: { card: { type: 'container', items: [] } },
       cards: [],
       collections: [],
