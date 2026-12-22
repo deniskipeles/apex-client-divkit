@@ -33,6 +33,7 @@
     "preview": "pnpm build:client && pnpm preview:client"
   },
   "dependencies": {
+    "fflate": "^0.8.2",
     "lucide-react": "^1.94.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

@@ -7,7 +7,8 @@
  * `<origin>/api/v1/run/gateway` as the base URL it is given.
  */
 import { GatewayError } from './errors'
-import { decoder, fromBase64, type Bytes } from './platform'
+import { decoder, encoder, fromBase64, type Bytes } from './platform'
+import { WorkspaceBundleError, decodeUploadEnvelope } from '../../../shared/workspace-bundle'
 import { authenticate, registerAccount } from './auth'
 import { requireAdminAccess, requireAdminUser, requireUser, sessionUser } from './session'
 import {
@@ -44,6 +45,9 @@ import {
   type GatewayContext,
 } from './service'
 import type { WebhookDelivery } from './types'
+
+/** A workspace folder zip may be larger than the packed document it becomes. */
+const MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 
 export interface GatewayRequest {
   method: string
@@ -143,7 +147,7 @@ export function parseMultipart(payload: Bytes, contentType: string): Part[] {
   return parts
 }
 
-/** Uploads accept multipart (the dashboard) or a raw JSON body (curl, CI). */
+/** Uploads accept multipart (the dashboard), a base64 JSON envelope (curl, CI) or a packed document. */
 async function readUpload(
   req: GatewayRequest,
   query: URLSearchParams,
@@ -152,11 +156,24 @@ async function readUpload(
   let version: unknown = query.get('version') ?? undefined
   let name: unknown = query.get('name') ?? undefined
   let notes: unknown = query.get('notes') ?? undefined
+  const raw = new Uint8Array(await req.arrayBuffer())
+  // A base64 envelope is a third larger than the archive it carries.
+  if (raw.length > MAX_UPLOAD_BYTES * 2) {
+    throw new GatewayError(413, `the upload is larger than ${MAX_UPLOAD_BYTES} bytes`)
+  }
+  const decoded = (bytes: Bytes, type = contentType) => {
+    try {
+      return decodeUploadEnvelope(bytes, type)
+    } catch (cause) {
+      if (cause instanceof WorkspaceBundleError) {
+        throw new GatewayError(422, cause.message, { issues: cause.issues })
+      }
+      throw cause
+    }
+  }
 
   if (contentType.includes('multipart/form-data')) {
-    const parts = parseMultipart(new Uint8Array(await req.arrayBuffer()), contentType)
-    const file = parts.find((part) => part.name === 'file')
-    if (!file) throw new GatewayError(422, 'missing "file" part')
+    const parts = parseMultipart(raw, contentType)
     const field = (key: string) => {
       const part = parts.find((entry) => entry.name === key)
       return part ? decoder.decode(part.data) : undefined
@@ -164,10 +181,25 @@ async function readUpload(
     version = field('version') ?? version
     name = field('name') ?? name
     notes = field('notes') ?? notes
-    return { bytes: file.data, version, name, notes }
+    // The archive itself travels base64: ApexKit re-encodes a binary body as UTF-8.
+    const encoded = field('bundle') ?? field('bundleBase64')
+    if (encoded) {
+      const envelope = decoded(encoder.encode(JSON.stringify({ bundleBase64: encoded })))
+      return { bytes: envelope.bytes, version, name, notes }
+    }
+    const file = parts.find((part) => part.name === 'file')
+    if (!file) throw new GatewayError(422, 'missing "file" part')
+    const envelope = decoded(file.data)
+    return { bytes: envelope.bytes, version, name, notes }
   }
 
-  return { bytes: new Uint8Array(await req.arrayBuffer()), version, name, notes }
+  const envelope = decoded(raw)
+  return {
+    bytes: envelope.bytes,
+    version: envelope.version ?? version,
+    name: envelope.name ?? name,
+    notes: envelope.notes ?? notes,
+  }
 }
 
 function originOf(req: GatewayRequest): string {
@@ -360,9 +392,9 @@ async function route(ctx: GatewayContext, req: GatewayRequest): Promise<Reply> {
         }
         if (method === 'POST') {
           const upload = await readUpload(req, query)
-          const { schema, notify: fanOut } = await publishSchema(ctx, uid, upload)
+          const { schema, structure, notify: fanOut } = await publishSchema(ctx, uid, upload)
           await notify(fanOut)
-          return json(schema, 201)
+          return json({ ...schema, structure }, 201)
         }
         throw new GatewayError(405, `${method} is not allowed on ${route}`)
       }

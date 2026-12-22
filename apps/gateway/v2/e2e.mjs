@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { decodeWorkspaceBin, workspaceKeyFrom } from '@apex/workspace-bin'
+import { strToU8, zipSync } from 'fflate'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '..', '..', '..')
@@ -61,6 +62,14 @@ function sameDocument(left, right) {
         ? Object.fromEntries(Object.keys(value).sort().map((entry) => [entry, canonical(value[entry])]))
         : value
   return JSON.stringify(canonical(JSON.parse(left))) === JSON.stringify(canonical(JSON.parse(right)))
+}
+
+/** The gateway stamps its own licence controls into the sealed bin, so compare around them. */
+function withoutControls(document) {
+  const parsed = JSON.parse(document)
+  delete parsed.manifest.access
+  delete parsed.manifest.urls
+  return parsed
 }
 
 async function call(path, init = {}, expected = 200) {
@@ -265,8 +274,26 @@ try {
   check('workspace.bin starts with the APXW magic', new TextDecoder().decode(bin.bytes.subarray(0, 4)) === 'APXW')
   check('workspace.bin is the versioned container', bin.bytes[4] === 1)
   const decrypted = await decodeWorkspaceBin(bin.bytes, key)
-  check('workspace.bin decrypts with the workspace key', sameDocument(decrypted, JSON.stringify(bundle)))
-  check('workspace.bin reports the same ETag as index.json', bin.headers.get('etag') === etag)
+  check(
+    'workspace.bin decrypts with the workspace key',
+    sameDocument(JSON.stringify(withoutControls(decrypted)), JSON.stringify(bundle)),
+  )
+  const sealed = JSON.parse(decrypted)
+  check(
+    'workspace.bin carries the licence controls from the app row',
+    sealed.manifest?.access?.workspaceUid === slug && typeof sealed.manifest?.access?.issuedAt === 'string',
+    JSON.stringify(sealed.manifest?.access),
+  )
+  check(
+    'workspace.bin points updates at this gateway',
+    String(sealed.manifest?.urls?.updates?.baseUrl ?? '').endsWith('/api/workspaces') &&
+      sealed.manifest?.urls?.updates?.slug === slug,
+    JSON.stringify(sealed.manifest?.urls),
+  )
+  const binEtag = bin.headers.get('etag')
+  check('workspace.bin answers its own ETag', Boolean(binEtag) && binEtag !== etag)
+  const binCached = await call(`/api/workspaces/${slug}/workspace.bin`, { headers: { 'if-none-match': binEtag } }, 304)
+  check('a matching If-None-Match answers 304 for the bin', binCached.status === 304)
 
   const byManifest = await call(`/api/workspaces/${manifestId}/index.json`, {}, 200)
   check('a slug resolves by manifest id too', byManifest.status === 200)
@@ -297,6 +324,67 @@ try {
   }, 201)).text)
   check('multipart upload takes the version field', second.version === '1.0.1')
   check('multipart upload takes the notes field', second.notes === 'second cut')
+
+  // --- zip upload (the workspace folder, the authoring path) ---------------------------------
+  const zipTree = zipSync({
+    'owner-pos/workspace.json': strToU8(JSON.stringify({
+      format: 'apex.workspace/1',
+      id: manifestId,
+      title: 'E2E zip',
+      version: '1.0.2',
+      cards: { dir: 'tools', order: ['home'] },
+      collections: { dir: 'collections', files: ['inventory.json'] },
+    })),
+    'owner-pos/card.json': strToU8(JSON.stringify({ card: { type: 'container', items: [] } })),
+    'owner-pos/tool_catalog.json': strToU8('{"tools":[]}'),
+    'owner-pos/tools/home.json': strToU8(JSON.stringify({ title: 'Home', body: { type: 'container', items: [] } })),
+    'owner-pos/collections/index.json': strToU8('{"collections":["inventory.json"]}'),
+    'owner-pos/collections/inventory.json': strToU8('{"name":"inventory","fields":[]}'),
+  })
+  const zipped = JSON.parse((await call(`/api/apps/${slug}/schemas?version=1.0.2`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ bundleBase64: Buffer.from(zipTree).toString('base64') }),
+  }, 201)).text)
+  check(
+    'a zip upload is scanned for its structure',
+    zipped.structure?.root === 'owner-pos' &&
+      zipped.structure?.cards?.[0] === 'home' &&
+      zipped.structure?.collections?.[0] === 'inventory',
+    JSON.stringify(zipped.structure),
+  )
+  await call(`/api/apps/${slug}/schemas/${zipped.id}/verify`, { method: 'POST' }, 200)
+  const zipDocument = JSON.parse((await call(`/api/workspaces/${slug}/index.json`, {}, 200)).text)
+  check(
+    'the served document is the packed bundle',
+    zipDocument.format === 'apex.workspace.bundle/1' &&
+      zipDocument.manifest?.id === manifestId &&
+      zipDocument.cards?.[0]?.name === 'home',
+    JSON.stringify(zipDocument.manifest),
+  )
+
+  const brokenZip = zipSync({ 'owner-pos/card.json': strToU8('{}') })
+  const refused = await call(`/api/apps/${slug}/schemas?version=9.9.9`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ bundleBase64: Buffer.from(brokenZip).toString('base64') }),
+  }, 422)
+  check(
+    'a zip with no workspace.json is refused with its issues',
+    (JSON.parse(refused.text).data?.issues ?? []).join(' ').includes('workspace.json'),
+    refused.text,
+  )
+
+  const rawZip = await call(`/api/apps/${slug}/schemas?version=9.9.8`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/zip' },
+    body: zipTree,
+  }, 422)
+  check(
+    'a raw zip is refused with the base64 instruction',
+    rawZip.text.includes('base64'),
+    rawZip.text,
+  )
 
   // --- webhooks -----------------------------------------------------------------------------
   const receiver = await startReceiver()

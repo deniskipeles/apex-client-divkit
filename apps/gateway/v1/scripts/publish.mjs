@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 /**
- * Uploads a workspace bundle to the gateway and, unless told otherwise, publishes it.
+ * Uploads a workspace to the gateway and, unless told otherwise, publishes it.
  *
  *   node apps/gateway/v1/scripts/publish.mjs \
  *     --app owner-pos \
- *     --bundle http://localhost:3000/api/workspaces/owner-pos/index.json \
- *     --version 1.4.0 --verify
+ *     --bundle apps/dev-server/client/public/workspaces/owner-pos \
+ *     --verify
  *
- * `--bundle` accepts a URL (the dev-server's `/index.json` is exactly the document the gateway
- * stores) or a local file. `--version` defaults to `manifest.version` in the bundle.
- * Environment: GATEWAY_URL (the edge function base, `<apexkit>/api/v1/run/gateway`) and
- * GATEWAY_ADMIN_TOKEN.
+ * `--bundle` takes the workspace **folder** (it is zipped here), a `.zip`, a packed `.json`, or a
+ * URL serving either. A folder/zip is what the gateway prefers: it scans the tree, so a missing
+ * card or collection is refused instead of shipped as a card that renders nothing.
+ * `--version` defaults to the manifest's version. Environment: GATEWAY_URL (the edge function
+ * base, `<apexkit>/api/v1/run/gateway`) and GATEWAY_ADMIN_TOKEN.
  */
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir, stat } from 'node:fs/promises'
+import { basename, join, relative, resolve, sep } from 'node:path'
+import { unzipSync, zipSync } from 'fflate'
 
 const args = process.argv.slice(2)
 const flag = (name, fallback) => {
@@ -36,35 +39,92 @@ if (!token) {
   process.exit(2)
 }
 if (!bundleSource || bundleSource === true) {
-  console.error('usage: publish.mjs --app <uid> --bundle <url|file> [--version v] [--verify] [--notes text]')
+  console.error('usage: publish.mjs --app <uid> --bundle <dir|zip|json|url> [--version v] [--verify] [--notes text]')
   process.exit(2)
 }
 
-const text = /^https?:\/\//.test(String(bundleSource))
-  ? await (await fetch(String(bundleSource))).text()
-  : await readFile(String(bundleSource), 'utf8')
-
-let manifest = {}
-try {
-  manifest = JSON.parse(text)?.manifest ?? {}
-} catch (cause) {
-  console.error(`bundle is not JSON: ${cause.message}`)
-  process.exit(2)
+async function readFolder(root) {
+  const files = {}
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) await walk(path)
+      else if (entry.isFile()) files[relative(root, path).split(sep).join('/')] = new Uint8Array(await readFile(path))
+    }
+  }
+  await walk(root)
+  return files
 }
 
-const parsed = JSON.parse(text)
-const metaVersion = parsed?.meta?.version
+async function load(source) {
+  if (/^https?:\/\//.test(source)) {
+    const response = await fetch(source)
+    if (!response.ok) throw new Error(`${source} answered ${response.status}`)
+    const type = response.headers.get('content-type') ?? ''
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    const zipped = /zip|octet-stream/.test(type) || (bytes[0] === 0x50 && bytes[1] === 0x4b)
+    return { bytes, kind: zipped ? 'zip' : 'json' }
+  }
+  const info = await stat(source)
+  if (info.isDirectory()) {
+    const root = resolve(source)
+    const prefix = basename(root)
+    const files = await readFolder(root)
+    return {
+      bytes: zipSync(Object.fromEntries(Object.entries(files).map(([name, bytes]) => [`${prefix}/${name}`, bytes]))),
+      kind: 'zip',
+    }
+  }
+  const bytes = new Uint8Array(await readFile(source))
+  return { bytes, kind: bytes[0] === 0x50 && bytes[1] === 0x4b ? 'zip' : 'json' }
+}
+
+/** The manifest document: a packed bundle itself, or the zip's workspace.json. */
+function manifestOf({ bytes, kind }) {
+  const decode = (data) => new TextDecoder().decode(data)
+  if (kind === 'json') {
+    try {
+      return JSON.parse(decode(bytes)) ?? {}
+    } catch (cause) {
+      console.error(`bundle is not JSON: ${cause.message}`)
+      process.exit(2)
+    }
+  }
+  let entries
+  try {
+    entries = unzipSync(bytes)
+  } catch (cause) {
+    console.error(`bundle is not a readable zip: ${cause.message}`)
+    process.exit(2)
+  }
+  const name = Object.keys(entries).find((entry) => entry.split('/').pop() === 'workspace.json')
+  if (!name) {
+    console.error('the zip has no workspace.json — zip the workspace folder itself')
+    process.exit(2)
+  }
+  try {
+    return JSON.parse(decode(entries[name])) ?? {}
+  } catch (cause) {
+    console.error(`workspace.json is not JSON: ${cause.message}`)
+    process.exit(2)
+  }
+}
+
+const loaded = await load(String(bundleSource))
+const document = manifestOf(loaded)
+const manifest = document.manifest ?? document
+const versionNode = manifest.version
 const derived =
-  (typeof parsed?.manifest?.version === 'string' && parsed.manifest.version) ||
-  (typeof parsed?.version === 'string' && parsed.version) ||
-  (metaVersion && typeof metaVersion.major === 'number'
-    ? `${metaVersion.major}.${metaVersion.minor ?? 0}.${metaVersion.patch ?? 0}`
+  (typeof versionNode === 'string' && versionNode) ||
+  (versionNode && typeof versionNode === 'object'
+    ? [versionNode.major, versionNode.minor, versionNode.patch].filter((part) => part !== undefined).join('.')
     : '')
 
-const uid = String(app === true || app === undefined ? manifest.id ?? parsed?.meta?.slug ?? '' : app)
+const uid = String(app === true || app === undefined ? manifest.id ?? '' : app)
 const version = String(flag('version', derived))
 if (!uid || !version) {
-  console.error('app uid and version are required (pass --app/--version when the bundle lacks them)')
+  console.error('app uid and version are required (pass --app/--version when the manifest lacks them)')
   process.exit(2)
 }
 
@@ -96,11 +156,22 @@ if (!apps.some((entry) => entry.uid === uid)) {
 response = await admin(`/api/apps/${uid}/schemas?version=${encodeURIComponent(version)}&notes=${encodeURIComponent(notes)}`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
-  body: text,
+  // Base64, because ApexKit re-encodes a binary request body as UTF-8 and a raw zip would
+  // arrive corrupted.
+  body: JSON.stringify({ bundleBase64: Buffer.from(loaded.bytes).toString('base64') }),
 })
 if (!response.ok) await fail(response, `upload ${version}`)
 const schema = await response.json()
 console.log(`uploaded ${uid} ${schema.version} (${schema.size} bytes, sha256 ${schema.sha256.slice(0, 12)})`)
+const scan = schema.structure
+if (scan) {
+  console.log(
+    `  scanned ${scan.source === 'zip' ? `${scan.files.length} files` : 'a packed document'} · ` +
+      `${scan.cards.length} cards · ${scan.collections.length} collections` +
+      (scan.root ? ` · root ${scan.root}/` : ''),
+  )
+  for (const warning of scan.warnings ?? []) console.log(`  warning: ${warning}`)
+}
 
 if (!verify) {
   console.log(`verify it with: POST /api/apps/${uid}/schemas/${schema.id}/verify`)

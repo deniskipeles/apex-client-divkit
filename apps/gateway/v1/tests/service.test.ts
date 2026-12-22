@@ -20,6 +20,13 @@ import {
 } from '../edge/src/service'
 
 const KEY_TEXT = 'a'.repeat(64)
+/** The gateway stamps its own licence controls into the sealed bin, so compare around them. */
+const withoutControls = (document: string) => {
+  const parsed = JSON.parse(document)
+  delete parsed.manifest.access
+  delete parsed.manifest.urls
+  return parsed
+}
 const bundle = (id: string, version: string) =>
   Buffer.from(
     JSON.stringify({
@@ -73,7 +80,11 @@ describe('publish → verify → serve', () => {
     const bin = await workspaceBin(ctx, 'owner-pos')
     expect(new TextDecoder().decode(bin.bin.subarray(0, 4))).toBe('APXW')
     const decrypted = await decodeWorkspaceBin(bin.bin, workspaceKeyFrom(KEY_TEXT)!)
-    expect(JSON.parse(decrypted)).toEqual(JSON.parse(bundle('owner_pos', '1.0.0').toString('utf8')))
+    const parsed = JSON.parse(decrypted)
+    expect(withoutControls(decrypted)).toEqual(JSON.parse(bundle('owner_pos', '1.0.0').toString('utf8')))
+    expect(parsed.manifest.access.workspaceUid).toBe('owner-pos')
+    expect(parsed.manifest.access.expiresAt ?? null).toBe(bin.app.expiresAt)
+    expect(parsed.manifest.urls.updates.slug).toBe('owner-pos')
   })
 
   it('records manifest.id so the handset id resolves as well as the slug', async () => {

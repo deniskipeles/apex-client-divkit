@@ -1,8 +1,14 @@
 import { renderSVG } from 'uqr'
+import { unzipSync } from 'fflate'
 import { GatewayError } from './errors'
 import type { Bytes } from './platform'
 import { sha256Hex, workspaceKeyFrom } from './sha256'
 import { sealWorkspaceBin, type Sealer } from './apexw'
+import {
+  WorkspaceBundleError,
+  injectWorkspaceControls,
+  packWorkspaceUpload,
+} from '../../../shared/workspace-bundle'
 import type {
   AppRecord,
   AppRepository,
@@ -280,9 +286,11 @@ export async function publishSchema(
   input: { bytes: Uint8Array; version: unknown; name?: unknown; notes?: unknown },
 ) {
   const app = await requireApp(ctx, uid)
-  const { parsed } = parseDocument(input.bytes)
+  const packed = await packUpload(input.bytes)
+  const bytes = new TextEncoder().encode(packed.document)
+  const { parsed } = parseDocument(bytes)
   const version = assertVersion(input.version || versionOf(parsed) || '')
-  const digest = sha256Hex(input.bytes)
+  const digest = sha256Hex(bytes)
 
   const existing = (await ctx.repo.listSchemas(uid)).find((schema) => schema.version === version)
   if (existing) {
@@ -291,14 +299,14 @@ export async function publishSchema(
     })
   }
 
-  const jsonFile = await ctx.repo.storeJson(input.bytes, `${uid}-${version}.json`)
+  const jsonFile = await ctx.repo.storeJson(bytes, `${uid}-${version}.json`)
   const schema = await ctx.repo.createSchema({
     appId: uid,
     name: String(input.name ?? `${uid} ${version}`).trim() || `${uid} ${version}`,
     version,
     jsonFile,
     sha256: digest,
-    size: input.bytes.length,
+    size: bytes.length,
     notes: String(input.notes ?? '').trim(),
     uploadedAt: ctx.now().toISOString(),
   })
@@ -310,6 +318,7 @@ export async function publishSchema(
 
   return {
     schema,
+    structure: packed.structure,
     notify: notifyEvent(ctx, app, 'schema.uploaded', {
       schemaId: schema.id,
       version: schema.version,
@@ -318,6 +327,18 @@ export async function publishSchema(
       manifestId: manifestId ?? app.manifestId,
       verified: false,
     }),
+  }
+}
+
+/** Packs a zip tree (or a legacy JSON document) and turns a bad tree into a 422 with its issues. */
+async function packUpload(bytes: Bytes) {
+  try {
+    return await packWorkspaceUpload(bytes, (data) => unzipSync(data))
+  } catch (cause) {
+    if (cause instanceof WorkspaceBundleError) {
+      throw httpError(422, cause.message, { issues: cause.issues })
+    }
+    throw cause
   }
 }
 
@@ -470,8 +491,25 @@ export async function workspaceBin(ctx: GatewayContext, slug: string) {
       "this gateway has no workspace key; set APEX_WORKSPACE_KEY (or the app's workspaceKey) to serve workspace.bin",
     )
   }
-  const text = await ctx.repo.readJson(schema)
-  return { app, schema, bin: await sealWorkspaceBin(text, key, ctx.sealer), etag: `"${schema.sha256}"` }
+  // Unpacked at upload, re-stamped here: expiry, plan and the manifest identity come from the
+  // app row so a stale upload cannot outlive its licence or claim another workspace's id.
+  const base = (ctx.publicUrl ?? '').replace(/\/+$/, '')
+  const controlled = injectWorkspaceControls(await ctx.repo.readJson(schema), {
+    uid: app.uid,
+    manifestId: app.manifestId,
+    expiresAt: app.expiresAt,
+    plan: app.plan,
+    // Stable, or every read would seal different bytes and the bin could never answer a 304.
+    issuedAt: app.publishedAt ?? app.createdAt,
+    baseUrl: base ? `${base}/api/workspaces` : null,
+    slug: app.uid,
+  })
+  return {
+    app,
+    schema,
+    bin: await sealWorkspaceBin(controlled, key, ctx.sealer),
+    etag: `"${sha256Hex(controlled)}"`,
+  }
 }
 
 export async function workspaceShare(ctx: GatewayContext, slug: string, origin: string) {

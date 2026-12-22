@@ -89,7 +89,23 @@ async function upsertScript(code) {
   return stored.id
 }
 
-const code = readFileSync(join(here, 'gateway.ts'), 'utf8')
+/**
+ * ApexKit stores one script, so the shared workspace packer is inlined here.
+ *
+ * `gateway.ts` imports `../shared/workspace-bundle` for `tsc`; the deployed body replaces that
+ * import with the module's source and its `export` keywords stripped. The replacement happens in
+ * place, after the `https://`/`node:` imports, because the sandbox only resolves imports that
+ * lead the file.
+ */
+function inlineShared(code) {
+  const pattern = /^import \{[^}]*\} from '\.\.\/shared\/workspace-bundle'\n/m
+  if (!pattern.test(code)) throw new Error('gateway.ts no longer imports ../shared/workspace-bundle')
+  const shared = readFileSync(join(here, '..', 'shared', 'workspace-bundle.ts'), 'utf8')
+    .replace(/^export /gm, '')
+  return code.replace(pattern, () => `// --- inlined shared/workspace-bundle.ts ---\n${shared}\n`)
+}
+
+const code = inlineShared(readFileSync(join(here, 'gateway.ts'), 'utf8'))
 await ensureCollections()
 const id = await upsertScript(code)
 

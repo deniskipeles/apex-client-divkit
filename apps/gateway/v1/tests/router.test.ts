@@ -11,6 +11,14 @@ const TOKEN = 'machine-token'
 const ORIGIN = 'http://127.0.0.1:8090'
 const BASE = `${ORIGIN}/api/v1/run/gateway`
 
+/** The gateway stamps its own licence controls into the sealed bin, so compare around them. */
+const withoutControls = (document: string) => {
+  const parsed = JSON.parse(document)
+  delete parsed.manifest.access
+  delete parsed.manifest.urls
+  return parsed
+}
+
 const bundle = (id: string, version: string) =>
   JSON.stringify({
     format: 'apex-workspace/1',
@@ -117,9 +125,11 @@ describe('edge router', () => {
 
     const bin = await handle(ctx, request('GET', '/api/workspaces/owner-pos/workspace.bin'))
     expect(bin.status).toBe(200)
-    expect(await decodeWorkspaceBin(bin.body as Uint8Array, workspaceKeyFrom(KEY_TEXT)!)).toBe(
-      bundle('owner-pos', '1.0.0'),
-    )
+    const decrypted = await decodeWorkspaceBin(bin.body as Uint8Array, workspaceKeyFrom(KEY_TEXT)!)
+    expect(withoutControls(decrypted)).toEqual(JSON.parse(bundle('owner-pos', '1.0.0')))
+    const sealed = JSON.parse(decrypted)
+    expect(sealed.manifest.access.workspaceUid).toBe('owner-pos')
+    expect(sealed.manifest.urls.updates.slug).toBe('owner-pos')
   })
 
   it('lists only verified workspaces in the catalogue', async () => {

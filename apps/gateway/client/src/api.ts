@@ -3,6 +3,15 @@ export type AppStatus = 'draft' | 'active' | 'expired' | 'revoked'
 export type RequestStatus = 'pending' | 'approved' | 'rejected'
 export type ComplaintStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
 
+function toBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const chunk = 0x8000
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk))
+  }
+  return btoa(binary)
+}
+
 export interface SessionUser {
   id: string
   email: string
@@ -54,6 +63,25 @@ export interface SchemaRecord {
   notes: string
   uploadedAt: string
 }
+
+/** The gateway's scan of the uploaded tree, echoed by the upload route. */
+export interface WorkspaceStructure {
+  source: 'zip' | 'json'
+  root: string | null
+  files: string[]
+  manifestId: string | null
+  title: string | null
+  version: string | null
+  hub: string | null
+  cards: string[]
+  collections: string[]
+  icons: string | null
+  errors: string[]
+  warnings: string[]
+  bytes: number
+}
+
+export type UploadedSchema = SchemaRecord & { structure?: WorkspaceStructure }
 
 export interface WebhookEndpoint {
   id: string
@@ -322,13 +350,14 @@ export function createApi(initialToken = '') {
         method: 'PATCH',
         body: JSON.stringify(body),
       }),
-    upload: (uid: string, file: File, version: string, notes: string, name = '') => {
-      const form = new FormData()
-      form.append('file', file)
-      form.append('version', version)
-      if (notes) form.append('notes', notes)
-      if (name) form.append('name', name)
-      return call<SchemaRecord>(`/api/apps/${encodeURIComponent(uid)}/schemas`, { method: 'POST', body: form })
+    upload: async (uid: string, file: File, version: string, notes: string, name = '') => {
+      // The archive travels base64: ApexKit decodes a request body as UTF-8 and re-encodes it,
+      // which rewrites every non-UTF-8 byte of a zip.
+      const bundleBase64 = toBase64(new Uint8Array(await file.arrayBuffer()))
+      return call<UploadedSchema>(`/api/apps/${encodeURIComponent(uid)}/schemas`, {
+        method: 'POST',
+        body: JSON.stringify({ bundleBase64, version, notes, name }),
+      })
     },
     /** The stored bundle, as text — the inspector parses it, so no JSON round-trip here. */
     downloadSchemaText: async (uid: string, id: string): Promise<string> => {

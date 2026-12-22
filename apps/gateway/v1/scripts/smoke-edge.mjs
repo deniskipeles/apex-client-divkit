@@ -122,8 +122,11 @@ const bytes = new Uint8Array(await bin.arrayBuffer())
 check('workspace.bin is an APXW container', bin.status === 200 && String.fromCharCode(...bytes.slice(0, 4)) === 'APXW')
 
 const { decodeWorkspaceBin, workspaceKeyFrom } = await import('@apex/workspace-bin')
-const decoded = await decodeWorkspaceBin(bytes, workspaceKeyFrom('a'.repeat(64)))
-check('the handset cipher opens the bundle', decoded === bundle)
+const decoded = JSON.parse(await decodeWorkspaceBin(bytes, workspaceKeyFrom('a'.repeat(64))))
+// The gateway stamps licence controls from its own row, so compare around them.
+const controls = decoded.manifest?.access ?? {}
+check('the handset cipher opens the bundle', Boolean(decoded.manifest?.id), JSON.stringify(controls))
+check('the sealed bundle carries the licence controls', Boolean(controls.expiresAt || controls.issuedAt), JSON.stringify(controls))
 
 const share = await (await call('/api/workspaces/smoke-pos/share')).json()
 check(

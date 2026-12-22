@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, FileJson, UploadCloud } from 'lucide-react'
+import { unzipSync } from 'fflate'
+import { AlertTriangle, FileArchive, FileJson, UploadCloud } from 'lucide-react'
+import type { WorkspaceStructure } from '../../../shared/workspace-bundle'
+import { packWorkspaceUpload } from '../../../shared/workspace-bundle'
 import type { Api, SchemaRecord } from '../api'
 import { Badge, Button, Field, Modal, TextArea, TextInput } from './ui'
 
 export const MAX_SCHEMA_BYTES = 5 * 1024 * 1024
+/** A workspace folder zip may be larger than the packed document it becomes. */
+export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 
 /** The fields a bundle is read for before it is sent anywhere. */
 export interface BundlePreview {
@@ -73,6 +78,7 @@ export function BundleUploadModal({
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<BundlePreview | null>(null)
+  const [scan, setScan] = useState<WorkspaceStructure | null>(null)
   const [invalid, setInvalid] = useState<string | null>(null)
   const [version, setVersion] = useState('')
   const [name, setName] = useState('')
@@ -86,6 +92,7 @@ export function BundleUploadModal({
     if (!open) return
     setFile(null)
     setPreview(null)
+    setScan(null)
     setInvalid(null)
     setVersion('')
     setName('')
@@ -98,9 +105,48 @@ export function BundleUploadModal({
     if (!candidate) return
     setInvalid(null)
     setPreview(null)
+    setScan(null)
     setFile(null)
-    if (!candidate.name.toLowerCase().endsWith('.json')) {
-      setInvalid('A bundle is a `.json` document.')
+    const lower = candidate.name.toLowerCase()
+
+    if (lower.endsWith('.zip')) {
+      if (candidate.size > MAX_UPLOAD_BYTES) {
+        setInvalid(`That zip is ${sizeLabel(candidate.size)}; the limit is ${sizeLabel(MAX_UPLOAD_BYTES)}.`)
+        return
+      }
+      let found: WorkspaceStructure
+      try {
+        // The gateway's own scanner, so the preview and the 422 cannot disagree.
+        const packed = await packWorkspaceUpload(new Uint8Array(await candidate.arrayBuffer()), unzipSync)
+        found = packed.structure
+      } catch (cause) {
+        const issues = (cause as { issues?: string[] }).issues
+        setInvalid(
+          issues?.length
+            ? issues.join(' ')
+            : `That is not a readable zip: ${cause instanceof Error ? cause.message : String(cause)}`,
+        )
+        return
+      }
+      setFile(candidate)
+      setScan(found)
+      setPreview({
+        format: 'apex.workspace/1',
+        manifestId: found.manifestId,
+        title: found.title,
+        version: found.version,
+        cards: found.cards.length,
+        collections: found.collections.length,
+        icons: found.icons ? 1 : null,
+      })
+      if (found.warnings.length) setInvalid(found.warnings.join(' '))
+      if (found.version) setVersion(found.version)
+      if (found.title) setName(found.title)
+      return
+    }
+
+    if (!lower.endsWith('.json')) {
+      setInvalid('Upload the workspace folder as a `.zip`, or a packed `.json` bundle.')
       return
     }
     if (candidate.size > MAX_SCHEMA_BYTES) {
@@ -130,11 +176,15 @@ export function BundleUploadModal({
     setBusy(true)
     try {
       const uploaded = await api.upload(uid, file, version.trim(), notes.trim(), name.trim())
+      const scanned = uploaded.structure
+      const summary = scanned
+        ? `${scanned.source === 'zip' ? `${scanned.files.length} files · ` : ''}${scanned.cards.length} cards · ${scanned.collections.length} collections`
+        : ''
       if (publishNow) {
         await api.verify(uid, uploaded.id)
-        onDone(`v${uploaded.version} uploaded and published`)
+        onDone(`v${uploaded.version} uploaded and published${summary ? ` — ${summary}` : ''}`)
       } else {
-        onDone(`v${uploaded.version} uploaded — verify it to serve it`)
+        onDone(`v${uploaded.version} uploaded${summary ? ` — ${summary}` : ''} — verify it to serve it`)
       }
       onClose()
     } catch (cause) {
@@ -148,7 +198,7 @@ export function BundleUploadModal({
     <Modal
       open={open}
       title="Upload a workspace bundle"
-      subtitle={`${uid} · a plain JSON bundle, sealed to APXW on read`}
+      subtitle={`${uid} · a workspace folder .zip (or a packed .json), sealed to APXW on read`}
       onClose={onClose}
       wide
       footer={
@@ -156,7 +206,11 @@ export function BundleUploadModal({
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={submit} disabled={busy || !file || !version.trim()}>
+          <Button
+            variant="primary"
+            onClick={submit}
+            disabled={busy || !file || !version.trim() || Boolean(invalid)}
+          >
             {busy ? 'uploading…' : publishNow ? 'Upload & publish' : 'Upload'}
           </Button>
         </>
@@ -186,15 +240,17 @@ export function BundleUploadModal({
         >
           <UploadCloud size={22} className="text-violet-300" />
           <p className="text-sm text-slate-200">
-            {file ? file.name : 'Drop the workspace `.json` here, or click to browse'}
+            {file ? file.name : 'Drop the workspace folder .zip here, or click to browse'}
           </p>
           <p className="text-[11px] text-slate-500">
-            {file ? `${sizeLabel(file.size)} of ${sizeLabel(MAX_SCHEMA_BYTES)}` : 'JSON object, up to 5 MB'}
+            {file
+              ? `${sizeLabel(file.size)} · ${scan ? `${scan.files.length} files scanned` : 'packed JSON'}`
+              : `workspace.json + card.json + tools/ + collections/ · zip up to ${sizeLabel(MAX_UPLOAD_BYTES)}`}
           </p>
           <input
             ref={inputRef}
             type="file"
-            accept="application/json,.json"
+            accept=".zip,.json,application/zip,application/json"
             className="hidden"
             onChange={(event) => void take(event.target.files?.[0])}
           />
@@ -210,8 +266,9 @@ export function BundleUploadModal({
         {preview && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
             <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-300">
-              <FileJson size={14} className="text-violet-300" />
-              Bundle preview
+              {scan ? <FileArchive size={14} className="text-violet-300" /> : <FileJson size={14} className="text-violet-300" />}
+              {scan ? 'Scanned workspace tree' : 'Bundle preview'}
+              {scan?.root && <Badge tone="muted">{scan.root}/</Badge>}
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] sm:grid-cols-3">
               <div>
@@ -239,6 +296,32 @@ export function BundleUploadModal({
                 <dd className="text-slate-200">{preview.icons ?? '—'}</dd>
               </div>
             </dl>
+
+            {scan && (
+              <div className="mt-3 space-y-2">
+                {scan.errors.length === 0 ? (
+                  <p className="text-[11px] text-emerald-300">Structure verified locally; the gateway re-scans it.</p>
+                ) : (
+                  <ul className="space-y-0.5 text-[11px] text-rose-300">
+                    {scan.errors.map((issue) => (
+                      <li key={issue}>• {issue}</li>
+                    ))}
+                  </ul>
+                )}
+                <details className="rounded-lg border border-slate-800/70 bg-ink-950/40 px-2.5 py-1.5">
+                  <summary className="cursor-pointer text-[11px] text-slate-400">
+                    {scan.files.length} files
+                  </summary>
+                  <ul className="mt-1.5 max-h-40 space-y-0.5 overflow-auto font-mono text-[10px] text-slate-400">
+                    {scan.files.map((name) => (
+                      <li key={name} className="truncate">
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+            )}
           </div>
         )}
 
@@ -396,7 +479,9 @@ export function BundleInspectorModal({
                     key={String(card.id ?? index)}
                     className="flex items-center justify-between gap-2 rounded-lg border border-slate-800/70 bg-slate-900/50 px-2.5 py-1.5 text-[11px]"
                   >
-                    <span className="truncate text-slate-200">{String(card.id ?? card.title ?? `#${index}`)}</span>
+                    <span className="truncate text-slate-200">
+                      {String(card.name ?? card.id ?? card.title ?? `#${index}`)}
+                    </span>
                     <span className="shrink-0 text-slate-500">{String(card.title ?? '')}</span>
                   </li>
                 ))}
@@ -419,7 +504,10 @@ export function BundleInspectorModal({
                       {String(collection.name ?? `#${index}`)}
                     </span>
                     <span className="shrink-0 text-slate-500">
-                      {Array.isArray(collection.fields) ? `${collection.fields.length} fields` : ''}
+                      {(() => {
+                        const fields = (collection.schema as Record<string, unknown> | undefined)?.fields ?? collection.fields
+                        return Array.isArray(fields) ? `${fields.length} fields` : ''
+                      })()}
                     </span>
                   </li>
                 ))}

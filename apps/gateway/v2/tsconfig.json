@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["gateway.ts", "globals.d.ts"]
+  "include": ["gateway.ts", "globals.d.ts", "../shared/workspace-bundle.ts"]
 }

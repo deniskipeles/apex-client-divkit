@@ -26,6 +26,14 @@
  */
 import { Hono } from 'https://esm.sh/hono@4.6.14'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
+// Inlined into the deployed script by `deploy.mjs`: ApexKit stores one file, so a relative import
+// only exists for `tsc` here.
+import {
+  WorkspaceBundleError,
+  decodeUploadEnvelope,
+  injectWorkspaceControls,
+  packWorkspaceUpload,
+} from '../shared/workspace-bundle'
 
 // --- lazily resolved remote modules -----------------------------------------------------------
 
@@ -34,6 +42,7 @@ type GcmFactory = (key: Uint8Array, nonce: Uint8Array) => { encrypt(plain: Uint8
 interface Sealer {
   gzipSync(input: Uint8Array): Uint8Array
   gcm: GcmFactory
+  unzipSync(input: Uint8Array): Record<string, Uint8Array>
 }
 
 const memo = <T,>(load: () => Promise<T>): (() => Promise<T>) => {
@@ -44,13 +53,13 @@ const memo = <T,>(load: () => Promise<T>): (() => Promise<T>) => {
   }
 }
 
-/** fflate (gzip) and @noble/ciphers (AES-256-GCM), fetched only when a bin is sealed. */
+/** fflate (gzip/unzip) and @noble/ciphers (AES-256-GCM), fetched only when one is needed. */
 const sealer = memo(async (): Promise<Sealer> => {
   const [fflate, aes] = await Promise.all([
     import('https://esm.sh/fflate@0.8.2'),
     import('https://esm.sh/@noble/ciphers@1.2.0/aes'),
   ])
-  return { gzipSync: fflate.gzipSync, gcm: aes.gcm }
+  return { gzipSync: fflate.gzipSync, gcm: aes.gcm, unzipSync: fflate.unzipSync }
 })
 
 /** uqr, fetched only when a share panel asks for a QR. */
@@ -186,6 +195,8 @@ const COMPLAINTS = 'complaints'
 const COLLECTIONS = [APPS, SCHEMAS, REQUESTS, COMPLAINTS]
 const PER_PAGE = 200
 const MAX_SCHEMA_BYTES = 5 * 1024 * 1024
+/** A workspace folder zip may be larger than the packed document it becomes. */
+const MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 const UID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,48}$/
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -1252,29 +1263,43 @@ async function deleteAppRecord(uid: string) {
   return { deleted: true as const, notify }
 }
 
+/** Packs a zip tree (or a legacy JSON document) and turns a bad tree into a 422 with its issues. */
+async function packUpload(bytes: Uint8Array) {
+  try {
+    return await packWorkspaceUpload(bytes, async (data) => (await sealer()).unzipSync(data))
+  } catch (cause) {
+    if (cause instanceof WorkspaceBundleError) {
+      fail(422, cause.message, { issues: cause.issues })
+    }
+    throw cause
+  }
+}
+
 async function publishSchemaRecord(
   base: string,
   uid: string,
   input: { bytes: Uint8Array; version: unknown; name?: unknown; notes?: unknown },
 ) {
   const app = await requireApp(uid)
-  const { parsed } = parseDocument(input.bytes)
+  const packed = await packUpload(input.bytes)
+  const bytes = encoder.encode(packed.document)
+  const { parsed } = parseDocument(bytes)
   const version = assertVersion(input.version || versionOf(parsed) || '')
-  const digest = sha256Hex(input.bytes)
+  const digest = sha256Hex(bytes)
 
   const existing = (await listSchemas(uid)).find((schema) => schema.version === version)
   if (existing) {
     fail(409, `version ${version} already exists (${existing.id}); bump the version`, { schemaId: existing.id })
   }
 
-  const jsonFile = await storeJson(input.bytes, `${uid}-${version}.json`)
+  const jsonFile = await storeJson(bytes, `${uid}-${version}.json`)
   const schema = await createSchema({
     appId: uid,
     name: String(input.name ?? `${uid} ${version}`).trim() || `${uid} ${version}`,
     version,
     jsonFile,
     sha256: digest,
-    size: input.bytes.length,
+    size: bytes.length,
     notes: String(input.notes ?? '').trim(),
     uploadedAt: new Date().toISOString(),
   })
@@ -1284,6 +1309,7 @@ async function publishSchemaRecord(
 
   return {
     schema,
+    structure: packed.structure,
     notify: notifyEvent(app, 'schema.uploaded', {
       schemaId: schema.id,
       version: schema.version,
@@ -1474,8 +1500,19 @@ async function workspaceBin(settings: Settings, slug: string) {
       "this gateway has no workspace key; set APEX_WORKSPACE_KEY (or the app's workspaceKey) to serve workspace.bin",
     )
   }
-  const document = await readJson(schema)
-  return { app, schema, bin: await sealWorkspaceBin(document, key), etag: `"${schema.sha256}"` }
+  // Unpacked at upload, re-stamped here: expiry, plan and the manifest identity come from the
+  // app row so a stale upload cannot outlive its licence or claim another workspace's id.
+  const controlled = injectWorkspaceControls(await readJson(schema), {
+    uid: app.uid,
+    manifestId: app.manifestId,
+    expiresAt: app.expiresAt,
+    plan: app.plan,
+    // Stable, or every read would seal different bytes and the bin could never answer a 304.
+    issuedAt: app.publishedAt ?? app.createdAt,
+    baseUrl: `${settings.publicUrl}/api/workspaces`,
+    slug: app.uid,
+  })
+  return { app, schema, bin: await sealWorkspaceBin(controlled, key), etag: `"${sha256Hex(controlled)}"` }
 }
 
 async function workspaceShare(settings: Settings, slug: string) {
@@ -1893,18 +1930,28 @@ function parseMultipart(payload: Uint8Array, contentType: string): Part[] {
   return parts
 }
 
-/** Uploads accept multipart (the dashboard) or a raw JSON body (curl, CI). */
+/** Uploads accept multipart (the dashboard), a base64 JSON envelope (curl, CI) or a packed document. */
 async function readUpload(c: Context): Promise<{ bytes: Uint8Array; version: unknown; name: unknown; notes: unknown }> {
   const contentType = (c.req.header('content-type') ?? '').toLowerCase()
   let version: unknown = c.req.query('version') ?? undefined
   let name: unknown = c.req.query('name') ?? undefined
   let notes: unknown = c.req.query('notes') ?? undefined
-  const bytes = new Uint8Array(await c.req.arrayBuffer())
+  const raw = new Uint8Array(await c.req.arrayBuffer())
+  // A base64 envelope is a third larger than the archive it carries.
+  if (raw.length > MAX_UPLOAD_BYTES * 2) {
+    fail(413, `the upload is larger than ${MAX_UPLOAD_BYTES} bytes`)
+  }
+  const decoded = (bytes: Uint8Array, type = contentType) => {
+    try {
+      return decodeUploadEnvelope(bytes, type)
+    } catch (cause) {
+      if (cause instanceof WorkspaceBundleError) fail(422, cause.message, { issues: cause.issues })
+      throw cause
+    }
+  }
 
   if (contentType.includes('multipart/form-data')) {
-    const parts = parseMultipart(bytes, contentType)
-    const file = parts.find((part) => part.name === 'file')
-    if (!file) fail(422, 'missing "file" part')
+    const parts = parseMultipart(raw, contentType)
     const field = (key: string) => {
       const part = parts.find((entry) => entry.name === key)
       return part ? decoder.decode(part.data) : undefined
@@ -1912,10 +1959,25 @@ async function readUpload(c: Context): Promise<{ bytes: Uint8Array; version: unk
     version = field('version') ?? version
     name = field('name') ?? name
     notes = field('notes') ?? notes
-    return { bytes: file.data, version, name, notes }
+    // The archive itself travels base64: ApexKit re-encodes a binary body as UTF-8.
+    const encoded = field('bundle') ?? field('bundleBase64')
+    if (encoded) {
+      const envelope = decoded(encoder.encode(JSON.stringify({ bundleBase64: encoded })))
+      return { bytes: envelope.bytes, version, name, notes }
+    }
+    const file = parts.find((part) => part.name === 'file')
+    if (!file) fail(422, 'missing "file" part')
+    const envelope = decoded(file.data)
+    return { bytes: envelope.bytes, version, name, notes }
   }
 
-  return { bytes, version, name, notes }
+  const envelope = decoded(raw)
+  return {
+    bytes: envelope.bytes,
+    version: envelope.version ?? version,
+    name: envelope.name ?? name,
+    notes: envelope.notes ?? notes,
+  }
 }
 
 const renderQr = async (url: string): Promise<string> => (await qrRenderer())(url)
@@ -2225,9 +2287,9 @@ app.post('/api/apps/:uid/schemas', async (c) => {
   assertOwns(caller, await requireApp(c.req.param('uid')))
   const { base } = caller
   const upload = await readUpload(c)
-  const { schema, notify: fanOut } = await publishSchemaRecord(base, c.req.param('uid'), upload)
+  const { schema, structure, notify: fanOut } = await publishSchemaRecord(base, c.req.param('uid'), upload)
   await notify(fanOut)
-  return c.json(schema, 201)
+  return c.json({ ...schema, structure }, 201)
 })
 
 app.get('/api/apps/:uid/schemas/:schemaId/download', async (c) => {

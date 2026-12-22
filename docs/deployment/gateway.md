@@ -157,6 +157,12 @@ then `urls.tunnel + /workspaces`; it tries `<base>/<slug>/workspace.bin` and fal
 
 ## 6. Publish
 
+Upload the **workspace folder**, not a hand-written document. The gateway unzips it, scans the
+tree (`workspace.json`, `card.json`, `tools/<card>.json`, `collections/*.json`), packs every part
+into one `apex.workspace.bundle/1` document and refuses a tree that is missing a card, a
+collection, the hub or a readable manifest — a `422` carrying `data.issues` instead of a version
+that renders an empty screen. The dashboard's upload dialog takes the same `.zip`.
+
 ```bash
 GATEWAY=https://apexkit.example.com/api/v1/run/gateway
 TOKEN=$(openssl rand -hex 24)          # must equal GATEWAY_ADMIN_TOKEN on the deployment
@@ -165,20 +171,47 @@ curl -fsS -X POST "$GATEWAY/api/apps/owner-pos" \
   -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"uid":"owner-pos","name":"Owner POS"}'
 
+# the folder itself; --bundle also takes a .zip, a packed .json or a URL
+pnpm gateway:publish --app owner-pos \
+  --bundle apps/dev-server/client/public/workspaces/owner-pos --verify
+```
+
+The same over `curl`, from the folder's parent. The archive travels **base64**, because ApexKit
+decodes a request body as UTF-8 and re-encodes it — a raw zip arrives with every non-UTF-8 byte
+replaced (a 276-byte archive arrived as 320), so `application/zip` is refused with that
+instruction:
+
+```bash
+(cd apps/dev-server/client/public/workspaces && zip -qr /tmp/owner-pos.zip owner-pos)
+python3 -c 'import base64,json,sys; print(json.dumps({"bundleBase64": base64.b64encode(open("/tmp/owner-pos.zip","rb").read()).decode()}))' \
+  > /tmp/owner-pos.json
 curl -fsS -X POST "$GATEWAY/api/apps/owner-pos/schemas?version=1.7.0" \
   -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  --data-binary @apps/dev-server/client/public/workspaces/acme-pos/index.json
-
+  --data-binary @/tmp/owner-pos.json
 curl -fsS -X POST "$GATEWAY/api/apps/owner-pos/schemas/<schemaId>/verify" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-```bash
-GATEWAY_URL=https://apexkit.example.com/api/v1/run/gateway \
-GATEWAY_ADMIN_TOKEN=$TOKEN \
-  pnpm gateway:publish --app owner-pos \
-    --bundle apps/dev-server/client/public/workspaces/acme-pos/index.json --verify
-```
+The envelope also takes `version`, `name` and `notes`, and a bare base64 body works too. A packed
+`.json` document is still accepted for compatibility (`content-type: application/json` with the
+document itself); it is stored byte-for-byte and the upload answer warns that its tree was not
+verified.
+
+### What the gateway injects before sealing
+
+`workspace.bin` is built from the stored document at read time, and the **licence controls come
+from the app row, never from the upload**:
+
+- `manifest.id` is set to the app's manifest id, so a bundle cannot claim another workspace.
+- `manifest.access` is replaced with `{issuedAt, workspaceUid, expiresAt, plan, allowPeerShare}`;
+  `expiresAt`/`plan` mirror `expires_at`/`plan` on the `apps` record (the same values `appStatus`
+  enforces on the read path), and `allowPeerShare` is preserved from the author.
+- `manifest.urls.updates` becomes `{baseUrl: <origin>/api/workspaces, slug}`, so an applied update
+  keeps pointing at the gateway it came from.
+
+The sealed bytes are therefore **not** byte-equal to the upload — `index.json` is (the dev import
+path serves the packed document as uploaded). Change the app's expiry and the next `workspace.bin`
+read carries the new value with no re-upload.
 
 `publish.mjs` reads `GATEWAY_URL` as the **edge base** (`…/api/v1/run/gateway`), not the
 workspace base.
