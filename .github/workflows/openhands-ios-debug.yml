@@ -42,8 +42,12 @@ on:
         description: Space-separated scenario files (blank runs the bundled set)
         default: ''
         required: false
+      drive_url:
+        description: Apex Drive base URL (blank uses the repo variable APEX_DRIVE_URL)
+        required: false
+        type: string
       screenshot_base:
-        description: Screenshot store base URL (blank uses the repo variable SCREENSHOT_BASE)
+        description: Session-store base URL (blank = publish to the Apex Drive instead)
         default: ''
         required: false
 
@@ -70,7 +74,14 @@ env:
   # run is still going (`/view/<session>`). The Lightning studio URL changes whenever the studio
   # is redeployed, so it lives here and in the repo variable `SCREENSHOT_BASE` rather than in a
   # script; `workflow_dispatch` overrides it for a one-off run. Blank disables publishing.
-  SCREENSHOT_BASE: ${{ inputs.screenshot_base || vars.SCREENSHOT_BASE || 'https://8000-01kxf82n6kajcjrh28xvk3bhq5-app.studios.litng.ai' }}
+  # The gallery is the Apex Drive: an upload returns a permanent public URL, so there is no
+  # session to create, no CSRF gate and nothing that expires. `screenshot_base` keeps the older
+  # session store available for a run that wants it, and is blank by default.
+  APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space' }}
+  APEX_DRIVE_TOKEN: ${{ secrets.APEX_DRIVE_TOKEN }}
+  APEX_DRIVE_APP: 'https://apexkit-drive.pages.dev/'
+  SHOTS_LEDGER: ${{ runner.temp }}/screenshots.json
+  SCREENSHOT_BASE: ${{ inputs.screenshot_base || vars.SCREENSHOT_BASE }}
   # One gallery per run *and* attempt, so a re-run does not mix into the failed attempt's album.
   SCREENSHOT_SESSION: run-${{ github.run_id }}-${{ github.run_attempt }}
 
@@ -117,13 +128,25 @@ jobs:
 
       # The gallery is created before the expensive steps so the link exists in the job summary
       # from the start, and `continue-on-error` keeps a dead store from failing a debug build.
-      - name: Create the screenshot gallery
+      - name: Check the screenshot gallery
         id: shots
         continue-on-error: true
         run: |
           set -o pipefail
+          if [ -n "$APEX_DRIVE_TOKEN" ]; then
+            # Nothing to create on the drive: a file URL is stable the moment it is uploaded.
+            if python3 -m tools.ios_ui_debug drive ping --url "$APEX_DRIVE_URL"; then
+              echo "drive=$APEX_DRIVE_URL" >> "$GITHUB_OUTPUT"
+              {
+                echo "### 📸 Screenshots"
+                echo
+                echo "Each scenario's step frames are published to the [Apex Drive]($APEX_DRIVE_APP) as they are taken, and land in this page when the run ends."
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
           if [ -z "$SCREENSHOT_BASE" ]; then
-            echo "No SCREENSHOT_BASE: screenshots stay in the artifact only."
+            echo "No drive token and no SCREENSHOT_BASE: screenshots stay in the artifact only."
             exit 0
           fi
           document=$(python3 -m tools.ios_ui_debug session \
@@ -240,6 +263,13 @@ jobs:
           if [ -z "$scenarios" ]; then
             scenarios="tools/ios_ui_debug/scenarios/smoke.json tools/ios_ui_debug/scenarios/apex_pos_tools.json tools/ios_ui_debug/scenarios/hub_about.json"
           fi
+          publish=()
+          if [ -n "$APEX_DRIVE_TOKEN" ]; then
+            publish=(--drive-url "$APEX_DRIVE_URL" --ledger "$SHOTS_LEDGER")
+          elif [ -n "${{ steps.shots.outputs.upload_url }}" ]; then
+            publish=(--upload-url "${{ steps.shots.outputs.upload_url }}" \
+              --upload-view-url "${{ steps.shots.outputs.view_url }}")
+          fi
           status=0
           for scenario in $scenarios; do
             echo "::group::scenario $scenario"
@@ -250,8 +280,7 @@ jobs:
               --artifacts apps/ios/build/ios-ui-artifacts \
               --build-setting "APEX_CHANNEL=$APEX_CHANNEL" \
               --build-setting "APEX_APP_KEY=$APEX_APP_KEY" \
-              --upload-url "${{ steps.shots.outputs.upload_url }}" \
-              --upload-view-url "${{ steps.shots.outputs.view_url }}" \
+              "${publish[@]}" \
               || status=$?
             echo "::endgroup::"
           done
@@ -275,13 +304,24 @@ jobs:
       # `final-state.png` and the launcher screenshot are written outside a scenario directory,
       # so the streamed uploader never saw them. Publish the rest; never fail the build over it.
       - name: Publish the remaining screenshots
-        if: always() && steps.shots.outputs.upload_url != ''
+        if: always() && (env.APEX_DRIVE_TOKEN != '' || steps.shots.outputs.upload_url != '')
         continue-on-error: true
         run: |
-          python3 -m tools.ios_ui_debug upload \
-            apps/ios/build/ios-ui-artifacts \
-            apps/ios/build/launcher.png \
-            --base "$SCREENSHOT_BASE" --session "$SCREENSHOT_SESSION"
+          if [ -n "$APEX_DRIVE_TOKEN" ]; then
+            # The watcher streamed each scenario's steps; this adds `final-state.png`, the
+            # launcher frame and anything a scenario wrote after its last step.
+            python3 -m tools.ios_ui_debug drive upload \
+              apps/ios/build/ios-ui-artifacts \
+              apps/ios/build/launcher.png \
+              --url "$APEX_DRIVE_URL" --ledger "$SHOTS_LEDGER"
+            python3 -m tools.ios_ui_debug drive summary \
+              --ledger "$SHOTS_LEDGER" --drive-app "$APEX_DRIVE_APP" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 -m tools.ios_ui_debug upload \
+              apps/ios/build/ios-ui-artifacts \
+              apps/ios/build/launcher.png \
+              --base "$SCREENSHOT_BASE" --session "$SCREENSHOT_SESSION"
+          fi
 
       - name: Upload the debug build
         if: always()

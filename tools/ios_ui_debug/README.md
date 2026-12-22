@@ -103,41 +103,63 @@ rendered (`Mode: HYBRID`, `ACTIVE TERMINAL CAPABILITIES`).
 reports with the debug build. `workflow_dispatch` takes a `scenarios` input to run a different
 set.
 
-## Live screenshots
+## Live screenshots (Apex Drive)
 
-The step PNGs can be published to a small Flask store while the run is still going, so a human
-watches `/view/<session>` instead of downloading the artifact afterwards:
+Step PNGs are published to an **Apex Drive** — an ApexKit instance plus the
+[drive UI](https://apexkit-drive.pages.dev/) — as the scenario runs, and the workflow appends the
+gallery to its job summary:
 
 ```bash
-BASE=https://8000-xxxx.studios.litng.ai
-SID=run-123-1
+export APEX_DRIVE_URL=https://<your-instance>     # ApexKit base URL
+export APEX_DRIVE_TOKEN=<bearer token>            # a drive login's token
 
-# 1. one gallery per run
-python3 -m tools.ios_ui_debug session --base "$BASE" --session "$SID"   # upload_url + view_url
-
-# 2. publish as the run goes: the XCUITest writes `step_NN.png` after every step, and the
-#    watcher posts each one as it appears
+python3 -m tools.ios_ui_debug drive ping --url "$APEX_DRIVE_URL"
 python3 -m tools.ios_ui_debug run tools/ios_ui_debug/scenarios/smoke.json \
-  --app path/to/ApexClient.app \
-  --upload-url "$BASE/api/upload/$SID" --upload-view-url "$BASE/view/$SID"
-
-# 3. sweep what the watcher never saw (final-state.png, a launcher screenshot, an agent's captures)
-python3 -m tools.ios_ui_debug upload build/ios-ui-artifacts build/launcher.png \
-  --base "$BASE" --session "$SID"
+  --app path/to/ApexClient.app --drive-url "$APEX_DRIVE_URL" --ledger build/shots.json
+python3 -m tools.ios_ui_debug drive upload build/ios-ui-artifacts build/launcher.png \
+  --url "$APEX_DRIVE_URL" --ledger build/shots.json          # whatever the watcher missed
+python3 -m tools.ios_ui_debug drive summary --ledger build/shots.json \
+  --drive-app https://apexkit-drive.pages.dev/ >> "$GITHUB_STEP_SUMMARY"
 ```
+
+The contract, all of it verified against a real ApexKit (`v0.1.0-beta.3`):
+
+| Route | Auth | Used for |
+| --- | --- | --- |
+| `POST /api/v1/storage/upload` (multipart `file`) | Bearer | `{"id", "url", "filename"}` |
+| `GET /api/v1/storage/file/<filename>` | **none** | the image itself, `?thumb=360x&format=webp` resizes |
+| `GET /api/v1/storage/files` | none | the listing, `original_name` keeps the posted name |
+| `GET /api/v1/auth/me` | Bearer | `drive ping`: 200 with the account, 401 without |
+
+Why this beats a session store: a file URL is permanent and public, so nothing has to be created
+first, nothing expires, and the summary can embed the images directly (GitHub renders them).
+Only the *upload* needs the token, which is why a token is a secret and a gallery link is not.
 
 Behaviour worth knowing:
 
-- **Every POST sends `Origin`.** The Lightning router in front of the studio answers
-  `403 no_access` ("Open its address directly, then try again") to a POST whose `Origin` is not
-  the app's own host — a CSRF gate, not auth. A bare `curl -X POST` fails exactly the same way.
+- **The token is the only setup.** It is a drive login's token: open the drive, sign in, and read
+  `apex_token` from `localStorage` (or take `?token=…` off the URL the drive hands you after
+  login). The workflows read it from the `APEX_DRIVE_TOKEN` secret; when it is absent they fall
+  back to the artifact upload and the run is unchanged.
 - **Published names carry the scenario** (`smoke-20261222-1--step_02.png`). Every scenario writes
-  `step_01.png`, and the gallery is one flat directory, so without the prefix the last scenario
-  would overwrite the first. The gallery sorts by filename, which is why the prefix is the
-  scenario folder and not a counter.
-- **The service converts PNG to WebP** (quality 70) when Pillow is installed — it is, per
-  `/healthz`. Screenshots land as `.webp` and `.png` uploads of the same step do not double up.
-- **Publishing can never fail a debug run.** Session creation and uploads retry a cold start
-  three times, log and give up; `--upload-url` is simply not passed when no store is configured.
-- The store has **no auth** — the URL is the secret. Do not publish screenshots that show tokens
-  or personal data, and rotate by redeploying the studio if a URL leaks.
+  `step_01.png`, and a drive listing is one flat namespace, so without the prefix the second
+  scenario overwrote the first. The drive keeps the posted name as `original_name`.
+- **A published name is never posted twice.** The ledger (`--ledger`) is per run, so the final
+  sweep skips the frames the watcher already streamed and only adds `final-state.png`, the
+  launcher frame and anything written after the last step.
+- **Publishing never fails a debug run.** Uploads retry a cold start three times, then log and
+  give up; `actions/upload-artifact` still carries everything.
+
+### The older session store (opt-in)
+
+`session` / `upload` / `run --upload-url` talk to the Flask store behind a Lightning studio
+instead. It works, but it needs a session created up front and the studio router gates writes:
+
+- a POST without `Origin: <the app's own origin>` answers `403 no_access` ("Open its address
+  directly, then try again"), so a plain `curl -X POST` or `urllib` request fails;
+- the session document is built from the request, so it comes back `http://` and the client has to
+  rebase it on the `https://` base it was given;
+- the gallery is a session that lives on the studio, so it disappears when the studio is
+  redeployed.
+
+Both workflows still honour `screenshot_base` for it; leave it blank to use the drive.

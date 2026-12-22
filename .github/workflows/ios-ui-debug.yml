@@ -34,8 +34,11 @@ on:
         description: 'Model calls per minute (free tier budget)'
         required: false
         default: '15'
+      drive_url:
+        description: 'Apex Drive base URL (blank uses APEX_DRIVE_URL)'
+        required: false
       screenshot_base:
-        description: 'Screenshot store base URL (blank uses SCREENSHOT_BASE)'
+        description: 'Session-store base URL (blank = publish to the Apex Drive)'
         required: false
         default: ''
   # Same rule as the Android job: only a change that can reach the app runs a macOS runner.
@@ -84,7 +87,13 @@ env:
   APEX_APP_KEY: c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000
   # The gallery the agent's screenshots land in; same store the debug build publishes to. The
   # studio URL moves on redeploy, so it is a repo variable with the current value as a fallback.
-  SCREENSHOT_BASE: ${{ inputs.screenshot_base || vars.SCREENSHOT_BASE || 'https://8000-01kxf82n6kajcjrh28xvk3bhq5-app.studios.litng.ai' }}
+  # Screenshots go to the Apex Drive: a permanent public URL per file, so the gallery is just a
+  # job-summary block of images and `screenshot_base` is only needed for the older session store.
+  APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space' }}
+  APEX_DRIVE_TOKEN: ${{ secrets.APEX_DRIVE_TOKEN }}
+  APEX_DRIVE_APP: 'https://apexkit-drive.pages.dev/'
+  SHOTS_LEDGER: ${{ runner.temp }}/screenshots.json
+  SCREENSHOT_BASE: ${{ inputs.screenshot_base || vars.SCREENSHOT_BASE }}
   SCREENSHOT_SESSION: run-${{ github.run_id }}-${{ github.run_attempt }}
   MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
   STEPS: ${{ inputs.steps || '20' }}
@@ -150,13 +159,24 @@ jobs:
 
       # Created before the agent starts so the link is in the summary while it is still driving
       # the app; the screenshots themselves are published once the agent exits.
-      - name: Create the screenshot gallery
+      - name: Check the screenshot gallery
         id: shots
         continue-on-error: true
         run: |
           set -o pipefail
+          if [ -n "$APEX_DRIVE_TOKEN" ]; then
+            if python3 -m tools.ios_ui_debug drive ping --url "$APEX_DRIVE_URL"; then
+              echo "drive=$APEX_DRIVE_URL" >> "$GITHUB_OUTPUT"
+              {
+                echo "### 📸 Screenshots"
+                echo
+                echo "The agent's captures are published to the [Apex Drive]($APEX_DRIVE_APP) and listed here when the run ends."
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
           if [ -z "$SCREENSHOT_BASE" ]; then
-            echo "No SCREENSHOT_BASE: screenshots stay in the artifact only."
+            echo "No drive token and no SCREENSHOT_BASE: screenshots stay in the artifact only."
             exit 0
           fi
           document=$(python3 -m tools.ios_ui_debug session \
@@ -296,12 +316,22 @@ jobs:
       # The agent's own captures (`99-final.png` and whatever the portal saved) plus the build
       # log screenshot. Publishing is a side channel: it can never fail the job.
       - name: Publish the screenshots
-        if: always() && steps.shots.outputs.upload_url != ''
+        if: always() && (env.APEX_DRIVE_TOKEN != '' || steps.shots.outputs.upload_url != '')
         continue-on-error: true
         run: |
-          python3 -m tools.ios_ui_debug upload \
-            apps/ios/build/ui-debug \
-            --base "$SCREENSHOT_BASE" --session "$SCREENSHOT_SESSION"
+          if [ -n "$APEX_DRIVE_TOKEN" ]; then
+            python3 -m tools.ios_ui_debug drive upload \
+              apps/ios/build/ui-debug \
+              apps/ios/build/ios-ui-artifacts \
+              apps/ios/build/launcher.png \
+              --url "$APEX_DRIVE_URL" --ledger "$SHOTS_LEDGER" --prefix agent
+            python3 -m tools.ios_ui_debug drive summary \
+              --ledger "$SHOTS_LEDGER" --drive-app "$APEX_DRIVE_APP" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 -m tools.ios_ui_debug upload \
+              apps/ios/build/ui-debug \
+              --base "$SCREENSHOT_BASE" --session "$SCREENSHOT_SESSION"
+          fi
 
       - name: Upload screenshots, logs and the agent report
         if: always()
