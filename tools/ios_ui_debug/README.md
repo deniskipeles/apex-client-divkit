@@ -99,5 +99,45 @@ rendered (`Mode: HYBRID`, `ACTIVE TERMINAL CAPABILITIES`).
 ## CI
 
 `.github/workflows/openhands-ios-debug.yml` builds the dev app, launches it once, then runs
-`smoke.json` and `apex_pos_tools.json` through this harness and uploads the reports with the
-debug build. `workflow_dispatch` takes a `scenarios` input to run a different set.
+`smoke.json`, `apex_pos_tools.json` and `hub_about.json` through this harness and uploads the
+reports with the debug build. `workflow_dispatch` takes a `scenarios` input to run a different
+set.
+
+## Live screenshots
+
+The step PNGs can be published to a small Flask store while the run is still going, so a human
+watches `/view/<session>` instead of downloading the artifact afterwards:
+
+```bash
+BASE=https://8000-xxxx.studios.litng.ai
+SID=run-123-1
+
+# 1. one gallery per run
+python3 -m tools.ios_ui_debug session --base "$BASE" --session "$SID"   # upload_url + view_url
+
+# 2. publish as the run goes: the XCUITest writes `step_NN.png` after every step, and the
+#    watcher posts each one as it appears
+python3 -m tools.ios_ui_debug run tools/ios_ui_debug/scenarios/smoke.json \
+  --app path/to/ApexClient.app \
+  --upload-url "$BASE/api/upload/$SID" --upload-view-url "$BASE/view/$SID"
+
+# 3. sweep what the watcher never saw (final-state.png, a launcher screenshot, an agent's captures)
+python3 -m tools.ios_ui_debug upload build/ios-ui-artifacts build/launcher.png \
+  --base "$BASE" --session "$SID"
+```
+
+Behaviour worth knowing:
+
+- **Every POST sends `Origin`.** The Lightning router in front of the studio answers
+  `403 no_access` ("Open its address directly, then try again") to a POST whose `Origin` is not
+  the app's own host — a CSRF gate, not auth. A bare `curl -X POST` fails exactly the same way.
+- **Published names carry the scenario** (`smoke-20261222-1--step_02.png`). Every scenario writes
+  `step_01.png`, and the gallery is one flat directory, so without the prefix the last scenario
+  would overwrite the first. The gallery sorts by filename, which is why the prefix is the
+  scenario folder and not a counter.
+- **The service converts PNG to WebP** (quality 70) when Pillow is installed — it is, per
+  `/healthz`. Screenshots land as `.webp` and `.png` uploads of the same step do not double up.
+- **Publishing can never fail a debug run.** Session creation and uploads retry a cold start
+  three times, log and give up; `--upload-url` is simply not passed when no store is configured.
+- The store has **no auth** — the URL is the secret. Do not publish screenshots that show tokens
+  or personal data, and rotate by redeploying the studio if a URL leaks.

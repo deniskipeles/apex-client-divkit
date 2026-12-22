@@ -42,6 +42,10 @@ on:
         description: Space-separated scenario files (blank runs the bundled set)
         default: ''
         required: false
+      screenshot_base:
+        description: Screenshot store base URL (blank uses the repo variable SCREENSHOT_BASE)
+        default: ''
+        required: false
 
 permissions:
   contents: read
@@ -62,6 +66,13 @@ env:
   PROJECT: ApexClient.xcodeproj
   DERIVED_DATA: build/DerivedData
   BUNDLE_ID: io.apexkit.client.terminal
+  # The Flask store that turns the step screenshots into a gallery a human can watch while the
+  # run is still going (`/view/<session>`). The Lightning studio URL changes whenever the studio
+  # is redeployed, so it lives here and in the repo variable `SCREENSHOT_BASE` rather than in a
+  # script; `workflow_dispatch` overrides it for a one-off run. Blank disables publishing.
+  SCREENSHOT_BASE: ${{ inputs.screenshot_base || vars.SCREENSHOT_BASE || 'https://8000-01kxf82n6kajcjrh28xvk3bhq5-app.studios.litng.ai' }}
+  # One gallery per run *and* attempt, so a re-run does not mix into the failed attempt's album.
+  SCREENSHOT_SESSION: run-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
   ios:
@@ -103,6 +114,27 @@ jobs:
           swift --version
           xcodebuild -version
           python3 --version
+
+      # The gallery is created before the expensive steps so the link exists in the job summary
+      # from the start, and `continue-on-error` keeps a dead store from failing a debug build.
+      - name: Create the screenshot gallery
+        id: shots
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if [ -z "$SCREENSHOT_BASE" ]; then
+            echo "No SCREENSHOT_BASE: screenshots stay in the artifact only."
+            exit 0
+          fi
+          document=$(python3 -m tools.ios_ui_debug session \
+            --base "$SCREENSHOT_BASE" --session "$SCREENSHOT_SESSION") || exit 0
+          echo "$document" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("upload_url=" + d["upload_url"]); print("view_url=" + d["view_url"])' >> "$GITHUB_OUTPUT"
+          view=$(echo "$document" | python3 -c 'import json,sys; print(json.load(sys.stdin)["view_url"])')
+          {
+            echo "### 🔍 Live screenshots"
+            echo
+            echo "[Watch this run]($view) — refreshed as each scenario step lands."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # The bundles are generated, not committed: `apps/ios/Workspaces` is gitignored and
       # `apps/dev-server/client/public/workspaces` is the single copy, so the engine tests that
@@ -218,6 +250,8 @@ jobs:
               --artifacts apps/ios/build/ios-ui-artifacts \
               --build-setting "APEX_CHANNEL=$APEX_CHANNEL" \
               --build-setting "APEX_APP_KEY=$APEX_APP_KEY" \
+              --upload-url "${{ steps.shots.outputs.upload_url }}" \
+              --upload-view-url "${{ steps.shots.outputs.view_url }}" \
               || status=$?
             echo "::endgroup::"
           done
@@ -237,6 +271,17 @@ jobs:
           if [ -d build/ios-ui-artifacts ]; then
             cp -R build/ios-ui-artifacts build/artifacts/ui || true
           fi
+
+      # `final-state.png` and the launcher screenshot are written outside a scenario directory,
+      # so the streamed uploader never saw them. Publish the rest; never fail the build over it.
+      - name: Publish the remaining screenshots
+        if: always() && steps.shots.outputs.upload_url != ''
+        continue-on-error: true
+        run: |
+          python3 -m tools.ios_ui_debug upload \
+            apps/ios/build/ios-ui-artifacts \
+            apps/ios/build/launcher.png \
+            --base "$SCREENSHOT_BASE" --session "$SCREENSHOT_SESSION"
 
       - name: Upload the debug build
         if: always()

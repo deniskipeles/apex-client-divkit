@@ -1548,6 +1548,21 @@ authoring client with every tool wired, and a prod build has no bundles to launc
   DerivedData keys on the lockfile plus `github.run_id` with a shared prefix, so each run
   restores the newest DerivedData and builds incrementally. Keying DerivedData on the sources
   makes the cache miss on every push, which defeats a warm run.
+- **Screenshots stream to a gallery while the run is going.**
+  `tools/ios_ui_debug/screenshots.py` (stdlib only) posts each `step_NN.png` as the XCUITest
+  writes it, so a human watches `<base>/view/run-<run_id>-<attempt>` instead of downloading the
+  artifact afterwards. The base URL moves whenever the Lightning studio is redeployed, so it lives
+  in the workflow `env`, overridable by the `SCREENSHOT_BASE` repo variable and the
+  `screenshot_base` dispatch input; a blank value disables publishing entirely. Two facts cost a
+  debugging round each: the **Lightning router answers `403 no_access` ("Open its address
+  directly, then try again") to any POST without an `Origin` header** — a CSRF gate, not auth,
+  and a bare `curl -X POST` hits it too — and the session document comes back with `http://` URLs
+  built from the request, so the client rebases them on the base it was given. Published names
+  carry the scenario folder (`smoke-<stamp>--step_02.png`) because every scenario writes
+  `step_01.png` into one flat gallery that sorts by filename. Uploads retry a cold start and then
+  log and give up: the side channel never fails the build, and the artifact still has everything.
+  `tools/ios_ui_debug/README.md` documents the flags and the two subcommands (`session`,
+  `upload`).
 
 ### Path prefixes on macOS (the `/var` symlink)
 

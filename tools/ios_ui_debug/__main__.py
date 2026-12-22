@@ -8,6 +8,8 @@ snapshots into a report with the failing step's visible tree.
     python3 -m tools.ios_ui_debug list
     python3 -m tools.ios_ui_debug run tools/ios_ui_debug/scenarios/smoke.json \\
         --app apps/ios/build/Build/Products/Debug-iphonesimulator/ApexClient.app
+    python3 -m tools.ios_ui_debug session --base "$SCREENSHOT_BASE" --session run-123
+    python3 -m tools.ios_ui_debug upload build/ios-ui-artifacts --base "$SCREENSHOT_BASE" --session run-123
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import scenario as scenarios
-from . import simctl, xcode
+from . import screenshots, simctl, xcode
 from .scenario import ScenarioError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -45,6 +47,27 @@ def command_scenarios(_: argparse.Namespace) -> int:
         scenario = scenarios.load(path)
         print(f"{path.name}: {scenario['name']} ({len(scenario['steps'])} steps)")
     return 0
+
+
+def command_session(args: argparse.Namespace) -> int:
+    """Create (or reuse) the run's gallery and print its URLs as JSON."""
+    identifier = args.session or screenshots.session_id(args.run_id or str(int(time.time())))
+    document = screenshots.create_session(args.base, identifier)
+    if not document:
+        return 1
+    print(json.dumps(document))
+    return 0
+
+
+def command_upload(args: argparse.Namespace) -> int:
+    """Bulk-upload images (or a directory tree of them) into one session."""
+    document = screenshots.create_session(args.base, args.session)
+    if not document:
+        return 1
+    uploader = screenshots.Uploader(document["upload_url"], document.get("view_url"))
+    count = screenshots.upload_paths(uploader, [Path(path) for path in args.paths])
+    _log(f"uploaded {count} image(s) to {document.get('view_url')}")
+    return 0 if count or not uploader.failed else 1
 
 
 def command_run(args: argparse.Namespace) -> int:
@@ -78,6 +101,15 @@ def command_run(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     log_path = out_dir / "xcodebuild-test.log"
 
+    watcher: Optional[screenshots.DirectoryWatcher] = None
+    if args.upload_url:
+        uploader = screenshots.Uploader(args.upload_url, args.upload_view_url)
+        watcher = screenshots.DirectoryWatcher(
+            out_dir, uploader, interval=args.upload_interval, prefix=out_dir.name
+        )
+        watcher.start()
+        _log(f"publishing screenshots to {args.upload_view_url or args.upload_url}")
+
     _log(f"running scenario {scenario['name']}")
     run = xcode.run_ui_scenario(
         project=Path(args.project),
@@ -90,6 +122,8 @@ def command_run(args: argparse.Namespace) -> int:
         build_settings=build_settings,
     )
 
+    if watcher is not None:
+        watcher.stop()
     simctl.log_show(device, predicate='process == "ApexClient"', target=out_dir / "app.log")
     report = scenarios.verify(scenario, out_dir)
     if not run.ok:
@@ -102,6 +136,8 @@ def command_run(args: argparse.Namespace) -> int:
 
     if not report.ok:
         simctl.screenshot(device, out_dir / "final-state.png")
+        if watcher is not None:
+            watcher.sweep()
         _log(f"FAILED after {scenarios.elapsed(started)}: {report.failure or 'see report'}")
         _log(f"artifacts: {out_dir}")
         for step in report.steps:
@@ -141,7 +177,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="xcodebuild setting, e.g. APEX_CHANNEL=dev (repeatable)",
     )
     run.add_argument("--print-report", action="store_true", help="print the report JSON")
+    run.add_argument(
+        "--upload-url",
+        help="screenshot session's upload URL; every step PNG is published as it appears",
+    )
+    run.add_argument("--upload-view-url", help="gallery URL, logged with each upload")
+    run.add_argument("--upload-interval", type=float, default=1.0, help="poll interval (seconds)")
     run.set_defaults(func=command_run)
+
+    session = subparsers.add_parser("session", help="create the screenshot gallery for a run")
+    session.add_argument("--base", required=True, help="screenshot service base URL")
+    session.add_argument("--session", help="session id (default: run-<run-id>)")
+    session.add_argument("--run-id", help="CI run id, used to derive the session id")
+    session.set_defaults(func=command_session)
+
+    upload = subparsers.add_parser("upload", help="upload images into a session")
+    upload.add_argument("paths", nargs="+", help="files or directories of images")
+    upload.add_argument("--base", required=True, help="screenshot service base URL")
+    upload.add_argument("--session", required=True, help="session id")
+    upload.set_defaults(func=command_upload)
 
     return parser
 
