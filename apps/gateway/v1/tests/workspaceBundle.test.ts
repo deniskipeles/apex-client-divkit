@@ -41,6 +41,27 @@ function tree(overrides: Record<string, string | Uint8Array> = {}, root = 'owner
 
 const pack = (bytes: Uint8Array) => packWorkspaceUpload(bytes, unzipSync)
 
+describe('licence injection', () => {
+  const document = (id: string) =>
+    JSON.stringify({ manifest: { format: 'apex.workspace/1', id, title: 'Demo' }, hub: {}, cards: [] })
+
+  it('stamps the app row identity when the handset accepts it', () => {
+    const controlled = JSON.parse(
+      injectWorkspaceControls(document('authored_id'), { uid: 'owner-pos', manifestId: 'owner_pos' }),
+    )
+    expect(controlled.manifest.id).toBe('owner_pos')
+    expect(controlled.manifest.access.workspaceUid).toBe('owner-pos')
+  })
+
+  it('leaves the authored id when the row carries one the handset refuses', () => {
+    // A legacy dashed manifest id would make `validateManifest` reject the whole bundle.
+    const controlled = JSON.parse(
+      injectWorkspaceControls(document('authored_id'), { uid: 'owner-pos', manifestId: 'owner-pos' }),
+    )
+    expect(controlled.manifest.id).toBe('authored_id')
+  })
+})
+
 describe('workspace bundle packing', () => {
   it('refuses a manifest the handset would reject, at upload time', async () => {
     // `WorkspaceBundleCodec.validateManifest` refuses these, so they are a 422 here rather than a

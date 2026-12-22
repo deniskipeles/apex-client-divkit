@@ -287,6 +287,19 @@ node apps/gateway/scripts/probe-workspace-bin.mjs <url|--file path> \
 packed bundle is ~117 KB of JSON, which gzip seals to ~18 KB. A small `workspace.bin` is normal;
 the probe's `contents` line is what proves the cards and collections survived.
 
+### The app row's identity and key beat the bundle
+
+Two dashboard fields are stamped into every sealed `workspace.bin`, so a wrong value there breaks
+every install while the upload looks fine:
+
+- **Manifest id** — must be `[a-z0-9_]{2,40}` (the handset's `WorkspaceBundleCodec.validateManifest`).
+  `test-1` is refused with a `422` and a `suggestion` (`test_1`); a legacy row that carries a dashed
+  id no longer poisons the bundle, because `injectWorkspaceControls` keeps the authored id in that
+  case. An empty field is right: the id is read from the uploaded tree.
+- **Workspace key** — an app's own key **beats** `APEX_WORKSPACE_KEY`. Leave it empty unless you
+  mean to override the deployment key, and remember a passphrase is hashed while 64 hex characters
+  are used as raw bytes, so `MyKey` ≠ the hex of the same name.
+
 ### What the gateway verifies before it publishes
 
 `packWorkspaceUpload` scans the zip (`workspace.json`, the hub card, `cards.order`, the collections
