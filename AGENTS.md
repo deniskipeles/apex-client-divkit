@@ -613,6 +613,21 @@ pnpm -C apps/gateway run v1:test              # vitest (50)
 pnpm -C apps/gateway run v1:e2e               # live v1 flow
 ```
 
+- **"The handset rejects my install link" has four causes, and the phone names none of them.**
+  `apps/gateway/scripts/probe-workspace-bin.mjs <url|--file> [--key …] [--app-id …]` separates
+  them: a session/auth gate (`401`/`403` — what a `*.studios.litng.ai` studio URL answers once its
+  session ends, so the request never reaches the gateway and no key work matters), a script that is
+  not deployed (`404 Script not found`), a JSON answer where the sealed file should be, and the
+  container's own verdict — `APXW` magic, GCM authentication with the APK's build key, then the
+  manifest's `access` block against `--app-id` (`app_<32 hex>` from `APP_KEY` + device id, or pass
+  it directly). Tests: `node --test apps/gateway/scripts/probe-workspace-bin.test.mjs`. Two traps
+  it encodes: Java's `Cipher` emits `ciphertext||tag`, so the last 16 bytes are the auth tag and
+  reach `setAuthTag`; and a **dev** APK has an empty `BuildConfig.WORKSPACE_KEY`, so a sealed
+  bundle cannot install on it at all — `⋮ → Developer diagnostics` shows whether the running build
+  carries one. A tenant-scoped token reaches `/tenant/<id>/api/v1/…` and gets an empty `403` on the
+  root routes; a tenant's own scripts live there too (`GET /tenant/<id>/api/v1/admin/scripts`
+  answers `200` where the root answers `403`).
+
 **ApexKit sandbox, measured on `v0.1.0-beta.3`** — each fact decides a design choice:
 
 - TypeScript is transpiled **per request and parsed as TSX**: a generic arrow needs `<T,>` and an
