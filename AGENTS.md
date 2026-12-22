@@ -478,7 +478,7 @@ A scanned bundle names its own workspace, so the dialog's target selection is no
 
 ### Workspace gateway (`apps/gateway`)
 
-The publish path for workspace bundles: plain JSON in, verified `APXW` out. The gateway is an
+The publish path for workspace bundles: a workspace **folder zip** in, a verified `APXW` out. The gateway is an
 **ApexKit edge function** — one script uploaded to ApexKit — plus a React dashboard. There is no
 Nitro server, no Docker image and no platform preset: ApexKit is the stateful service
 (collections, records, file storage, users) and owns the catalogue. Run the **prebuilt binary**
@@ -518,6 +518,27 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   `verified: false`; nothing is served until `POST .../schemas/:id/verify`. Unverified versions
   answer `404` from `index.json`/`workspace.bin` and are absent from `/api/workspaces/index.json`.
   Rejecting the published version unpublishes the app; a published version cannot be deleted.
+- **The upload is the workspace folder, zipped.** `apps/gateway/shared/workspace-bundle.ts`
+  (inlined into v2 by `deploy.mjs`, imported by v1's esbuild bundle) unzips, locates
+  `workspace.json` (root or a single folder), scans `card.json`, every `cards.order` entry under
+  `tools/` and every `collections.files` entry, rejects a missing/unparseable part, and packs it
+  all into one `apex.workspace.bundle/1` document (`manifest`, `hub`, `cards[{name,body}]`,
+  `collections[{name,schema,seed,id}]`, `catalog`, `icons`). A broken tree answers `422` with
+  `data.issues`. The archive travels base64 (`{bundleBase64}`; see the sandbox note above), which
+  `decodeUploadEnvelope` unwraps; a raw `application/zip` answers `422` with that instruction. A
+  packed `.json` is still accepted (stored byte-for-byte, warned as unverified) so an existing
+  publish script keeps working; the dashboard upload dialog and
+  `v1/scripts/publish.mjs --bundle <folder|zip|json|url>` zip a folder for you.
+- **The gateway stamps the controls, the upload never supplies them.** `workspace.bin` is built
+  from the stored document on every read: `manifest.id` becomes the app's manifest id,
+  `manifest.access` becomes `{issuedAt, workspaceUid, expiresAt, plan, allowPeerShare}` from the
+  `apps` row (the same values `appStatus` enforces, so a licence extension takes effect without a
+  re-upload), and `manifest.urls.updates` becomes `{baseUrl: <origin>/api/workspaces, slug}`.
+  `issuedAt` is the row's `publishedAt ?? createdAt`, never `now`, or every read would seal
+  different bytes and the bin could never answer a 304. The
+  sealed bytes therefore differ from `index.json` (which serves the packed document unchanged) and
+  carry their own ETag; tests compare with the controls stripped
+  (`v1/tests/workspaceBundle.test.ts`, `v2/e2e.mjs`).
 - `workspace.bin` is sealed on read (`APXW | 1 | nonce | AES-256-GCM(gzip(json))`, byte-compatible
   with `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
   beats `APEX_WORKSPACE_KEY`. v1 seals through `@apex/workspace-bin` (WebCrypto), v2 through
@@ -622,6 +643,14 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
 - A JSON request body arrives **re-serialised** (sorted keys, compact): `req.arrayBuffer()`
   returns that, so a served `index.json` is content-equal to the upload, not byte-equal. Compare
   parsed documents in tests (`v1/scripts/e2e.mjs` and `v2/e2e.mjs` do).
+- **A binary request body arrives corrupted.** `req.arrayBuffer()` hands back the body after the
+  sandbox decoded it as UTF-8 and re-encoded it, so every non-UTF-8 byte becomes `EF BF BD`: a
+  276-byte zip arrived as 320 and fflate read one nameless, empty entry, which surfaced as "the
+  archive contains no files". A workspace archive therefore travels **base64** —
+  `{bundleBase64, version, notes}` JSON, a multipart `bundle` field, or a bare base64 body — which
+  `decodeUploadEnvelope` in `apps/gateway/shared/workspace-bundle.ts` unwraps; a raw
+  `application/zip` is refused with the instruction. Response bodies are byte-safe, which is what
+  `workspace.bin` relies on.
 - `POST /api/v1/admin/scripts` is an upsert keyed by name, so a redeploy needs no PATCH (the
   `/:id` route only answers DELETE).
 - A `Uint8Array` body in `new Response(...)` / `c.body(...)` **does** round-trip as bytes, which is
@@ -1276,6 +1305,16 @@ workspace, a folder and the feed push independently.
   `WorkspaceToolPermissions` flags per workspace in `UserDefaults`, `AppEnvironment.reload()`
   applies them with `WorkspaceEntry.withTools`, and saving rebuilds the session so the router's
   capability set is the one the switches show.
+- **The workspace menu's Notifications is scoped to that workspace.** `NotificationsViewController`
+  takes `workspaceId`/`workspaceTitle` and filters through `Engine.NotificationCenter.scoped`
+  (nil = the Hub tab's whole feed), titles itself "<workspace> notifications", marks only that
+  workspace read and shows an empty state — the same rule as Android's in-tenant
+  `NotificationsTab(workspaceId = spec.tenantId)`.
+- **The share sheet's key tab shows the public key, never the bundle key.**
+  `WorkspaceShareViewController` takes `WorkspaceEntry.workspaceKey` (the derived `wskey_…` a QR
+  and the gateway agree on). `AppEnvironment.bundleKey` is the `APXW` encryption key — a secret —
+  and is only ever handed to `WorkspaceCipher`/`WorkspaceRepository.prod`, never rendered,
+  copied or encoded into a QR.
 - **Update workspace is real on both channels.** `WorkspaceRepository.endpoint`/`slug`/`download`
   fetch `<base>/<slug>/workspace.bin`, else `index.json`; a sealed `APXW` goes through
   `WorkspaceUpdate.store` (licence-checked), a plaintext document is written as the update
