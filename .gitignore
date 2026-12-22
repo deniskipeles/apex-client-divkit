@@ -49,6 +49,8 @@ apps/dev-server/.nitro
 apps/dev-server/.output
 apps/dev-server/dist
 apps/dev-server/node_modules
+# Vite/Nitro build output (`outDir: '../public'`); `scripts/ensure-client.mjs` rebuilds it.
+apps/dev-server/public
 
 # --- pnpm workspace ---
 node_modules/
