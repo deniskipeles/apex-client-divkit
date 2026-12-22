@@ -1,0 +1,164 @@
+"""Every shipped workspace bundle must resolve, not just parse.
+
+A workspace is data, so nothing type-checks it: a card that names a tool file which does not
+exist, a `custom_type` no host draws, an `@{}` call outside DivKit's function table, or a
+variable the bundle never declares all render as a blank region on the device and cost a
+simulator round trip to find. This walks all six bundles on Linux instead.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+WORKSPACES = REPO / "apps/dev-server/client/public/workspaces"
+CONTRACT = REPO / "packages/contract/custom-blocks.json"
+
+NODE_TYPES = {
+    "container", "gallery", "grid", "text", "button", "input", "separator", "image",
+    "json_list", "state", "custom", "div",
+}
+FUNCTIONS = {
+    "len", "round", "min", "max", "getArrayString", "toString", "toInteger", "contains",
+    "substring", "upper", "lower", "trim", "now", "coalesce", "abs", "floor", "ceil",
+    "formatDate", "formatTime", "formatDateAsRelative", "dayOfWeek", "toBoolean",
+    "getInteger", "getNumber", "select", "addMillis", "interval", "size",
+}
+
+
+def div_nodes(node: dict) -> list[dict]:
+    """DivKit nesting only.
+
+    Walking every dict would read `{"type": "solid"}` (a background) or
+    `{"type": "match_parent"}` (a size) as a node type.
+    """
+    found = [node]
+    for child in node.get("items") or []:
+        if isinstance(child, dict):
+            found.extend(div_nodes(child))
+    for state in node.get("states") or []:
+        body = state.get("div") if isinstance(state, dict) else state
+        if isinstance(body, dict):
+            found.extend(div_nodes(body))
+    for key in ("div", "row_card", "content", "page"):
+        if isinstance(node.get(key), dict):
+            found.extend(div_nodes(node[key]))
+    return found
+
+
+def declarations(document: dict) -> set[str]:
+    body = document.get("card", document) if isinstance(document, dict) else {}
+    raw = body.get("variables") or []
+    raw = raw.values() if isinstance(raw, dict) else raw
+    return {item.get("name") for item in raw if isinstance(item, dict) and item.get("name")}
+
+
+def expressions(text: str) -> list[str]:
+    return re.findall(r"@\{([^}]*)\}", text or "")
+
+
+def audit(slug: Path) -> list[str]:
+    problems: list[str] = []
+    workspace = json.loads((slug / "workspace.json").read_text())
+    documents = {"hub": json.loads((slug / "card.json").read_text())}
+    for path in sorted((slug / "tools").glob("*.json")):
+        documents[path.stem] = json.loads(path.read_text())
+
+    def stem_of(name: str) -> str:
+        return str(name).removesuffix(".json").removeprefix("tools/").removeprefix("tool_")
+
+    order = (workspace.get("cards") or {}).get("order") or []
+    for entry in order:
+        name = entry if isinstance(entry, str) else entry.get("file") or entry.get("id")
+        if stem_of(name) not in documents:
+            problems.append(f"cards.order names {stem_of(name)!r} with no tools/{stem_of(name)}.json")
+
+    catalogue = slug / "tool_catalog.json"
+    if catalogue.exists():
+        loaded = json.loads(catalogue.read_text())
+        entries = loaded.get("entries") or loaded.get("tools") or [] if isinstance(loaded, dict) else loaded
+        for entry in entries:
+            entry = {"file": entry} if isinstance(entry, str) else entry
+            name = entry.get("file") or entry.get("card") or entry.get("id") or ""
+            if name and stem_of(name) not in documents:
+                problems.append(f"tool_catalog names {stem_of(name)!r} with no tools/{stem_of(name)}.json")
+
+    index = slug / "collections" / "index.json"
+    schemas: set[str] = set()
+    if index.exists():
+        loaded = json.loads(index.read_text())
+        entries = loaded.get("collections", loaded) if isinstance(loaded, dict) else loaded
+        for entry in entries:
+            name = entry if isinstance(entry, str) else entry.get("name")
+            name = str(name).removesuffix(".json")
+            schemas.add(name)
+            if not (slug / "collections" / f"{name}.json").exists():
+                problems.append(f"collections/index.json names {name!r} with no collections/{name}.json")
+
+    # One controller serves the hub and every page of a workspace, so a variable declared in
+    # either document resolves in both.
+    declared = set().union(*(declarations(document) for document in documents.values()))
+    blocks = set(json.loads(CONTRACT.read_text())["blocks"])
+
+    for name, document in documents.items():
+        body = document.get("card", document)
+        nodes = div_nodes(body.get("div", body) if isinstance(body, dict) else {})
+        for node in nodes:
+            node_type = node.get("type")
+            if node_type and node_type not in NODE_TYPES and node_type not in blocks:
+                problems.append(f"{name}: unknown type {node_type!r}")
+            custom = node.get("custom_type")
+            if custom and custom not in blocks:
+                problems.append(f"{name}: unknown custom_type {custom!r}")
+
+        for node in nodes:
+            for value in node.values():
+                if not isinstance(value, str) or "@{" not in value:
+                    continue
+                for expression in expressions(value):
+                    code = re.sub(r"'[^']*'|\"[^\"]*\"", "''", expression)
+                    for call in re.findall(r"([A-Za-z][A-Za-z0-9_]*)\s*\(", code):
+                        if call not in FUNCTIONS:
+                            problems.append(f"{name}: unknown function {call}() in @{{{expression}}}")
+                    for root in re.findall(r"(?<![\w.'])([A-Za-z_][A-Za-z0-9_]*)\.[A-Za-z_]", code):
+                        if root == "user" or root in schemas:
+                            continue
+                        if any(declared_name.startswith(root + ".") for declared_name in declared):
+                            continue
+                        problems.append(f"{name}: @{{{expression}}} reads undeclared {root}.*")
+    return problems
+
+
+class WorkspaceBundleTest(unittest.TestCase):
+    def test_every_workspace_resolves(self):
+        slugs = sorted(path for path in WORKSPACES.iterdir() if path.is_dir())
+        self.assertGreaterEqual(len(slugs), 6, "the bundle tree is missing workspaces")
+        failures: dict[str, list[str]] = {}
+        for slug in slugs:
+            problems = audit(slug)
+            if problems:
+                failures[slug.name] = problems
+        self.assertEqual(failures, {}, f"{len(failures)} workspace(s) would render incompletely")
+
+    def test_the_audit_catches_a_broken_reference(self):
+        """The check is only worth having if it fails on the defect it describes."""
+        slug = sorted(path for path in WORKSPACES.iterdir() if path.is_dir())[0]
+        catalogue = slug / "tool_catalog.json"
+        self.assertTrue(catalogue.is_file(), f"{slug.name} ships no tool_catalog.json")
+        original = catalogue.read_text()
+        try:
+            loaded = json.loads(original)
+            entries = loaded.get("entries") if isinstance(loaded, dict) else loaded
+            entries.append({"title": "Ghost", "file": "ghost_card"})
+            catalogue.write_text(json.dumps(loaded))
+            problems = audit(slug)
+        finally:
+            catalogue.write_text(original)
+        self.assertTrue(any("ghost_card" in problem for problem in problems), problems)
+
+
+if __name__ == "__main__":
+    unittest.main()

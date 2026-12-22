@@ -613,6 +613,29 @@ pnpm -C apps/gateway run v1:test              # vitest (50)
 pnpm -C apps/gateway run v1:e2e               # live v1 flow
 ```
 
+- **"The handset rejects my install link" has four causes, and the phone names none of them.**
+  `apps/gateway/scripts/probe-workspace-bin.mjs <url|--file> [--key …] [--app-id …]` separates
+  them: a session/auth gate (`401`/`403` — what a `*.studios.litng.ai` studio URL answers once its
+  session ends, so the request never reaches the gateway and no key work matters), a script that is
+  not deployed (`404 Script not found`), a JSON answer where the sealed file should be, and the
+  container's own verdict — `APXW` magic, GCM authentication with the APK's build key, then the
+  manifest's `access` block against `--app-id` (`app_<32 hex>` from `APP_KEY` + device id, or pass
+  it directly). Tests: `node --test apps/gateway/scripts/probe-workspace-bin.test.mjs`. Two traps
+  it encodes: Java's `Cipher` emits `ciphertext||tag`, so the last 16 bytes are the auth tag and
+  reach `setAuthTag`; and a **dev** APK has an empty `BuildConfig.WORKSPACE_KEY`, so a sealed
+  bundle cannot install on it at all — `⋮ → Developer diagnostics` shows whether the running build
+  carries one. A tenant-scoped token reaches `/tenant/<id>/api/v1/…` and gets an empty `403` on the
+  root routes; a tenant's own scripts live there too (`GET /tenant/<id>/api/v1/admin/scripts`
+  answers `200` where the root answers `403`).
+- **A proxy that rewrites `Host` puts `127.0.0.1` in every install link.** `originOf` prefers
+  `x-forwarded-host`, then `Host`, then the bind address, and `GATEWAY_PUBLIC_URL` overrides the
+  lot; cloudflared's default sets `Host` to the origin service, so the served `index.json`/`share`
+  documents point at `http://127.0.0.1:<port>` and a handset follows them into nowhere
+  (`--http-host-header <public host>` or `GATEWAY_PUBLIC_URL` is the fix). `/api/health` reports
+  `publicUrl` plus `publicUrlLoopback` and a `publicUrlWarning` naming the fix. Self-calls to
+  ApexKit deliberately keep the loopback origin (`apiBaseUrl`), because routing them out through
+  the proxy answered `403` to the function's own sign-in.
+
 **ApexKit sandbox, measured on `v0.1.0-beta.3`** — each fact decides a design choice:
 
 - TypeScript is transpiled **per request and parsed as TSX**: a generic arrow needs `<T,>` and an
@@ -1548,6 +1571,45 @@ authoring client with every tool wired, and a prod build has no bundles to launc
   DerivedData keys on the lockfile plus `github.run_id` with a shared prefix, so each run
   restores the newest DerivedData and builds incrementally. Keying DerivedData on the sources
   makes the cache miss on every push, which defeats a warm run.
+- **Screenshots stream to the Apex Drive while the run is going.**
+  `tools/ios_ui_debug/drive.py` (stdlib only) posts each `step_NN.png` as the XCUITest writes it,
+  and the last step appends a filmstrip to the job summary, so a human watches images in the
+  Actions page instead of downloading an artifact. The contract is ApexKit storage:
+  `POST /api/v1/storage/upload` (Bearer, multipart `file`) → `{id, url, filename}`, and
+  `GET /api/v1/storage/file/<filename>` serves it **to anyone** with `?thumb=360x&format=webp`
+  resizing on the server — permanent URLs, no session to create, nothing that expires. Only the
+  upload needs `APEX_DRIVE_TOKEN` (a drive login's token, `apex_token` in the drive's
+  `localStorage`); the gallery link is public, so treat a published frame as public.
+  `GET /api/v1/auth/me` is the token check (`drive ping`). Published names carry the scenario
+  (`smoke-<stamp>--step_02.png`) because every scenario writes `step_01.png` into one flat
+  namespace, and a per-run ledger (`SHOTS_LEDGER` in `$RUNNER_TEMP`) keeps the final sweep from
+  re-posting what the watcher already streamed. Uploads retry a cold start and then log and give
+  up: the side channel never fails the build, and the artifact still has everything.
+  `tools/ios_ui_debug/README.md` documents the flags and the subcommands (`drive ping|upload|
+  summary`, plus the older session store's `session`/`upload`). The session store is opt-in via
+  `screenshot_base`; its Lightning router answers `403 no_access` ("Open its address directly,
+  then try again") to a POST without `Origin`, and it hands back `http://` URLs built from the
+  request — both cost a debugging round, which is why the drive is the default.
+- **A drive that lives in a tenant is addressed through `/tenant/<id>`.** `APEX_DRIVE_URL` is the
+  tenant base (`https://<instance>/tenant/apexkit-drive`), not the instance root: a token minted
+  for a tenant answers an empty `403` on the root `/api/v1/...` routes, and the same token answers
+  `200` one segment deeper — `drive ping` prints the account so the base is proven before a run
+  matters. The upload response carries that prefix itself
+  (`/tenant/<id>/api/v1/storage/file/<uuid>.png`), so `drive.resolve_url` joins a root-relative
+  answer with the **origin**; `${base}${path}` doubles the tenant segment and serves 404s.
+- **`tools/ios_ui_debug/scenarios/all_workspaces.json` opens every bundled workspace** (title from
+  each `workspace.json`, `scroll_to` first because the launcher grid scrolls, `wait
+  id workspace_menu`, `assert_gone "Application crashed"`, a screenshot, then `⋮ → Return to Hub`).
+  It runs with the other three scenarios in `openhands-ios-debug.yml`, so one warm macOS job
+  debugs all six workspaces and the filmstrip names which one broke.
+- **`tests/test_workspace_bundles.py` is the Linux half of that sweep.** A workspace is data, so
+  nothing type-checks it; the test walks all six bundles and fails on a `cards.order` or
+  `tool_catalog` entry with no `tools/<file>.json`, a `collections/index.json` entry with no
+  schema, a node `type`/`custom_type` outside the vocabulary, an `@{}` call outside DivKit's
+  function table, and an `@{}` that reads a scope the bundle never declares (a declaration in
+  `card.json` reaches every tool page, because one controller serves them all). Its second test
+  plants a ghost catalog entry and asserts the audit reports it, so the check cannot rot into a
+  no-op.
 
 ### Path prefixes on macOS (the `/var` symlink)
 
