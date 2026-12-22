@@ -157,7 +157,7 @@ workspaces/
 scripts/                generators and drift checks
 tests/                  tool contract fixtures + unit tests
 legacy/                 old standalone generators/assets, not used by the build
-public/                 built SPA (generated — commit-friendly artifact)
+public/                 built SPA (generated, gitignored — `pnpm client:build`)
 ```
 
 ## Notes

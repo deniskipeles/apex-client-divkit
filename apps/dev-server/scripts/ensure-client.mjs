@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Dev-boot guard: make sure the SPA client and the static schema snapshots
-// exist before `nitro dev` starts serving. Everything is built once and kept
-// in-repo, so this is a no-op after the first build.
+// exist before `nitro dev` starts serving. `public/` is build output (gitignored),
+// so this rebuilds it after a fresh checkout and is a no-op afterwards.
 // ---------------------------------------------------------------------------
 import { existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
