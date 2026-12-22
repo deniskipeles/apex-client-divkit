@@ -568,7 +568,11 @@ export function injectWorkspaceControls(document: string, controls: WorkspaceCon
   if (authored?.allowPeerShare === false) access.allowPeerShare = false
   manifest.access = access
 
-  if (controls.manifestId) manifest.id = controls.manifestId
+  // A row with a legacy dashed id must not poison the bundle: the handset would refuse the whole
+  // document, and the authored id at least decodes.
+  if (controls.manifestId && manifestIssues({ id: controls.manifestId }).length === 0) {
+    manifest.id = controls.manifestId
+  }
   if (controls.baseUrl || controls.slug) {
     const urls = asObject(manifest.urls) ?? {}
     const updates = asObject(urls.updates) ?? {}

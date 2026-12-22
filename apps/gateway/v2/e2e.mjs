@@ -235,6 +235,19 @@ try {
     body: JSON.stringify({ uid: slug, name: 'again' }),
   }, 409)
   check('a duplicate uid is refused', duplicate.status === 409)
+  const badManifestId = await call('/api/apps', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ uid: 'e2e-bad-manifest', name: 'bad', manifestId: 'e2e-bad-manifest' }),
+  }, 422)
+  const badBody = JSON.parse(badManifestId.text)
+  check(
+    'a manifest id the handset refuses is refused here',
+    badManifestId.status === 422 &&
+      /must be 2-40 lowercase letters/.test(badBody.message ?? '') &&
+      badBody.data?.suggestion === 'e2e_bad_manifest',
+  )
+
 
   const upload = await call(`/api/apps/${slug}/schemas?version=1.0.0`, {
     method: 'POST',

@@ -198,6 +198,7 @@ const MAX_SCHEMA_BYTES = 5 * 1024 * 1024
 /** A workspace folder zip may be larger than the packed document it becomes. */
 const MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 const UID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,48}$/
+const MANIFEST_ID_PATTERN = /^[a-z0-9_]{2,40}$/
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const JSON_TYPE = 'application/json; charset=utf-8'
@@ -1009,6 +1010,24 @@ function assertUid(value: unknown): string {
   return uid
 }
 
+/**
+ * The handset's own rule for `manifest.id` (`WorkspaceBundleCodec.validateManifest`).
+ *
+ * A dashed value here is stamped into every sealed bundle and every phone answers
+ * "Rejected: not a workspace bundle (workspace id '…' must be lowercase letters, digits or '_')",
+ * so the uid's dash-friendly slug never becomes the manifest id by accident.
+ */
+function assertManifestId(value: unknown): string | null {
+  const id = String(value ?? '').trim()
+  if (!id) return null
+  if (!MANIFEST_ID_PATTERN.test(id)) {
+    fail(422, `manifest id '${id}' must be 2-40 lowercase letters, digits or "_" (the handset refuses anything else)`, {
+      suggestion: id.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || null,
+    })
+  }
+  return id
+}
+
 function assertVersion(value: unknown): string {
   const version = String(value ?? '').trim()
   if (!VERSION_PATTERN.test(version)) {
@@ -1210,7 +1229,7 @@ async function createAppRecord(
     uid,
     name: String(input.name ?? uid).trim() || uid,
     description: String(input.description ?? '').trim(),
-    manifestId: input.manifestId ? String(input.manifestId).trim() : null,
+    manifestId: assertManifestId(input.manifestId),
     workspaceKey: optionalKey(input.workspaceKey),
     ownerId: isAdmin ? (input.ownerId ? String(input.ownerId) : null) : user!.id,
     ownerEmail: isAdmin
@@ -1243,8 +1262,7 @@ async function updateAppRecord(
   const updated = await updateApp(uid, {
     name: patch.name !== undefined ? String(patch.name).trim() || app.name : undefined,
     description: patch.description !== undefined ? String(patch.description).trim() : undefined,
-    manifestId:
-      patch.manifestId !== undefined ? (patch.manifestId ? String(patch.manifestId).trim() : null) : undefined,
+    manifestId: patch.manifestId !== undefined ? assertManifestId(patch.manifestId) : undefined,
     workspaceKey: patch.workspaceKey !== undefined ? optionalKey(patch.workspaceKey) : undefined,
   })
   return {
