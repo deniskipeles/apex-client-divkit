@@ -156,7 +156,7 @@ sandbox's 1000 ms CPU budget.
 | `GATEWAY_ADMIN_TOKEN` | bearer token for `/api/apps/**`; unset disables the admin API (`503`) |
 | `APEX_WORKSPACE_KEY` | default APXW key — 64 hex, 32-byte base64 or a passphrase |
 | `GATEWAY_ADMIN_EMAILS` | comma-separated emails that always act as admins |
-| `GATEWAY_PUBLIC_URL` | public base for share links and QR codes; defaults to `<origin>/api/v1/run/gateway` |
+| `GATEWAY_PUBLIC_URL` | public base for share links and QR codes; defaults to `<origin>/api/v1/run/gateway` from `x-forwarded-host`/`Host`. Set it when the proxy rewrites `Host` (cloudflared does by default) — otherwise the links say `127.0.0.1`; `GET /api/health` reports `publicUrl` and `publicUrlLoopback` |
 | `BASE_URL` | the address the function calls ApexKit on. ApexKit sets it to `x-forwarded-proto` + its bind address, so behind a TLS proxy it reads `https://127.0.0.1:<port>`; the scheme is replaced with `http`. Self-calls never use the public host — that round trip goes out through the proxy and answers 403. An operator-set non-loopback value is honoured |
 
 An app's own `workspaceKey` beats `APEX_WORKSPACE_KEY`, so a key rotation needs no re-upload.

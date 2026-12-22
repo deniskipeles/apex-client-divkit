@@ -2107,11 +2107,21 @@ app.notFound((c: Context) => c.json(errorBody(404, `unknown route "${new URL(c.r
 const health = async (c: Context) => {
   const started = Date.now()
   const { settings } = await contextFor(c)
+  // A proxy that rewrites `Host` (cloudflared does) leaves the derivation on the bind address, so
+  // every install link points at 127.0.0.1 and the handset cannot follow it. Say so here rather
+  // than in a phone that only reports "rejected".
+  const publicHost = tryUrl(settings.publicUrl)?.host ?? ''
+  const publicUrlLoopback = LOOPBACK_HOST.test(publicHost)
   return c.json({
     status: 'ok',
     runtime: 'apexkit-edge',
     version: 'v2',
     baseUrl: settings.baseUrl,
+    publicUrl: settings.publicUrl,
+    publicUrlLoopback,
+    publicUrlWarning: publicUrlLoopback
+      ? `install links point at ${publicHost}: the proxy forwards its bind address as Host, so set GATEWAY_PUBLIC_URL to the public base`
+      : undefined,
     collections: COLLECTIONS,
     binKeyConfigured: Boolean(workspaceKeyFrom(settings.workspaceKey)),
     latencyMs: Date.now() - started,

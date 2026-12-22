@@ -627,6 +627,14 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
   carries one. A tenant-scoped token reaches `/tenant/<id>/api/v1/…` and gets an empty `403` on the
   root routes; a tenant's own scripts live there too (`GET /tenant/<id>/api/v1/admin/scripts`
   answers `200` where the root answers `403`).
+- **A proxy that rewrites `Host` puts `127.0.0.1` in every install link.** `originOf` prefers
+  `x-forwarded-host`, then `Host`, then the bind address, and `GATEWAY_PUBLIC_URL` overrides the
+  lot; cloudflared's default sets `Host` to the origin service, so the served `index.json`/`share`
+  documents point at `http://127.0.0.1:<port>` and a handset follows them into nowhere
+  (`--http-host-header <public host>` or `GATEWAY_PUBLIC_URL` is the fix). `/api/health` reports
+  `publicUrl` plus `publicUrlLoopback` and a `publicUrlWarning` naming the fix. Self-calls to
+  ApexKit deliberately keep the loopback origin (`apiBaseUrl`), because routing them out through
+  the proxy answered `403` to the function's own sign-in.
 
 **ApexKit sandbox, measured on `v0.1.0-beta.3`** — each fact decides a design choice:
 

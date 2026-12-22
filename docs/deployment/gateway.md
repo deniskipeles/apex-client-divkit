@@ -100,6 +100,28 @@ deployment honest instead of shipping an unsealed bundle.
 The key must match the APK's `APEX_WORKSPACE_KEY`, because the handset derives the AES key from
 it (`WorkspaceRepository.key()`); a mismatch fails closed on the device.
 
+### A tunnel in front of ApexKit must not rewrite `Host`
+
+Every install link and QR code is built from the request's host: `x-forwarded-host`, else `Host`,
+else the bind address. A tunnel that forwards the host works untouched —
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8090 --http-host-header \
+  cleanup-pick-flooring-marcus.trycloudflare.com
+```
+
+— but the default cloudflared behaviour sets `Host` to the origin, so the gateway derives
+`http://127.0.0.1:8090/api/v1/run/gateway`, and a handset that follows the `index.json` or
+`share` document lands on its own loopback and fails. Set the public base explicitly in that case:
+
+```
+GATEWAY_PUBLIC_URL=https://<tunnel-host>/api/v1/run/gateway
+```
+
+`GET /api/health` reports the derivation (`publicUrl`, `publicUrlLoopback`) and spells the fix out
+in `publicUrlWarning` when it landed on a loopback host, which is faster than reading it off a
+phone. Self-calls to ApexKit are unaffected — they never use the public host.
+
 ## 4. Host the dashboard
 
 There is one dashboard, not one per generation: `apps/gateway/client/` is the only source, and
@@ -287,6 +309,7 @@ script under test is always the one on disk.
 | `503` on `/api/apps/**` | `GATEWAY_ADMIN_TOKEN` is empty on the deployment |
 | handset rejects a `workspace.bin` with no reason | run the probe above first: an expired studio URL, a 404 script and a key mismatch all look identical on a phone |
 | a studio URL (`*.studios.litng.ai`) worked yesterday | those URLs are session-bound; deploy the function to ApexKit and share that URL instead |
+| install links point at `127.0.0.1` / `localhost` | the proxy rewrote `Host`; set `GATEWAY_PUBLIC_URL` (see [step 3](#3-configure-the-deployment)); `/api/health` flags it as `publicUrlLoopback` |
 | `404 this gateway has no workspace key` | `APEX_WORKSPACE_KEY` unset and the app has no `workspaceKey` |
 | catalogue is empty | no app has a **verified** version |
 | `workspace.bin` opens to garbage on the handset | the APK key and the deployment key differ |
