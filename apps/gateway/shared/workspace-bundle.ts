@@ -195,6 +195,35 @@ function decodeJson(
   return parsed
 }
 
+export const MANIFEST_FORMAT = 'apex.workspace/1'
+
+/** The handset's own rule (`WorkspaceBundleCodec.validateManifest`); a breach there is a rejection. */
+const WORKSPACE_ID = /^[a-z0-9_]{2,40}$/
+
+/**
+ * Checks a manifest the way the handset will, so an upload cannot pass here and bounce on a phone.
+ *
+ * `WorkspaceBundleCodec.validateManifest` refuses a blank id, an id outside `[a-z0-9_]{2,40}`, a
+ * `format` other than `apex.workspace/1` and a non-array `capabilities`; every one of those is a
+ * silent "rejected" on the device, so it is a 422 here.
+ */
+export function manifestIssues(manifest: Record<string, unknown>): string[] {
+  const issues: string[] = []
+  const id = textOf(manifest.id)
+  if (!id) issues.push('workspace.json must declare a non-empty "id"')
+  else if (!WORKSPACE_ID.test(id)) {
+    issues.push(`workspace id '${id}' must be 2-40 lowercase letters, digits or '_' (the handset refuses anything else)`)
+  }
+  const format = textOf(manifest.format)
+  if (format && format !== MANIFEST_FORMAT) {
+    issues.push(`manifest format '${format}' is not supported; use '${MANIFEST_FORMAT}' or omit it`)
+  }
+  if (manifest.capabilities !== undefined && !Array.isArray(manifest.capabilities)) {
+    issues.push('"capabilities" must be an array')
+  }
+  return issues
+}
+
 /** `manifest.version` as a string, or the `{major,minor,patch}` triple the generator emits. */
 export function manifestVersionLabel(manifest: Record<string, unknown>): string | null {
   const direct = manifest.version
@@ -319,7 +348,7 @@ async function packWorkspaceZip(bytes: Uint8Array, unzip: Unzip): Promise<Packed
     bytes: bytes.length,
   }
   if (!manifest) throw new WorkspaceBundleError('the workspace manifest is unreadable', errors)
-  if (!structure.manifestId) errors.push('workspace.json must declare a non-empty "id"')
+  errors.push(...manifestIssues(manifest))
 
   const hubPath = textOf(manifest.hub) ?? 'card.json'
   const hub = scoped.has(hubPath)
@@ -455,9 +484,12 @@ export function packWorkspaceDocument(bytes: Uint8Array): PackedWorkspace {
   if (!root) throw new WorkspaceBundleError('the uploaded document is unreadable', errors)
 
   const manifest = asObject(root.manifest)
-  if (!manifest) errors.push('the document must carry a "manifest" object')
+  if (!manifest) {
+    errors.push('the document must carry a "manifest" object')
+  } else {
+    errors.push(...manifestIssues(manifest))
+  }
   const manifestId = manifest ? textOf(manifest.id) : null
-  if (manifest && !manifestId) errors.push('manifest.id must be a non-empty string')
 
   const hubNode = asObject(root.hub)
   const hubCard = hubNode ? asObject(hubNode.card) ?? hubNode : null

@@ -84,27 +84,90 @@ function describeFailure({ bytes, status, type }) {
   return lines.join('\n')
 }
 
-function licenceLines(access, options) {
-  if (!access) return '  licence      none declared (open and permanent)'
-  const lines = []
-  const now = Date.now()
-  const expires = access.expiresAt ? Date.parse(access.expiresAt) : NaN
-  if (access.ttlDays && !access.expiresAt) lines.push(`  licence      ttlDays=${access.ttlDays} (stamped at read time)`)
-  if (!Number.isNaN(expires)) {
-    lines.push(`  licence      expires ${new Date(expires).toISOString()} (${expires > now ? 'valid' : 'EXPIRED'})`)
+/** `WorkspaceAccessPolicy.expiry`: `expiresAt`, else `issuedAt + ttlDays|ttlHours`, else never. */
+function expiryOf(access) {
+  if (!access || typeof access !== 'object') return null
+  const absolute = Date.parse(access.expiresAt ?? '')
+  if (!Number.isNaN(absolute)) return absolute
+  const issued = Date.parse(access.issuedAt ?? '')
+  if (Number.isNaN(issued)) return null
+  const days = Number(access.ttlDays ?? 0)
+  const hours = Number(access.ttlHours ?? 0)
+  if (days > 0) return issued + days * 86_400_000
+  if (hours > 0) return issued + hours * 3_600_000
+  return null
+}
+
+/**
+ * The decision the handset reaches, in the handset's own words.
+ *
+ * `WorkspaceBundleCodec.decodeAny` refuses a bad `format`, a blank or malformed id, a missing hub
+ * and a non-array `capabilities`; `WorkspaceAccessPolicy` refuses a foreign pin or a past expiry.
+ * Both are silent on a phone ("Scan failed: …"), so they are spelled out here.
+ */
+function verdictOf(document, options) {
+  const problems = []
+  const format = document.format
+  if (typeof format === 'string' && format !== 'apex.workspace.bundle/1') {
+    problems.push(`unsupported bundle format '${format}'`)
   }
-  const pinned = access.pinnedAppIds ?? []
+  const manifest = document.manifest && typeof document.manifest === 'object' ? document.manifest : null
+  if (!manifest) {
+    problems.push('missing manifest')
+  } else {
+    const id = typeof manifest.id === 'string' ? manifest.id.trim() : ''
+    if (!id) problems.push("manifest is missing 'id'")
+    else if (!/^[a-z0-9_]{2,40}$/.test(id)) {
+      problems.push(`workspace id '${id}' must be 2-40 lowercase letters, digits or '_'`)
+    }
+    if (manifest.format && manifest.format !== 'apex.workspace/1') {
+      problems.push(`unsupported manifest format '${manifest.format}'`)
+    }
+    if (manifest.capabilities !== undefined && !Array.isArray(manifest.capabilities)) {
+      problems.push('"capabilities" must be an array')
+    }
+  }
+
+  // `decodeAny` reads two shapes: the packed bundle (`cards` array) and the dev-server
+  // `index.json` (`cards` object keyed by name, `order` naming the ones that count).
+  const packed = Array.isArray(document.cards)
+  if (packed) {
+    if (!document.hub || typeof document.hub !== 'object') problems.push('missing hub card')
+    const cards = document.cards ?? []
+    const dropped = cards.filter((card) => !card || typeof card.name !== 'string' || !card.body || typeof card.body !== 'object')
+    if (cards.length === 0) problems.push('no cards — the handset installs nothing')
+    if (dropped.length) problems.push(`${dropped.length} card(s) without name/body are skipped`)
+  } else {
+    if (!document.hub?.card || typeof document.hub.card !== 'object') problems.push('missing hub card')
+    const order = Array.isArray(document.order) ? document.order.filter((name) => typeof name === 'string') : []
+    const map = document.cards && typeof document.cards === 'object' ? document.cards : {}
+    if (order.length === 0) problems.push('the document names no cards in "order"')
+    const missing = order.filter((name) => !map[name] || typeof map[name] !== 'object')
+    if (missing.length) problems.push(`cards missing from the map: ${missing.join(', ')}`)
+  }
+
+  if (problems.length) return { accepted: false, line: `Rejected: not a workspace bundle (${problems.join('; ')})` }
+  if (!manifest) return { accepted: true, line: 'accepted' }
+
+  const access = manifest.access
+  if (!access || typeof access !== 'object') return { accepted: true, line: 'accepted — no licence block, open and permanent' }
+  const pinned = Array.isArray(access.pinnedAppIds) ? access.pinnedAppIds.filter((id) => typeof id === 'string' && id.trim()) : []
   if (pinned.length) {
     let ours = options.appId
     if (!ours && options.appKey && options.deviceId) ours = appIdFor(options.appKey, options.deviceId)
     if (!ours) {
-      lines.push(`  licence      pinned to ${pinned.join(', ')} — pass --app-id or --app-key + --device-id to compare`)
-    } else {
-      lines.push(`  licence      pinned to ${pinned.join(', ')} — this app id ${ours} ${pinned.includes(ours) ? 'matches' : 'does NOT match'}`)
+      return { accepted: false, line: `pinned to ${pinned.join(', ')} — pass --app-id (⋮ → Developer diagnostics) to compare` }
+    }
+    if (!pinned.some((id) => id.toLowerCase() === ours.toLowerCase())) {
+      return { accepted: false, line: `Rejected: workspace is pinned to another device (your App ID: ${ours})` }
     }
   }
-  if (access.allowPeerShare === false) lines.push('  licence      peer share disabled')
-  return lines.join('\n')
+  const expires = expiryOf(access)
+  if (expires !== null && Date.now() >= expires) {
+    return { accepted: false, line: `Rejected: workspace key expired on ${new Date(expires).toISOString().slice(0, 10)}` }
+  }
+  const until = expires === null ? 'no expiry' : `valid until ${new Date(expires).toISOString().slice(0, 10)}`
+  return { accepted: true, line: `accepted — licence ${until}${pinned.length ? `, pinned to ${pinned.join(', ')}` : ''}` }
 }
 
 async function main() {
@@ -129,7 +192,7 @@ async function main() {
     return 0
   }
   const key = keyFrom(options.key)
-  let manifest
+  let plain
   try {
     // Java's Cipher emits ciphertext||tag, so the tag is the last 16 bytes and must be handed
     // to setAuthTag — feeding it to update() reads the tag as ciphertext and never authenticates.
@@ -137,8 +200,7 @@ async function main() {
     const tag = sealed.subarray(sealed.length - TAG_BYTES)
     const decipher = createDecipheriv('aes-256-gcm', key, nonce)
     decipher.setAuthTag(tag)
-    const plain = gunzipSync(Buffer.concat([decipher.update(body), decipher.final()]))
-    manifest = JSON.parse(plain.toString('utf8'))
+    plain = gunzipSync(Buffer.concat([decipher.update(body), decipher.final()]))
   } catch (error) {
     console.log(`  decrypt      FAILED — ${error.message}`)
     console.log('  cause        the gateway sealed this with a different workspace key than the APK')
@@ -146,16 +208,34 @@ async function main() {
     console.log('               equal the key this gateway seals with (an app\'s own workspaceKey wins)')
     return 1
   }
-  console.log('  decrypt      ok — the APK\'s key opens it')
+  console.log("  decrypt      ok — the APK's key opens it")
   // The sealed payload is a whole bundle: `manifest` carries identity, the maps carry content.
-  const identity = manifest.manifest ?? manifest
-  const meta = manifest.meta ?? {}
-  const cards = manifest.order ?? Object.keys(manifest.cards ?? {})
-  const collections = manifest.collections ?? {}
+  let document
+  try {
+    document = JSON.parse(plain.toString('utf8'))
+  } catch {
+    const head = plain.subarray(0, 2).toString('latin1')
+    console.log(
+      head === 'PK'
+        ? '  payload      a ZIP archive, not the bundle JSON — the gateway sealed the uploaded archive'
+        : '  payload      not JSON — the gateway sealed something the handset cannot decode',
+    )
+    console.log('  verdict      Rejected: not a workspace bundle (not a JSON object)')
+    return 1
+  }
+  const identity = document.manifest ?? document
+  const meta = document.meta ?? {}
+  const cards = Array.isArray(document.cards)
+    ? document.cards
+    : (document.order ?? Object.keys(document.cards ?? {}))
+  const collections = document.collections ?? {}
+  const collectionCount = Array.isArray(collections) ? collections.length : Object.keys(collections).length
+  const cardCount = Array.isArray(cards) ? cards.length : Object.keys(cards).length
   const version = identity.version ?? meta.version
   console.log(`  manifest     ${identity.id ?? meta.manifestId} · ${identity.title ?? meta.title ?? '(no title)'} · v${version ? JSON.stringify(version) : '?'}`)
-  console.log(`  contents     ${Array.isArray(cards) ? cards.length : Object.keys(cards).length} card(s), ${Object.keys(collections).length} collection(s)`)
-  console.log(licenceLines(identity.access, options))
+  console.log(`  contents     ${cardCount} card(s), ${collectionCount} collection(s)`)
+  const verdict = verdictOf(document, options)
+  console.log(`  verdict      ${verdict.line}`)
   return 0
 }
 

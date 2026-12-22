@@ -277,7 +277,24 @@ node apps/gateway/scripts/probe-workspace-bin.mjs <url|--file path> \
 | `http 404 … Script not found` | the function is not deployed at that origin (or `GATEWAY_SCRIPT_NAME` differs). |
 | `a JSON answer` | the path served an error or a catalogue document, not the sealed file. |
 | `decrypt FAILED` | the container is fine and the key is wrong: the gateway's `APEX_WORKSPACE_KEY` (or the app's own `workspaceKey`, which wins) must equal the build key, and a passphrase is hashed, so `MyKey` ≠ ` mykey `. |
-| `licence … EXPIRED / does NOT match` | `WorkspaceAccessPolicy` will refuse it on the device whatever the key. |
+| `verdict      Rejected: workspace key expired on …` | the app's licence (`expires_at`) has passed; renew it in the dashboard. |
+| `verdict      Rejected: workspace is pinned to another device (your App ID: …)` | `access.pinnedAppIds` does not list this install; pass `--app-id` from `⋮ → Developer diagnostics`. |
+| `verdict      Rejected: not a workspace bundle (…)` | the sealed payload decodes to something `WorkspaceBundleCodec` refuses — the parenthesis is its own complaint (bad `format`, an id outside `[a-z0-9_]{2,40}`, a missing hub, cards without `name`/`body`). |
+| `payload      a ZIP archive` | the gateway sealed the uploaded archive instead of the packed bundle: upload `bundleBase64` (`{ "bundleBase64": "…" }`), which is what the dashboard sends. |
+| `verdict      accepted …` | the container, the key and the licence all hold — a phone that still refuses is running a build with a different key (a dev APK has none) or fetched a stale link. |
+
+`workspace.bin` is smaller than the upload on purpose: an 11-file folder is ~106 KB zipped and the
+packed bundle is ~117 KB of JSON, which gzip seals to ~18 KB. A small `workspace.bin` is normal;
+the probe's `contents` line is what proves the cards and collections survived.
+
+### What the gateway verifies before it publishes
+
+`packWorkspaceUpload` scans the zip (`workspace.json`, the hub card, `cards.order`, the collections
+index, the tool catalog, icons) and refuses a tree with issues. It also applies the handset's own
+manifest rules — `WorkspaceBundleCodec.validateManifest` — so a `workspace.json` with a dashed or
+spaced `id`, a foreign `format` or a non-array `capabilities` is a `422` at upload instead of a
+"Scan failed" on every phone. Licence, expiry and identity are never taken from the upload: they
+are stamped at read time from the app row (`injectWorkspaceControls`).
 
 `node --test apps/gateway/scripts/probe-workspace-bin.test.mjs` runs the probe's own tests.
 

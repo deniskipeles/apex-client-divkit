@@ -38,11 +38,13 @@ async function seal(manifest, keyText) {
 }
 
 const bundle = {
-  meta: { manifestId: 'test_1', title: 'Test One' },
-  manifest: { id: 'test_1', title: 'Test One', access: { expiresAt: '2999-01-01T00:00:00Z' } },
-  cards: { a: {}, b: {} },
-  order: ['a', 'b'],
-  collections: { 'items.json': {} },
+  format: 'apex.workspace.bundle/1',
+  origin: 'gateway',
+  manifest: { format: 'apex.workspace/1', id: 'test_1', title: 'Test One', access: { expiresAt: '2999-01-01T00:00:00Z' } },
+  hub: { card: { variables: [] } },
+  cards: [{ name: 'a', body: {} }, { name: 'b', body: {} }],
+  collections: [{ name: 'items' }],
+  icons: {},
 }
 
 test('a sealed bundle reports its manifest when the key matches', async () => {
@@ -52,7 +54,7 @@ test('a sealed bundle reports its manifest when the key matches', async () => {
   assert.match(out, /decrypt\s+ok/)
   assert.match(out, /test_1 · Test One/)
   assert.match(out, /2 card\(s\), 1 collection\(s\)/)
-  assert.match(out, /licence\s+expires 2999-01-01/)
+  assert.match(out, /verdict\s+accepted — licence valid until 2999-01-01/)
 })
 
 test('a different key is named as the reason, not as a broken file', async () => {
@@ -81,6 +83,26 @@ test('a JSON answer is reported as not being a bundle', async () => {
 test('a pinned licence names the app id it expects', async () => {
   const pinned = { ...bundle, manifest: { ...bundle.manifest, access: { pinnedAppIds: ['app_deadbeef'] } } }
   const path = await seal(pinned, 'k')
-  const { out } = await run(['--file', path, '--key', 'k', '--app-id', 'app_deadbeef'])
-  assert.match(out, /this app id app_deadbeef matches/)
+  assert.match((await run(['--file', path, '--key', 'k', '--app-id', 'app_deadbeef'])).out, /accepted — licence no expiry, pinned to app_deadbeef/)
+  const foreign = await run(['--file', path, '--key', 'k', '--app-id', 'app_0badf00d'])
+  assert.match(foreign.out, /Rejected: workspace is pinned to another device \(your App ID: app_0badf00d\)/)
+})
+
+test('an expired licence is the phone’s expiry bounce, verbatim', async () => {
+  const expired = { ...bundle, manifest: { ...bundle.manifest, access: { expiresAt: '2020-01-31T00:00:00Z' } } }
+  const path = await seal(expired, 'k')
+  const { code, out } = await run(['--file', path, '--key', 'k'])
+  assert.equal(code, 0)
+  assert.match(out, /Rejected: workspace key expired on 2020-01-31/)
+})
+
+test('a bundle the handset cannot decode is named, not decoded silently', async () => {
+  const badId = { ...bundle, manifest: { ...bundle.manifest, id: 'Test One' } }
+  const path = await seal(badId, 'k')
+  const { out } = await run(['--file', path, '--key', 'k'])
+  assert.match(out, /Rejected: not a workspace bundle \(workspace id 'Test One' must be/)
+
+  const noHub = { ...bundle, hub: undefined }
+  const second = await seal(noHub, 'k')
+  assert.match((await run(['--file', second, '--key', 'k'])).out, /missing hub card/)
 })
