@@ -266,8 +266,13 @@ class EngineRouter(
             ?: body["result_var"]?.jsonPrimitive?.contentOrNull
         val primary = result.outputs[primaryKey]
         if (target != null && primary != null) {
-            // Scoped names go through the bridge; a card-local name reaches DivKit's controller.
-            CardVariableSink.write(target, primary.toString())
+            // Scoped names go straight to the bridge: `handle()` runs on Dispatchers.IO and the
+            // bridge is a StateFlow, while DivKit's controller must be touched on the main thread.
+            if (WorkspaceVariableScope.isValid(target)) {
+                EngineStateBridge.pushUpdate(target, DivVariableValue.Str(primary.toString()))
+            } else {
+                CardVariableSink.write(target, primary.toString())
+            }
         }
         result.outputs.forEach { (key, value) ->
             if (value == null) return@forEach

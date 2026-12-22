@@ -656,7 +656,7 @@
                   "custom_type": "search_input",
                   "custom_props": {
                     "variable": "chama.tx_search",
-                    "placeholder": "Search member, ref or notes",
+                    "placeholder": "Search ref or member",
                     "debounce_ms": 300,
                     "on_search": {
                       "actions": [

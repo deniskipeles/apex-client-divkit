@@ -866,8 +866,33 @@ kit's URL builder: it percent-encodes values, so a format with spaces (`dd MMM y
 `DivActionUrl`.
 
 `apps/dev-server/tests/workspaces.test.ts` walks every bundled card and fails when a `*search`
-variable is bound to a plain input, when a `search_input` has no `debounce_ms`, or when a date
-entry is a plain input instead of a `date_input` whose `on_change` formats through `date://`.
+variable is bound to a plain input, when a `search_input` has no `debounce_ms`, when a date entry
+is a plain input instead of a `date_input` whose `on_change` formats through `date://`, or when a
+`date://` URL percent-encodes an `@{…}` span.
+
+Five engine rules make those blocks usable on a device — each was a shipped bug:
+
+- **A custom block renders inside `WorkspaceTheme`, not inside the card.** The adapter wraps every
+  block in the host's `darkColorScheme`, so an `OutlinedTextField`/`OutlinedButton` with no
+  `colors` drew near-white text on a white card. `SduiLayoutBlocks.BlockColors` is the default ink
+  (`text`, `placeholder`, `surface`, `border`, `icon`), and every block prop overrides it
+  (`text_color`, `placeholder_color`, `background_color`, `border_color`, `focused_border_color`,
+  `icon_color`). Never style a block from `MaterialTheme` and assume the card's palette.
+- **`singleLine` constrains the value, not the placeholder.** `Text(placeholder)` wrapped to two
+  rows and grew the field; the placeholder is `maxLines = 1, softWrap = false, Ellipsis`.
+- **A block's own write must survive the next state sync.** `DivKitRenderer.writeCardValue`
+  mirrors a workspace-scoped name into `EngineStateBridge`: the card declared it, so the bridge
+  holds it too, and `pushVariables(EngineStateBridge.state.value)` runs after every action — a
+  controller-only write was overwritten with the seed value (the picked date reverted to `""`).
+  `EngineRouter.handleDate` pushes a scoped `out=` straight to the bridge for the same reason,
+  and because it runs on `Dispatchers.IO` while the controller is main-thread only.
+- **`on_change` / `on_search` must run against fresh variables.** The map a block captures predates
+  its own write, so `SduiCustomBlocks.freshVariables()` (`latestVariables` + bridge +
+  `CardVariables.snapshot()`) is what goes to `dispatchAllActions`.
+- **A `@{…}` in a URL must stay literal.** `dispatchAllActions` evaluates the URL against the
+  variables it is handed; `%40%7B…%7D` is not an expression, so `date://format?value=%40%7B…%7D`
+  reached `DateOps` as text and fell back to `now()`. `dateAction()` percent-encodes everything
+  except the expression spans.
 
 ### Kiosk (`owner_pos`) card idioms
 
@@ -1274,6 +1299,9 @@ Invariants enforced by `NotificationCenterTest` + `NotificationTrayUiTest`:
   chips narrowing the feed, the settings panel, embedded (`showHeader = false`) mode, and the
   empty/loading states. The chip row is a `LazyRow`, so those assertions scroll with
   `performScrollToNode` instead of assuming every chip is composed.
+- The tray feed and the tab's chip row are lazy, so a group or chip below the fold is **not in the
+  tree**: `assertExists` cannot see it and `NotificationTrayUiTest` scrolls with
+  `onNode(hasScrollAction()).performScrollToNode(matcher)` first.
 
 Adding a notification source = feed items through `NotificationCenter.add` into
 `setNotifications`, or add a seed in `NotificationSeed`. New notification kinds add a

@@ -3,6 +3,10 @@ package com.example
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -68,17 +72,25 @@ class NotificationTrayUiTest {
         }
     }
 
+    /** The feed is a `LazyColumn`, so a group below the fold is not in the tree until scrolled. */
+    private fun scrollTo(matcher: SemanticsMatcher) {
+        composeRule.onNode(hasScrollAction()).performScrollToNode(matcher)
+    }
+
     @Test
     fun `collapsed groups show workspace name, unread count and expand affordance`() {
         render(state())
         // The seeded demo has 4 workspace groups; each header is present.
         composeRule.onNodeWithTag("notification_group_marketing_ws").assertIsDisplayed()
-        composeRule.onNodeWithTag("notification_group_acme_pos").assertExists()
-        composeRule.onNodeWithTag("notification_group_logistics_ws").assertExists()
-        composeRule.onNodeWithTag("notification_group_support_ws").assertExists()
+        for (group in listOf("notification_group_acme_pos", "notification_group_logistics_ws", "notification_group_support_ws")) {
+            scrollTo(hasTestTag(group))
+            composeRule.onNodeWithTag(group).assertExists()
+        }
 
         // Workspace names render.
-        composeRule.onNodeWithText("Marketing Workspace").assertIsDisplayed()
+        scrollTo(hasText("Marketing Workspace"))
+        composeRule.onNodeWithText("Marketing Workspace").assertExists()
+        scrollTo(hasText("Apex POS Terminal"))
         composeRule.onNodeWithText("Apex POS Terminal").assertExists()
 
         // Collapsed: no notification rows yet.
@@ -160,6 +172,7 @@ class NotificationTrayUiTest {
         render(state(showRead = false))
         // Every seeded group has at least one unread item, so all groups remain.
         composeRule.onNodeWithTag("notification_group_marketing_ws").assertIsDisplayed()
+        scrollTo(hasTestTag("notification_group_support_ws"))
         composeRule.onNodeWithTag("notification_group_support_ws").assertExists()
     }
 
@@ -194,6 +207,7 @@ class NotificationTrayUiTest {
             if (it.workspaceId == "logistics_ws") it.copy(isMuted = true) else it
         }
         render(state(notifications = muted))
+        scrollTo(hasContentDescription("Muted"))
         composeRule.onNodeWithContentDescription("Muted").assertExists()
     }
 }

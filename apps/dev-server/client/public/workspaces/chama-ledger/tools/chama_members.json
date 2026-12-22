@@ -529,7 +529,7 @@
                   "custom_type": "search_input",
                   "custom_props": {
                     "variable": "chama.mem_search",
-                    "placeholder": "Search name, number or phone",
+                    "placeholder": "Search members",
                     "debounce_ms": 300,
                     "on_search": {
                       "actions": [

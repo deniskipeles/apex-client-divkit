@@ -1,5 +1,6 @@
 package engine.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -37,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -272,6 +275,19 @@ object SduiLayoutBlocks {
     }
 
     /**
+     * Default ink for the card-authored blocks. A custom block renders inside the host's dark
+     * `WorkspaceTheme`, so an unstyled field drew near-white text on a white card; a card may
+     * override any of these from `custom_props`, and these are what it gets when it does not.
+     */
+    object BlockColors {
+        val text: Color = Color(0xFF0F172A)
+        val placeholder: Color = Color(0xFF94A3B8)
+        val surface: Color = Color(0xFFFFFFFF)
+        val border: Color = Color(0xFFCBD5E1)
+        val icon: Color = Color(0xFF64748B)
+    }
+
+    /**
      * A native date/time picker. DivKit 33 has only a text `input`, so the block renders the
      * chosen value and hands the tap to `date://pick`, which suspends on `DatePickerHost`.
      */
@@ -282,21 +298,43 @@ object SduiLayoutBlocks {
         placeholder: String,
         modifier: Modifier = Modifier,
         currentValue: String = "",
+        textColor: Color = BlockColors.text,
+        placeholderColor: Color = BlockColors.icon,
+        containerColor: Color = BlockColors.surface,
+        borderColor: Color = BlockColors.border,
         onPick: () -> Unit
     ) {
         val current = currentValue.ifBlank {
             EngineStateBridge.getVariable(variable)?.asDisplayString().orEmpty()
         }
+        // The card owns its colours: a custom block renders inside the host's dark
+        // `WorkspaceTheme`, so an unstyled button drew light cyan text on a white card.
         Column(modifier = modifier.fillMaxWidth()) {
             if (label.isNotBlank()) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
+                    color = placeholderColor,
                     modifier = Modifier.padding(bottom = gap(1))
                 )
             }
-            OutlinedButton(onClick = onPick, modifier = Modifier.fillMaxWidth()) {
-                Text(current.ifBlank { placeholder.ifBlank { "Select date" } })
+            OutlinedButton(
+                onClick = onPick,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, borderColor),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = containerColor,
+                    contentColor = if (current.isBlank()) placeholderColor else textColor,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = current.ifBlank { placeholder.ifBlank { "Select date" } },
+                    color = if (current.isBlank()) placeholderColor else textColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -309,6 +347,12 @@ object SduiLayoutBlocks {
         modifier: Modifier = Modifier,
         initialValue: String = "",
         debounceMs: Int = 0,
+        textColor: Color = BlockColors.text,
+        placeholderColor: Color = BlockColors.placeholder,
+        containerColor: Color = BlockColors.surface,
+        borderColor: Color = BlockColors.border,
+        focusedBorderColor: Color = BlockColors.text,
+        iconColor: Color = BlockColors.icon,
         onSearch: () -> Unit,
         onClear: () -> Unit
     ) {
@@ -336,9 +380,34 @@ object SduiLayoutBlocks {
                 CardVariableSink.write(variable, DivVariableValue.Str(next))
                 armed = true
             },
-            placeholder = { Text(placeholder) },
+            // `singleLine` constrains what the operator types, not the placeholder: a long hint
+            // wrapped to two rows and grew the field.
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
             singleLine = true,
+            maxLines = 1,
             shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = textColor,
+                unfocusedTextColor = textColor,
+                cursorColor = focusedBorderColor,
+                focusedContainerColor = containerColor,
+                unfocusedContainerColor = containerColor,
+                focusedBorderColor = focusedBorderColor,
+                unfocusedBorderColor = borderColor,
+                focusedPlaceholderColor = placeholderColor,
+                unfocusedPlaceholderColor = placeholderColor,
+                focusedLeadingIconColor = iconColor,
+                unfocusedLeadingIconColor = iconColor,
+                focusedTrailingIconColor = iconColor,
+                unfocusedTrailingIconColor = iconColor,
+            ),
             leadingIcon = {
                 Icon(Icons.Default.Search, contentDescription = null)
             },

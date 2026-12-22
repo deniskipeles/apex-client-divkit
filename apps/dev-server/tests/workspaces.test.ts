@@ -58,6 +58,18 @@ describe('search and date fields use the custom blocks', () => {
     }
   })
 
+  it('ships date URLs whose @{...} spans are not percent-encoded', () => {
+    // `%40%7B…%7D` is not an expression: the engine parses the URL, then evaluates `@{…}` against
+    // the live variables. An encoded span reached `DateOps` as literal text and fell back to now().
+    for (const slug of slugs) {
+      for (const { path, node } of nodesOf(slug)) {
+        const url = typeof node.url === 'string' ? node.url : ''
+        if (!url.startsWith('date://')) continue
+        expect(url.includes('%40%7B'), `${path}: encoded expression in ${url}`).toBe(false)
+      }
+    }
+  })
+
   it('binds every date entry to a date_input that publishes a readable label', () => {
     for (const slug of slugs) {
       const nodes = nodesOf(slug)

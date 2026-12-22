@@ -56,6 +56,7 @@ import com.yandex.divkit.multiplatform.parseJsonListVariable
 import com.yandex.divkit.multiplatform.resolveIcon
 import com.yandex.divkit.multiplatform.resolveVariable
 import com.yandex.divkit.multiplatform.RenderDivChartBlock
+import engine.state.CardVariables
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import kotlinx.coroutines.delay
@@ -121,6 +122,9 @@ object SduiCustomBlocks {
         val scope = rememberCoroutineScope()
         val send: suspend (url: String, payload: String?) -> Unit = dispatch
         val rowContext = emptyMap<String, Any?>()
+        // A block's own writes (a keystroke, a picked day) land after this composition, so an
+        // action that reads the variable must not close over the snapshot it was built with.
+        val latestVariables by rememberUpdatedState(variables)
 
         fun text(key: String, fallback: String = "") =
             evalExpr(props.text(key, fallback), variables, rowContext)
@@ -130,6 +134,16 @@ object SduiCustomBlocks {
         }
 
         fun actionsOf(key: String): List<JsonObject> = actionListOf(props[key])
+
+        /** A card-authored colour, or the light-surface default the bundles expect. */
+        fun colorProp(key: String, fallback: Color): Color =
+            props.text(key).takeIf { it.isNotBlank() }
+                ?.let { runCatching { parseHexColor(it) }.getOrNull() }
+                ?: fallback
+
+        /** The freshest variables available, so an action after a write reads the new value. */
+        fun freshVariables(): Map<String, DivVariableValue> =
+            latestVariables + EngineStateBridge.state.value + CardVariables.snapshot()
 
         val sized = modifier.then(props.sizeModifier())
 
@@ -244,56 +258,78 @@ object SduiCustomBlocks {
                 modifier = sized,
             )
 
-            "date_input" -> SduiLayoutBlocks.DateInputBlock(
-                label = text("label"),
-                variable = props.text("variable"),
-                placeholder = text("placeholder"),
-                modifier = sized,
-                currentValue = resolveVariable(variables, props.text("variable"))?.asDisplayString().orEmpty(),
-                onPick = {
-                    // `date://pick` parks the request in DatePickerHost and writes the result
-                    // back to `out`, so the block never owns dialog state.
-                    val mode = props.text("mode").ifBlank { "date" }
-                    val format = text("format")
-                    val target = props.text("variable")
-                    val initial = text("initial").ifBlank {
-                        resolveVariable(variables, target)?.asDisplayString().orEmpty()
-                    }
-                    val min = text("min_date")
-                    val max = text("max_date")
-                    val query = buildString {
-                        append("date://pick?mode=").append(mode)
-                        if (format.isNotBlank()) append("&format=").append(encodeArg(format))
-                        if (target.isNotBlank()) append("&out=").append(encodeArg(target))
-                        if (initial.isNotBlank()) append("&value=").append(encodeArg(initial))
-                        if (min.isNotBlank()) append("&min=").append(encodeArg(min))
-                        if (max.isNotBlank()) append("&max=").append(encodeArg(max))
-                    }
-                    scope.launch {
-                        send(query, null)
-                        val status = EngineStateBridge.getVariable("user.date_status")?.asDisplayString()
-                        if (status == "PICKED") {
-                            val onChange = actionsOf("on_change")
-                            if (onChange.isNotEmpty()) {
-                                dispatchAllActions(onChange, variables, rowContext, send)
+            "date_input" -> {
+                SduiLayoutBlocks.DateInputBlock(
+                    label = text("label"),
+                    variable = props.text("variable"),
+                    placeholder = text("placeholder"),
+                    modifier = sized,
+                    currentValue = resolveVariable(variables, props.text("variable"))?.asDisplayString().orEmpty(),
+                    textColor = colorProp("text_color", Color(0xFF0F172A)),
+                    placeholderColor = colorProp("placeholder_color", Color(0xFF64748B)),
+                    containerColor = colorProp("background_color", Color(0xFFFFFFFF)),
+                    borderColor = colorProp("border_color", Color(0xFFCBD5E1)),
+                    onPick = {
+                        // `date://pick` parks the request in DatePickerHost and writes the result
+                        // back to `out`, so the block never owns dialog state.
+                        val mode = props.text("mode").ifBlank { "date" }
+                        val format = text("format")
+                        val target = props.text("variable")
+                        val initial = text("initial").ifBlank {
+                            resolveVariable(latestVariables, target)?.asDisplayString().orEmpty()
+                        }
+                        val min = text("min_date")
+                        val max = text("max_date")
+                        val query = buildString {
+                            append("date://pick?mode=").append(mode)
+                            if (format.isNotBlank()) append("&format=").append(encodeArg(format))
+                            if (target.isNotBlank()) append("&out=").append(encodeArg(target))
+                            if (initial.isNotBlank()) append("&value=").append(encodeArg(initial))
+                            if (min.isNotBlank()) append("&min=").append(encodeArg(min))
+                            if (max.isNotBlank()) append("&max=").append(encodeArg(max))
+                        }
+                        scope.launch {
+                            send(query, null)
+                            val status = EngineStateBridge.getVariable("user.date_status")?.asDisplayString()
+                            if (status == "PICKED") {
+                                val onChange = actionsOf("on_change")
+                                if (onChange.isNotEmpty()) {
+                                    // The `variables` captured by this composition predate the
+                                    // dialog; `on_change` formats `@{<variable>}`, so it needs the
+                                    // value the picker just wrote.
+                                    dispatchAllActions(onChange, freshVariables(), rowContext, send)
+                                }
                             }
                         }
                     }
-                }
-            )
+                )
+            }
 
-            "search_input" -> SduiLayoutBlocks.SearchInputBlock(
-                variable = props.text("variable"),
-                placeholder = text("placeholder").ifBlank { "Search..." },
-                modifier = sized,
-                initialValue = resolveVariable(variables, props.text("variable"))?.asDisplayString().orEmpty(),
-                debounceMs = props.text("debounce_ms").toIntOrNull() ?: 0,
-                onSearch = { run(actionsOf("on_search")) },
-                onClear = {
-                    val clear = actionsOf("on_clear")
-                    run(if (clear.isNotEmpty()) clear else actionsOf("on_search"))
-                },
-            )
+            "search_input" -> {
+                fun runFresh(actions: List<JsonObject>) {
+                    if (actions.isEmpty()) return
+                    // The list must narrow on what is typed now, not on the composition's copy.
+                    scope.launch { dispatchAllActions(actions, freshVariables(), rowContext, send) }
+                }
+                SduiLayoutBlocks.SearchInputBlock(
+                    variable = props.text("variable"),
+                    placeholder = text("placeholder").ifBlank { "Search..." },
+                    modifier = sized,
+                    initialValue = resolveVariable(variables, props.text("variable"))?.asDisplayString().orEmpty(),
+                    debounceMs = props.text("debounce_ms").toIntOrNull() ?: 0,
+                    textColor = colorProp("text_color", Color(0xFF0F172A)),
+                    placeholderColor = colorProp("placeholder_color", Color(0xFF94A3B8)),
+                    containerColor = colorProp("background_color", Color(0xFFFFFFFF)),
+                    borderColor = colorProp("border_color", Color(0xFFCBD5E1)),
+                    focusedBorderColor = colorProp("focused_border_color", Color(0xFF0F172A)),
+                    iconColor = colorProp("icon_color", Color(0xFF64748B)),
+                    onSearch = { runFresh(actionsOf("on_search")) },
+                    onClear = {
+                        val clear = actionsOf("on_clear")
+                        runFresh(if (clear.isNotEmpty()) clear else actionsOf("on_search"))
+                    },
+                )
+            }
 
             "scan_chips" -> SduiLayoutBlocks.ScanChips(
                 chunks = chunkList(variables, props.text("chunks_var")),

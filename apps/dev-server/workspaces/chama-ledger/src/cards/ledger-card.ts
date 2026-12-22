@@ -633,7 +633,7 @@ export const ledgerCard = divCard({}, {
                     items: [
                       searchInput({
                         variable: 'chama.tx_search',
-                        placeholder: 'Search member, ref or notes',
+                        placeholder: 'Search ref or member',
                         debounceMs: 300,
                         on_search: [txQueryAction('txs_typed')],
                         on_clear: [txQueryAction('txs_clear')],

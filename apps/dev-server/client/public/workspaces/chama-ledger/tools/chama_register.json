@@ -420,6 +420,17 @@
                                         }
                                       },
                                       {
+                                        "log_id": "c_dtl_cyc_1",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.contrib_date_label"
+                                        }
+                                      },
+                                      {
                                         "log_id": "c_ref_cyc_1",
                                         "typed": {
                                           "type": "set_variable",
@@ -578,6 +589,17 @@
                                         }
                                       },
                                       {
+                                        "log_id": "c_dtl_cyc_2",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.contrib_date_label"
+                                        }
+                                      },
+                                      {
                                         "log_id": "c_ref_cyc_2",
                                         "typed": {
                                           "type": "set_variable",
@@ -733,6 +755,17 @@
                                             "value": "@{format_date(now(), 'yyyy-MM-dd')}"
                                           },
                                           "variable_name": "chama.contrib_date"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "c_dtl_cyc_3",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.contrib_date_label"
                                         }
                                       },
                                       {
@@ -2418,11 +2451,11 @@
                 "variable": "chama.contrib_date",
                 "mode": "date",
                 "format": "yyyy-MM-dd",
-                "placeholder": "Pick the day the money arrived",
+                "placeholder": "Pick the day paid",
                 "on_change": {
                   "actions": [
                     {
-                      "url": "date://format?value=%40%7Bchama.contrib_date%7D&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
+                      "url": "date://format?value=@{chama.contrib_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
                     }
                   ]
                 }
@@ -2449,7 +2482,7 @@
                       "url": "date://now?format=yyyy-MM-dd&out=chama.contrib_date"
                     },
                     {
-                      "url": "date://format?value=%40%7Buser.date_date%7D&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
+                      "url": "date://format?value=@{user.date_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
                     }
                   ],
                   "background": [

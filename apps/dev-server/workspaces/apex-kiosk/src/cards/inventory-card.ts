@@ -302,7 +302,7 @@ const mainInventoryLayer = container({
           items: [
             searchInput({
               variable: 'owner.inv_search',
-              placeholder: 'Filter inventory by name or SKU',
+              placeholder: 'Filter by name or SKU',
               debounceMs: 300,
               on_search: [invQueryAction('inv_search_typed')],
               on_clear: [invQueryAction('inv_search_clear')],

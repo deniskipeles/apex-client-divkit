@@ -127,6 +127,17 @@
                   }
                 },
                 {
+                  "log_id": "nl_due_lbl",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": ""
+                    },
+                    "variable_name": "chama.form_loan_due_label"
+                  }
+                },
+                {
                   "log_id": "nl_ref",
                   "typed": {
                     "type": "set_variable",
@@ -1632,11 +1643,11 @@
                 "variable": "chama.form_loan_due",
                 "mode": "date",
                 "format": "yyyy-MM-dd",
-                "placeholder": "Pick the day the loan falls due",
+                "placeholder": "Pick the due day",
                 "on_change": {
                   "actions": [
                     {
-                      "url": "date://format?value=%40%7Bchama.form_loan_due%7D&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
+                      "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
                     }
                   ]
                 }
@@ -1660,10 +1671,10 @@
                   "type": "container",
                   "actions": [
                     {
-                      "url": "date://add?value=%40%7Bformat_date(now()%2C%20'yyyy-MM-dd')%7D&input_format=yyyy-MM-dd&days=30&format=yyyy-MM-dd&out=chama.form_loan_due"
+                      "url": "date://add?value=@{format_date(now(), 'yyyy-MM-dd')}&input_format=yyyy-MM-dd&days=30&format=yyyy-MM-dd&out=chama.form_loan_due"
                     },
                     {
-                      "url": "date://format?value=%40%7Bchama.form_loan_due%7D&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
+                      "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
                     }
                   ],
                   "background": [

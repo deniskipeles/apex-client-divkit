@@ -440,7 +440,7 @@ const quickItemsView = new DivGallery({
       items: [
         searchInput({
           variable: 'owner.pos_search',
-          placeholder: 'Search SKU, barcode or name',
+          placeholder: 'Search SKU or name',
           debounceMs: 300,
           on_search: [queryCatalogAction('pos_search_typed', true)],
           on_clear: [queryCatalogAction('pos_search_clear', true)],

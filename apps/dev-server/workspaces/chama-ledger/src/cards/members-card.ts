@@ -390,7 +390,7 @@ export const membersCard = divCard({}, {
                     items: [
                       searchInput({
                         variable: 'chama.mem_search',
-                        placeholder: 'Search name, number or phone',
+                        placeholder: 'Search members',
                         debounceMs: 300,
                         on_search: [memQueryAction('ms_typed')],
                         on_clear: [memQueryAction('ms_clear')],

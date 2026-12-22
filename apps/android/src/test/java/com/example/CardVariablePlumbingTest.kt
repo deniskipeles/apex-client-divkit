@@ -189,6 +189,38 @@ class CardVariablePlumbingTest {
     }
 
     @Test
+    fun aScopedCardWriteSurvivesTheNextStateSync() {
+        // The card declares `chama.form_loan_due`, so it exists in the controller *and* in the
+        // bridge. The date picker writes it through the sink's String overload; the write landed
+        // in the controller only, and the `pushVariables(EngineStateBridge.state.value)` that
+        // follows every action put the old `""` straight back — the picked day vanished.
+        val renderer = render(
+            """
+            {"card":{"log_id":"date","variables":[
+              {"name":"chama.form_loan_due","type":"string","value":""}
+            ],"states":[{"state_id":0,"div":{"type":"container","orientation":"vertical","items":[
+              {"type":"text","text":"due=@{chama.form_loan_due}"}
+            ]}}]}}
+            """.trimIndent()
+        )
+        assertEquals(DivVariableValue.Str(""), EngineStateBridge.state.value["chama.form_loan_due"])
+
+        assertTrue(CardVariableSink.write("chama.form_loan_due", "2026-12-22"))
+        idle()
+        // The sync the engine runs after every action must not resurrect the seed value.
+        renderer.pushVariables(EngineStateBridge.state.value)
+        idle()
+
+        assertEquals(DivVariableValue.Str("2026-12-22"), EngineStateBridge.state.value["chama.form_loan_due"])
+        assertEquals(DivVariableValue.Str("2026-12-22"), CardVariables.snapshot()["chama.form_loan_due"])
+        assertTrue(
+            "picked day was clobbered: ${texts(renderer.view)}",
+            texts(renderer.view).contains("due=2026-12-22"),
+        )
+        renderer.release()
+    }
+
+    @Test
     fun toolOutWritesACardVariable() {
         CardVariableSink.rawWriter = { name, raw -> name == "scanned_sku" && raw == "SKU-1" }
         assertTrue(CardVariableSink.write("scanned_sku", "SKU-1"))

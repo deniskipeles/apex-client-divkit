@@ -235,7 +235,7 @@ const newLoanModalLayer = container({
         dateInput({
           variable: 'chama.form_loan_due',
           id: 'in_loan_due',
-          placeholder: 'Pick the day the loan falls due',
+          placeholder: 'Pick the due day',
           on_change: pickDay('chama.form_loan_due', 'chama.form_loan_due_label'),
           width: matchParent(),
         }),
@@ -589,6 +589,7 @@ export const loansCard = divCard({}, {
                     setVar('nl_prin', 'chama.form_loan_principal', ''),
                     setVar('nl_rate', 'chama.form_loan_rate', expression('@{toString(chama.default_interest_rate)}')),
                     setVar('nl_due', 'chama.form_loan_due', ''),
+                    setVar('nl_due_lbl', 'chama.form_loan_due_label', ''),
                     setVar('nl_ref', 'chama.form_loan_ref', ''),
                     setVar('nl_open', 'chama.show_loan_modal', 'open'),
                   ],

@@ -1537,7 +1537,7 @@
                                               "custom_type": "search_input",
                                               "custom_props": {
                                                 "variable": "owner.pos_search",
-                                                "placeholder": "Search SKU, barcode or name",
+                                                "placeholder": "Search SKU or name",
                                                 "debounce_ms": 300,
                                                 "on_search": {
                                                   "actions": [
@@ -4659,7 +4659,7 @@
                                     "custom_type": "search_input",
                                     "custom_props": {
                                       "variable": "owner.inv_search",
-                                      "placeholder": "Filter inventory by name or SKU",
+                                      "placeholder": "Filter by name or SKU",
                                       "debounce_ms": 300,
                                       "on_search": {
                                         "actions": [
@@ -11317,7 +11317,7 @@
                                 "custom_type": "search_input",
                                 "custom_props": {
                                   "variable": "owner.pos_search",
-                                  "placeholder": "Search SKU, barcode or name",
+                                  "placeholder": "Search SKU or name",
                                   "debounce_ms": 300,
                                   "on_search": {
                                     "actions": [
@@ -14436,7 +14436,7 @@
                       "custom_type": "search_input",
                       "custom_props": {
                         "variable": "owner.inv_search",
-                        "placeholder": "Filter inventory by name or SKU",
+                        "placeholder": "Filter by name or SKU",
                         "debounce_ms": 300,
                         "on_search": {
                           "actions": [

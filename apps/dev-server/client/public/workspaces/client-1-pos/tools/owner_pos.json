@@ -477,7 +477,7 @@
                             "custom_type": "search_input",
                             "custom_props": {
                               "variable": "owner.pos_search",
-                              "placeholder": "Search SKU, barcode or name",
+                              "placeholder": "Search SKU or name",
                               "debounce_ms": 300,
                               "on_search": {
                                 "actions": [

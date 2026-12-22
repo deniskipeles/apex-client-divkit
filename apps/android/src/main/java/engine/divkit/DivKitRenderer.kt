@@ -103,13 +103,24 @@ class DivKitRenderer(
         return writeCardValue(name, DivVariableValue.Str(raw))
     }
 
-    /** Applies an already-evaluated value; the variable's declared type does the coercion. */
+    /**
+     * Applies an already-evaluated value; the variable's declared type does the coercion.
+     *
+     * A workspace-scoped name is mirrored into [EngineStateBridge] as well: the card declared it,
+     * so it lives in the bridge too, and `pushVariables(EngineStateBridge.state.value)` runs after
+     * every action — without the mirror it wrote the old value straight back over this one (the
+     * picked date reverted to `""` on the next sync).
+     */
     fun writeCardValue(name: String, value: DivVariableValue): Boolean {
         val target = controller.get(name) ?: return false
         runCatching { applyVariableUpdate(target, value.toDivVariable(name)) }
         controller.get(name)?.let { live ->
             declared[name] = live
-            CardVariables.put(name, variableValueToAppValue(live.getValue()))
+            val appValue = variableValueToAppValue(live.getValue())
+            CardVariables.put(name, appValue)
+            if (WorkspaceVariableScope.isValid(name)) {
+                EngineStateBridge.pushUpdate(name, appValue)
+            }
         }
         return true
     }

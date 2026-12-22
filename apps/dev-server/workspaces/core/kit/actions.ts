@@ -54,10 +54,24 @@ export const sheetPresent = (cardId: string): DivAction => action(`sheet://prese
 
 export const sheetDismiss = (): DivAction => action('sheet://dismiss')
 
+/**
+ * Percent-encodes a query value but leaves `@{…}` spans literal.
+ *
+ * `evalExpr`/DivKit evaluate an expression in a URL *after* parsing it, and `%40%7B…%7D` is not
+ * an expression: `date://format?value=%40%7Bchama.form_loan_due%7D` reached `DateOps` as the
+ * literal text and fell back to `now()`, so the label showed today instead of the picked day.
+ */
+function encodeQueryValue(raw: string): string {
+  return raw
+    .split(/(@\{[^}]*\})/g)
+    .map((part) => (part.startsWith('@{') && part.endsWith('}') ? part : encodeURIComponent(part)))
+    .join('')
+}
+
 /** `date://<op>?k=v` — the date plane: `now`, `parse`, `format`, `add`, `diff`, `compare`, `pick`. */
 export const dateAction = (operation: string, options: Record<string, string | number> = {}): DivAction => {
   const query = Object.entries(options)
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeQueryValue(String(value))}`)
     .join('&')
   return action(`date://${operation}${query ? `?${query}` : ''}`)
 }

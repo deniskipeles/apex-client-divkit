@@ -77,6 +77,7 @@ const openContribCell = (cycleId: string, cycleLabel: string, paidVar: string, s
       setVar(`c_clbl_${cycleId}`, 'chama.contrib_cycle_label', cycleLabel),
       setVar(`c_amt_${cycleId}`, 'chama.contrib_amount', expression('@{toString(toInteger(chama.contribution_amount))}')),
       setVar(`c_dt_${cycleId}`, 'chama.contrib_date', expression("@{format_date(now(), 'yyyy-MM-dd')}")),
+      setVar(`c_dtl_${cycleId}`, 'chama.contrib_date_label', ''),
       setVar(`c_ref_${cycleId}`, 'chama.contrib_ref', ''),
       setVar(`c_notes_${cycleId}`, 'chama.contrib_notes', ''),
       setVar(`c_photo_${cycleId}`, 'chama.contrib_photo', ''),
@@ -245,7 +246,7 @@ const contribModalLayer = container({
         dateInput({
           variable: 'chama.contrib_date',
           id: 'in_contrib_date',
-          placeholder: 'Pick the day the money arrived',
+          placeholder: 'Pick the day paid',
           on_change: pickDay('chama.contrib_date', 'chama.contrib_date_label'),
           width: matchParent(),
         }),
