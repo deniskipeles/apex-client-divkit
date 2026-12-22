@@ -92,7 +92,9 @@ env:
   APEX_DRIVE_URL: ${{ inputs.drive_url || vars.APEX_DRIVE_URL || 'https://kipeles-apexkit.hf.space' }}
   APEX_DRIVE_TOKEN: ${{ secrets.APEX_DRIVE_TOKEN }}
   APEX_DRIVE_APP: 'https://apexkit-drive.pages.dev/'
-  SHOTS_LEDGER: ${{ runner.temp }}/screenshots.json
+  # A workspace path, not `runner.temp`: the runner context is not available in
+  # workflow-level `env`, and a bad expression there fails the whole file.
+  SHOTS_LEDGER: apps/ios/build/screenshots.json
   SCREENSHOT_BASE: ${{ inputs.screenshot_base || vars.SCREENSHOT_BASE }}
   SCREENSHOT_SESSION: run-${{ github.run_id }}-${{ github.run_attempt }}
   MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
