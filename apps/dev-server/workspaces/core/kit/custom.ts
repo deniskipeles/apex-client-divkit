@@ -170,8 +170,15 @@ const DEFAULT_DATE_FORMAT: Record<DateInputMode, string> = {
   datetime: 'yyyy-MM-dd HH:mm',
 }
 
+/**
+ * A custom-prop action: a plain DivKit action, or the typed `{log_id, typed}` form `setVar()`
+ * emits. A block prop is dispatched by the engine's own chain (not by DivKit), which unwraps
+ * `typed` — so a typed action works in `dismiss` exactly as it does on a real node.
+ */
+export type BlockAction = DivAction | { log_id?: string; typed: unknown }
+
 /** Actions may be authored as one action, an array, or already wrapped for `actionListOf`. */
-const actionList = (value: DivAction | DivAction[]): { actions: DivAction[] } =>
+const actionList = (value: BlockAction | BlockAction[]): { actions: BlockAction[] } =>
   Array.isArray(value) ? { actions: value } : { actions: [value] }
 
 export interface DateInputOptions {
@@ -288,9 +295,9 @@ export const formModal = (opts: {
   title: string
   body: DivNode[]
   primaryLabel?: string
-  primary?: DivAction
+  primary?: BlockAction | BlockAction[]
   secondaryLabel?: string
-  secondary?: DivAction
+  secondary?: BlockAction | BlockAction[]
   id?: string
 }): DivNode => {
   const props: Record<string, unknown> = {
@@ -299,9 +306,9 @@ export const formModal = (opts: {
     body: opts.body,
   }
   if (opts.primaryLabel) props.primary_label = opts.primaryLabel
-  if (opts.primary) props.primary = { actions: [opts.primary] }
+  if (opts.primary) props.primary = actionList(opts.primary)
   if (opts.secondaryLabel) props.secondary_label = opts.secondaryLabel
-  if (opts.secondary) props.secondary = { actions: [opts.secondary] }
+  if (opts.secondary) props.secondary = actionList(opts.secondary)
   const node: DivNode = { type: 'custom',
     custom_type: 'form_modal', custom_props: props }
   if (opts.id) node.id = opts.id
@@ -312,11 +319,11 @@ export const bottomSheet = (opts: {
   visible: boolean | string
   title: string
   body: DivNode[]
-  dismiss?: DivAction
+  dismiss?: BlockAction | BlockAction[]
   id?: string
 }): DivNode => {
   const props: Record<string, unknown> = { visible: opts.visible, title: opts.title, body: opts.body }
-  if (opts.dismiss) props.dismiss = { actions: [opts.dismiss] }
+  if (opts.dismiss) props.dismiss = actionList(opts.dismiss)
   const node: DivNode = { type: 'custom',
     custom_type: 'bottom_sheet', custom_props: props }
   if (opts.id) node.id = opts.id

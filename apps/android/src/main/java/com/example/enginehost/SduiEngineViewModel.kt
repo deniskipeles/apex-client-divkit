@@ -943,16 +943,19 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         val outcome = withContext(Dispatchers.IO) {
             router.handle(url, payloadObj)
         }
-        // Card navigation touches no database state, so it neither reports a DB banner
-        // nor forces a telemetry refresh.
-        if (url.startsWith("nav://") || url.startsWith("sheet://")) return
+        // Only a data-plane action can change what the telemetry scans read. Every other scheme
+        // (a tab switch, a `set_variable`, a date pick, an icon) used to run
+        // `refreshDatabaseTelemetry` — a `sqlite_master` + `PRAGMA table_info` walk of the whole
+        // workspace — on the UI thread for a tap that touched no row at all.
+        val touchesDatabase = url.startsWith("local-db://") || url.startsWith("workspace://")
+        if (!touchesDatabase && outcome !is EngineRouter.ActionOutcome.Error) return
         val banner = when (outcome) {
             is EngineRouter.ActionOutcome.Handled -> "Executed $url on workspace_${spec.tenantId}.db"
             is EngineRouter.ActionOutcome.Error -> "Blocked ($url): ${outcome.message}"
             is EngineRouter.ActionOutcome.Unhandled -> "Unhandled scheme: $url"
         }
         _uiState.update { it.copy(statusBannerMessage = banner) }
-        refreshDatabaseTelemetry(spec.tenantId)
+        if (touchesDatabase) refreshDatabaseTelemetry(spec.tenantId)
     }
 
     /**

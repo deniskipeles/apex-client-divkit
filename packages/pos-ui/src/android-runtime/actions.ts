@@ -30,15 +30,32 @@ const ARRAY_ACTION_TYPES = new Set([
   'array_delete_value',
 ])
 
+/**
+ * Kotlin `flattenAction`: DivKit's typed form wraps the action
+ * (`{log_id, typed: {type: 'set_variable', variable_name, value}}`). DivKit runs that shape
+ * itself on a real node, but a block prop (`dismiss`, `on_change`, `primary`) is dispatched by
+ * this chain, which reads `type`/`url` at the top level — the wrapper made a typed action inert.
+ */
+export function flattenAction(action: Record<string, unknown>): Record<string, unknown> {
+  const typed = action.typed
+  if (!typed || typeof typed !== 'object' || Array.isArray(typed)) return action
+  const inner = typed as Record<string, unknown>
+  return action.log_id === undefined ? inner : { ...inner, log_id: action.log_id }
+}
+
 /** Kotlin `extractActions`: `action` first, then `actions`. */
 export function extractActions(node: Record<string, unknown>): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = []
   const single = node.action
-  if (single && typeof single === 'object' && !Array.isArray(single)) out.push(single as Record<string, unknown>)
+  if (single && typeof single === 'object' && !Array.isArray(single)) {
+    out.push(flattenAction(single as Record<string, unknown>))
+  }
   const list = node.actions
   if (Array.isArray(list)) {
     for (const item of list) {
-      if (item && typeof item === 'object' && !Array.isArray(item)) out.push(item as Record<string, unknown>)
+      if (item && typeof item === 'object' && !Array.isArray(item)) {
+        out.push(flattenAction(item as Record<string, unknown>))
+      }
     }
   }
   return out

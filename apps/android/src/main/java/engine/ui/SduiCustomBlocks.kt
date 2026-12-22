@@ -129,8 +129,13 @@ object SduiCustomBlocks {
         fun text(key: String, fallback: String = "") =
             evalExpr(props.text(key, fallback), variables, rowContext)
 
+        /** The freshest variables available, so an action after a write reads the new value. */
+        fun freshVariables(): Map<String, DivVariableValue> =
+            latestVariables + EngineStateBridge.state.value + CardVariables.snapshot()
+
         fun run(actions: List<JsonObject>) {
-            if (actions.isNotEmpty()) scope.launch { dispatchAllActions(actions, variables, rowContext, send) }
+            if (actions.isEmpty()) return
+            scope.launch { dispatchAllActions(actions, freshVariables(), rowContext, send) }
         }
 
         fun actionsOf(key: String): List<JsonObject> = actionListOf(props[key])
@@ -140,10 +145,6 @@ object SduiCustomBlocks {
             props.text(key).takeIf { it.isNotBlank() }
                 ?.let { runCatching { parseHexColor(it) }.getOrNull() }
                 ?: fallback
-
-        /** The freshest variables available, so an action after a write reads the new value. */
-        fun freshVariables(): Map<String, DivVariableValue> =
-            latestVariables + EngineStateBridge.state.value + CardVariables.snapshot()
 
         val sized = modifier.then(props.sizeModifier())
 

@@ -314,11 +314,25 @@ internal fun parseJsonListVariable(valObj: DivVariableValue?): List<Map<String, 
 /** DivKit width/height sizing: `fixed` sets the box, `match_parent` fills, `wrap_content` hugs content. */
 internal fun extractActions(node: JsonObject): List<JsonObject> {
     val list = mutableListOf<JsonObject>()
-    node["action"]?.jsonObject?.let { list.add(it) }
+    node["action"]?.jsonObject?.let { list.add(flattenAction(it)) }
     node["actions"]?.jsonArray?.forEach { el ->
-        (el as? JsonObject)?.let { list.add(it) }
+        (el as? JsonObject)?.let { list.add(flattenAction(it)) }
     }
     return list
+}
+
+/**
+ * Unwraps DivKit's typed action form.
+ *
+ * A typed action ships as `{log_id, typed: {type: "set_variable", variable_name, value}}`; DivKit
+ * executes that shape itself on a real node, but a block prop (`dismiss`, `on_change`, `primary`)
+ * goes through [runActionChain], which reads `type` / `url` at the top level. The wrapper made
+ * every typed action invisible to a block, so a sheet's Back / scrim / swipe never closed it.
+ */
+internal fun flattenAction(action: JsonObject): JsonObject {
+    val typed = action["typed"] as? JsonObject ?: return action
+    val logId = action["log_id"] ?: return typed
+    return JsonObject(typed + ("log_id" to logId))
 }
 
 /**
@@ -330,10 +344,12 @@ internal fun extractActions(node: JsonObject): List<JsonObject> {
  * shape leaves a single `action` with no actions at all, so the block renders inert.
  */
 internal fun actionListOf(element: JsonElement?): List<JsonObject> = when (element) {
-    is JsonArray -> element.mapNotNull { it as? JsonObject }
+    is JsonArray -> element.mapNotNull { (it as? JsonObject)?.let(::flattenAction) }
     is JsonObject -> extractActions(element).ifEmpty {
-        // `type` alone is enough: `set_variable` and the array ops carry no url.
-        if (element["url"] != null || element["type"] != null) listOf(element) else emptyList()
+        // `type` alone is enough: `set_variable` and the array ops carry no url; a typed action
+        // has neither until it is unwrapped.
+        val isAction = element["url"] != null || element["type"] != null || element["typed"] != null
+        if (isAction) listOf(flattenAction(element)) else emptyList()
     }
     else -> emptyList()
 }
@@ -358,7 +374,8 @@ private suspend fun runActionChain(
     onDispatchAction: suspend (url: String, payload: String?) -> Unit
 ) {
     var current = variables
-    for (act in actions) {
+    for (raw in actions) {
+        val act = flattenAction(raw)
         val type = act["type"]?.jsonPrimitive?.contentOrNull
         val variableName = act["variable_name"]?.jsonPrimitive?.contentOrNull
         if (type == "set_variable" && variableName != null) {

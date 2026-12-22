@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   buildCardModel,
+  extractActions,
   findIcon,
   parseChart,
   seedVariables,
@@ -202,6 +203,22 @@ describe('render model: native blocks', () => {
     const modal = buildCardModel(card({ type: 'bottom_sheet', custom_props: { visible: 'yes' } }), {})
     if (modal?.kind !== 'block' || modal.block.type !== 'bottom_sheet') throw new Error('expected bottom_sheet')
     expect(modal.block.visible).toBe(false)
+  })
+
+  it('a typed set_variable in a block prop is unwrapped for the action chain', () => {
+    // DivKit runs `{log_id, typed: {type: 'set_variable', …}}` itself on a real node, but a
+    // block's `dismiss` goes through our chain, which reads `type` at the top level: the
+    // wrapper made Back / scrim / swipe on the Z-Report sheet close nothing.
+    const typed = {
+      log_id: 'close_z_sheet_dismiss',
+      typed: { type: 'set_variable', variable_name: 'owner.show_z_sheet', value: { type: 'string', value: 'closed' } },
+    }
+    expect(extractActions({ actions: [typed] })).toEqual([
+      { type: 'set_variable', variable_name: 'owner.show_z_sheet', value: { type: 'string', value: 'closed' }, log_id: 'close_z_sheet_dismiss' },
+    ])
+    // A plain action passes through untouched.
+    const url = { log_id: 'x', url: 'div-action://set_variable?name=a&value=b' }
+    expect(extractActions({ action: url })).toEqual([url])
   })
 })
 

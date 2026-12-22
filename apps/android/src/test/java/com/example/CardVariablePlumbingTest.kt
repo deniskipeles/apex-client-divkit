@@ -12,13 +12,17 @@ import com.example.enginehost.demo.DemoCardRepository
 import engine.divkit.DivActionUrl
 import engine.divkit.DivKitRenderer
 import engine.divkit.EngineActionSchemes
+import com.yandex.divkit.multiplatform.actionListOf
+import com.yandex.divkit.multiplatform.dispatchAllActions
 import engine.state.CardVariableSink
 import engine.state.CardVariables
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.tools.NativeToolsSuite
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -218,6 +222,57 @@ class CardVariablePlumbingTest {
             texts(renderer.view).contains("due=2026-12-22"),
         )
         renderer.release()
+    }
+
+    @Test
+    fun scopedSetVariableUrlSurvivesSyncVariablesAndTimerTick() {
+        // The Z-Report sheet's `dismiss` used to be a URL action. It round-tripped through the
+        // router on Dispatchers.IO, which wrote the controller only: `EngineStateBridge` kept
+        // "open", so the next sync (or the 600ms carousel tick that pushes `z_qr_index`) put the
+        // sheet straight back on screen.
+        val renderer = render(
+            """
+            {"card":{"log_id":"sheet","variables":[
+              {"name":"owner.show_z_sheet","type":"string","value":"open"},
+              {"name":"owner.z_qr_index","type":"integer","value":0}
+            ],"states":[{"state_id":0,"div":{"type":"text","text":"sheet=@{owner.show_z_sheet}"}}]}}
+            """.trimIndent()
+        )
+        assertTrue(texts(renderer.view).contains("sheet=open"))
+
+        assertTrue(CardVariableSink.write("owner.show_z_sheet", "closed"))
+        // A 600ms carousel tick pushes an unrelated variable through the same bridge.
+        EngineStateBridge.pushUpdate("owner.z_qr_index", DivVariableValue.IntVal(1))
+        renderer.pushVariables(EngineStateBridge.state.value)
+        idle()
+
+        assertEquals(DivVariableValue.Str("closed"), EngineStateBridge.state.value["owner.show_z_sheet"])
+        assertTrue(
+            "sheet reopened after the sync: ${texts(renderer.view)}",
+            texts(renderer.view).contains("sheet=closed"),
+        )
+        renderer.release()
+    }
+
+    @Test
+    fun aTypedActionInABlockPropRuns() = runBlocking {
+        // The kit's `setVar()` emits DivKit's typed form (`{log_id, typed: {type: set_variable}}`).
+        // DivKit runs that itself on a real node, but a block's `dismiss` / `on_change` goes
+        // through `runActionChain`, which reads `type` at the top level — the wrapper made the
+        // whole action invisible, so Back / scrim / swipe closed nothing.
+        val dismiss = Json.parseToJsonElement(
+            """
+            {"actions":[
+              {"log_id":"z_sheet_dismiss_auto_off","typed":{"type":"set_variable","variable_name":"owner.z_auto_swap","value":{"type":"string","value":"off"}}},
+              {"log_id":"close_z_sheet_dismiss","typed":{"type":"set_variable","variable_name":"owner.show_z_sheet","value":{"type":"string","value":"closed"}}}
+            ]}
+            """.trimIndent()
+        ).jsonObject
+
+        dispatchAllActions(actionListOf(dismiss), emptyMap(), emptyMap()) { _, _ -> }
+
+        assertEquals(DivVariableValue.Str("off"), EngineStateBridge.state.value["owner.z_auto_swap"])
+        assertEquals(DivVariableValue.Str("closed"), EngineStateBridge.state.value["owner.show_z_sheet"])
     }
 
     @Test

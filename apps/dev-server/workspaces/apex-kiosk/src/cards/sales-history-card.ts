@@ -763,10 +763,13 @@ const zReportBottomSheet = bottomSheet({
   id: 'z_report_bottom_sheet',
   visible: expression("@{owner.show_z_sheet == 'open'}") as unknown as string,
   title: 'Z-Report · Receipt Transfer QR',
-  dismiss: {
-    url: 'div-action://set_variable?name=owner.show_z_sheet&value=closed',
-    log_id: 'close_z_sheet_dismiss',
-  },
+  // Same actions as the sheet's Close button: DivKit runs a typed `set_variable` in memory, so
+  // Back / scrim / swipe neither round-trips through the router nor leaves the 600ms carousel
+  // running (`z_auto_swap` off is what stops the timer trigger).
+  dismiss: [
+    setVar('z_sheet_dismiss_auto_off', 'owner.z_auto_swap', 'off'),
+    setVar('close_z_sheet_dismiss', 'owner.show_z_sheet', 'closed'),
+  ],
   body: [
     container({
       orientation: 'vertical',

@@ -451,10 +451,12 @@ const profileShareBottomSheet = bottomSheet({
   id: 'profile_share_bottom_sheet',
   visible: expression("@{cust.show_profile_qr_sheet == 'open'}") as unknown as string,
   title: 'Share Profile · Transfer QR',
-  dismiss: {
-    url: 'div-action://set_variable?name=cust.show_profile_qr_sheet&value=closed',
-    log_id: 'close_p_sheet_dismiss',
-  },
+  // Same actions as the sheet's Close button: a typed `set_variable` runs in memory, so Back /
+  // scrim / swipe does not round-trip through the router and stops the 600ms swap timer too.
+  dismiss: [
+    setVar('p_sheet_dismiss_auto_off', 'cust.p_auto_swap', 'off'),
+    setVar('close_p_sheet_dismiss', 'cust.show_profile_qr_sheet', 'closed'),
+  ],
   body: [
     container({
       orientation: 'vertical',

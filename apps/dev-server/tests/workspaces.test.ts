@@ -58,6 +58,27 @@ describe('search and date fields use the custom blocks', () => {
     }
   })
 
+  it('dismisses a QR sheet the same way its Close button does', () => {
+    // Back / scrim / swipe used to be a `div-action://set_variable` URL, which round-trips
+    // through the router and left the 600ms carousel running. The dismiss must carry the typed
+    // pair (auto-swap off, then closed) so it runs in memory like the Close button.
+    const sheets: Array<{ slug: string; path: string; state: string; auto: string }> = [
+      { slug: 'owner-pos', path: 'tools/owner_sales.json', state: 'owner.show_z_sheet', auto: 'owner.z_auto_swap' },
+      { slug: 'customer-pos', path: 'tools/cust_profile.json', state: 'cust.show_profile_qr_sheet', auto: 'cust.p_auto_swap' },
+    ]
+    for (const sheet of sheets) {
+      const doc = JSON.parse(readFileSync(join(ROOT, sheet.slug, sheet.path), 'utf8')) as Record<string, unknown>
+      const actions = findBottomSheet(doc)
+      expect(actions, `${sheet.slug}: no bottom_sheet dismiss`).toBeTruthy()
+      const names = (actions ?? []).map((a) => (a.typed as Record<string, unknown> | undefined)?.variable_name)
+      expect(names, `${sheet.slug}: dismiss actions`).toEqual([sheet.auto, sheet.state])
+      for (const action of actions ?? []) {
+        expect((action.typed as Record<string, unknown>).type).toBe('set_variable')
+        expect(action.url, `${sheet.slug}: dismiss must not use a URL action`).toBeUndefined()
+      }
+    }
+  })
+
   it('ships date URLs whose @{...} spans are not percent-encoded', () => {
     // `%40%7B…%7D` is not an expression: the engine parses the URL, then evaluates `@{…}` against
     // the live variables. An encoded span reached `DateOps` as literal text and fell back to now().
@@ -94,3 +115,26 @@ describe('search and date fields use the custom blocks', () => {
     }
   })
 })
+
+/** The `dismiss` action list of the first `bottom_sheet` in a card document. */
+function findBottomSheet(node: unknown): Array<Record<string, unknown>> | undefined {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const hit = findBottomSheet(item)
+      if (hit) return hit
+    }
+    return undefined
+  }
+  if (!node || typeof node !== 'object') return undefined
+  const obj = node as Record<string, unknown>
+  if (obj.custom_type === 'bottom_sheet') {
+    const props = obj.custom_props as Record<string, unknown> | undefined
+    const dismiss = props?.dismiss as { actions?: Array<Record<string, unknown>> } | undefined
+    if (dismiss?.actions) return dismiss.actions
+  }
+  for (const value of Object.values(obj)) {
+    const hit = findBottomSheet(value)
+    if (hit) return hit
+  }
+  return undefined
+}

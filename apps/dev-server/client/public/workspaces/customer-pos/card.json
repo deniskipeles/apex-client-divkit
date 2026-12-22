@@ -6093,8 +6093,26 @@
                         "dismiss": {
                           "actions": [
                             {
-                              "url": "div-action://set_variable?name=cust.show_profile_qr_sheet&value=closed",
-                              "log_id": "close_p_sheet_dismiss"
+                              "log_id": "p_sheet_dismiss_auto_off",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "off"
+                                },
+                                "variable_name": "cust.p_auto_swap"
+                              }
+                            },
+                            {
+                              "log_id": "close_p_sheet_dismiss",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "closed"
+                                },
+                                "variable_name": "cust.show_profile_qr_sheet"
+                              }
                             }
                           ]
                         }

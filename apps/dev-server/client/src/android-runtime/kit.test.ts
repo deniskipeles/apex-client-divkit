@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { validateCardDocument } from '@apex/pos-ui/android-runtime'
-import { button, chart, jsonList } from '../../../workspaces/core/kit/index.ts'
+import { bottomSheet, button, chart, jsonList } from '../../../workspaces/core/kit/index.ts'
 
 // The kit is what generates the workspaces, so a prop the renderer does not read
 // is not a style problem: the card silently loses its data binding.
@@ -37,5 +37,24 @@ describe('kit builders emit what the Android renderer reads', () => {
     }
     const report = validateCardDocument(card, 'x.json')
     expect(report.errors.join('\n')).toContain('is a variable name, not an expression')
+  })
+
+  it('bottomSheet dismiss accepts the typed set_variable pair the Close button uses', () => {
+    const typed = (name: string, value: string) => ({
+      log_id: `dismiss_${name}`,
+      typed: { type: 'set_variable', variable_name: name, value: { type: 'string', value } },
+    })
+    const node = bottomSheet({
+      visible: "@{owner.show_z_sheet == 'open'}",
+      title: 'Z-Report',
+      body: [],
+      dismiss: [typed('owner.z_auto_swap', 'off'), typed('owner.show_z_sheet', 'closed')],
+    })
+    const props = node.custom_props as Record<string, unknown>
+    const actions = (props.dismiss as { actions: unknown[] }).actions
+    expect(actions).toHaveLength(2)
+    // A single action is still wrapped, so `actionListOf` reads the same shape either way.
+    const single = bottomSheet({ visible: 'true', title: 't', body: [], dismiss: typed('a', 'b') })
+    expect(((single.custom_props as Record<string, unknown>).dismiss as { actions: unknown[] }).actions).toHaveLength(1)
   })
 })

@@ -10017,8 +10017,26 @@
                           "dismiss": {
                             "actions": [
                               {
-                                "url": "div-action://set_variable?name=owner.show_z_sheet&value=closed",
-                                "log_id": "close_z_sheet_dismiss"
+                                "log_id": "z_sheet_dismiss_auto_off",
+                                "typed": {
+                                  "type": "set_variable",
+                                  "value": {
+                                    "type": "string",
+                                    "value": "off"
+                                  },
+                                  "variable_name": "owner.z_auto_swap"
+                                }
+                              },
+                              {
+                                "log_id": "close_z_sheet_dismiss",
+                                "typed": {
+                                  "type": "set_variable",
+                                  "value": {
+                                    "type": "string",
+                                    "value": "closed"
+                                  },
+                                  "variable_name": "owner.show_z_sheet"
+                                }
                               }
                             ]
                           }
@@ -19791,8 +19809,26 @@
             "dismiss": {
               "actions": [
                 {
-                  "url": "div-action://set_variable?name=owner.show_z_sheet&value=closed",
-                  "log_id": "close_z_sheet_dismiss"
+                  "log_id": "z_sheet_dismiss_auto_off",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "off"
+                    },
+                    "variable_name": "owner.z_auto_swap"
+                  }
+                },
+                {
+                  "log_id": "close_z_sheet_dismiss",
+                  "typed": {
+                    "type": "set_variable",
+                    "value": {
+                      "type": "string",
+                      "value": "closed"
+                    },
+                    "variable_name": "owner.show_z_sheet"
+                  }
                 }
               ]
             }

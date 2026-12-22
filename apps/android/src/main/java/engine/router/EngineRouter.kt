@@ -11,6 +11,8 @@ import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
 import engine.tools.NativeToolsSuite.ToolExecutionOutcome
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.*
 
@@ -75,7 +77,17 @@ class EngineRouter(
         // its own views; a Compose block dispatches the same URL through this router, so it lands
         // in the card's controller through the sink.
         DivActionUrl.setVariable(url)?.let { (name, rawValue) ->
-            if (CardVariableSink.write(name, rawValue)) return ActionOutcome.Handled
+            // A literal write into a workspace-scoped name is a `MutableStateFlow` update, so it
+            // is safe on the IO dispatcher the card dispatch runs on. DivKit's controller is
+            // main-thread only, and it is the renderer that mirrors the bridge back into it.
+            if (WorkspaceVariableScope.isValid(name) && !rawValue.contains("@{")) {
+                EngineStateBridge.pushUpdate(name, DivVariableValue.Str(rawValue))
+                return ActionOutcome.Handled
+            }
+            val written = withContext(Dispatchers.Main.immediate) {
+                CardVariableSink.write(name, rawValue)
+            }
+            if (written) return ActionOutcome.Handled
         }
         val ws = activeWorkspace()
         val ctx = engine.tools.ToolContext(workspaceId = ws)

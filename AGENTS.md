@@ -761,6 +761,10 @@ The receiver runs the same licence check the packaged path uses, **before** anyt
   `receiveGeneration` guard keeps an abandoned attempt's `finally` from unbinding the network a
   newer attempt just joined. `stopSend()`/`stopReceive()` are separate — the share sheet's
   `onDispose` must not tear down the receiver's binding (nor the reverse).
+- **A sheet's `dismiss` mirrors its Close button.** `bottomSheet({ dismiss })` takes one action or
+  an array, and the QR sheets pass the same typed pair the Close button carries — `…_auto_swap` off
+  then `show_…_sheet` closed — so Back / scrim / swipe stops the 600ms carousel instead of leaving
+  it ticking. `apps/dev-server/tests/workspaces.test.ts` asserts both dismiss lists.
 - `com/example/share/ShareProtocolGate` — pure permission/radio matrix (API 33+:
   `NEARBY_WIFI_DEVICES`; API <33: `ACCESS_FINE_LOCATION` plus location services), Wi-Fi only.
   Bluetooth is deliberately absent from the gate; the terminal keeps those manifest
@@ -888,7 +892,22 @@ Five engine rules make those blocks usable on a device — each was a shipped bu
   and because it runs on `Dispatchers.IO` while the controller is main-thread only.
 - **`on_change` / `on_search` must run against fresh variables.** The map a block captures predates
   its own write, so `SduiCustomBlocks.freshVariables()` (`latestVariables` + bridge +
-  `CardVariables.snapshot()`) is what goes to `dispatchAllActions`.
+  `CardVariables.snapshot()`) is what goes to `dispatchAllActions` — including `dismiss` and the
+  modal's `primary`/`secondary`.
+- **A block prop must carry an unwrapped action.** The kit's `setVar()` emits DivKit's typed form
+  `{log_id, typed: {type: "set_variable", …}}`. DivKit runs that itself on a real node, but a block
+  prop (`dismiss`, `on_change`, `primary`) is dispatched by `runActionChain`, which reads `type` /
+  `url` at the top level — so `flattenAction` unwraps `typed` in `extractActions`, `actionListOf`
+  and the chain (and `flattenAction` in `packages/pos-ui/src/android-runtime/actions.ts` for the
+  preview). Without it a sheet's Back / scrim / swipe closed nothing.
+- **`div-action://set_variable` is dispatched from `Dispatchers.IO`.** A workspace-scoped literal
+  goes straight to `EngineStateBridge` (`EngineRouter.handleDivAction`); only a card-local name or
+  an `@{…}` value reaches `CardVariableSink`, and that call hops to `Dispatchers.Main.immediate`.
+- **Telemetry is for the data plane only.** `SduiEngineViewModel.dispatchDivKitActionAwait` refreshes
+  `refreshDatabaseTelemetry` only for `local-db://` / `workspace://` (plus the error banner). Every
+  other scheme — a tab switch, `set_variable`, `date://`, `icons://` — used to walk `sqlite_master`
+  and `PRAGMA table_info` for the whole workspace on a tap that touched no row, which is what made
+  a sheet dismiss hang.
 - **A `@{…}` in a URL must stay literal.** `dispatchAllActions` evaluates the URL against the
   variables it is handed; `%40%7B…%7D` is not an expression, so `date://format?value=%40%7B…%7D`
   reached `DateOps` as text and fell back to `now()`. `dateAction()` percent-encodes everything
