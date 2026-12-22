@@ -33,6 +33,7 @@ class Drive:
         self.fail_first = 0
         self.upload_status = 200
         self.me_status = 200
+        self.tenant_urls = False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -52,17 +53,26 @@ class Handler(BaseHTTPRequestHandler):
     def _authorised(self) -> bool:
         return self.headers.get("Authorization") == f"Bearer {TOKEN}"
 
+    @property
+    def route(self) -> str:
+        """The path ApexKit routes on: a tenant base carries its own `/tenant/<id>` prefix."""
+        path = self.path
+        if path.startswith("/tenant/"):
+            _, _, rest = path.partition("/tenant/")
+            path = "/" + rest.partition("/")[2]
+        return path
+
     def do_GET(self):  # noqa: N802 - http.server's API
         self.state.requests.append({"method": "GET", "path": self.path,
                                     "auth": self.headers.get("Authorization", "")})
-        if self.path == "/api/v1/auth/me":
+        if self.route == "/api/v1/auth/me":
             if not self._authorised():
                 self._json(401, {"error": "Unauthorized", "message": "Login required"})
                 return
             self._json(self.state.me_status, {"id": 1, "email": "admin@apexkit.io", "role": "admin"})
             return
-        if self.path.startswith("/api/v1/storage/file/"):
-            name = self.path.rsplit("/", 1)[-1].split("?")[0]
+        if self.route.startswith("/api/v1/storage/file/"):
+            name = self.route.rsplit("/", 1)[-1].split("?")[0]
             body = self.state.files.get(name)
             if body is None:
                 self._json(404, {"error": "Not Found"})
@@ -81,7 +91,7 @@ class Handler(BaseHTTPRequestHandler):
         self.state.requests.append({"method": "POST", "path": self.path, "body": body,
                                     "type": self.headers.get("Content-Type", ""),
                                     "auth": self.headers.get("Authorization", "")})
-        if self.path != "/api/v1/storage/upload":
+        if self.route != "/api/v1/storage/upload":
             self._json(404, {"error": "Not Found"})
             return
         if self.state.fail_first > 0:
@@ -99,7 +109,10 @@ class Handler(BaseHTTPRequestHandler):
         stored = f"{abs(hash(original)):032x}.png"
         self.state.files[stored] = PNG
         # ApexKit keeps the posted filename as `original_name` and stores a UUID.
-        self._json(200, {"id": len(self.state.files), "url": f"/api/v1/storage/file/{stored}",
+        # A real tenant answers its own prefix; the root path is what a single-tenant instance
+        # returns, so both shapes are covered.
+        prefix = "/tenant/t1" if self.state.tenant_urls else ""
+        self._json(200, {"id": len(self.state.files), "url": f"{prefix}/api/v1/storage/file/{stored}",
                          "filename": stored, "original_name": original})
 
 
@@ -161,6 +174,19 @@ class DriveTest(unittest.TestCase):
         self.assertTrue(request["type"].startswith("multipart/form-data; boundary="))
         self.assertIn(b'name="file"; filename="smoke-1--step_01.png"', request["body"])
         self.assertIn(b"Content-Type: image/png", request["body"])
+
+    def test_a_tenant_upload_resolves_to_the_tenant_path(self):
+        client = drive.DriveClient(self.base + "/tenant/t1", TOKEN, backoff=0.0, log=lambda _: None)
+        path = self.directory / "step_01.png"
+        path.write_bytes(PNG)
+        self.state.tenant_urls = True
+        try:
+            client.upload(path, "step_01.png")
+        finally:
+            self.state.tenant_urls = False
+        entry = client.entries[0]
+        self.assertTrue(entry["url"].startswith(self.base + "/tenant/t1/api/v1/storage/file/"))
+        self.assertEqual(entry["url"].count("/tenant/t1"), 1)
 
     def test_upload_returns_an_absolute_url_on_the_drive(self):
         client = self.client()
@@ -285,6 +311,25 @@ class DriveTest(unittest.TestCase):
 
     def test_markdown_of_nothing_is_empty(self):
         self.assertEqual(drive.markdown([]), "")
+
+    def test_a_tenant_response_url_is_not_doubled(self):
+        base = "https://host.test/tenant/apexkit-drive"
+        returned = "/tenant/apexkit-drive/api/v1/storage/file/a.png"
+        self.assertEqual(drive.resolve_url(base, returned, "a.png"), f"https://host.test{returned}")
+
+    def test_a_root_relative_url_joins_the_origin(self):
+        self.assertEqual(
+            drive.resolve_url("https://host.test/tenant/x", "/api/v1/storage/file/a.png", "a.png"),
+            "https://host.test/api/v1/storage/file/a.png",
+        )
+
+    def test_an_absolute_url_is_kept(self):
+        self.assertEqual(drive.resolve_url("https://host.test", "https://cdn.test/a.png", "a.png"),
+                         "https://cdn.test/a.png")
+
+    def test_a_missing_url_falls_back_to_the_file_route(self):
+        self.assertEqual(drive.resolve_url("https://host.test/tenant/x", None, "a.png"),
+                         "https://host.test/tenant/x/api/v1/storage/file/a.png")
 
     def test_file_url_percent_encodes_the_name(self):
         self.assertEqual(

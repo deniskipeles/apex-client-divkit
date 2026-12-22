@@ -49,6 +49,22 @@ def file_url(base_url: str, filename: str, thumb: Optional[str] = None, fmt: str
     return url
 
 
+def resolve_url(base_url: str, returned: Optional[str], filename: str) -> str:
+    """The public URL of a just-uploaded file.
+
+    A tenant answers a path that already carries its own prefix
+    (`/tenant/apexkit-drive/api/v1/storage/file/…`), so a root-relative value joins the
+    *origin*, never the base: `${base}${path}` would double the tenant segment.
+    """
+    if returned and returned.startswith("http"):
+        return returned
+    parts = urllib.parse.urlsplit(base_url)
+    origin = f"{parts.scheme}://{parts.netloc}"
+    if returned and returned.startswith("/"):
+        return origin + returned
+    return file_url(base_url, filename)
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -167,9 +183,7 @@ class DriveClient:
             self.failed.append(published)
             return False
 
-        url = document.get("url") or ""
-        if not url.startswith("http"):
-            url = f"{self.base_url}{url}" if url.startswith("/") else file_url(self.base_url, filename)
+        url = resolve_url(self.base_url, document.get("url"), filename)
         self.uploaded.append(published)
         self._record({"name": published, "url": url, "filename": filename, "at": _now(),
                       "size": path.stat().st_size})

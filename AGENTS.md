@@ -1567,6 +1567,26 @@ authoring client with every tool wired, and a prod build has no bundles to launc
   `screenshot_base`; its Lightning router answers `403 no_access` ("Open its address directly,
   then try again") to a POST without `Origin`, and it hands back `http://` URLs built from the
   request — both cost a debugging round, which is why the drive is the default.
+- **A drive that lives in a tenant is addressed through `/tenant/<id>`.** `APEX_DRIVE_URL` is the
+  tenant base (`https://<instance>/tenant/apexkit-drive`), not the instance root: a token minted
+  for a tenant answers an empty `403` on the root `/api/v1/...` routes, and the same token answers
+  `200` one segment deeper — `drive ping` prints the account so the base is proven before a run
+  matters. The upload response carries that prefix itself
+  (`/tenant/<id>/api/v1/storage/file/<uuid>.png`), so `drive.resolve_url` joins a root-relative
+  answer with the **origin**; `${base}${path}` doubles the tenant segment and serves 404s.
+- **`tools/ios_ui_debug/scenarios/all_workspaces.json` opens every bundled workspace** (title from
+  each `workspace.json`, `scroll_to` first because the launcher grid scrolls, `wait
+  id workspace_menu`, `assert_gone "Application crashed"`, a screenshot, then `⋮ → Return to Hub`).
+  It runs with the other three scenarios in `openhands-ios-debug.yml`, so one warm macOS job
+  debugs all six workspaces and the filmstrip names which one broke.
+- **`tests/test_workspace_bundles.py` is the Linux half of that sweep.** A workspace is data, so
+  nothing type-checks it; the test walks all six bundles and fails on a `cards.order` or
+  `tool_catalog` entry with no `tools/<file>.json`, a `collections/index.json` entry with no
+  schema, a node `type`/`custom_type` outside the vocabulary, an `@{}` call outside DivKit's
+  function table, and an `@{}` that reads a scope the bundle never declares (a declaration in
+  `card.json` reaches every tool page, because one controller serves them all). Its second test
+  plants a ghost catalog entry and asserts the audit reports it, so the check cannot rot into a
+  no-op.
 
 ### Path prefixes on macOS (the `/var` symlink)
 

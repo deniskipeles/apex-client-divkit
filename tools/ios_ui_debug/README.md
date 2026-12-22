@@ -110,7 +110,7 @@ Step PNGs are published to an **Apex Drive** — an ApexKit instance plus the
 gallery to its job summary:
 
 ```bash
-export APEX_DRIVE_URL=https://<your-instance>     # ApexKit base URL
+export APEX_DRIVE_URL=https://<instance>/tenant/<tenant>   # the tenant-scoped base
 export APEX_DRIVE_TOKEN=<bearer token>            # a drive login's token
 
 python3 -m tools.ios_ui_debug drive ping --url "$APEX_DRIVE_URL"
