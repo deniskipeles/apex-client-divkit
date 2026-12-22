@@ -180,6 +180,14 @@ Point the handset at `GATEWAY_URL=<origin>/api/v1/run/gateway/api/workspaces`. T
 same SPA: `pnpm -C apps/gateway run dev:client` proxies `/api` to `:8090`, and every call it makes
 is a v2 route.
 
+## Before scanning a QR
+
+`node apps/gateway/scripts/probe-workspace-bin.mjs <url> --key <build key>` fetches a served
+`workspace.bin`, checks the `APXW` container, decrypts it with the APK's key and prints the
+manifest and licence verdict. A dead URL, a wrong key and an expired licence all read as
+"rejected" on a phone; the probe names the one that applies. See
+[`docs/deployment/gateway.md`](../../../docs/deployment/gateway.md#prove-an-install-link-before-a-handset-sees-it).
+
 ## What `e2e.mjs` proves
 
 Publish → verify → serve → decrypt, plus the parts that are easy to break:
