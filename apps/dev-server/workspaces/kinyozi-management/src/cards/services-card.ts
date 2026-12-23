@@ -24,6 +24,7 @@ import {
   statusBadge,
 } from './shared.ts'
 import { servicesSearchQuery } from '../queries.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'kinyozi.status', value: 'Chair queue ready' }),
@@ -182,7 +183,7 @@ const serviceModal = container({
   visibility: expression("@{kinyozi.show_service_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'svc_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: palette.card })],

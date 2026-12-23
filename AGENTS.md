@@ -1190,6 +1190,13 @@ app state instead of authoring defaults:
   `actionListOf` (a lone action object, the kit's `{actions: […]}` wrapper, or a bare array).
 - Robolectric cannot click a Compose-rendered custom button, so `DemoCardRenderTest` asserts the
   payload the card carries plus the DivKit-side variable resolution.
+- **A modal panel must be bounded and scroll.** A card's modal is a full-screen scrim with one
+  centred panel; a `wrap_content` panel has nothing to scroll, so a form taller than the screen
+  rendered only its top half (the clipped "New Walk-in" sheet). `scrollPanel()` in
+  `workspaces/core/kit/div.ts` bounds the panel to the scrim and puts its items in a vertical
+  `DivGallery` (`match_parent` + `weight`), which DivKit and the browser preview scroll;
+  `tests/workspaces.test.ts` fails on a scrim whose panel is not bounded or whose body is not
+  that gallery. DivKit has no `max_height`, so the choice is "bounded and scrolling" or "clipped".
 
 ### A workspace is its own app
 

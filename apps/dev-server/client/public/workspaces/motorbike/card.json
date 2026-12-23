@@ -3726,444 +3726,460 @@
                               "corner_radius": 18
                             }
                           },
+                          "height": {
+                            "type": "match_parent"
+                          },
                           "items": [
                             {
-                              "type": "container",
-                              "content_alignment_vertical": "center",
+                              "type": "gallery",
+                              "height": {
+                                "type": "match_parent",
+                                "weight": 1
+                              },
                               "items": [
                                 {
                                   "type": "container",
+                                  "content_alignment_vertical": "center",
                                   "items": [
                                     {
-                                      "type": "text",
-                                      "font_size": 17,
-                                      "font_weight": "bold",
-                                      "text": "Add Saved Route",
-                                      "text_color": "#0F172A"
+                                      "type": "container",
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 17,
+                                          "font_weight": "bold",
+                                          "text": "Add Saved Route",
+                                          "text_color": "#0F172A"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "font_size": 12,
+                                          "margins": {
+                                            "top": 2
+                                          },
+                                          "text": "Stored in SQLite and ranked by usage",
+                                          "text_color": "#64748B"
+                                        }
+                                      ],
+                                      "orientation": "vertical",
+                                      "width": {
+                                        "type": "match_parent",
+                                        "weight": 1
+                                      }
                                     },
                                     {
-                                      "type": "text",
-                                      "font_size": 12,
-                                      "margins": {
-                                        "top": 2
+                                      "type": "container",
+                                      "actions": [
+                                        {
+                                          "log_id": "close_route_x",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "closed"
+                                            },
+                                            "variable_name": "user.show_route_modal"
+                                          }
+                                        }
+                                      ],
+                                      "background": [
+                                        {
+                                          "type": "solid",
+                                          "color": "#F1F5F9"
+                                        }
+                                      ],
+                                      "border": {
+                                        "corner_radius": 15,
+                                        "border": {
+                                          "corner_radius": 15
+                                        }
                                       },
-                                      "text": "Stored in SQLite and ranked by usage",
-                                      "text_color": "#64748B"
-                                    }
-                                  ],
-                                  "orientation": "vertical",
-                                  "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
-                                  }
-                                },
-                                {
-                                  "type": "container",
-                                  "actions": [
-                                    {
-                                      "log_id": "close_route_x",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "closed"
-                                        },
-                                        "variable_name": "user.show_route_modal"
-                                      }
-                                    }
-                                  ],
-                                  "background": [
-                                    {
-                                      "type": "solid",
-                                      "color": "#F1F5F9"
-                                    }
-                                  ],
-                                  "border": {
-                                    "corner_radius": 15,
-                                    "border": {
-                                      "corner_radius": 15
-                                    }
-                                  },
-                                  "content_alignment_horizontal": "center",
-                                  "content_alignment_vertical": "center",
-                                  "height": {
-                                    "type": "fixed",
-                                    "value": 30
-                                  },
-                                  "items": [
-                                    {
-                                      "type": "image",
+                                      "content_alignment_horizontal": "center",
+                                      "content_alignment_vertical": "center",
                                       "height": {
                                         "type": "fixed",
-                                        "value": 16
+                                        "value": 30
                                       },
-                                      "image_url": "icons://native/close",
-                                      "tint_color": "#334155",
+                                      "items": [
+                                        {
+                                          "type": "image",
+                                          "height": {
+                                            "type": "fixed",
+                                            "value": 16
+                                          },
+                                          "image_url": "icons://native/close",
+                                          "tint_color": "#334155",
+                                          "width": {
+                                            "type": "fixed",
+                                            "value": 16
+                                          }
+                                        }
+                                      ],
                                       "width": {
                                         "type": "fixed",
-                                        "value": 16
+                                        "value": 30
                                       }
                                     }
                                   ],
+                                  "margins": {
+                                    "bottom": 14
+                                  },
+                                  "orientation": "horizontal",
                                   "width": {
-                                    "type": "fixed",
-                                    "value": 30
+                                    "type": "match_parent"
                                   }
-                                }
-                              ],
-                              "margins": {
-                                "bottom": 14
-                              },
-                              "orientation": "horizontal",
-                              "width": {
-                                "type": "match_parent"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "font_size": 10,
-                              "font_weight": "bold",
-                              "margins": {
-                                "bottom": 6
-                              },
-                              "text": "ROUTE NAME",
-                              "text_color": "#64748B"
-                            },
-                            {
-                              "type": "input",
-                              "id": "new_route_label_input",
-                              "text_variable": "user.new_route_label",
-                              "hint_text": "e.g. Westlands -> CBD",
-                              "hint_color": "#94A3B8",
-                              "text_color": "#0F172A",
-                              "font_size": 14,
-                              "keyboard_type": "single_line_text",
-                              "native_interface": {
-                                "color": "#00000000"
-                              },
-                              "width": {
-                                "type": "match_parent"
-                              },
-                              "paddings": {
-                                "top": 10,
-                                "bottom": 10,
-                                "left": 12,
-                                "right": 12
-                              },
-                              "background": [
-                                {
-                                  "type": "solid",
-                                  "color": "#F8FAFC"
-                                }
-                              ],
-                              "border": {
-                                "corner_radius": 10,
-                                "stroke": {
-                                  "color": "#CBD5E1",
-                                  "width": 1
                                 },
-                                "border": {
-                                  "corner_radius": 10
-                                }
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "font_size": 10,
-                              "font_weight": "bold",
-                              "margins": {
-                                "top": 12,
-                                "bottom": 6
-                              },
-                              "text": "DEFAULT FARE (KES, OPTIONAL)",
-                              "text_color": "#64748B"
-                            },
-                            {
-                              "type": "input",
-                              "id": "new_route_fare_input",
-                              "text_variable": "user.new_route_fare",
-                              "hint_text": "e.g. 150",
-                              "hint_color": "#94A3B8",
-                              "text_color": "#0F172A",
-                              "font_size": 14,
-                              "keyboard_type": "number",
-                              "native_interface": {
-                                "color": "#00000000"
-                              },
-                              "width": {
-                                "type": "match_parent"
-                              },
-                              "paddings": {
-                                "top": 10,
-                                "bottom": 10,
-                                "left": 12,
-                                "right": 12
-                              },
-                              "background": [
                                 {
-                                  "type": "solid",
-                                  "color": "#F8FAFC"
-                                }
-                              ],
-                              "border": {
-                                "corner_radius": 10,
-                                "stroke": {
-                                  "color": "#CBD5E1",
-                                  "width": 1
+                                  "type": "text",
+                                  "font_size": 10,
+                                  "font_weight": "bold",
+                                  "margins": {
+                                    "bottom": 6
+                                  },
+                                  "text": "ROUTE NAME",
+                                  "text_color": "#64748B"
                                 },
-                                "border": {
-                                  "corner_radius": 10
-                                }
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "font_size": 11,
-                              "margins": {
-                                "top": 8
-                              },
-                              "text": "@{user.route_error}",
-                              "text_color": "#DC2626",
-                              "visibility": "@{user.route_error != '' && user.route_error != '{}' ? 'visible' : 'gone'}"
-                            },
-                            {
-                              "type": "container",
-                              "items": [
                                 {
-                                  "type": "container",
-                                  "actions": [
-                                    {
-                                      "log_id": "cancel_new_route",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "closed"
-                                        },
-                                        "variable_name": "user.show_route_modal"
-                                      }
-                                    }
-                                  ],
+                                  "type": "input",
+                                  "id": "new_route_label_input",
+                                  "text_variable": "user.new_route_label",
+                                  "hint_text": "e.g. Westlands -> CBD",
+                                  "hint_color": "#94A3B8",
+                                  "text_color": "#0F172A",
+                                  "font_size": 14,
+                                  "keyboard_type": "single_line_text",
+                                  "native_interface": {
+                                    "color": "#00000000"
+                                  },
+                                  "width": {
+                                    "type": "match_parent"
+                                  },
+                                  "paddings": {
+                                    "top": 10,
+                                    "bottom": 10,
+                                    "left": 12,
+                                    "right": 12
+                                  },
                                   "background": [
                                     {
                                       "type": "solid",
-                                      "color": "#F1F5F9"
+                                      "color": "#F8FAFC"
                                     }
                                   ],
                                   "border": {
                                     "corner_radius": 10,
+                                    "stroke": {
+                                      "color": "#CBD5E1",
+                                      "width": 1
+                                    },
                                     "border": {
                                       "corner_radius": 10
                                     }
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "font_size": 10,
+                                  "font_weight": "bold",
+                                  "margins": {
+                                    "top": 12,
+                                    "bottom": 6
                                   },
-                                  "content_alignment_horizontal": "center",
-                                  "content_alignment_vertical": "center",
-                                  "height": {
-                                    "type": "fixed",
-                                    "value": 42
+                                  "text": "DEFAULT FARE (KES, OPTIONAL)",
+                                  "text_color": "#64748B"
+                                },
+                                {
+                                  "type": "input",
+                                  "id": "new_route_fare_input",
+                                  "text_variable": "user.new_route_fare",
+                                  "hint_text": "e.g. 150",
+                                  "hint_color": "#94A3B8",
+                                  "text_color": "#0F172A",
+                                  "font_size": 14,
+                                  "keyboard_type": "number",
+                                  "native_interface": {
+                                    "color": "#00000000"
                                   },
-                                  "items": [
+                                  "width": {
+                                    "type": "match_parent"
+                                  },
+                                  "paddings": {
+                                    "top": 10,
+                                    "bottom": 10,
+                                    "left": 12,
+                                    "right": 12
+                                  },
+                                  "background": [
                                     {
-                                      "type": "text",
-                                      "font_size": 13,
-                                      "font_weight": "bold",
-                                      "text": "Cancel",
-                                      "text_alignment_horizontal": "center",
-                                      "text_color": "#334155",
-                                      "width": {
-                                        "type": "match_parent"
-                                      }
+                                      "type": "solid",
+                                      "color": "#F8FAFC"
                                     }
                                   ],
-                                  "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
+                                  "border": {
+                                    "corner_radius": 10,
+                                    "stroke": {
+                                      "color": "#CBD5E1",
+                                      "width": 1
+                                    },
+                                    "border": {
+                                      "corner_radius": 10
+                                    }
                                   }
                                 },
                                 {
-                                  "type": "container",
-                                  "width": {
-                                    "type": "fixed",
-                                    "value": 10
-                                  }
+                                  "type": "text",
+                                  "font_size": 11,
+                                  "margins": {
+                                    "top": 8
+                                  },
+                                  "text": "@{user.route_error}",
+                                  "text_color": "#DC2626",
+                                  "visibility": "@{user.route_error != '' && user.route_error != '{}' ? 'visible' : 'gone'}"
                                 },
                                 {
                                   "type": "container",
-                                  "actions": [
+                                  "items": [
                                     {
-                                      "log_id": "sync_new_route_label",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "@{user.new_route_label}"
-                                        },
-                                        "variable_name": "user.new_route_label"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "sync_new_route_fare",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "@{user.new_route_fare}"
-                                        },
-                                        "variable_name": "user.new_route_fare"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "reset_route_save_ok",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "boolean",
-                                          "value": false
-                                        },
-                                        "variable_name": "user.route_save_ok"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "save_new_route_upsert",
-                                      "url": "local-db://op/db.upsert",
-                                      "payload": {
-                                        "collection": "routes",
-                                        "data": {
-                                          "label": "@{user.new_route_label}",
-                                          "use_count": 1,
-                                          "last_fare": "@{toInteger(user.new_route_fare)}",
-                                          "created_at": "@{format_date(now(), 'MMM dd')}"
-                                        },
-                                        "output": {
-                                          "id": "user.trip_route_id",
-                                          "ok": "user.route_save_ok",
-                                          "errors_json": "user.route_error"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "log_id": "select_created_route_label",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "@{user.route_save_ok ? user.new_route_label : user.trip_route_label}"
-                                        },
-                                        "variable_name": "user.trip_route_label"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "select_created_route_uses",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "number",
-                                          "value": "@{user.route_save_ok ? 1.0 : user.trip_route_uses}"
-                                        },
-                                        "variable_name": "user.trip_route_uses"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "select_created_route_fare",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "number",
-                                          "value": "@{user.route_save_ok && user.new_route_fare != '' && toNumber(user.new_route_fare) > 0.0 ? toNumber(user.new_route_fare) : user.trip_fare}"
-                                        },
-                                        "variable_name": "user.trip_fare"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "select_created_route_status",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "@{user.route_save_ok ? 'Route: ' + user.new_route_label : user.trip_status}"
-                                        },
-                                        "variable_name": "user.trip_status"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "after_add_route",
-                                      "url": "local-db://op/db.query",
-                                      "payload": {
-                                        "collection": "routes",
-                                        "select": {
-                                          "id": "id",
-                                          "label": "label",
-                                          "use_count": "use_count",
-                                          "last_fare": "last_fare"
-                                        },
-                                        "orderBy": [
-                                          {
-                                            "use_count": "desc"
-                                          },
-                                          {
-                                            "label": "asc"
+                                      "type": "container",
+                                      "actions": [
+                                        {
+                                          "log_id": "cancel_new_route",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "closed"
+                                            },
+                                            "variable_name": "user.show_route_modal"
                                           }
-                                        ],
-                                        "limit": 20,
-                                        "output": {
-                                          "_json": "user.top_routes_json",
-                                          "_count": "user.top_routes_count"
                                         }
+                                      ],
+                                      "background": [
+                                        {
+                                          "type": "solid",
+                                          "color": "#F1F5F9"
+                                        }
+                                      ],
+                                      "border": {
+                                        "corner_radius": 10,
+                                        "border": {
+                                          "corner_radius": 10
+                                        }
+                                      },
+                                      "content_alignment_horizontal": "center",
+                                      "content_alignment_vertical": "center",
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 42
+                                      },
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 13,
+                                          "font_weight": "bold",
+                                          "text": "Cancel",
+                                          "text_alignment_horizontal": "center",
+                                          "text_color": "#334155",
+                                          "width": {
+                                            "type": "match_parent"
+                                          }
+                                        }
+                                      ],
+                                      "width": {
+                                        "type": "match_parent",
+                                        "weight": 1
                                       }
                                     },
                                     {
-                                      "log_id": "close_after_save_route",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "@{user.route_save_ok ? 'closed' : 'open'}"
-                                        },
-                                        "variable_name": "user.show_route_modal"
-                                      }
-                                    }
-                                  ],
-                                  "background": [
-                                    {
-                                      "type": "solid",
-                                      "color": "#059669"
-                                    }
-                                  ],
-                                  "border": {
-                                    "corner_radius": 10,
-                                    "border": {
-                                      "corner_radius": 10
-                                    }
-                                  },
-                                  "content_alignment_horizontal": "center",
-                                  "content_alignment_vertical": "center",
-                                  "height": {
-                                    "type": "fixed",
-                                    "value": 42
-                                  },
-                                  "items": [
-                                    {
-                                      "type": "text",
-                                      "font_size": 13,
-                                      "font_weight": "bold",
-                                      "text": "Save Route",
-                                      "text_alignment_horizontal": "center",
-                                      "text_color": "#FFFFFF",
+                                      "type": "container",
                                       "width": {
-                                        "type": "match_parent"
+                                        "type": "fixed",
+                                        "value": 10
+                                      }
+                                    },
+                                    {
+                                      "type": "container",
+                                      "actions": [
+                                        {
+                                          "log_id": "sync_new_route_label",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "@{user.new_route_label}"
+                                            },
+                                            "variable_name": "user.new_route_label"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "sync_new_route_fare",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "@{user.new_route_fare}"
+                                            },
+                                            "variable_name": "user.new_route_fare"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "reset_route_save_ok",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "boolean",
+                                              "value": false
+                                            },
+                                            "variable_name": "user.route_save_ok"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "save_new_route_upsert",
+                                          "url": "local-db://op/db.upsert",
+                                          "payload": {
+                                            "collection": "routes",
+                                            "data": {
+                                              "label": "@{user.new_route_label}",
+                                              "use_count": 1,
+                                              "last_fare": "@{toInteger(user.new_route_fare)}",
+                                              "created_at": "@{format_date(now(), 'MMM dd')}"
+                                            },
+                                            "output": {
+                                              "id": "user.trip_route_id",
+                                              "ok": "user.route_save_ok",
+                                              "errors_json": "user.route_error"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "log_id": "select_created_route_label",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "@{user.route_save_ok ? user.new_route_label : user.trip_route_label}"
+                                            },
+                                            "variable_name": "user.trip_route_label"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "select_created_route_uses",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "number",
+                                              "value": "@{user.route_save_ok ? 1.0 : user.trip_route_uses}"
+                                            },
+                                            "variable_name": "user.trip_route_uses"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "select_created_route_fare",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "number",
+                                              "value": "@{user.route_save_ok && user.new_route_fare != '' && toNumber(user.new_route_fare) > 0.0 ? toNumber(user.new_route_fare) : user.trip_fare}"
+                                            },
+                                            "variable_name": "user.trip_fare"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "select_created_route_status",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "@{user.route_save_ok ? 'Route: ' + user.new_route_label : user.trip_status}"
+                                            },
+                                            "variable_name": "user.trip_status"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "after_add_route",
+                                          "url": "local-db://op/db.query",
+                                          "payload": {
+                                            "collection": "routes",
+                                            "select": {
+                                              "id": "id",
+                                              "label": "label",
+                                              "use_count": "use_count",
+                                              "last_fare": "last_fare"
+                                            },
+                                            "orderBy": [
+                                              {
+                                                "use_count": "desc"
+                                              },
+                                              {
+                                                "label": "asc"
+                                              }
+                                            ],
+                                            "limit": 20,
+                                            "output": {
+                                              "_json": "user.top_routes_json",
+                                              "_count": "user.top_routes_count"
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "log_id": "close_after_save_route",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "@{user.route_save_ok ? 'closed' : 'open'}"
+                                            },
+                                            "variable_name": "user.show_route_modal"
+                                          }
+                                        }
+                                      ],
+                                      "background": [
+                                        {
+                                          "type": "solid",
+                                          "color": "#059669"
+                                        }
+                                      ],
+                                      "border": {
+                                        "corner_radius": 10,
+                                        "border": {
+                                          "corner_radius": 10
+                                        }
+                                      },
+                                      "content_alignment_horizontal": "center",
+                                      "content_alignment_vertical": "center",
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 42
+                                      },
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 13,
+                                          "font_weight": "bold",
+                                          "text": "Save Route",
+                                          "text_alignment_horizontal": "center",
+                                          "text_color": "#FFFFFF",
+                                          "width": {
+                                            "type": "match_parent"
+                                          }
+                                        }
+                                      ],
+                                      "width": {
+                                        "type": "match_parent",
+                                        "weight": 1
                                       }
                                     }
                                   ],
+                                  "margins": {
+                                    "top": 16
+                                  },
+                                  "orientation": "horizontal",
                                   "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
+                                    "type": "match_parent"
                                   }
                                 }
                               ],
-                              "margins": {
-                                "top": 16
-                              },
-                              "orientation": "horizontal",
+                              "orientation": "vertical",
                               "width": {
                                 "type": "match_parent"
                               }
@@ -4241,200 +4257,19 @@
                             }
                           },
                           "content_alignment_horizontal": "center",
+                          "height": {
+                            "type": "match_parent"
+                          },
                           "items": [
                             {
-                              "type": "container",
-                              "background": [
-                                {
-                                  "type": "solid",
-                                  "color": "#ECFDF5"
-                                }
-                              ],
-                              "border": {
-                                "corner_radius": 32,
-                                "border": {
-                                  "corner_radius": 32
-                                }
-                              },
-                              "content_alignment_horizontal": "center",
-                              "content_alignment_vertical": "center",
+                              "type": "gallery",
                               "height": {
-                                "type": "fixed",
-                                "value": 64
-                              },
-                              "items": [
-                                {
-                                  "type": "image",
-                                  "height": {
-                                    "type": "fixed",
-                                    "value": 34
-                                  },
-                                  "image_url": "icons://native/check",
-                                  "tint_color": "#047857",
-                                  "width": {
-                                    "type": "fixed",
-                                    "value": 34
-                                  }
-                                }
-                              ],
-                              "width": {
-                                "type": "fixed",
-                                "value": 64
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "font_size": 20,
-                              "font_weight": "bold",
-                              "margins": {
-                                "top": 14
-                              },
-                              "text": "Trip Recorded",
-                              "text_color": "#0F172A",
-                              "width": {
-                                "type": "wrap_content"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "font_size": 13,
-                              "font_weight": "bold",
-                              "margins": {
-                                "top": 6
-                              },
-                              "text": "@{user.last_route_label + ' • KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
-                              "text_color": "#047857",
-                              "width": {
-                                "type": "wrap_content"
-                              }
-                            },
-                            {
-                              "type": "container",
-                              "background": [
-                                {
-                                  "type": "solid",
-                                  "color": "#F8FAFC"
-                                }
-                              ],
-                              "border": {
-                                "corner_radius": 12,
-                                "stroke": {
-                                  "color": "#E2E8F0",
-                                  "width": 1
-                                },
-                                "border": {
-                                  "corner_radius": 12
-                                }
+                                "type": "match_parent",
+                                "weight": 1
                               },
                               "items": [
                                 {
                                   "type": "container",
-                                  "items": [
-                                    {
-                                      "type": "text",
-                                      "font_size": 10,
-                                      "font_weight": "bold",
-                                      "text": "Earnings Today",
-                                      "text_color": "#94A3B8"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "font_size": 16,
-                                      "font_weight": "bold",
-                                      "margins": {
-                                        "top": 2
-                                      },
-                                      "text": "@{'KES ' + toString(toInteger((toInteger(user.cash_today) + toInteger(user.mpesa_today))))}",
-                                      "text_color": "#0F172A"
-                                    }
-                                  ],
-                                  "orientation": "vertical",
-                                  "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
-                                  }
-                                },
-                                {
-                                  "type": "container",
-                                  "background": [
-                                    {
-                                      "type": "solid",
-                                      "color": "#E2E8F0"
-                                    }
-                                  ],
-                                  "height": {
-                                    "type": "fixed",
-                                    "value": 30
-                                  },
-                                  "margins": {
-                                    "left": 10,
-                                    "right": 10
-                                  },
-                                  "width": {
-                                    "type": "fixed",
-                                    "value": 1
-                                  }
-                                },
-                                {
-                                  "type": "container",
-                                  "items": [
-                                    {
-                                      "type": "text",
-                                      "font_size": 10,
-                                      "font_weight": "bold",
-                                      "text": "Total Trips",
-                                      "text_color": "#94A3B8"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "font_size": 16,
-                                      "font_weight": "bold",
-                                      "margins": {
-                                        "top": 2
-                                      },
-                                      "text": "@{toString((toInteger(user.cash_count) + toInteger(user.mpesa_count)))}",
-                                      "text_color": "#0F172A"
-                                    }
-                                  ],
-                                  "orientation": "vertical",
-                                  "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
-                                  }
-                                }
-                              ],
-                              "margins": {
-                                "top": 14
-                              },
-                              "orientation": "horizontal",
-                              "paddings": {
-                                "left": 12,
-                                "right": 12,
-                                "top": 10,
-                                "bottom": 10
-                              },
-                              "width": {
-                                "type": "match_parent"
-                              }
-                            },
-                            {
-                              "type": "container",
-                              "items": [
-                                {
-                                  "type": "container",
-                                  "actions": [
-                                    {
-                                      "log_id": "saved_another_trip",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "closed"
-                                        },
-                                        "variable_name": "user.show_saved_modal"
-                                      }
-                                    }
-                                  ],
                                   "background": [
                                     {
                                       "type": "solid",
@@ -4442,98 +4277,295 @@
                                     }
                                   ],
                                   "border": {
-                                    "corner_radius": 10,
+                                    "corner_radius": 32,
                                     "border": {
-                                      "corner_radius": 10
+                                      "corner_radius": 32
                                     }
                                   },
                                   "content_alignment_horizontal": "center",
                                   "content_alignment_vertical": "center",
                                   "height": {
                                     "type": "fixed",
-                                    "value": 44
+                                    "value": 64
                                   },
                                   "items": [
                                     {
-                                      "type": "text",
-                                      "font_size": 13,
-                                      "font_weight": "bold",
-                                      "text": "Record Another",
-                                      "text_alignment_horizontal": "center",
-                                      "text_color": "#047857",
+                                      "type": "image",
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 34
+                                      },
+                                      "image_url": "icons://native/check",
+                                      "tint_color": "#047857",
                                       "width": {
-                                        "type": "match_parent"
+                                        "type": "fixed",
+                                        "value": 34
                                       }
                                     }
                                   ],
-                                  "margins": {
-                                    "right": 8
-                                  },
                                   "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
+                                    "type": "fixed",
+                                    "value": 64
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "font_size": 20,
+                                  "font_weight": "bold",
+                                  "margins": {
+                                    "top": 14
+                                  },
+                                  "text": "Trip Recorded",
+                                  "text_color": "#0F172A",
+                                  "width": {
+                                    "type": "wrap_content"
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "font_size": 13,
+                                  "font_weight": "bold",
+                                  "margins": {
+                                    "top": 6
+                                  },
+                                  "text": "@{user.last_route_label + ' • KES ' + toString(toInteger(user.last_fare)) + ' (' + (user.last_method == 'mpesa' ? 'M-Pesa' : 'Cash') + ')'}",
+                                  "text_color": "#047857",
+                                  "width": {
+                                    "type": "wrap_content"
                                   }
                                 },
                                 {
                                   "type": "container",
-                                  "actions": [
-                                    {
-                                      "log_id": "saved_close_before_nav",
-                                      "typed": {
-                                        "type": "set_variable",
-                                        "value": {
-                                          "type": "string",
-                                          "value": "closed"
-                                        },
-                                        "variable_name": "user.show_saved_modal"
-                                      }
-                                    },
-                                    {
-                                      "log_id": "saved_goto_earnings",
-                                      "url": "nav://reset?id=history"
-                                    }
-                                  ],
                                   "background": [
                                     {
                                       "type": "solid",
-                                      "color": "#0F172A"
+                                      "color": "#F8FAFC"
                                     }
                                   ],
                                   "border": {
-                                    "corner_radius": 10,
+                                    "corner_radius": 12,
+                                    "stroke": {
+                                      "color": "#E2E8F0",
+                                      "width": 1
+                                    },
                                     "border": {
-                                      "corner_radius": 10
+                                      "corner_radius": 12
                                     }
-                                  },
-                                  "content_alignment_horizontal": "center",
-                                  "content_alignment_vertical": "center",
-                                  "height": {
-                                    "type": "fixed",
-                                    "value": 44
                                   },
                                   "items": [
                                     {
-                                      "type": "text",
-                                      "font_size": 13,
-                                      "font_weight": "bold",
-                                      "text": "View Earnings",
-                                      "text_alignment_horizontal": "center",
-                                      "text_color": "#FFFFFF",
+                                      "type": "container",
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 10,
+                                          "font_weight": "bold",
+                                          "text": "Earnings Today",
+                                          "text_color": "#94A3B8"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "font_size": 16,
+                                          "font_weight": "bold",
+                                          "margins": {
+                                            "top": 2
+                                          },
+                                          "text": "@{'KES ' + toString(toInteger((toInteger(user.cash_today) + toInteger(user.mpesa_today))))}",
+                                          "text_color": "#0F172A"
+                                        }
+                                      ],
+                                      "orientation": "vertical",
                                       "width": {
-                                        "type": "match_parent"
+                                        "type": "match_parent",
+                                        "weight": 1
+                                      }
+                                    },
+                                    {
+                                      "type": "container",
+                                      "background": [
+                                        {
+                                          "type": "solid",
+                                          "color": "#E2E8F0"
+                                        }
+                                      ],
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 30
+                                      },
+                                      "margins": {
+                                        "left": 10,
+                                        "right": 10
+                                      },
+                                      "width": {
+                                        "type": "fixed",
+                                        "value": 1
+                                      }
+                                    },
+                                    {
+                                      "type": "container",
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 10,
+                                          "font_weight": "bold",
+                                          "text": "Total Trips",
+                                          "text_color": "#94A3B8"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "font_size": 16,
+                                          "font_weight": "bold",
+                                          "margins": {
+                                            "top": 2
+                                          },
+                                          "text": "@{toString((toInteger(user.cash_count) + toInteger(user.mpesa_count)))}",
+                                          "text_color": "#0F172A"
+                                        }
+                                      ],
+                                      "orientation": "vertical",
+                                      "width": {
+                                        "type": "match_parent",
+                                        "weight": 1
                                       }
                                     }
                                   ],
+                                  "margins": {
+                                    "top": 14
+                                  },
+                                  "orientation": "horizontal",
+                                  "paddings": {
+                                    "left": 12,
+                                    "right": 12,
+                                    "top": 10,
+                                    "bottom": 10
+                                  },
                                   "width": {
-                                    "type": "match_parent",
-                                    "weight": 1
+                                    "type": "match_parent"
+                                  }
+                                },
+                                {
+                                  "type": "container",
+                                  "items": [
+                                    {
+                                      "type": "container",
+                                      "actions": [
+                                        {
+                                          "log_id": "saved_another_trip",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "closed"
+                                            },
+                                            "variable_name": "user.show_saved_modal"
+                                          }
+                                        }
+                                      ],
+                                      "background": [
+                                        {
+                                          "type": "solid",
+                                          "color": "#ECFDF5"
+                                        }
+                                      ],
+                                      "border": {
+                                        "corner_radius": 10,
+                                        "border": {
+                                          "corner_radius": 10
+                                        }
+                                      },
+                                      "content_alignment_horizontal": "center",
+                                      "content_alignment_vertical": "center",
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 44
+                                      },
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 13,
+                                          "font_weight": "bold",
+                                          "text": "Record Another",
+                                          "text_alignment_horizontal": "center",
+                                          "text_color": "#047857",
+                                          "width": {
+                                            "type": "match_parent"
+                                          }
+                                        }
+                                      ],
+                                      "margins": {
+                                        "right": 8
+                                      },
+                                      "width": {
+                                        "type": "match_parent",
+                                        "weight": 1
+                                      }
+                                    },
+                                    {
+                                      "type": "container",
+                                      "actions": [
+                                        {
+                                          "log_id": "saved_close_before_nav",
+                                          "typed": {
+                                            "type": "set_variable",
+                                            "value": {
+                                              "type": "string",
+                                              "value": "closed"
+                                            },
+                                            "variable_name": "user.show_saved_modal"
+                                          }
+                                        },
+                                        {
+                                          "log_id": "saved_goto_earnings",
+                                          "url": "nav://reset?id=history"
+                                        }
+                                      ],
+                                      "background": [
+                                        {
+                                          "type": "solid",
+                                          "color": "#0F172A"
+                                        }
+                                      ],
+                                      "border": {
+                                        "corner_radius": 10,
+                                        "border": {
+                                          "corner_radius": 10
+                                        }
+                                      },
+                                      "content_alignment_horizontal": "center",
+                                      "content_alignment_vertical": "center",
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 44
+                                      },
+                                      "items": [
+                                        {
+                                          "type": "text",
+                                          "font_size": 13,
+                                          "font_weight": "bold",
+                                          "text": "View Earnings",
+                                          "text_alignment_horizontal": "center",
+                                          "text_color": "#FFFFFF",
+                                          "width": {
+                                            "type": "match_parent"
+                                          }
+                                        }
+                                      ],
+                                      "width": {
+                                        "type": "match_parent",
+                                        "weight": 1
+                                      }
+                                    }
+                                  ],
+                                  "margins": {
+                                    "top": 16
+                                  },
+                                  "orientation": "horizontal",
+                                  "width": {
+                                    "type": "match_parent"
                                   }
                                 }
                               ],
-                              "margins": {
-                                "top": 16
-                              },
-                              "orientation": "horizontal",
+                              "orientation": "vertical",
                               "width": {
                                 "type": "match_parent"
                               }

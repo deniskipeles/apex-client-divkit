@@ -23,6 +23,7 @@ import {
   statusBadge,
 } from './shared.ts'
 import { searchInput } from '../../../core/kit/custom.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'chama.mem_filter', value: 'All' }),
@@ -185,7 +186,7 @@ const memberModalLayer = container({
   visibility: expression("@{chama.show_member_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'mem_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

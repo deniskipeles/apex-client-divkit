@@ -18,6 +18,7 @@ import {
 import { paymentMethodTotal, salesList, type PaymentMethod } from '../queries.ts'
 import { container, filterPill, formInput, headerBar, kpiCard, listBlock, setVar } from './shared.ts'
 import { openZReportActions, zReportTimers, zReportVariableTriggers, zReportVariables } from './z-report-sheet.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'owner.pay_filter', value: 'All' }),
@@ -310,7 +311,7 @@ const reportInfoModalLayer = container({
   visibility: expression("@{owner.show_report_info_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'report_info_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
@@ -403,7 +404,7 @@ const receiptModalLayer = container({
   visibility: expression("@{owner.show_receipt_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'rcp_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

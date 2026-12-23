@@ -1519,639 +1519,655 @@
               "corner_radius": 18
             }
           },
+          "height": {
+            "type": "match_parent"
+          },
           "items": [
             {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "text",
-                  "font_size": 17,
-                  "font_weight": "bold",
-                  "text": "Edit Profile",
-                  "text_color": "#0F172A",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "close_edit_profile_x",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "closed"
-                        },
-                        "variable_name": "cust.show_profile_modal"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F1F5F9"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 15,
-                    "border": {
-                      "corner_radius": 15
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 30
-                  },
-                  "items": [
-                    {
-                      "type": "image",
-                      "height": {
-                        "type": "fixed",
-                        "value": 16
-                      },
-                      "image_url": "icons://native/close",
-                      "tint_color": "#475569",
-                      "width": {
-                        "type": "fixed",
-                        "value": 16
-                      }
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 30
-                  }
-                }
-              ],
-              "margins": {
-                "bottom": 12
+              "type": "gallery",
+              "height": {
+                "type": "match_parent",
+                "weight": 1
               },
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "bottom": 4
-              },
-              "text": "FULL NAME",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "edit_profile_name",
-              "text_variable": "cust.edit_name",
-              "hint_text": "Full name",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 10,
-                "bottom": 4
-              },
-              "text": "PHONE",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "edit_profile_phone",
-              "text_variable": "cust.edit_phone",
-              "hint_text": "+254 7...",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "phone",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 10,
-                "bottom": 4
-              },
-              "text": "EMAIL",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "edit_profile_email",
-              "text_variable": "cust.edit_email",
-              "hint_text": "email@example.com",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "email",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 10,
-                "bottom": 4
-              },
-              "text": "LOYALTY ID",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "edit_profile_loyalty",
-              "text_variable": "cust.edit_loyalty_id",
-              "hint_text": "APEX-CUST-...",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 10,
-                "bottom": 4
-              },
-              "text": "CITY",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "edit_profile_city",
-              "text_variable": "cust.edit_city",
-              "hint_text": "City",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 10,
-                "bottom": 4
-              },
-              "text": "NOTES",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "edit_profile_notes",
-              "text_variable": "cust.edit_notes",
-              "hint_text": "Preferences or delivery note",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 11,
-              "margins": {
-                "top": 8
-              },
-              "text": "@{cust.profile_save_errors}",
-              "text_color": "#DC2626",
-              "visibility": "@{cust.profile_save_errors != '' && cust.profile_save_errors != '{}' ? 'visible' : 'gone'}"
-            },
-            {
-              "type": "container",
               "items": [
                 {
                   "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "cancel_edit_profile",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "closed"
-                        },
-                        "variable_name": "cust.show_profile_modal"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F1F5F9"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
                   "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 42
-                  },
                   "items": [
                     {
                       "type": "text",
-                      "font_size": 13,
+                      "font_size": 17,
                       "font_weight": "bold",
-                      "text": "Cancel",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "#475569",
+                      "text": "Edit Profile",
+                      "text_color": "#0F172A",
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "close_edit_profile_x",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "cust.show_profile_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 15,
+                        "border": {
+                          "corner_radius": 15
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 30
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 16
+                          },
+                          "image_url": "icons://native/close",
+                          "tint_color": "#475569",
+                          "width": {
+                            "type": "fixed",
+                            "value": 16
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "fixed",
+                        "value": 30
                       }
                     }
                   ],
                   "margins": {
-                    "right": 8
+                    "bottom": 12
                   },
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
                 },
                 {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "sync_edit_name",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.edit_name}"
-                        },
-                        "variable_name": "cust.edit_name"
-                      }
-                    },
-                    {
-                      "log_id": "sync_edit_phone",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.edit_phone}"
-                        },
-                        "variable_name": "cust.edit_phone"
-                      }
-                    },
-                    {
-                      "log_id": "sync_edit_email",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.edit_email}"
-                        },
-                        "variable_name": "cust.edit_email"
-                      }
-                    },
-                    {
-                      "log_id": "sync_edit_loyalty",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.edit_loyalty_id}"
-                        },
-                        "variable_name": "cust.edit_loyalty_id"
-                      }
-                    },
-                    {
-                      "log_id": "sync_edit_city",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.edit_city}"
-                        },
-                        "variable_name": "cust.edit_city"
-                      }
-                    },
-                    {
-                      "log_id": "sync_edit_notes",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.edit_notes}"
-                        },
-                        "variable_name": "cust.edit_notes"
-                      }
-                    },
-                    {
-                      "log_id": "reset_profile_save_ok",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "boolean",
-                          "value": false
-                        },
-                        "variable_name": "cust.profile_save_ok"
-                      }
-                    },
-                    {
-                      "log_id": "upsert_customer_profile",
-                      "url": "local-db://op/db.upsert",
-                      "payload": {
-                        "collection": "customer_profile",
-                        "id": "@{cust.profile_id}",
-                        "data": {
-                          "full_name": "@{cust.edit_name}",
-                          "phone": "@{cust.edit_phone}",
-                          "email": "@{cust.edit_email}",
-                          "loyalty_id": "@{cust.edit_loyalty_id}",
-                          "city": "@{cust.edit_city}",
-                          "notes": "@{cust.edit_notes}",
-                          "updated_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
-                        },
-                        "output": {
-                          "id": "cust.profile_id",
-                          "ok": "cust.profile_save_ok",
-                          "errors_json": "cust.profile_save_errors"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "after_save_profile",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "customer_profile",
-                        "select": {
-                          "id": "id",
-                          "full_name": "full_name",
-                          "phone": "phone",
-                          "email": "email",
-                          "loyalty_id": "loyalty_id",
-                          "city": "city",
-                          "notes": "notes",
-                          "updated_at": "updated_at"
-                        },
-                        "limit": 1,
-                        "single": true,
-                        "output": {
-                          "id": "cust.profile_id",
-                          "full_name": "cust.profile_name",
-                          "phone": "cust.profile_phone",
-                          "email": "cust.profile_email",
-                          "loyalty_id": "cust.profile_loyalty_id",
-                          "city": "cust.profile_city",
-                          "notes": "cust.profile_notes",
-                          "updated_at": "cust.profile_updated_at"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "profile_saved_status",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.profile_save_ok ? 'Profile saved' : cust.profile_status}"
-                        },
-                        "variable_name": "cust.profile_status"
-                      }
-                    },
-                    {
-                      "log_id": "close_after_save_profile",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{cust.profile_save_ok ? 'closed' : 'open'}"
-                        },
-                        "variable_name": "cust.show_profile_modal"
-                      }
-                    }
-                  ],
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "bottom": 4
+                  },
+                  "text": "FULL NAME",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "edit_profile_name",
+                  "text_variable": "cust.edit_name",
+                  "hint_text": "Full name",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
                   "background": [
                     {
                       "type": "solid",
-                      "color": "#2563EB"
+                      "color": "#F8FAFC"
                     }
                   ],
                   "border": {
                     "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
                     "border": {
                       "corner_radius": 10
                     }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 10,
+                    "bottom": 4
                   },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 42
+                  "text": "PHONE",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "edit_profile_phone",
+                  "text_variable": "cust.edit_phone",
+                  "hint_text": "+254 7...",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "phone",
+                  "native_interface": {
+                    "color": "#00000000"
                   },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 10,
+                    "bottom": 4
+                  },
+                  "text": "EMAIL",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "edit_profile_email",
+                  "text_variable": "cust.edit_email",
+                  "hint_text": "email@example.com",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "email",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 10,
+                    "bottom": 4
+                  },
+                  "text": "LOYALTY ID",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "edit_profile_loyalty",
+                  "text_variable": "cust.edit_loyalty_id",
+                  "hint_text": "APEX-CUST-...",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 10,
+                    "bottom": 4
+                  },
+                  "text": "CITY",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "edit_profile_city",
+                  "text_variable": "cust.edit_city",
+                  "hint_text": "City",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 10,
+                    "bottom": 4
+                  },
+                  "text": "NOTES",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "edit_profile_notes",
+                  "text_variable": "cust.edit_notes",
+                  "hint_text": "Preferences or delivery note",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 11,
+                  "margins": {
+                    "top": 8
+                  },
+                  "text": "@{cust.profile_save_errors}",
+                  "text_color": "#DC2626",
+                  "visibility": "@{cust.profile_save_errors != '' && cust.profile_save_errors != '{}' ? 'visible' : 'gone'}"
+                },
+                {
+                  "type": "container",
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Save",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "#FFFFFF",
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "cancel_edit_profile",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "cust.show_profile_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 42
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Cancel",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#475569",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "margins": {
+                        "right": 8
+                      },
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "sync_edit_name",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.edit_name}"
+                            },
+                            "variable_name": "cust.edit_name"
+                          }
+                        },
+                        {
+                          "log_id": "sync_edit_phone",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.edit_phone}"
+                            },
+                            "variable_name": "cust.edit_phone"
+                          }
+                        },
+                        {
+                          "log_id": "sync_edit_email",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.edit_email}"
+                            },
+                            "variable_name": "cust.edit_email"
+                          }
+                        },
+                        {
+                          "log_id": "sync_edit_loyalty",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.edit_loyalty_id}"
+                            },
+                            "variable_name": "cust.edit_loyalty_id"
+                          }
+                        },
+                        {
+                          "log_id": "sync_edit_city",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.edit_city}"
+                            },
+                            "variable_name": "cust.edit_city"
+                          }
+                        },
+                        {
+                          "log_id": "sync_edit_notes",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.edit_notes}"
+                            },
+                            "variable_name": "cust.edit_notes"
+                          }
+                        },
+                        {
+                          "log_id": "reset_profile_save_ok",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "boolean",
+                              "value": false
+                            },
+                            "variable_name": "cust.profile_save_ok"
+                          }
+                        },
+                        {
+                          "log_id": "upsert_customer_profile",
+                          "url": "local-db://op/db.upsert",
+                          "payload": {
+                            "collection": "customer_profile",
+                            "id": "@{cust.profile_id}",
+                            "data": {
+                              "full_name": "@{cust.edit_name}",
+                              "phone": "@{cust.edit_phone}",
+                              "email": "@{cust.edit_email}",
+                              "loyalty_id": "@{cust.edit_loyalty_id}",
+                              "city": "@{cust.edit_city}",
+                              "notes": "@{cust.edit_notes}",
+                              "updated_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                            },
+                            "output": {
+                              "id": "cust.profile_id",
+                              "ok": "cust.profile_save_ok",
+                              "errors_json": "cust.profile_save_errors"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_save_profile",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "customer_profile",
+                            "select": {
+                              "id": "id",
+                              "full_name": "full_name",
+                              "phone": "phone",
+                              "email": "email",
+                              "loyalty_id": "loyalty_id",
+                              "city": "city",
+                              "notes": "notes",
+                              "updated_at": "updated_at"
+                            },
+                            "limit": 1,
+                            "single": true,
+                            "output": {
+                              "id": "cust.profile_id",
+                              "full_name": "cust.profile_name",
+                              "phone": "cust.profile_phone",
+                              "email": "cust.profile_email",
+                              "loyalty_id": "cust.profile_loyalty_id",
+                              "city": "cust.profile_city",
+                              "notes": "cust.profile_notes",
+                              "updated_at": "cust.profile_updated_at"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "profile_saved_status",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.profile_save_ok ? 'Profile saved' : cust.profile_status}"
+                            },
+                            "variable_name": "cust.profile_status"
+                          }
+                        },
+                        {
+                          "log_id": "close_after_save_profile",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{cust.profile_save_ok ? 'closed' : 'open'}"
+                            },
+                            "variable_name": "cust.show_profile_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#2563EB"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 42
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Save",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#FFFFFF",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
                       }
                     }
                   ],
+                  "margins": {
+                    "top": 14
+                  },
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
                 }
               ],
-              "margins": {
-                "top": 14
-              },
-              "orientation": "horizontal",
+              "orientation": "vertical",
               "width": {
                 "type": "match_parent"
               }

@@ -24,6 +24,7 @@ import {
   setVar,
 } from './shared.ts'
 import { searchInput } from '../../../core/kit/custom.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'cust.pay_filter', value: 'All' }),
@@ -418,7 +419,7 @@ const scanModalLayer = container({
   visibility: expression("@{cust.show_scan_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'scan_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
@@ -657,7 +658,7 @@ const receiptDetailModalLayer = container({
   visibility: expression("@{cust.show_receipt_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'cust_rcp_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

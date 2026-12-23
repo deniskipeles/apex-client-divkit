@@ -24,6 +24,7 @@ import {
 } from './shared.ts'
 import { dateInput } from '../../../core/kit/custom.ts'
 import { dateAction, pickDay } from '../../../core/kit/actions.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 /**
  * A loan falls due 30 days out: today, then the offset, then the readable label.
@@ -183,7 +184,7 @@ const newLoanModalLayer = container({
   visibility: expression("@{chama.show_loan_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'ln_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
@@ -381,7 +382,7 @@ const repayModalLayer = container({
   visibility: expression("@{chama.show_repay_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'rp_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

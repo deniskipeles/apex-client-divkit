@@ -28,6 +28,7 @@ import {
   tripCountExpr,
   txt,
 } from './shared.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const FARES = [50, 100, 150, 200, 300]
 
@@ -467,7 +468,7 @@ const addRouteModalLayer = box({
   visibility: expression("@{user.show_route_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [setVar('close_route_scrim', 'user.show_route_modal', 'closed')],
   items: [
-    box({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [solid(C.surface)],
@@ -643,7 +644,7 @@ const savedTripModalLayer = box({
   visibility: expression("@{user.show_saved_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [setVar('close_saved_scrim', 'user.show_saved_modal', 'closed')],
   items: [
-    box({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [solid(C.surface)],

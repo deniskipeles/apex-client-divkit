@@ -20,6 +20,7 @@ import {
 } from '../queries.ts'
 import { container, filterPill, formInput, headerBar, kpiCard, listBlock, setVar } from './shared.ts'
 import { searchInput } from '../../../core/kit/custom.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'owner.inv_filter', value: 'All' }),
@@ -357,7 +358,7 @@ const addItemModalLayer = container({
   paddings: { left: 18, right: 18, top: 20, bottom: 20 },
   visibility: expression("@{owner.show_add_modal == 'open' ? 'visible' : 'gone'}"),
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

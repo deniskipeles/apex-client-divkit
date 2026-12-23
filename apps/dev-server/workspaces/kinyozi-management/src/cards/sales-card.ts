@@ -26,6 +26,7 @@ import {
   statusBadge,
   todayAction,
 } from './shared.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'kinyozi.status', value: 'Chair queue ready' }),
@@ -198,7 +199,7 @@ const expenseModal = container({
   visibility: expression("@{kinyozi.show_expense_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'exp_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: palette.card })],

@@ -268,3 +268,46 @@ describe('DivKit-evaluated expressions only use DivKit functions', () => {
     }
   })
 })
+
+/**
+ * Every modal is a full-screen scrim (`#990F172A`) with one centred panel. A `wrap_content`
+ * panel has nothing to scroll, so a form taller than the screen rendered only its top half — the
+ * clipped "New Walk-in" sheet. `scrollPanel()` bounds the panel and puts the items in a vertical
+ * gallery; this pins the shape so a new modal cannot regress it.
+ */
+describe('modal panels are bounded and scroll', () => {
+  const SCRIM = '#990F172A'
+  const heightType = (node: Record<string, unknown> | undefined): string | null => {
+    const height = node?.height as { type?: string; weight?: number } | undefined
+    return height?.type ?? null
+  }
+  const fills = (node: Record<string, unknown> | undefined): boolean => {
+    const height = node?.height as { type?: string; weight?: number } | undefined
+    return height?.type === 'weighted' || (height?.type === 'match_parent' && (height?.weight ?? 0) > 0)
+  }
+
+  it('bounds the panel and makes its body a vertical gallery', () => {
+    const offenders: string[] = []
+    for (const slug of slugs) {
+      for (const { path, document } of cardsOf(slug)) {
+        walk(document, (node) => {
+          const scrim = (node.background as { color?: string }[] | undefined)?.some((paint) => paint?.color === SCRIM)
+          if (!scrim) return
+          const where = path.replace(ROOT, '')
+          const panel = (node.items as Record<string, unknown>[] | undefined)?.[0]
+          if (heightType(panel) !== 'match_parent') {
+            offenders.push(`${where}: the scrim's panel is not bounded to the screen`)
+            return
+          }
+          const body = (panel?.items as Record<string, unknown>[] | undefined)?.[0]
+          if (body?.type !== 'gallery' || body?.orientation !== 'vertical') {
+            offenders.push(`${where}: the panel body is not a vertical gallery`)
+            return
+          }
+          if (!fills(body)) offenders.push(`${where}: the gallery body does not fill the panel`)
+        })
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})

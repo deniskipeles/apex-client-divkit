@@ -4997,177 +4997,67 @@
               "corner_radius": 18
             }
           },
+          "height": {
+            "type": "match_parent"
+          },
           "items": [
             {
-              "type": "text",
-              "font_size": 17,
-              "font_weight": "bold",
-              "text": "New Walk-in",
-              "text_color": "#0F172A"
-            },
-            {
-              "type": "text",
-              "font_size": 11,
-              "font_weight": "bold",
-              "margins": {
-                "top": 2,
-                "bottom": 10
+              "type": "gallery",
+              "height": {
+                "type": "match_parent",
+                "weight": 1
               },
-              "max_lines": 1,
-              "text": "@{kinyozi.form_service_name + ' · ' + kinyozi.form_barber_name}",
-              "text_color": "#D97706"
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "bottom": 4
-              },
-              "text": "CLIENT NAME",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "in_walkin_name",
-              "text_variable": "kinyozi.form_client_name",
-              "hint_text": "e.g. Peter Kamau",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
+              "items": [
                 {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
+                  "type": "text",
+                  "font_size": 17,
+                  "font_weight": "bold",
+                  "text": "New Walk-in",
+                  "text_color": "#0F172A"
                 },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 10,
-                "bottom": 4
-              },
-              "text": "PHONE (OPTIONAL)",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "in_walkin_phone",
-              "text_variable": "kinyozi.form_client_phone",
-              "hint_text": "+254 7...",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "phone",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
                 {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
+                  "type": "text",
+                  "font_size": 11,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 2,
+                    "bottom": 10
+                  },
+                  "max_lines": 1,
+                  "text": "@{kinyozi.form_service_name + ' · ' + kinyozi.form_barber_name}",
+                  "text_color": "#D97706"
                 },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 12,
-                "bottom": 4
-              },
-              "text": "SERVICE",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "custom",
-              "custom_type": "json_list",
-              "custom_props": {
-                "data_var": "kinyozi.bookable_services_json",
-                "empty_text": "No active services — switch one on in Services",
-                "row_card": {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "pick_svc_id",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{item.id}"
-                        },
-                        "variable_name": "kinyozi.form_service_id"
-                      }
-                    },
-                    {
-                      "log_id": "pick_svc_name",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{item.name}"
-                        },
-                        "variable_name": "kinyozi.form_service_name"
-                      }
-                    },
-                    {
-                      "log_id": "pick_svc_price",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{toString(toInteger(item.price))}"
-                        },
-                        "variable_name": "kinyozi.form_service_price"
-                      }
-                    }
-                  ],
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "bottom": 4
+                  },
+                  "text": "CLIENT NAME",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "in_walkin_name",
+                  "text_variable": "kinyozi.form_client_name",
+                  "hint_text": "e.g. Peter Kamau",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "single_line_text",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
                   "background": [
                     {
                       "type": "solid",
@@ -5177,677 +5067,1520 @@
                   "border": {
                     "corner_radius": 10,
                     "stroke": {
-                      "color": "#E2E8F0",
+                      "color": "#CBD5E1",
                       "width": 1
                     },
                     "border": {
                       "corner_radius": 10
                     }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 10,
+                    "bottom": 4
                   },
-                  "content_alignment_vertical": "center",
-                  "items": [
+                  "text": "PHONE (OPTIONAL)",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "input",
+                  "id": "in_walkin_phone",
+                  "text_variable": "kinyozi.form_client_phone",
+                  "hint_text": "+254 7...",
+                  "hint_color": "#94A3B8",
+                  "text_color": "#0F172A",
+                  "font_size": 14,
+                  "keyboard_type": "phone",
+                  "native_interface": {
+                    "color": "#00000000"
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "paddings": {
+                    "top": 10,
+                    "bottom": 10,
+                    "left": 12,
+                    "right": 12
+                  },
+                  "background": [
                     {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#CBD5E1",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 12,
+                    "bottom": 4
+                  },
+                  "text": "SERVICE",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "custom",
+                  "custom_type": "json_list",
+                  "custom_props": {
+                    "data_var": "kinyozi.bookable_services_json",
+                    "empty_text": "No active services — switch one on in Services",
+                    "row_card": {
                       "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "pick_svc_id",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{item.id}"
+                            },
+                            "variable_name": "kinyozi.form_service_id"
+                          }
+                        },
+                        {
+                          "log_id": "pick_svc_name",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{item.name}"
+                            },
+                            "variable_name": "kinyozi.form_service_name"
+                          }
+                        },
+                        {
+                          "log_id": "pick_svc_price",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{toString(toInteger(item.price))}"
+                            },
+                            "variable_name": "kinyozi.form_service_price"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F8FAFC"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "stroke": {
+                          "color": "#E2E8F0",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_vertical": "center",
                       "items": [
+                        {
+                          "type": "container",
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 12,
+                              "font_weight": "bold",
+                              "max_lines": 1,
+                              "text": "@{item.name}",
+                              "text_color": "#0F172A"
+                            },
+                            {
+                              "type": "text",
+                              "font_size": 10,
+                              "margins": {
+                                "top": 1
+                              },
+                              "max_lines": 1,
+                              "text": "@{item.category + ' • ' + toString(toInteger(item.duration_min)) + ' min'}",
+                              "text_color": "#64748B"
+                            }
+                          ],
+                          "margins": {
+                            "right": 8
+                          },
+                          "orientation": "vertical",
+                          "width": {
+                            "type": "match_parent",
+                            "weight": 1
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 12,
+                          "font_weight": "bold",
+                          "text": "@{'KES ' + toString(item.price)}",
+                          "text_color": "#D97706",
+                          "width": {
+                            "type": "wrap_content"
+                          }
+                        }
+                      ],
+                      "orientation": "horizontal",
+                      "paddings": {
+                        "top": 8,
+                        "bottom": 8,
+                        "left": 10,
+                        "right": 10
+                      },
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    },
+                    "item_spacing": 6
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 12,
+                    "bottom": 4
+                  },
+                  "text": "BARBER",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "custom",
+                  "custom_type": "json_list",
+                  "custom_props": {
+                    "data_var": "kinyozi.on_duty_barbers_json",
+                    "empty_text": "Every barber is off duty — mark one free in Barbers",
+                    "row_card": {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "pick_brb_id",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{item.id}"
+                            },
+                            "variable_name": "kinyozi.form_barber_id"
+                          }
+                        },
+                        {
+                          "log_id": "pick_brb_name",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{item.name}"
+                            },
+                            "variable_name": "kinyozi.form_barber_name"
+                          }
+                        },
+                        {
+                          "log_id": "pick_brb_pct",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{toString(toInteger(item.commission_pct))}"
+                            },
+                            "variable_name": "kinyozi.form_barber_pct"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F8FAFC"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "stroke": {
+                          "color": "#E2E8F0",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_vertical": "center",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "max_lines": 1,
+                          "text": "@{'Chair ' + toString(toInteger(item.chair_no))}",
+                          "text_color": "#111827",
+                          "width": {
+                            "type": "fixed",
+                            "value": 58
+                          }
+                        },
                         {
                           "type": "text",
                           "font_size": 12,
                           "font_weight": "bold",
                           "max_lines": 1,
                           "text": "@{item.name}",
-                          "text_color": "#0F172A"
+                          "text_color": "#0F172A",
+                          "width": {
+                            "type": "match_parent",
+                            "weight": 1
+                          }
                         },
                         {
                           "type": "text",
-                          "font_size": 10,
-                          "margins": {
-                            "top": 1
-                          },
-                          "max_lines": 1,
-                          "text": "@{item.category + ' • ' + toString(toInteger(item.duration_min)) + ' min'}",
-                          "text_color": "#64748B"
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "text": "@{toString(toInteger(item.commission_pct)) + '%'}",
+                          "text_color": "#64748B",
+                          "width": {
+                            "type": "wrap_content"
+                          }
                         }
                       ],
-                      "margins": {
-                        "right": 8
+                      "orientation": "horizontal",
+                      "paddings": {
+                        "top": 8,
+                        "bottom": 8,
+                        "left": 10,
+                        "right": 10
                       },
-                      "orientation": "vertical",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 12,
-                      "font_weight": "bold",
-                      "text": "@{'KES ' + toString(item.price)}",
-                      "text_color": "#D97706",
-                      "width": {
-                        "type": "wrap_content"
-                      }
-                    }
-                  ],
-                  "orientation": "horizontal",
-                  "paddings": {
-                    "top": 8,
-                    "bottom": 8,
-                    "left": 10,
-                    "right": 10
-                  },
-                  "width": {
-                    "type": "match_parent"
-                  }
-                },
-                "item_spacing": 6
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 12,
-                "bottom": 4
-              },
-              "text": "BARBER",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "custom",
-              "custom_type": "json_list",
-              "custom_props": {
-                "data_var": "kinyozi.on_duty_barbers_json",
-                "empty_text": "Every barber is off duty — mark one free in Barbers",
-                "row_card": {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "pick_brb_id",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{item.id}"
-                        },
-                        "variable_name": "kinyozi.form_barber_id"
-                      }
-                    },
-                    {
-                      "log_id": "pick_brb_name",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{item.name}"
-                        },
-                        "variable_name": "kinyozi.form_barber_name"
-                      }
-                    },
-                    {
-                      "log_id": "pick_brb_pct",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{toString(toInteger(item.commission_pct))}"
-                        },
-                        "variable_name": "kinyozi.form_barber_pct"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F8FAFC"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "stroke": {
-                      "color": "#E2E8F0",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_vertical": "center",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "max_lines": 1,
-                      "text": "@{'Chair ' + toString(toInteger(item.chair_no))}",
-                      "text_color": "#111827",
-                      "width": {
-                        "type": "fixed",
-                        "value": 58
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 12,
-                      "font_weight": "bold",
-                      "max_lines": 1,
-                      "text": "@{item.name}",
-                      "text_color": "#0F172A",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "@{toString(toInteger(item.commission_pct)) + '%'}",
-                      "text_color": "#64748B",
-                      "width": {
-                        "type": "wrap_content"
-                      }
-                    }
-                  ],
-                  "orientation": "horizontal",
-                  "paddings": {
-                    "top": 8,
-                    "bottom": 8,
-                    "left": 10,
-                    "right": 10
-                  },
-                  "width": {
-                    "type": "match_parent"
-                  }
-                },
-                "item_spacing": 6
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 12,
-                "bottom": 4
-              },
-              "text": "PAYMENT METHOD",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "walk_pay_M-Pesa",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "M-Pesa"
-                        },
-                        "variable_name": "kinyozi.form_payment"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "@{kinyozi.form_payment == 'M-Pesa' ? '#111827' : '#FFFFFF'}"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "stroke": {
-                      "color": "@{kinyozi.form_payment == 'M-Pesa' ? '#111827' : '#E2E8F0'}",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 34
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "max_lines": 1,
-                      "text": "M-Pesa",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "@{kinyozi.form_payment == 'M-Pesa' ? '#FFFFFF' : '#64748B'}",
                       "width": {
                         "type": "match_parent"
                       }
-                    }
-                  ],
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "container",
-                  "width": {
-                    "type": "fixed",
-                    "value": 6
-                  }
-                },
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "walk_pay_Cash",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "Cash"
-                        },
-                        "variable_name": "kinyozi.form_payment"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "@{kinyozi.form_payment == 'Cash' ? '#111827' : '#FFFFFF'}"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "stroke": {
-                      "color": "@{kinyozi.form_payment == 'Cash' ? '#111827' : '#E2E8F0'}",
-                      "width": 1
                     },
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 34
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "max_lines": 1,
-                      "text": "Cash",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "@{kinyozi.form_payment == 'Cash' ? '#FFFFFF' : '#64748B'}",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    }
-                  ],
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "item_spacing": 6
                   }
                 },
-                {
-                  "type": "container",
-                  "width": {
-                    "type": "fixed",
-                    "value": 6
-                  }
-                },
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "walk_pay_Card",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "Card"
-                        },
-                        "variable_name": "kinyozi.form_payment"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "@{kinyozi.form_payment == 'Card' ? '#111827' : '#FFFFFF'}"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "stroke": {
-                      "color": "@{kinyozi.form_payment == 'Card' ? '#111827' : '#E2E8F0'}",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 34
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "max_lines": 1,
-                      "text": "Card",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "@{kinyozi.form_payment == 'Card' ? '#FFFFFF' : '#64748B'}",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    }
-                  ],
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                }
-              ],
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 12,
-                "bottom": 4
-              },
-              "text": "SERVICE DATE",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "custom",
-              "id": "in_walkin_date",
-              "width": {
-                "type": "match_parent"
-              },
-              "custom_type": "date_input",
-              "custom_props": {
-                "variable": "kinyozi.form_service_date",
-                "mode": "date",
-                "format": "yyyy-MM-dd",
-                "placeholder": "Pick the day of the cut",
-                "on_change": {
-                  "actions": [
-                    {
-                      "url": "date://format?value=@{kinyozi.form_service_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=kinyozi.form_service_date_label"
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
                 {
                   "type": "text",
-                  "font_size": 12,
-                  "text": "@{kinyozi.form_service_date_label != '' ? kinyozi.form_service_date_label : 'No day picked yet'}",
-                  "text_color": "#475569",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 12,
+                    "bottom": 4
+                  },
+                  "text": "PAYMENT METHOD",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "walk_pay_M-Pesa",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "M-Pesa"
+                            },
+                            "variable_name": "kinyozi.form_payment"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{kinyozi.form_payment == 'M-Pesa' ? '#111827' : '#FFFFFF'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 8,
+                        "stroke": {
+                          "color": "@{kinyozi.form_payment == 'M-Pesa' ? '#111827' : '#E2E8F0'}",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 8
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "max_lines": 1,
+                          "text": "M-Pesa",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "@{kinyozi.form_payment == 'M-Pesa' ? '#FFFFFF' : '#64748B'}",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "width": {
+                        "type": "fixed",
+                        "value": 6
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "walk_pay_Cash",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "Cash"
+                            },
+                            "variable_name": "kinyozi.form_payment"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{kinyozi.form_payment == 'Cash' ? '#111827' : '#FFFFFF'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 8,
+                        "stroke": {
+                          "color": "@{kinyozi.form_payment == 'Cash' ? '#111827' : '#E2E8F0'}",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 8
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "max_lines": 1,
+                          "text": "Cash",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "@{kinyozi.form_payment == 'Cash' ? '#FFFFFF' : '#64748B'}",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "width": {
+                        "type": "fixed",
+                        "value": 6
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "walk_pay_Card",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "Card"
+                            },
+                            "variable_name": "kinyozi.form_payment"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "@{kinyozi.form_payment == 'Card' ? '#111827' : '#FFFFFF'}"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 8,
+                        "stroke": {
+                          "color": "@{kinyozi.form_payment == 'Card' ? '#111827' : '#E2E8F0'}",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 8
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 34
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "max_lines": 1,
+                          "text": "Card",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "@{kinyozi.form_payment == 'Card' ? '#FFFFFF' : '#64748B'}",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 12,
+                    "bottom": 4
+                  },
+                  "text": "SERVICE DATE",
+                  "text_color": "#64748B"
+                },
+                {
+                  "type": "custom",
+                  "id": "in_walkin_date",
+                  "width": {
+                    "type": "match_parent"
+                  },
+                  "custom_type": "date_input",
+                  "custom_props": {
+                    "variable": "kinyozi.form_service_date",
+                    "mode": "date",
+                    "format": "yyyy-MM-dd",
+                    "placeholder": "Pick the day of the cut",
+                    "on_change": {
+                      "actions": [
+                        {
+                          "url": "date://format?value=@{kinyozi.form_service_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=kinyozi.form_service_date_label"
+                        }
+                      ]
+                    }
                   }
                 },
                 {
                   "type": "container",
-                  "actions": [
-                    {
-                      "url": "date://now?format=yyyy-MM-dd&out=kinyozi.today",
-                      "log_id": "walkin_today"
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#EFF6FF"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 8,
-                    "stroke": {
-                      "color": "#BFDBFE",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 8
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
                   "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 30
-                  },
                   "items": [
                     {
                       "type": "text",
-                      "font_size": 11,
-                      "font_weight": "bold",
-                      "text": "Today",
-                      "text_color": "#2563EB"
-                    }
-                  ],
-                  "paddings": {
-                    "left": 12,
-                    "right": 12
-                  },
-                  "width": {
-                    "type": "wrap_content"
-                  }
-                }
-              ],
-              "margins": {
-                "top": 6
-              },
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 11,
-              "margins": {
-                "top": 8
-              },
-              "text": "@{kinyozi.queue_errors}",
-              "text_color": "#DC2626",
-              "visibility": "@{kinyozi.queue_errors != '' && kinyozi.queue_errors != '{}' ? 'visible' : 'gone'}"
-            },
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "close_walkin",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "closed"
-                        },
-                        "variable_name": "kinyozi.show_walkin"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F1F5F9"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 42
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Cancel",
-                      "text_alignment_horizontal": "center",
+                      "font_size": 12,
+                      "text": "@{kinyozi.form_service_date_label != '' ? kinyozi.form_service_date_label : 'No day picked yet'}",
                       "text_color": "#475569",
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "url": "date://now?format=yyyy-MM-dd&out=kinyozi.today",
+                          "log_id": "walkin_today"
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#EFF6FF"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 8,
+                        "stroke": {
+                          "color": "#BFDBFE",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 8
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 30
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 11,
+                          "font_weight": "bold",
+                          "text": "Today",
+                          "text_color": "#2563EB"
+                        }
+                      ],
+                      "paddings": {
+                        "left": 12,
+                        "right": 12
+                      },
+                      "width": {
+                        "type": "wrap_content"
                       }
                     }
                   ],
+                  "margins": {
+                    "top": 6
+                  },
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
                 },
                 {
-                  "type": "container",
-                  "width": {
-                    "type": "fixed",
-                    "value": 10
-                  }
+                  "type": "text",
+                  "font_size": 11,
+                  "margins": {
+                    "top": 8
+                  },
+                  "text": "@{kinyozi.queue_errors}",
+                  "text_color": "#DC2626",
+                  "visibility": "@{kinyozi.queue_errors != '' && kinyozi.queue_errors != '{}' ? 'visible' : 'gone'}"
                 },
                 {
                   "type": "container",
-                  "actions": [
+                  "items": [
                     {
-                      "log_id": "walkin_save",
-                      "url": "local-db://op/db.upsert",
-                      "payload": {
-                        "collection": "tickets",
-                        "id": "",
-                        "data": {
-                          "client_name": "@{kinyozi.form_client_name}",
-                          "client_phone": "@{kinyozi.form_client_phone}",
-                          "service_id": "@{kinyozi.form_service_id}",
-                          "service_name": "@{kinyozi.form_service_name}",
-                          "barber_id": "@{kinyozi.form_barber_id}",
-                          "barber_name": "@{kinyozi.form_barber_name}",
-                          "price": "@{toInteger(kinyozi.form_service_price)}",
-                          "commission_pct": "@{toInteger(kinyozi.form_barber_pct)}",
-                          "commission_amount": 0,
-                          "payment_method": "@{kinyozi.form_payment}",
-                          "status": "waiting",
-                          "service_date": "@{kinyozi.form_service_date != '' ? kinyozi.form_service_date : kinyozi.today}",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
-                        },
-                        "output": {
-                          "errors_json": "kinyozi.queue_errors"
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "close_walkin",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "kinyozi.show_walkin"
+                          }
                         }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 42
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Cancel",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#475569",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
                       }
                     },
                     {
-                      "log_id": "walkin_saved_msg",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{'Added ' + kinyozi.form_client_name + ' to the queue'}"
-                        },
-                        "variable_name": "kinyozi.status"
+                      "type": "container",
+                      "width": {
+                        "type": "fixed",
+                        "value": 10
                       }
                     },
                     {
-                      "url": "date://now?format=yyyy-MM-dd&out=kinyozi.today",
-                      "log_id": "walkin_saved_today"
-                    },
-                    {
-                      "log_id": "walkin_saved_summary",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "queries": {
-                          "anchor": {
-                            "@values": {
-                              "columns": [
-                                "k"
-                              ],
-                              "rows": [
-                                [
-                                  "queue"
-                                ]
-                              ]
-                            }
-                          },
-                          "by_status": {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "walkin_save",
+                          "url": "local-db://op/db.upsert",
+                          "payload": {
                             "collection": "tickets",
-                            "select": {
-                              "status": "status",
-                              "cnt": "cnt",
-                              "total": {
-                                "$fn": {
-                                  "name": "coalesce",
-                                  "args": [
-                                    "total",
-                                    0
+                            "id": "",
+                            "data": {
+                              "client_name": "@{kinyozi.form_client_name}",
+                              "client_phone": "@{kinyozi.form_client_phone}",
+                              "service_id": "@{kinyozi.form_service_id}",
+                              "service_name": "@{kinyozi.form_service_name}",
+                              "barber_id": "@{kinyozi.form_barber_id}",
+                              "barber_name": "@{kinyozi.form_barber_name}",
+                              "price": "@{toInteger(kinyozi.form_service_price)}",
+                              "commission_pct": "@{toInteger(kinyozi.form_barber_pct)}",
+                              "commission_amount": 0,
+                              "payment_method": "@{kinyozi.form_payment}",
+                              "status": "waiting",
+                              "service_date": "@{kinyozi.form_service_date != '' ? kinyozi.form_service_date : kinyozi.today}",
+                              "created_at": "@{format_date(now(), 'HH:mm')}"
+                            },
+                            "output": {
+                              "errors_json": "kinyozi.queue_errors"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_msg",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{'Added ' + kinyozi.form_client_name + ' to the queue'}"
+                            },
+                            "variable_name": "kinyozi.status"
+                          }
+                        },
+                        {
+                          "url": "date://now?format=yyyy-MM-dd&out=kinyozi.today",
+                          "log_id": "walkin_saved_today"
+                        },
+                        {
+                          "log_id": "walkin_saved_summary",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "queries": {
+                              "anchor": {
+                                "@values": {
+                                  "columns": [
+                                    "k"
+                                  ],
+                                  "rows": [
+                                    [
+                                      "queue"
+                                    ]
                                   ]
+                                }
+                              },
+                              "by_status": {
+                                "collection": "tickets",
+                                "select": {
+                                  "status": "status",
+                                  "cnt": "cnt",
+                                  "total": {
+                                    "$fn": {
+                                      "name": "coalesce",
+                                      "args": [
+                                        "total",
+                                        0
+                                      ]
+                                    }
+                                  }
+                                },
+                                "groupBy": [
+                                  {
+                                    "expr": "status",
+                                    "as": "status"
+                                  }
+                                ],
+                                "aggregate": {
+                                  "cnt": {
+                                    "$count": "id"
+                                  },
+                                  "total": {
+                                    "$sum": "price"
+                                  }
+                                }
+                              },
+                              "today": {
+                                "collection": "tickets",
+                                "filter": {
+                                  "$and": [
+                                    {
+                                      "status": {
+                                        "$eq": "completed"
+                                      }
+                                    },
+                                    {
+                                      "service_date": {
+                                        "$eq": "@{kinyozi.today}"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "select": {
+                                  "status": "status",
+                                  "cnt": "cnt",
+                                  "total": {
+                                    "$fn": {
+                                      "name": "coalesce",
+                                      "args": [
+                                        "total",
+                                        0
+                                      ]
+                                    }
+                                  }
+                                },
+                                "groupBy": [
+                                  {
+                                    "expr": "status",
+                                    "as": "status"
+                                  }
+                                ],
+                                "aggregate": {
+                                  "cnt": {
+                                    "$count": "id"
+                                  },
+                                  "total": {
+                                    "$sum": "price"
+                                  }
+                                }
+                              },
+                              "barber_chairs": {
+                                "collection": "barbers",
+                                "select": {
+                                  "status": "status",
+                                  "cnt": "cnt"
+                                },
+                                "groupBy": [
+                                  {
+                                    "expr": "status",
+                                    "as": "status"
+                                  }
+                                ],
+                                "aggregate": {
+                                  "cnt": {
+                                    "$count": "id"
+                                  }
                                 }
                               }
                             },
-                            "groupBy": [
-                              {
-                                "expr": "status",
-                                "as": "status"
-                              }
-                            ],
-                            "aggregate": {
-                              "cnt": {
-                                "$count": "id"
+                            "collection": {
+                              "@ref": "anchor"
+                            },
+                            "select": {
+                              "waiting_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "by_status"
+                                      },
+                                      "field": "cnt",
+                                      "filter": {
+                                        "status": {
+                                          "$eq": "waiting"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
                               },
-                              "total": {
-                                "$sum": "price"
+                              "in_chair_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "by_status"
+                                      },
+                                      "field": "cnt",
+                                      "filter": {
+                                        "status": {
+                                          "$eq": "in_chair"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "completed_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "by_status"
+                                      },
+                                      "field": "cnt",
+                                      "filter": {
+                                        "status": {
+                                          "$eq": "completed"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "completed_total": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "by_status"
+                                      },
+                                      "field": "total",
+                                      "filter": {
+                                        "status": {
+                                          "$eq": "completed"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "today_total": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "today"
+                                      },
+                                      "field": "total"
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "today_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "today"
+                                      },
+                                      "field": "cnt"
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "available_barbers": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "barber_chairs"
+                                      },
+                                      "field": "cnt",
+                                      "filter": {
+                                        "status": {
+                                          "$eq": "available"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
                               }
+                            },
+                            "single": true,
+                            "output": {
+                              "waiting_count": "kinyozi.waiting_count",
+                              "in_chair_count": "kinyozi.in_chair_count",
+                              "completed_count": "kinyozi.completed_count",
+                              "completed_total": "kinyozi.completed_total",
+                              "today_total": "kinyozi.today_total",
+                              "today_count": "kinyozi.today_count",
+                              "available_barbers": "kinyozi.available_barbers"
                             }
-                          },
-                          "today": {
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_queue",
+                          "url": "local-db://op/db.query",
+                          "payload": {
                             "collection": "tickets",
                             "filter": {
-                              "$and": [
+                              "$or": [
                                 {
+                                  "status": {
+                                    "$eq": "waiting"
+                                  }
+                                },
+                                {
+                                  "status": {
+                                    "$eq": "in_chair"
+                                  }
+                                }
+                              ]
+                            },
+                            "select": {
+                              "id": "id",
+                              "client_name": "client_name",
+                              "client_phone": "client_phone",
+                              "service_id": "service_id",
+                              "service_name": "service_name",
+                              "barber_id": "barber_id",
+                              "barber_name": "barber_name",
+                              "price": "price",
+                              "commission_pct": "commission_pct",
+                              "commission_amount": "commission_amount",
+                              "payment_method": "payment_method",
+                              "status": "status",
+                              "service_date": "service_date",
+                              "created_at": "created_at"
+                            },
+                            "orderBy": [
+                              {
+                                "status": "desc"
+                              },
+                              {
+                                "id": "asc"
+                              }
+                            ],
+                            "limit": 50,
+                            "output": {
+                              "_json": "kinyozi.queue_json",
+                              "_count": "kinyozi.queue_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_services",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "services",
+                            "select": {
+                              "id": "id",
+                              "name": "name",
+                              "category": "category",
+                              "price": "price",
+                              "duration_min": "duration_min",
+                              "active": "active"
+                            },
+                            "orderBy": [
+                              {
+                                "category": "asc"
+                              },
+                              {
+                                "name": "asc"
+                              }
+                            ],
+                            "limit": 50,
+                            "output": {
+                              "_json": "kinyozi.services_json",
+                              "_count": "kinyozi.services_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_bookable",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "services",
+                            "filter": {
+                              "active": {
+                                "$eq": true
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "name": "name",
+                              "category": "category",
+                              "price": "price",
+                              "duration_min": "duration_min",
+                              "active": "active"
+                            },
+                            "orderBy": [
+                              {
+                                "category": "asc"
+                              },
+                              {
+                                "name": "asc"
+                              }
+                            ],
+                            "limit": 50,
+                            "output": {
+                              "_json": "kinyozi.bookable_services_json"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_on_duty",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "barbers",
+                            "filter": {
+                              "status": {
+                                "$ne": "off"
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "name": "name",
+                              "phone": "phone",
+                              "commission_pct": "commission_pct",
+                              "chair_no": "chair_no",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "chair_no": "asc"
+                              }
+                            ],
+                            "limit": 30,
+                            "output": {
+                              "_json": "kinyozi.on_duty_barbers_json"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_barbers",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "barbers",
+                            "select": {
+                              "id": "id",
+                              "name": "name",
+                              "phone": "phone",
+                              "commission_pct": "commission_pct",
+                              "chair_no": "chair_no",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "chair_no": "asc"
+                              }
+                            ],
+                            "limit": 30,
+                            "output": {
+                              "_json": "kinyozi.barbers_json",
+                              "_count": "kinyozi.barbers_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_sales",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "tickets",
+                            "filter": {
+                              "status": {
+                                "$eq": "completed"
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "client_name": "client_name",
+                              "client_phone": "client_phone",
+                              "service_id": "service_id",
+                              "service_name": "service_name",
+                              "barber_id": "barber_id",
+                              "barber_name": "barber_name",
+                              "price": "price",
+                              "commission_pct": "commission_pct",
+                              "commission_amount": "commission_amount",
+                              "payment_method": "payment_method",
+                              "status": "status",
+                              "service_date": "service_date",
+                              "created_at": "created_at"
+                            },
+                            "orderBy": [
+                              {
+                                "service_date": "desc"
+                              },
+                              {
+                                "id": "desc"
+                              }
+                            ],
+                            "limit": 100,
+                            "output": {
+                              "_json": "kinyozi.sales_json",
+                              "_count": "kinyozi.sales_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_mpesa",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "queries": {
+                              "methods": {
+                                "@values": {
+                                  "columns": [
+                                    "method"
+                                  ],
+                                  "rows": [
+                                    [
+                                      "M-Pesa"
+                                    ]
+                                  ]
+                                }
+                              },
+                              "paid_methods": {
+                                "collection": "tickets",
+                                "filter": {
                                   "status": {
                                     "$eq": "completed"
                                   }
                                 },
-                                {
-                                  "service_date": {
-                                    "$eq": "@{kinyozi.today}"
+                                "select": {
+                                  "method": "method",
+                                  "ticket_count": "ticket_count",
+                                  "total": {
+                                    "$fn": {
+                                      "name": "coalesce",
+                                      "args": [
+                                        "total",
+                                        0
+                                      ]
+                                    }
+                                  }
+                                },
+                                "groupBy": [
+                                  {
+                                    "expr": "payment_method",
+                                    "as": "method"
+                                  }
+                                ],
+                                "aggregate": {
+                                  "ticket_count": {
+                                    "$count": "id"
+                                  },
+                                  "total": {
+                                    "$sum": "price"
                                   }
                                 }
-                              ]
+                              }
+                            },
+                            "collection": {
+                              "@ref": "methods"
                             },
                             "select": {
-                              "status": "status",
-                              "cnt": "cnt",
+                              "method": "method",
+                              "ticket_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "paid_methods"
+                                      },
+                                      "field": "ticket_count",
+                                      "filter": {
+                                        "method": {
+                                          "$eq": "M-Pesa"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "total": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "paid_methods"
+                                      },
+                                      "field": "total",
+                                      "filter": {
+                                        "method": {
+                                          "$eq": "M-Pesa"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              }
+                            },
+                            "single": true,
+                            "output": {
+                              "total": "kinyozi.total_mpesa",
+                              "ticket_count": "kinyozi.count_mpesa"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_cash",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "queries": {
+                              "methods": {
+                                "@values": {
+                                  "columns": [
+                                    "method"
+                                  ],
+                                  "rows": [
+                                    [
+                                      "Cash"
+                                    ]
+                                  ]
+                                }
+                              },
+                              "paid_methods": {
+                                "collection": "tickets",
+                                "filter": {
+                                  "status": {
+                                    "$eq": "completed"
+                                  }
+                                },
+                                "select": {
+                                  "method": "method",
+                                  "ticket_count": "ticket_count",
+                                  "total": {
+                                    "$fn": {
+                                      "name": "coalesce",
+                                      "args": [
+                                        "total",
+                                        0
+                                      ]
+                                    }
+                                  }
+                                },
+                                "groupBy": [
+                                  {
+                                    "expr": "payment_method",
+                                    "as": "method"
+                                  }
+                                ],
+                                "aggregate": {
+                                  "ticket_count": {
+                                    "$count": "id"
+                                  },
+                                  "total": {
+                                    "$sum": "price"
+                                  }
+                                }
+                              }
+                            },
+                            "collection": {
+                              "@ref": "methods"
+                            },
+                            "select": {
+                              "method": "method",
+                              "ticket_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "paid_methods"
+                                      },
+                                      "field": "ticket_count",
+                                      "filter": {
+                                        "method": {
+                                          "$eq": "Cash"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "total": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "paid_methods"
+                                      },
+                                      "field": "total",
+                                      "filter": {
+                                        "method": {
+                                          "$eq": "Cash"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              }
+                            },
+                            "single": true,
+                            "output": {
+                              "total": "kinyozi.total_cash",
+                              "ticket_count": "kinyozi.count_cash"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_card",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "queries": {
+                              "methods": {
+                                "@values": {
+                                  "columns": [
+                                    "method"
+                                  ],
+                                  "rows": [
+                                    [
+                                      "Card"
+                                    ]
+                                  ]
+                                }
+                              },
+                              "paid_methods": {
+                                "collection": "tickets",
+                                "filter": {
+                                  "status": {
+                                    "$eq": "completed"
+                                  }
+                                },
+                                "select": {
+                                  "method": "method",
+                                  "ticket_count": "ticket_count",
+                                  "total": {
+                                    "$fn": {
+                                      "name": "coalesce",
+                                      "args": [
+                                        "total",
+                                        0
+                                      ]
+                                    }
+                                  }
+                                },
+                                "groupBy": [
+                                  {
+                                    "expr": "payment_method",
+                                    "as": "method"
+                                  }
+                                ],
+                                "aggregate": {
+                                  "ticket_count": {
+                                    "$count": "id"
+                                  },
+                                  "total": {
+                                    "$sum": "price"
+                                  }
+                                }
+                              }
+                            },
+                            "collection": {
+                              "@ref": "methods"
+                            },
+                            "select": {
+                              "method": "method",
+                              "ticket_count": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "paid_methods"
+                                      },
+                                      "field": "ticket_count",
+                                      "filter": {
+                                        "method": {
+                                          "$eq": "Card"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              },
+                              "total": {
+                                "$coalesce": [
+                                  {
+                                    "@query": {
+                                      "collection": {
+                                        "@ref": "paid_methods"
+                                      },
+                                      "field": "total",
+                                      "filter": {
+                                        "method": {
+                                          "$eq": "Card"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  0
+                                ]
+                              }
+                            },
+                            "single": true,
+                            "output": {
+                              "total": "kinyozi.total_card",
+                              "ticket_count": "kinyozi.count_card"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_expenses",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "expenses",
+                            "select": {
+                              "id": "id",
+                              "category": "category",
+                              "amount": "amount",
+                              "note": "note",
+                              "expense_date": "expense_date",
+                              "created_at": "created_at"
+                            },
+                            "orderBy": [
+                              {
+                                "expense_date": "desc"
+                              },
+                              {
+                                "id": "desc"
+                              }
+                            ],
+                            "limit": 50,
+                            "output": {
+                              "_json": "kinyozi.expenses_json",
+                              "_count": "kinyozi.expenses_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "walkin_saved_expense_categories",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "expenses",
+                            "select": {
+                              "category": "category",
                               "total": {
                                 "$fn": {
                                   "name": "coalesce",
@@ -5856,804 +6589,87 @@
                                     0
                                   ]
                                 }
-                              }
-                            },
-                            "groupBy": [
-                              {
-                                "expr": "status",
-                                "as": "status"
-                              }
-                            ],
-                            "aggregate": {
-                              "cnt": {
-                                "$count": "id"
                               },
-                              "total": {
-                                "$sum": "price"
-                              }
-                            }
-                          },
-                          "barber_chairs": {
-                            "collection": "barbers",
-                            "select": {
-                              "status": "status",
                               "cnt": "cnt"
                             },
                             "groupBy": [
                               {
-                                "expr": "status",
-                                "as": "status"
+                                "expr": "category",
+                                "as": "category"
                               }
                             ],
                             "aggregate": {
+                              "total": {
+                                "$sum": "amount"
+                              },
                               "cnt": {
-                                "$count": "id"
-                              }
-                            }
-                          }
-                        },
-                        "collection": {
-                          "@ref": "anchor"
-                        },
-                        "select": {
-                          "waiting_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "by_status"
-                                  },
-                                  "field": "cnt",
-                                  "filter": {
-                                    "status": {
-                                      "$eq": "waiting"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "in_chair_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "by_status"
-                                  },
-                                  "field": "cnt",
-                                  "filter": {
-                                    "status": {
-                                      "$eq": "in_chair"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "completed_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "by_status"
-                                  },
-                                  "field": "cnt",
-                                  "filter": {
-                                    "status": {
-                                      "$eq": "completed"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "completed_total": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "by_status"
-                                  },
-                                  "field": "total",
-                                  "filter": {
-                                    "status": {
-                                      "$eq": "completed"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "today_total": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "today"
-                                  },
-                                  "field": "total"
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "today_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "today"
-                                  },
-                                  "field": "cnt"
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "available_barbers": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "barber_chairs"
-                                  },
-                                  "field": "cnt",
-                                  "filter": {
-                                    "status": {
-                                      "$eq": "available"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          }
-                        },
-                        "single": true,
-                        "output": {
-                          "waiting_count": "kinyozi.waiting_count",
-                          "in_chair_count": "kinyozi.in_chair_count",
-                          "completed_count": "kinyozi.completed_count",
-                          "completed_total": "kinyozi.completed_total",
-                          "today_total": "kinyozi.today_total",
-                          "today_count": "kinyozi.today_count",
-                          "available_barbers": "kinyozi.available_barbers"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_queue",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "tickets",
-                        "filter": {
-                          "$or": [
-                            {
-                              "status": {
-                                "$eq": "waiting"
+                                "$count": "category"
                               }
                             },
-                            {
-                              "status": {
-                                "$eq": "in_chair"
-                              }
+                            "output": {
+                              "_json": "kinyozi.expense_categories_json"
                             }
-                          ]
-                        },
-                        "select": {
-                          "id": "id",
-                          "client_name": "client_name",
-                          "client_phone": "client_phone",
-                          "service_id": "service_id",
-                          "service_name": "service_name",
-                          "barber_id": "barber_id",
-                          "barber_name": "barber_name",
-                          "price": "price",
-                          "commission_pct": "commission_pct",
-                          "commission_amount": "commission_amount",
-                          "payment_method": "payment_method",
-                          "status": "status",
-                          "service_date": "service_date",
-                          "created_at": "created_at"
-                        },
-                        "orderBy": [
-                          {
-                            "status": "desc"
-                          },
-                          {
-                            "id": "asc"
-                          }
-                        ],
-                        "limit": 50,
-                        "output": {
-                          "_json": "kinyozi.queue_json",
-                          "_count": "kinyozi.queue_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_services",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "services",
-                        "select": {
-                          "id": "id",
-                          "name": "name",
-                          "category": "category",
-                          "price": "price",
-                          "duration_min": "duration_min",
-                          "active": "active"
-                        },
-                        "orderBy": [
-                          {
-                            "category": "asc"
-                          },
-                          {
-                            "name": "asc"
-                          }
-                        ],
-                        "limit": 50,
-                        "output": {
-                          "_json": "kinyozi.services_json",
-                          "_count": "kinyozi.services_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_bookable",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "services",
-                        "filter": {
-                          "active": {
-                            "$eq": true
                           }
                         },
-                        "select": {
-                          "id": "id",
-                          "name": "name",
-                          "category": "category",
-                          "price": "price",
-                          "duration_min": "duration_min",
-                          "active": "active"
-                        },
-                        "orderBy": [
-                          {
-                            "category": "asc"
-                          },
-                          {
-                            "name": "asc"
-                          }
-                        ],
-                        "limit": 50,
-                        "output": {
-                          "_json": "kinyozi.bookable_services_json"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_on_duty",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "barbers",
-                        "filter": {
-                          "status": {
-                            "$ne": "off"
-                          }
-                        },
-                        "select": {
-                          "id": "id",
-                          "name": "name",
-                          "phone": "phone",
-                          "commission_pct": "commission_pct",
-                          "chair_no": "chair_no",
-                          "status": "status"
-                        },
-                        "orderBy": [
-                          {
-                            "chair_no": "asc"
-                          }
-                        ],
-                        "limit": 30,
-                        "output": {
-                          "_json": "kinyozi.on_duty_barbers_json"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_barbers",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "barbers",
-                        "select": {
-                          "id": "id",
-                          "name": "name",
-                          "phone": "phone",
-                          "commission_pct": "commission_pct",
-                          "chair_no": "chair_no",
-                          "status": "status"
-                        },
-                        "orderBy": [
-                          {
-                            "chair_no": "asc"
-                          }
-                        ],
-                        "limit": 30,
-                        "output": {
-                          "_json": "kinyozi.barbers_json",
-                          "_count": "kinyozi.barbers_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_sales",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "tickets",
-                        "filter": {
-                          "status": {
-                            "$eq": "completed"
-                          }
-                        },
-                        "select": {
-                          "id": "id",
-                          "client_name": "client_name",
-                          "client_phone": "client_phone",
-                          "service_id": "service_id",
-                          "service_name": "service_name",
-                          "barber_id": "barber_id",
-                          "barber_name": "barber_name",
-                          "price": "price",
-                          "commission_pct": "commission_pct",
-                          "commission_amount": "commission_amount",
-                          "payment_method": "payment_method",
-                          "status": "status",
-                          "service_date": "service_date",
-                          "created_at": "created_at"
-                        },
-                        "orderBy": [
-                          {
-                            "service_date": "desc"
-                          },
-                          {
-                            "id": "desc"
-                          }
-                        ],
-                        "limit": 100,
-                        "output": {
-                          "_json": "kinyozi.sales_json",
-                          "_count": "kinyozi.sales_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_mpesa",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "queries": {
-                          "methods": {
-                            "@values": {
-                              "columns": [
-                                "method"
-                              ],
-                              "rows": [
-                                [
-                                  "M-Pesa"
-                                ]
-                              ]
-                            }
-                          },
-                          "paid_methods": {
-                            "collection": "tickets",
-                            "filter": {
-                              "status": {
-                                "$eq": "completed"
-                              }
+                        {
+                          "log_id": "walkin_close",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{kinyozi.form_client_name != '' && kinyozi.form_service_id != '' ? 'closed' : 'open'}"
                             },
-                            "select": {
-                              "method": "method",
-                              "ticket_count": "ticket_count",
-                              "total": {
-                                "$fn": {
-                                  "name": "coalesce",
-                                  "args": [
-                                    "total",
-                                    0
-                                  ]
-                                }
-                              }
-                            },
-                            "groupBy": [
-                              {
-                                "expr": "payment_method",
-                                "as": "method"
-                              }
-                            ],
-                            "aggregate": {
-                              "ticket_count": {
-                                "$count": "id"
-                              },
-                              "total": {
-                                "$sum": "price"
-                              }
-                            }
+                            "variable_name": "kinyozi.show_walkin"
                           }
-                        },
-                        "collection": {
-                          "@ref": "methods"
-                        },
-                        "select": {
-                          "method": "method",
-                          "ticket_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "paid_methods"
-                                  },
-                                  "field": "ticket_count",
-                                  "filter": {
-                                    "method": {
-                                      "$eq": "M-Pesa"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "total": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "paid_methods"
-                                  },
-                                  "field": "total",
-                                  "filter": {
-                                    "method": {
-                                      "$eq": "M-Pesa"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          }
-                        },
-                        "single": true,
-                        "output": {
-                          "total": "kinyozi.total_mpesa",
-                          "ticket_count": "kinyozi.count_mpesa"
                         }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_cash",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "queries": {
-                          "methods": {
-                            "@values": {
-                              "columns": [
-                                "method"
-                              ],
-                              "rows": [
-                                [
-                                  "Cash"
-                                ]
-                              ]
-                            }
-                          },
-                          "paid_methods": {
-                            "collection": "tickets",
-                            "filter": {
-                              "status": {
-                                "$eq": "completed"
-                              }
-                            },
-                            "select": {
-                              "method": "method",
-                              "ticket_count": "ticket_count",
-                              "total": {
-                                "$fn": {
-                                  "name": "coalesce",
-                                  "args": [
-                                    "total",
-                                    0
-                                  ]
-                                }
-                              }
-                            },
-                            "groupBy": [
-                              {
-                                "expr": "payment_method",
-                                "as": "method"
-                              }
-                            ],
-                            "aggregate": {
-                              "ticket_count": {
-                                "$count": "id"
-                              },
-                              "total": {
-                                "$sum": "price"
-                              }
-                            }
-                          }
-                        },
-                        "collection": {
-                          "@ref": "methods"
-                        },
-                        "select": {
-                          "method": "method",
-                          "ticket_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "paid_methods"
-                                  },
-                                  "field": "ticket_count",
-                                  "filter": {
-                                    "method": {
-                                      "$eq": "Cash"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "total": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "paid_methods"
-                                  },
-                                  "field": "total",
-                                  "filter": {
-                                    "method": {
-                                      "$eq": "Cash"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          }
-                        },
-                        "single": true,
-                        "output": {
-                          "total": "kinyozi.total_cash",
-                          "ticket_count": "kinyozi.count_cash"
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#111827"
                         }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_card",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "queries": {
-                          "methods": {
-                            "@values": {
-                              "columns": [
-                                "method"
-                              ],
-                              "rows": [
-                                [
-                                  "Card"
-                                ]
-                              ]
-                            }
-                          },
-                          "paid_methods": {
-                            "collection": "tickets",
-                            "filter": {
-                              "status": {
-                                "$eq": "completed"
-                              }
-                            },
-                            "select": {
-                              "method": "method",
-                              "ticket_count": "ticket_count",
-                              "total": {
-                                "$fn": {
-                                  "name": "coalesce",
-                                  "args": [
-                                    "total",
-                                    0
-                                  ]
-                                }
-                              }
-                            },
-                            "groupBy": [
-                              {
-                                "expr": "payment_method",
-                                "as": "method"
-                              }
-                            ],
-                            "aggregate": {
-                              "ticket_count": {
-                                "$count": "id"
-                              },
-                              "total": {
-                                "$sum": "price"
-                              }
-                            }
-                          }
-                        },
-                        "collection": {
-                          "@ref": "methods"
-                        },
-                        "select": {
-                          "method": "method",
-                          "ticket_count": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "paid_methods"
-                                  },
-                                  "field": "ticket_count",
-                                  "filter": {
-                                    "method": {
-                                      "$eq": "Card"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          },
-                          "total": {
-                            "$coalesce": [
-                              {
-                                "@query": {
-                                  "collection": {
-                                    "@ref": "paid_methods"
-                                  },
-                                  "field": "total",
-                                  "filter": {
-                                    "method": {
-                                      "$eq": "Card"
-                                    }
-                                  }
-                                }
-                              },
-                              0
-                            ]
-                          }
-                        },
-                        "single": true,
-                        "output": {
-                          "total": "kinyozi.total_card",
-                          "ticket_count": "kinyozi.count_card"
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
                         }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_expenses",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "expenses",
-                        "select": {
-                          "id": "id",
-                          "category": "category",
-                          "amount": "amount",
-                          "note": "note",
-                          "expense_date": "expense_date",
-                          "created_at": "created_at"
-                        },
-                        "orderBy": [
-                          {
-                            "expense_date": "desc"
-                          },
-                          {
-                            "id": "desc"
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 42
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Add to Queue",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#FFFFFF",
+                          "width": {
+                            "type": "match_parent"
                           }
-                        ],
-                        "limit": 50,
-                        "output": {
-                          "_json": "kinyozi.expenses_json",
-                          "_count": "kinyozi.expenses_count"
                         }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_saved_expense_categories",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "expenses",
-                        "select": {
-                          "category": "category",
-                          "total": {
-                            "$fn": {
-                              "name": "coalesce",
-                              "args": [
-                                "total",
-                                0
-                              ]
-                            }
-                          },
-                          "cnt": "cnt"
-                        },
-                        "groupBy": [
-                          {
-                            "expr": "category",
-                            "as": "category"
-                          }
-                        ],
-                        "aggregate": {
-                          "total": {
-                            "$sum": "amount"
-                          },
-                          "cnt": {
-                            "$count": "category"
-                          }
-                        },
-                        "output": {
-                          "_json": "kinyozi.expense_categories_json"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "walkin_close",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{kinyozi.form_client_name != '' && kinyozi.form_service_id != '' ? 'closed' : 'open'}"
-                        },
-                        "variable_name": "kinyozi.show_walkin"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#111827"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 42
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Add to Queue",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "#FFFFFF",
+                      ],
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
                       }
                     }
                   ],
+                  "margins": {
+                    "top": 14
+                  },
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
                 }
               ],
-              "margins": {
-                "top": 14
-              },
-              "orientation": "horizontal",
+              "orientation": "vertical",
               "width": {
                 "type": "match_parent"
               }

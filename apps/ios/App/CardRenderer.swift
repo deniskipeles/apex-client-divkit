@@ -344,14 +344,23 @@ final class CardRenderer: NSObject {
         return decorate(field, node)
     }
 
+    /// A gallery lays its items out along `orientation`, so a vertical one is a column.
+    ///
+    /// It used to be a horizontal row of `imageNode`s, which turned a vertical page body — and
+    /// every modal's scrolling panel — into a strip of blank labels.
     private func gallery(_ node: JsonValue) -> UIView {
-        let row = CardContainerView()
-        row.axis = .horizontal
-        row.spacing = 8
+        let stack = CardContainerView()
+        stack.axis = node["orientation"]?.stringOrNull == "vertical" ? .vertical : .horizontal
+        stack.spacing = CGFloat(node["item_spacing"]?.doubleOrNull ?? 8)
         for item in node["items"]?.arrayValue ?? [] {
-            row.children.append(.init(view: imageNode(item), width: .wrapContent, height: .wrapContent, weight: 1))
+            stack.children.append(.init(
+                view: render(item) ?? UIView(),
+                width: .wrapContent,
+                height: .wrapContent,
+                weight: 1
+            ))
         }
-        return decorate(row, node)
+        return decorate(stack, node)
     }
 
     private func state(_ node: JsonValue) -> UIView {

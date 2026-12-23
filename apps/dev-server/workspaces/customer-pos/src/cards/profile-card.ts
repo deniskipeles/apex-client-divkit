@@ -16,6 +16,7 @@ import {
 } from '@divkitframework/jsonbuilder'
 import { bottomSheet } from '../../../core/kit/custom.ts'
 import { container, formInput, headerBar, icon, refreshProfileAction, setVar } from './shared.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const MAX_QR_CHUNKS = 8
 const qrSlotIndexes = Array.from({ length: MAX_QR_CHUNKS }, (_, i) => i)
@@ -327,7 +328,7 @@ const editProfileModalLayer = container({
   visibility: expression("@{cust.show_profile_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'edit_profile_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

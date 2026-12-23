@@ -23,6 +23,7 @@ import { container, headerBar, listBlock, setVar } from './shared.ts'
 import { salesTotalsActions } from './sales-history-card.ts'
 import { openZReportActions } from './z-report-sheet.ts'
 import { searchInput } from '../../../core/kit/custom.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'owner.pos_view', value: 'quick_items' }),
@@ -722,7 +723,7 @@ const handoffModalLayer = container({
   paddings: { left: 18, right: 18, top: 20, bottom: 20 },
   visibility: expression("@{owner.show_handoff_modal == 'open' ? 'visible' : 'gone'}"),
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],

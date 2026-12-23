@@ -1770,327 +1770,122 @@
               "corner_radius": 18
             }
           },
+          "height": {
+            "type": "match_parent"
+          },
           "items": [
             {
-              "type": "container",
-              "content_alignment_vertical": "center",
+              "type": "gallery",
+              "height": {
+                "type": "match_parent",
+                "weight": 1
+              },
               "items": [
                 {
                   "type": "container",
+                  "content_alignment_vertical": "center",
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 17,
-                      "font_weight": "bold",
-                      "text": "@{owner.edit_item_id == '' ? 'Add New Item' : 'Edit Item'}",
-                      "text_color": "#0F172A"
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 12,
-                      "margins": {
-                        "top": 2
-                      },
-                      "text": "Saved directly to SQLite inventory",
-                      "text_color": "#64748B"
-                    }
-                  ],
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "close_modal_x",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "closed"
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 17,
+                          "font_weight": "bold",
+                          "text": "@{owner.edit_item_id == '' ? 'Add New Item' : 'Edit Item'}",
+                          "text_color": "#0F172A"
                         },
-                        "variable_name": "owner.show_add_modal"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F1F5F9"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 15,
-                    "border": {
-                      "corner_radius": 15
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 30
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "✕",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "#475569",
+                        {
+                          "type": "text",
+                          "font_size": 12,
+                          "margins": {
+                            "top": 2
+                          },
+                          "text": "Saved directly to SQLite inventory",
+                          "text_color": "#64748B"
+                        }
+                      ],
+                      "orientation": "vertical",
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
                       }
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 30
-                  }
-                }
-              ],
-              "margins": {
-                "bottom": 14
-              },
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "bottom": 6
-              },
-              "text": "PRODUCT NAME",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "input",
-              "id": "input_item_name",
-              "text_variable": "owner.new_item_name",
-              "hint_text": "e.g. Kenya AA Beans",
-              "hint_color": "#94A3B8",
-              "text_color": "#0F172A",
-              "font_size": 14,
-              "keyboard_type": "single_line_text",
-              "native_interface": {
-                "color": "#00000000"
-              },
-              "width": {
-                "type": "match_parent"
-              },
-              "paddings": {
-                "top": 10,
-                "bottom": 10,
-                "left": 12,
-                "right": 12
-              },
-              "background": [
-                {
-                  "type": "solid",
-                  "color": "#F8FAFC"
-                }
-              ],
-              "border": {
-                "corner_radius": 10,
-                "stroke": {
-                  "color": "#CBD5E1",
-                  "width": 1
-                },
-                "border": {
-                  "corner_radius": 10
-                }
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 12,
-                "bottom": 6
-              },
-              "text": "PRODUCT IMAGE",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
-                {
-                  "type": "container",
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F8FAFC"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "stroke": {
-                      "color": "#CBD5E1",
-                      "width": 1
                     },
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 56
-                  },
-                  "items": [
                     {
-                      "type": "image",
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "close_modal_x",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "owner.show_add_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
                       "border": {
-                        "corner_radius": 10,
+                        "corner_radius": 15,
                         "border": {
-                          "corner_radius": 10
+                          "corner_radius": 15
                         }
                       },
-                      "height": {
-                        "type": "match_parent"
-                      },
-                      "image_url": "@{owner.new_item_image}",
-                      "scale": "fill",
-                      "visibility": "@{owner.new_item_image != '' ? 'visible' : 'gone'}",
-                      "width": {
-                        "type": "match_parent"
-                      }
-                    },
-                    {
-                      "type": "image",
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
                       "height": {
                         "type": "fixed",
-                        "value": 22
+                        "value": 30
                       },
-                      "image_url": "icons://native/photo",
-                      "tint_color": "#94A3B8",
-                      "visibility": "@{owner.new_item_image == '' ? 'visible' : 'gone'}",
-                      "width": {
-                        "type": "fixed",
-                        "value": 22
-                      }
-                    }
-                  ],
-                  "width": {
-                    "type": "fixed",
-                    "value": 56
-                  }
-                },
-                {
-                  "type": "container",
-                  "width": {
-                    "type": "fixed",
-                    "value": 10
-                  }
-                },
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "modal_pick_image",
-                      "url": "tools://image-manipulation/resize",
-                      "payload": {
-                        "options": {
-                          "max_dimension": "512",
-                          "camera": "true"
-                        },
-                        "output": {
-                          "uri": "owner.new_item_image",
-                          "status": "owner.img_status"
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "✕",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#475569",
+                          "width": {
+                            "type": "match_parent"
+                          }
                         }
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#EFF6FF"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "stroke": {
-                      "color": "#BFDBFE",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 56
-                  },
-                  "items": [
-                    {
-                      "type": "image",
-                      "height": {
-                        "type": "fixed",
-                        "value": 20
-                      },
-                      "image_url": "icons://native/photo",
-                      "margins": {
-                        "right": 8
-                      },
-                      "tint_color": "#2563EB",
+                      ],
                       "width": {
                         "type": "fixed",
-                        "value": 20
+                        "value": 30
                       }
-                    },
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Choose Image",
-                      "text_color": "#2563EB"
                     }
                   ],
+                  "margins": {
+                    "bottom": 14
+                  },
                   "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
-                }
-              ],
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 10,
-              "font_weight": "bold",
-              "margins": {
-                "top": 12,
-                "bottom": 6
-              },
-              "text": "SKU / BARCODE",
-              "text_color": "#64748B"
-            },
-            {
-              "type": "container",
-              "content_alignment_vertical": "center",
-              "items": [
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "bottom": 6
+                  },
+                  "text": "PRODUCT NAME",
+                  "text_color": "#64748B"
+                },
                 {
                   "type": "input",
-                  "id": "input_item_sku",
-                  "text_variable": "owner.new_item_sku",
-                  "hint_text": "e.g. SKU-502",
+                  "id": "input_item_name",
+                  "text_variable": "owner.new_item_name",
+                  "hint_text": "e.g. Kenya AA Beans",
                   "hint_color": "#94A3B8",
                   "text_color": "#0F172A",
                   "font_size": 14,
@@ -2099,8 +1894,7 @@
                     "color": "#00000000"
                   },
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   },
                   "paddings": {
                     "top": 10,
@@ -2126,108 +1920,197 @@
                   }
                 },
                 {
-                  "type": "container",
-                  "width": {
-                    "type": "fixed",
-                    "value": 8
-                  }
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 12,
+                    "bottom": 6
+                  },
+                  "text": "PRODUCT IMAGE",
+                  "text_color": "#64748B"
                 },
                 {
                   "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "modal_scan_barcode",
-                      "url": "tools://scan/scan",
-                      "payload": {
-                        "options": {
-                          "target_format": "both",
-                          "camera": "true"
-                        },
-                        "output": {
-                          "raw_value": "owner.new_item_sku",
-                          "status": "owner.scan_status"
-                        }
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#EFF6FF"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "stroke": {
-                      "color": "#BFDBFE",
-                      "width": 1
-                    },
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
                   "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 40
-                  },
                   "items": [
                     {
-                      "type": "image",
+                      "type": "container",
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F8FAFC"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "stroke": {
+                          "color": "#CBD5E1",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
                       "height": {
                         "type": "fixed",
-                        "value": 20
+                        "value": 56
                       },
-                      "image_url": "icons://native/scan",
-                      "tint_color": "#2563EB",
+                      "items": [
+                        {
+                          "type": "image",
+                          "border": {
+                            "corner_radius": 10,
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          },
+                          "height": {
+                            "type": "match_parent"
+                          },
+                          "image_url": "@{owner.new_item_image}",
+                          "scale": "fill",
+                          "visibility": "@{owner.new_item_image != '' ? 'visible' : 'gone'}",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        },
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 22
+                          },
+                          "image_url": "icons://native/photo",
+                          "tint_color": "#94A3B8",
+                          "visibility": "@{owner.new_item_image == '' ? 'visible' : 'gone'}",
+                          "width": {
+                            "type": "fixed",
+                            "value": 22
+                          }
+                        }
+                      ],
                       "width": {
                         "type": "fixed",
-                        "value": 20
+                        "value": 56
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "width": {
+                        "type": "fixed",
+                        "value": 10
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "modal_pick_image",
+                          "url": "tools://image-manipulation/resize",
+                          "payload": {
+                            "options": {
+                              "max_dimension": "512",
+                              "camera": "true"
+                            },
+                            "output": {
+                              "uri": "owner.new_item_image",
+                              "status": "owner.img_status"
+                            }
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#EFF6FF"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "stroke": {
+                          "color": "#BFDBFE",
+                          "width": 1
+                        },
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 56
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 20
+                          },
+                          "image_url": "icons://native/photo",
+                          "margins": {
+                            "right": 8
+                          },
+                          "tint_color": "#2563EB",
+                          "width": {
+                            "type": "fixed",
+                            "value": 20
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Choose Image",
+                          "text_color": "#2563EB"
+                        }
+                      ],
+                      "orientation": "horizontal",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
                       }
                     }
                   ],
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "fixed",
-                    "value": 40
+                    "type": "match_parent"
                   }
-                }
-              ],
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "container",
-              "items": [
+                },
+                {
+                  "type": "text",
+                  "font_size": 10,
+                  "font_weight": "bold",
+                  "margins": {
+                    "top": 12,
+                    "bottom": 6
+                  },
+                  "text": "SKU / BARCODE",
+                  "text_color": "#64748B"
+                },
                 {
                   "type": "container",
+                  "content_alignment_vertical": "center",
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 10,
-                      "font_weight": "bold",
-                      "margins": {
-                        "bottom": 6
-                      },
-                      "text": "PRICE (KES)",
-                      "text_color": "#64748B"
-                    },
-                    {
                       "type": "input",
-                      "id": "input_item_price",
-                      "text_variable": "owner.new_item_price",
-                      "hint_text": "e.g. 4.50",
+                      "id": "input_item_sku",
+                      "text_variable": "owner.new_item_sku",
+                      "hint_text": "e.g. SKU-502",
                       "hint_color": "#94A3B8",
                       "text_color": "#0F172A",
                       "font_size": 14,
-                      "keyboard_type": "number",
+                      "keyboard_type": "single_line_text",
                       "native_interface": {
                         "color": "#00000000"
                       },
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
                       },
                       "paddings": {
                         "top": 10,
@@ -2251,378 +2134,511 @@
                           "corner_radius": 10
                         }
                       }
-                    }
-                  ],
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                },
-                {
-                  "type": "container",
-                  "width": {
-                    "type": "fixed",
-                    "value": 10
-                  }
-                },
-                {
-                  "type": "container",
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 10,
-                      "font_weight": "bold",
-                      "margins": {
-                        "bottom": 6
-                      },
-                      "text": "STOCK QTY",
-                      "text_color": "#64748B"
                     },
                     {
-                      "type": "input",
-                      "id": "input_item_qty",
-                      "text_variable": "owner.new_item_qty",
-                      "hint_text": "e.g. 12",
-                      "hint_color": "#94A3B8",
-                      "text_color": "#0F172A",
-                      "font_size": 14,
-                      "keyboard_type": "number",
-                      "native_interface": {
-                        "color": "#00000000"
-                      },
+                      "type": "container",
                       "width": {
-                        "type": "match_parent"
-                      },
-                      "paddings": {
-                        "top": 10,
-                        "bottom": 10,
-                        "left": 12,
-                        "right": 12
-                      },
+                        "type": "fixed",
+                        "value": 8
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "modal_scan_barcode",
+                          "url": "tools://scan/scan",
+                          "payload": {
+                            "options": {
+                              "target_format": "both",
+                              "camera": "true"
+                            },
+                            "output": {
+                              "raw_value": "owner.new_item_sku",
+                              "status": "owner.scan_status"
+                            }
+                          }
+                        }
+                      ],
                       "background": [
                         {
                           "type": "solid",
-                          "color": "#F8FAFC"
+                          "color": "#EFF6FF"
                         }
                       ],
                       "border": {
                         "corner_radius": 10,
                         "stroke": {
-                          "color": "#CBD5E1",
+                          "color": "#BFDBFE",
                           "width": 1
                         },
                         "border": {
                           "corner_radius": 10
                         }
-                      }
-                    }
-                  ],
-                  "orientation": "vertical",
-                  "width": {
-                    "type": "match_parent",
-                    "weight": 1
-                  }
-                }
-              ],
-              "margins": {
-                "top": 12
-              },
-              "orientation": "horizontal",
-              "width": {
-                "type": "match_parent"
-              }
-            },
-            {
-              "type": "text",
-              "font_size": 11,
-              "margins": {
-                "top": 8
-              },
-              "text": "@{owner.inv_save_errors}",
-              "text_color": "#DC2626",
-              "visibility": "@{owner.inv_save_errors != '' && owner.inv_save_errors != '{}' ? 'visible' : 'gone'}"
-            },
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "cancel_add_item",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "closed"
-                        },
-                        "variable_name": "owner.show_add_modal"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#F1F5F9"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 42
-                  },
-                  "items": [
-                    {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Cancel",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "#475569",
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 40
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 20
+                          },
+                          "image_url": "icons://native/scan",
+                          "tint_color": "#2563EB",
+                          "width": {
+                            "type": "fixed",
+                            "value": 20
+                          }
+                        }
+                      ],
                       "width": {
-                        "type": "match_parent"
+                        "type": "fixed",
+                        "value": 40
                       }
                     }
                   ],
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
                 },
                 {
                   "type": "container",
+                  "items": [
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "margins": {
+                            "bottom": 6
+                          },
+                          "text": "PRICE (KES)",
+                          "text_color": "#64748B"
+                        },
+                        {
+                          "type": "input",
+                          "id": "input_item_price",
+                          "text_variable": "owner.new_item_price",
+                          "hint_text": "e.g. 4.50",
+                          "hint_color": "#94A3B8",
+                          "text_color": "#0F172A",
+                          "font_size": 14,
+                          "keyboard_type": "number",
+                          "native_interface": {
+                            "color": "#00000000"
+                          },
+                          "width": {
+                            "type": "match_parent"
+                          },
+                          "paddings": {
+                            "top": 10,
+                            "bottom": 10,
+                            "left": 12,
+                            "right": 12
+                          },
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#F8FAFC"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 10,
+                            "stroke": {
+                              "color": "#CBD5E1",
+                              "width": 1
+                            },
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          }
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "width": {
+                        "type": "fixed",
+                        "value": 10
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 10,
+                          "font_weight": "bold",
+                          "margins": {
+                            "bottom": 6
+                          },
+                          "text": "STOCK QTY",
+                          "text_color": "#64748B"
+                        },
+                        {
+                          "type": "input",
+                          "id": "input_item_qty",
+                          "text_variable": "owner.new_item_qty",
+                          "hint_text": "e.g. 12",
+                          "hint_color": "#94A3B8",
+                          "text_color": "#0F172A",
+                          "font_size": 14,
+                          "keyboard_type": "number",
+                          "native_interface": {
+                            "color": "#00000000"
+                          },
+                          "width": {
+                            "type": "match_parent"
+                          },
+                          "paddings": {
+                            "top": 10,
+                            "bottom": 10,
+                            "left": 12,
+                            "right": 12
+                          },
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#F8FAFC"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 10,
+                            "stroke": {
+                              "color": "#CBD5E1",
+                              "width": 1
+                            },
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          }
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 12
+                  },
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "fixed",
-                    "value": 10
+                    "type": "match_parent"
                   }
                 },
                 {
+                  "type": "text",
+                  "font_size": 11,
+                  "margins": {
+                    "top": 8
+                  },
+                  "text": "@{owner.inv_save_errors}",
+                  "text_color": "#DC2626",
+                  "visibility": "@{owner.inv_save_errors != '' && owner.inv_save_errors != '{}' ? 'visible' : 'gone'}"
+                },
+                {
                   "type": "container",
-                  "actions": [
-                    {
-                      "log_id": "sync_item_name",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{owner.new_item_name}"
-                        },
-                        "variable_name": "owner.new_item_name"
-                      }
-                    },
-                    {
-                      "log_id": "sync_item_sku",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{owner.new_item_sku}"
-                        },
-                        "variable_name": "owner.new_item_sku"
-                      }
-                    },
-                    {
-                      "log_id": "sync_item_price",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{owner.new_item_price}"
-                        },
-                        "variable_name": "owner.new_item_price"
-                      }
-                    },
-                    {
-                      "log_id": "sync_item_qty",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{owner.new_item_qty}"
-                        },
-                        "variable_name": "owner.new_item_qty"
-                      }
-                    },
-                    {
-                      "log_id": "inv_upsert_item",
-                      "url": "local-db://op/db.upsert",
-                      "payload": {
-                        "collection": "inventory",
-                        "id": "@{owner.edit_item_id}",
-                        "data": {
-                          "sku": "@{owner.new_item_sku}",
-                          "name": "@{owner.new_item_name}",
-                          "price": "@{toNumber(owner.new_item_price)}",
-                          "stock": "@{toInteger(owner.new_item_qty)}",
-                          "barcode": "@{owner.new_item_sku}",
-                          "code": "@{owner.new_item_sku}",
-                          "photo_url": "@{owner.new_item_image == '' ? 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=150&h=150&fit=crop' : owner.new_item_image}"
-                        },
-                        "output": {
-                          "ok": "owner.inv_save_ok",
-                          "errors_json": "owner.inv_save_errors"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "inv_save_query_inv",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "inventory",
-                        "select": {
-                          "id": "id",
-                          "name": "name",
-                          "sku": "sku",
-                          "price": "price",
-                          "stock": "stock",
-                          "photo_url": "photo_url"
-                        },
-                        "orderBy": [
-                          {
-                            "name": "asc"
-                          }
-                        ],
-                        "limit": 100,
-                        "output": {
-                          "_json": "owner.inventory_json",
-                          "_count": "owner.inventory_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "inv_save_query_low",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "inventory",
-                        "filter": {
-                          "stock": {
-                            "$lte": 5
-                          }
-                        },
-                        "select": {
-                          "id": "id"
-                        },
-                        "limit": 100,
-                        "output": {
-                          "_count": "owner.inv_low_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "inv_save_query_value",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "inventory",
-                        "select": [
-                          {
-                            "expr": "json_extract(records.data, '$.price') * json_extract(records.data, '$.stock')",
-                            "fn": "sum",
-                            "as": "stock_value"
-                          }
-                        ],
-                        "single": true,
-                        "output": {
-                          "stock_value": "owner.inv_total_value"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "inv_save_sync_pos",
-                      "url": "local-db://op/db.query",
-                      "payload": {
-                        "collection": "inventory",
-                        "select": {
-                          "id": "id",
-                          "name": "name",
-                          "sku": "sku",
-                          "price": "price",
-                          "stock": "stock",
-                          "photo_url": "photo_url"
-                        },
-                        "orderBy": [
-                          {
-                            "name": "asc"
-                          }
-                        ],
-                        "limit": 50,
-                        "output": {
-                          "_json": "owner.catalog_json",
-                          "_count": "owner.catalog_count"
-                        }
-                      }
-                    },
-                    {
-                      "log_id": "inv_save_status",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{owner.new_item_name != '' && owner.new_item_sku != '' ? 'Saved ' + owner.new_item_name : owner.inv_status}"
-                        },
-                        "variable_name": "owner.inv_status"
-                      }
-                    },
-                    {
-                      "log_id": "inv_save_close",
-                      "typed": {
-                        "type": "set_variable",
-                        "value": {
-                          "type": "string",
-                          "value": "@{owner.new_item_name != '' && owner.new_item_sku != '' ? 'closed' : 'open'}"
-                        },
-                        "variable_name": "owner.show_add_modal"
-                      }
-                    }
-                  ],
-                  "background": [
-                    {
-                      "type": "solid",
-                      "color": "#2563EB"
-                    }
-                  ],
-                  "border": {
-                    "corner_radius": 10,
-                    "border": {
-                      "corner_radius": 10
-                    }
-                  },
-                  "content_alignment_horizontal": "center",
-                  "content_alignment_vertical": "center",
-                  "height": {
-                    "type": "fixed",
-                    "value": 42
-                  },
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 13,
-                      "font_weight": "bold",
-                      "text": "Save Item",
-                      "text_alignment_horizontal": "center",
-                      "text_color": "#FFFFFF",
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "cancel_add_item",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "owner.show_add_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 42
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Cancel",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#475569",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
                       "width": {
-                        "type": "match_parent"
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "width": {
+                        "type": "fixed",
+                        "value": 10
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "sync_item_name",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.new_item_name}"
+                            },
+                            "variable_name": "owner.new_item_name"
+                          }
+                        },
+                        {
+                          "log_id": "sync_item_sku",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.new_item_sku}"
+                            },
+                            "variable_name": "owner.new_item_sku"
+                          }
+                        },
+                        {
+                          "log_id": "sync_item_price",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.new_item_price}"
+                            },
+                            "variable_name": "owner.new_item_price"
+                          }
+                        },
+                        {
+                          "log_id": "sync_item_qty",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.new_item_qty}"
+                            },
+                            "variable_name": "owner.new_item_qty"
+                          }
+                        },
+                        {
+                          "log_id": "inv_upsert_item",
+                          "url": "local-db://op/db.upsert",
+                          "payload": {
+                            "collection": "inventory",
+                            "id": "@{owner.edit_item_id}",
+                            "data": {
+                              "sku": "@{owner.new_item_sku}",
+                              "name": "@{owner.new_item_name}",
+                              "price": "@{toNumber(owner.new_item_price)}",
+                              "stock": "@{toInteger(owner.new_item_qty)}",
+                              "barcode": "@{owner.new_item_sku}",
+                              "code": "@{owner.new_item_sku}",
+                              "photo_url": "@{owner.new_item_image == '' ? 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=150&h=150&fit=crop' : owner.new_item_image}"
+                            },
+                            "output": {
+                              "ok": "owner.inv_save_ok",
+                              "errors_json": "owner.inv_save_errors"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "inv_save_query_inv",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "inventory",
+                            "select": {
+                              "id": "id",
+                              "name": "name",
+                              "sku": "sku",
+                              "price": "price",
+                              "stock": "stock",
+                              "photo_url": "photo_url"
+                            },
+                            "orderBy": [
+                              {
+                                "name": "asc"
+                              }
+                            ],
+                            "limit": 100,
+                            "output": {
+                              "_json": "owner.inventory_json",
+                              "_count": "owner.inventory_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "inv_save_query_low",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "inventory",
+                            "filter": {
+                              "stock": {
+                                "$lte": 5
+                              }
+                            },
+                            "select": {
+                              "id": "id"
+                            },
+                            "limit": 100,
+                            "output": {
+                              "_count": "owner.inv_low_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "inv_save_query_value",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "inventory",
+                            "select": [
+                              {
+                                "expr": "json_extract(records.data, '$.price') * json_extract(records.data, '$.stock')",
+                                "fn": "sum",
+                                "as": "stock_value"
+                              }
+                            ],
+                            "single": true,
+                            "output": {
+                              "stock_value": "owner.inv_total_value"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "inv_save_sync_pos",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "inventory",
+                            "select": {
+                              "id": "id",
+                              "name": "name",
+                              "sku": "sku",
+                              "price": "price",
+                              "stock": "stock",
+                              "photo_url": "photo_url"
+                            },
+                            "orderBy": [
+                              {
+                                "name": "asc"
+                              }
+                            ],
+                            "limit": 50,
+                            "output": {
+                              "_json": "owner.catalog_json",
+                              "_count": "owner.catalog_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "inv_save_status",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.new_item_name != '' && owner.new_item_sku != '' ? 'Saved ' + owner.new_item_name : owner.inv_status}"
+                            },
+                            "variable_name": "owner.inv_status"
+                          }
+                        },
+                        {
+                          "log_id": "inv_save_close",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.new_item_name != '' && owner.new_item_sku != '' ? 'closed' : 'open'}"
+                            },
+                            "variable_name": "owner.show_add_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#2563EB"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 10,
+                        "border": {
+                          "corner_radius": 10
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 42
+                      },
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 13,
+                          "font_weight": "bold",
+                          "text": "Save Item",
+                          "text_alignment_horizontal": "center",
+                          "text_color": "#FFFFFF",
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
                       }
                     }
                   ],
+                  "margins": {
+                    "top": 16
+                  },
+                  "orientation": "horizontal",
                   "width": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "match_parent"
                   }
                 }
               ],
-              "margins": {
-                "top": 16
-              },
-              "orientation": "horizontal",
+              "orientation": "vertical",
               "width": {
                 "type": "match_parent"
               }

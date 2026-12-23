@@ -21,6 +21,7 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'kinyozi.status', value: 'Chair queue ready' }),
@@ -174,7 +175,7 @@ const barberModal = container({
   visibility: expression("@{kinyozi.show_barber_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'brb_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: palette.card })],

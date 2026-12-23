@@ -25,6 +25,7 @@ import {
 } from './shared.ts'
 import { dateInput } from '../../../core/kit/custom.ts'
 import { pickDay, todayInto } from '../../../core/kit/actions.ts'
+import { scrollPanel } from '../../../core/kit/div.ts'
 
 const variables = [
   new StringVariable({ name: 'chama.reg_view', value: 'contributions' }),
@@ -224,7 +225,7 @@ const contribModalLayer = container({
   visibility: expression("@{chama.show_contrib_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'contrib_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
@@ -399,7 +400,7 @@ const payoutModalLayer = container({
   visibility: expression("@{chama.show_payout_modal == 'open' ? 'visible' : 'gone'}"),
   actions: [{ log_id: 'pay_scrim_noop', url: 'app://noop' }],
   items: [
-    container({
+    scrollPanel({
       orientation: 'vertical',
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
