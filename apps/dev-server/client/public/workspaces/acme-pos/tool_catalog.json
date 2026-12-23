@@ -39,12 +39,6 @@
       "accent_color": "#A855F7"
     },
     {
-      "file": "u2net",
-      "label": "U-2-Net Matting",
-      "icon": "wand",
-      "accent_color": "#EC4899"
-    },
-    {
       "file": "image_manipulation",
       "label": "Image Editing",
       "icon": "palette",

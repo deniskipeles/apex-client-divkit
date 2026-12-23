@@ -9,7 +9,7 @@
 │  Payload: {                                                            │
 │    "uri": "@{camera_capture_uri}",                                     │
 │    "pipeline": [                                                       │
-│      { "op": "remove_background" },                                    │
+│      { "op": "crop", "x": 0, "y": 0, "width": 800, "height": 800 },    │
 │      { "op": "smooth", "type": "bilateral", "radius": 8 }              │
 │    ]                                                                   │
 │  }                                                                     │
@@ -19,17 +19,15 @@
 ┌────────────────────────────────────────────────────────────────────────┐
 │                  NATIVE IMAGE MANIPULATION RUNTIME                     │
 │                                                                        │
-│  1. Background Removal Engine:                                         │
-│     • Android: OS-level Google Play Services Subject Segmentation (0MB)│
-│     • iOS: Apple Vision VNGenerateForegroundInstanceMaskRequest (0MB)  │
-│     • Fallback: Algorithmic Chroma-Key & Luminance Thresholding        │
-│  2. Smoothing & Filtering Engine (0MB, High-Performance Canvas/PCM):   │
+│  1. Smoothing & Filtering Engine (0MB, High-Performance Canvas):       │
 │     • Bilateral edge-preserving smoothing                              │
 │     • Gaussian convolution & Fast StackBlur                            │
-│  3. Color Transform Matrix:                                            │
+│  2. Color Transform Matrix:                                            │
 │     • ColorMatrix contrast, brightness, saturation, grayscale          │
-│  4. Geometry & Resampling:                                             │
+│  3. Geometry & Resampling:                                             │
 │     • High-fidelity bilinear scaling, aspect-ratio cropping, rotation  │
+│  4. Thresholding:                                                      │
+│     • Luminance binarization for document scanning                     │
 │  5. Storage Sandbox:                                                   │
 │     • Origin-isolated output: `workspaces/<tenantId>/media/proc_*.png` │
 └───────────────────────────────────┬────────────────────────────────────┘
@@ -41,7 +39,7 @@
 │    "width": 1280,                                                      │
 │    "height": 720,                                                      │
 │    "mime_type": "image/png",                                           │
-│    "operations_applied": ["remove_background", "smooth"],              │
+│    "operations_applied": ["crop", "smooth"],                           │
 │    "status": "SUCCESS"                                                 │
 │  }                                                                     │
 └────────────────────────────────────────────────────────────────────────┘
@@ -49,9 +47,14 @@
 
 # Universal Image Manipulation Tool (`tools://image-manipulation` / `vision.image_manipulation@1`)
 
-The **Universal Image Manipulation Tool** provides unopinionated, on-device image processing using native OS models (such as Google Play Services Subject Segmentation and Apple Vision Framework, which reside on the OS with a **0 MB app footprint**).
+The **Universal Image Manipulation Tool** provides unopinionated, on-device image processing with no bundled model files.
 
-It supports background removal, edge-preserving smoothing, color/tone adjustment, thresholding, and geometric cropping/resizing.
+It supports edge-preserving smoothing, color/tone adjustment, thresholding, and geometric cropping/resizing, rotation and flipping.
+
+Background removal is **not** part of this tool. The `remove_background` operation, the
+color-matte fallback and the `u-2-Net.tflite` segmentation entry point were removed from the
+contract and every runtime, and no upscaler ships either; a workspace that needs a cutout or a
+super-resolution step must supply its own pipeline.
 
 ---
 
@@ -59,7 +62,6 @@ It supports background removal, edge-preserving smoothing, color/tone adjustment
 
 Invoked via:
 - `tools://image-manipulation/process`
-- `tools://image-manipulation/remove_background`
 - `tools://image-manipulation/smooth`
 - `tools://image-manipulation/adjust_color`
 - `div-action://terminal.tool.invoke?tool=vision.image_manipulation@1`
@@ -69,14 +71,13 @@ Invoked via:
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `uri` / `image` | `string` | *required* | Source image file URI (`file://...`), `content://...`, or Base64 Data URL. |
-| `pipeline` | `array` | `null` | Array of step objects executed in sequence (e.g. `[{"op":"remove_background"},{"op":"smooth"}]`). |
+| `pipeline` | `array` | `null` | Array of step objects executed in sequence (e.g. `[{"op":"crop","width":400},{"op":"smooth"}]`). |
 | `encoding` | `string` | `"uri"` | Return format: `"uri"`, `"base64"`, or `"both"`. |
 
 ### Operation Step Options
 
 | Operation (`op`) | Arguments | Description |
 | :--- | :--- | :--- |
-| `remove_background` | `background_color` (hex), `threshold` (`0.0` to `1.0`) | Extracts foreground subject onto transparent PNG or specified solid color. |
 | `smooth` | `radius` (`1` to `40`), `type` (`"bilateral"`, `"box"`, `"gaussian"`) | Smoothes skin and texture while preserving high-contrast edges. |
 | `adjust_color` | `brightness` (`-1.0` to `1.0`), `contrast` (`0.0` to `2.0`), `saturation` (`0.0` to `2.0`), `grayscale` (`bool`) | Color and tone adjustment matrix. |
 | `threshold` | `threshold` (`0` to `255`) | High-contrast black/white binarization for document scanning. |
@@ -103,25 +104,26 @@ Invoked via:
 
 ## 3. DivKit SDUI Usage Examples
 
-### Example A: Remove Background from Captured Photo
+### Example A: Resize a Captured Photo for a Tile
 ```json
 {
   "type": "button",
-  "text": "Extract Subject Cutout",
+  "text": "Resize Photo",
   "action": {
-    "url": "tools://image-manipulation/remove_background",
+    "url": "tools://image-manipulation/resize",
     "payload": {
       "uri": "@{captured_photo_uri}",
+      "max_dimension": 800,
       "output": {
-        "uri": "cutout_image_uri",
-        "status": "cutout_status"
+        "uri": "tile_image_uri",
+        "status": "tile_status"
       }
     }
   }
 }
 ```
 
-### Example B: Combined Background Removal + Bilateral Smoothing Pipeline
+### Example B: Crop + Bilateral Smoothing Pipeline
 ```json
 {
   "type": "button",
@@ -132,8 +134,12 @@ Invoked via:
       "uri": "@{user_avatar_uri}",
       "pipeline": [
         {
-          "op": "remove_background",
-          "background_color": "#FFFFFF"
+          "op": "crop",
+          "x": 10,
+          "y": 10,
+          "width": 90,
+          "height": 90,
+          "relative": true
         },
         {
           "op": "smooth",

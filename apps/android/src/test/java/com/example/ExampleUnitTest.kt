@@ -555,60 +555,6 @@ class ExampleUnitTest {
         }
 
     @Test
-    fun nativeTools_u2NetReportsUnsupportedInsteadOfFabricatingMask() = kotlinx.coroutines.runBlocking {
-        val outcome = NativeToolsSuite.execute(
-            "tools://u-2-Net.tflite/segment",
-            buildJsonObject {
-                putJsonObject("options") {
-                    put("tensor_input", "320x320x3")
-                    put("saliency_cutoff", "0.45")
-                }
-            }
-        )
-
-        // No image and no host sink, so nothing can be segmented. Critically it must not return
-        // a mask uri: the old implementation fabricated one without computing anything.
-        assertFalse("segmentation must not succeed without an image", outcome.success)
-        val result = outcome.resultData.jsonObject
-        assertEquals("NO_INPUT", result["status"]?.jsonPrimitive?.contentOrNull)
-        assertNull("must not fabricate a mask uri", result["mask_uri"]?.jsonPrimitive?.contentOrNull)
-    }
-
-    @Test
-    fun nativeTools_u2NetSegmentsARealImageOrFallsBackCleanly() =
-        kotlinx.coroutines.runBlocking {
-            val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-            engine.db.currentAndroidContext = { context }
-
-            val file = java.io.File(context.cacheDir, "bg_${System.currentTimeMillis()}.png")
-            val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
-            bmp.eraseColor(android.graphics.Color.WHITE)
-            file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            bmp.recycle()
-
-            val outcome = NativeToolsSuite.execute(
-                "tools://u-2-Net.tflite/segment",
-                buildJsonObject { putJsonObject("options") { put("uri", file.absolutePath) } }
-            )
-            val result = outcome.resultData.jsonObject
-            assertEquals("SUCCESS", result["status"]?.jsonPrimitive?.contentOrNull)
-            // The output must be a real written file, not a placeholder.
-            val uri = result["uri"]?.jsonPrimitive?.contentOrNull
-            assertNotNull("must return the processed image", uri)
-            assertTrue("must be a file uri, was $uri", uri!!.startsWith("file://"))
-            assertTrue("processed file must exist", java.io.File(uri.removePrefix("file://")).exists())
-            // On-device this is the bundled U-2-Netp graph; plain JVM tests cannot load
-            // tensorflowlite_jni, so the engine must report the honest fallback instead.
-            val algorithm = result["algorithm"]?.jsonPrimitive?.contentOrNull ?: ""
-            assertTrue(
-                "must identify U-2-Net or its fallback, was $algorithm",
-                algorithm.contains("U-2-Net")
-            )
-            file.delete()
-            Unit
-        }
-
-    @Test
     fun genericHaptics_executesSemanticPatterns() = kotlinx.coroutines.runBlocking {
         // 1. Success Notification Pattern
         val outcome = engine.tools.NativeToolsSuite.execute(
@@ -674,7 +620,6 @@ class ExampleUnitTest {
             "vision.capture_photo@1",
             "vision.identify_product@1",
             "vision.embed_image@1",
-            "vision.remove_background@1",
             "crypto@1",
             "auth.biometrics@1",
             "device.clipboard@1",
@@ -935,19 +880,6 @@ class ExampleUnitTest {
         assertEquals("SUCCESS", status)
         val uri = (outcome.outputVariables["user.processed_uri"] as DivVariableValue.Str).value
         assertTrue(uri.startsWith("file://") && uri.contains("workspaces/$tenant/media"))
-    }
-
-    @Test
-    fun genericImageManipulation_removesBackground() = kotlinx.coroutines.runBlocking {
-        val outcome = engine.tools.NativeToolsSuite.execute(
-            url = "tools://image-manipulation/remove_background",
-            payload = buildJsonObject {
-                put("uri", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
-                put("threshold", 0.50)
-            }
-        )
-        assertTrue(outcome.success)
-        assertEquals("SUCCESS", outcome.resultData.jsonObject["status"]?.jsonPrimitive?.content)
     }
 
     @Test
@@ -2014,7 +1946,6 @@ class ExampleUnitTest {
             it["action"]?.jsonObject?.get("payload")?.jsonObject
                 ?.get("options")?.jsonObject?.get("op")?.jsonPrimitive?.contentOrNull
         }.toSet()
-        assertTrue("card is missing the remove_background trigger", "remove_background" in ops)
         assertTrue("card is missing the smooth trigger", "smooth" in ops)
         assertTrue("card should expose the full op surface, got $ops", ops.size >= 8)
 
@@ -2423,7 +2354,7 @@ class ExampleUnitTest {
         val offenders = mutableListOf<String>()
         val cards = listOf(
             "catalog_list", "local_db", "scanner", "crypto", "net", "files", "screen",
-            "print", "camera", "codec", "code_generate", "embedding", "mobilenet", "u2net",
+            "print", "camera", "codec", "code_generate", "embedding", "mobilenet",
             "image_manipulation", "biometrics", "haptics", "beeper", "clipboard_push",
             "offline_cache", "realtime_ws", "native_icons", "hourly_chart", "sdui_chart"
         )

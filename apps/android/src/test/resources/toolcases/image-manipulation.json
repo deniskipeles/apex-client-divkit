@@ -5,10 +5,9 @@
   "slug": "image-manipulation",
   "doc": "docs/tools/image-manipulation.md",
   "versionedCapability": "vision.image_manipulation@1",
-  "usage": "Crop, resize, adjust colour, threshold, smooth or remove the background of an image and return the processed URI.",
+  "usage": "Crop, resize, adjust colour, threshold or smooth an image and return the processed URI.",
   "operations": [
     "process",
-    "remove_background",
     "smooth",
     "adjust_color",
     "crop",
@@ -68,7 +67,7 @@
     {
       "url": "tools://image-manipulation/process",
       "options": {
-        "op": "remove_background"
+        "op": "smooth"
       }
     },
     {
@@ -100,10 +99,6 @@
     {
       "url": "tools://image-manipulation/smooth",
       "options": {}
-    },
-    {
-      "url": "tools://image-manipulation/remove_background",
-      "options": {}
     }
   ],
   "notCovered": [],
@@ -117,7 +112,7 @@
           "url": "tools://image-manipulation/process",
           "payload": {
             "options": {
-              "op": "remove_background"
+              "op": "smooth"
             }
           }
         }
@@ -212,23 +207,6 @@
       "steps": [
         {
           "url": "tools://image-manipulation/smooth",
-          "payload": {
-            "options": {}
-          }
-        }
-      ],
-      "expect": {
-        "success": false,
-        "status": "NO_INPUT"
-      }
-    },
-    {
-      "name": "remove_background_without_image_fails",
-      "description": "Remove background (no image)",
-      "host": "none",
-      "steps": [
-        {
-          "url": "tools://image-manipulation/remove_background",
           "payload": {
             "options": {}
           }

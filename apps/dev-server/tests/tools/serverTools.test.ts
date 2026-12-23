@@ -53,7 +53,6 @@ describe('server tool registry', () => {
         'realtime-ws',
         'code-generate',
         'MobileNetV4-small',
-        'u-2-Net.tflite',
         'echo',
       ]),
     )
@@ -485,7 +484,7 @@ describe('print / screen / hardware tools', () => {
   it('refuses ML without an image and with one', async () => {
     const noImage = await invoke('MobileNetV4-small', 'classify', {})
     expect(noImage.data?.status).toBe('NO_INPUT')
-    const withImage = await invoke('u-2-Net.tflite', 'segment', { image: 'file:///tmp/a.png' })
+    const withImage = await invoke('MobileNetV4-small', 'classify', { image: 'file:///tmp/a.png' })
     expect(withImage.data?.status).toBe('UNSUPPORTED')
   })
 })

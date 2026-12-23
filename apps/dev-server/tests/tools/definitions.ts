@@ -283,8 +283,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
     slug: 'image-manipulation',
     doc: 'docs/tools/image-manipulation.md',
     versionedCapability: 'vision.image_manipulation@1',
-    usage: 'Crop, resize, adjust colour, threshold, smooth or remove the background of an image and return the processed URI.',
-    operations: ['process', 'remove_background', 'smooth', 'adjust_color', 'crop', 'resize', 'threshold'],
+    usage: 'Crop, resize, adjust colour, threshold or smooth an image and return the processed URI.',
+    operations: ['process', 'smooth', 'adjust_color', 'crop', 'resize', 'threshold'],
     outputMapping: { uri: 'user.processed_image_uri', status: 'user.image_processing_status' },
     options: [
       { name: 'uri', type: 'string', description: 'Source image URI' },
@@ -301,13 +301,12 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       { status: 'FAILED', meaning: 'No decodable image supplied' },
     ],
     cases: [
-      { name: 'process_without_image_fails', description: 'Process (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/process', payload: { options: { op: 'remove_background' } } }] },
+      { name: 'process_without_image_fails', description: 'Process (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/process', payload: { options: { op: 'smooth' } } }] },
       { name: 'crop_without_image_fails', description: 'Crop (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/crop', payload: { options: { width: '64', height: '64' } } }] },
       { name: 'resize_without_image_fails', description: 'Resize (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/resize', payload: { options: { width: '32', height: '32' } } }] },
       { name: 'threshold_without_image_fails', description: 'Threshold (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/threshold', payload: { options: { threshold: '128' } } }] },
       { name: 'adjust_color_without_image_fails', description: 'Adjust colour (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/adjust_color', payload: { options: { brightness: '1.1' } } }] },
       { name: 'smooth_without_image_fails', description: 'Smooth (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/smooth', payload: { options: {} } }] },
-      { name: 'remove_background_without_image_fails', description: 'Remove background (no image)', host: 'none', steps: [{ url: 'tools://image-manipulation/remove_background', payload: { options: {} } }] },
     ],
   },
   {
@@ -580,30 +579,6 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
       { name: 'classify_without_image_fails_closed', description: 'Classify (no image)', host: 'none', steps: [{ url: 'tools://MobileNetV4-small/classify', payload: { options: {} } }] },
       { name: 'detect_alias_fails_closed', description: 'Detect (no image)', host: 'none', steps: [{ url: 'tools://MobileNetV4-small/detect', payload: { options: {} } }] },
       { name: 'predict_alias_fails_closed', description: 'Predict (no image)', host: 'none', steps: [{ url: 'tools://MobileNetV4-small/predict', payload: { options: {} } }] },
-    ],
-  },
-  {
-    toolId: 'u-2-Net.tflite',
-    slug: 'u2net',
-    doc: 'docs/tools/u2net.md',
-    versionedCapability: 'vision.remove_background@1',
-    usage: 'Salient-object segmentation. The U-2-Net weights are not bundled, so every call reports UNSUPPORTED with a reason and produces no mask URI.',
-    operations: ['segment', 'infer', 'mask'],
-    outputMapping: { mask_uri: 'user.u2net_mask_uri', confidence: 'user.u2net_confidence' },
-    options: [
-      { name: 'saliency_cutoff', type: 'float', default: '0.45', description: 'Mask cutoff' },
-      { name: 'image', type: 'string', description: 'Image URI to segment' },
-    ],
-    results: [
-      { name: 'mask_uri', type: 'string', description: 'Alpha-matte URI (never produced)' },
-      { name: 'status', type: 'string', description: 'UNSUPPORTED' },
-      { name: 'reason', type: 'string', description: 'Why the model is unavailable' },
-    ],
-    statuses: [{ status: 'UNSUPPORTED', meaning: 'Model weights are not bundled' }],
-    cases: [
-      { name: 'segment_reports_unsupported', description: 'Segment', host: 'none', steps: [{ url: 'tools://u-2-Net.tflite/segment', payload: { options: {} } }] },
-      { name: 'infer_reports_unsupported', description: 'Infer', host: 'none', steps: [{ url: 'tools://u-2-Net.tflite/infer', payload: { options: {} } }] },
-      { name: 'mask_reports_unsupported', description: 'Mask', host: 'none', steps: [{ url: 'tools://u-2-Net.tflite/mask', payload: { options: {} } }] },
     ],
   },
   {

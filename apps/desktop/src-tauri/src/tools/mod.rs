@@ -29,7 +29,6 @@ pub enum Route {
     Scanner,
     Camera,
     EmbedImage,
-    RemoveBackground,
     IdentifyProduct,
     ImageManipulation,
     Crypto,
@@ -90,10 +89,6 @@ pub fn route(capability: &str) -> Route {
         "vision.capture_photo@1" | "camera" | "capture_photo" => Route::Camera,
         // vision.embed_image@1
         "vision.embed_image@1" => Route::EmbedImage,
-        // vision.remove_background@1
-        "vision.remove_background@1" | "image-background-remove" | "u-2-Net.tflite" => {
-            Route::RemoveBackground
-        }
         // vision.identify_product@1
         "vision.identify_product@1" | "MobileNetV4-small" | "identify_product" => {
             Route::IdentifyProduct
@@ -164,7 +159,6 @@ pub async fn dispatch(app: &AppHandle, capability: &str, args: Value) -> Result<
         Route::Scanner => scanner::invoke(app, args).await,
         Route::Camera => camera::invoke(app, args).await,
         Route::EmbedImage => vision::dispatch_embed_image(app, args).await,
-        Route::RemoveBackground => vision::dispatch_remove_background(app, capability, args).await,
         Route::IdentifyProduct => vision::dispatch_identify_product(app, args).await,
         Route::ImageManipulation => vision::dispatch_image_manipulation(app, args, &workspace).await,
         Route::Crypto => crypto::invoke(&args),
@@ -256,7 +250,7 @@ mod tests {
     fn desktop_mirrors_full_mobile_tool_inventory() {
         let tools: Value = serde_json::from_str(TOOLS_JSON).expect("tools.json parses");
         let capabilities = tools["capabilities"].as_array().expect("capabilities array");
-        assert_eq!(capabilities.len(), 19, "contract capability count changed");
+        assert_eq!(capabilities.len(), 18, "contract capability count changed");
 
         for capability in capabilities {
             let id = capability["id"].as_str().expect("id");

@@ -2,11 +2,10 @@ import CoreImage
 import CoreVideo
 import CoreImage.CIFilterBuiltins
 import UIKit
-import Vision
 import Engine
 
-/// CoreImage/Vision implementation of `vision.image_manipulation@1`, plus the picker that
-/// supplies a source image for the vision tools.
+/// CoreImage implementation of `vision.image_manipulation@1`, plus the picker that supplies a
+/// source image for the vision tools.
 ///
 /// The operation vocabulary and the result shape mirror Android's `ImageManipulationEngine`, so
 /// a card authored against one platform behaves the same on the other. Every operation renders
@@ -36,9 +35,6 @@ final class ImagePipelineHost: NSObject {
         for step in request.steps {
             let op = (step["op"] ?? "process").lowercased()
             switch op {
-            case "remove_background", "bg_remove":
-                image = try removeBackground(image, color: step["background_color"])
-                applied.append("remove_background")
             case "smooth", "blur":
                 image = try blur(image, radius: Double(step["radius"] ?? "") ?? 8)
                 applied.append("smooth")
@@ -247,52 +243,6 @@ final class ImagePipelineHost: NSObject {
             }
             image.draw(in: CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
         }
-    }
-
-    /// Person segmentation through Vision, then a mask composite — the same approach as
-    /// Android's `removeBackground`, with an optional solid background colour.
-    private func removeBackground(_ image: UIImage, color: String?) throws -> UIImage {
-        guard let cgImage = image.cgImage else { return image }
-        let request = VNGeneratePersonSegmentationRequest()
-        request.qualityLevel = .accurate
-        request.outputPixelFormat = kCVPixelFormatType_OneComponent8
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        do {
-            try handler.perform([request])
-        } catch {
-            throw ImageManipulationError("Background removal failed: \(error.localizedDescription)")
-        }
-        guard let observation = request.results?.first else {
-            throw ImageManipulationError("No person was detected in the image")
-        }
-
-        let mask = CIImage(cvPixelBuffer: observation.pixelBuffer)
-        let source = CIImage(cgImage: cgImage)
-        let scaleX = source.extent.width / mask.extent.width
-        let scaleY = source.extent.height / mask.extent.height
-        let scaledMask = mask.transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY))
-
-        let background = CIImage(color: backgroundCIColor(color)).cropped(to: source.extent)
-        let blend = CIFilter(name: "CIBlendWithMask", parameters: [
-            kCIInputImageKey: source,
-            kCIInputBackgroundImageKey: background,
-            kCIInputMaskImageKey: scaledMask
-        ])
-        guard let output = blend?.outputImage else { return image }
-        return try render(output, scale: image.scale)
-    }
-
-    private func backgroundCIColor(_ hex: String?) -> CIColor {
-        guard let hex, hex.hasPrefix("#"), hex.count == 7 else {
-            return CIColor(red: 0, green: 0, blue: 0, alpha: 0)
-        }
-        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
-        return CIColor(
-            red: CGFloat((value >> 16) & 0xFF) / 255.0,
-            green: CGFloat((value >> 8) & 0xFF) / 255.0,
-            blue: CGFloat(value & 0xFF) / 255.0,
-            alpha: 1
-        )
     }
 
     // MARK: - Image source

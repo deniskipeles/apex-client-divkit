@@ -68,7 +68,6 @@
         "codec",
         "camera",
         "mobilenet",
-        "u2net",
         "image_manipulation",
         "embedding",
         "crypto",
@@ -238,16 +237,6 @@
           "name": "user.ai_source_image_uri",
           "type": "string",
           "value": ""
-        },
-        {
-          "name": "user.u2net_mask_uri",
-          "type": "string",
-          "value": ""
-        },
-        {
-          "name": "user.bg_remove_status",
-          "type": "string",
-          "value": "Not run yet"
         },
         {
           "name": "user.signal_session_id",
@@ -1041,12 +1030,6 @@
         "label": "MobileNetV4 AI",
         "icon": "category",
         "accent_color": "#A855F7"
-      },
-      {
-        "file": "u2net",
-        "label": "U-2-Net Matting",
-        "icon": "wand",
-        "accent_color": "#EC4899"
       },
       {
         "file": "image_manipulation",
@@ -3641,127 +3624,6 @@
         "bottom": 10
       }
     },
-    "u2net": {
-      "type": "container",
-      "background": [
-        {
-          "type": "solid",
-          "color": "#142834"
-        }
-      ],
-      "border": {
-        "corner_radius": 12,
-        "stroke": {
-          "color": "#06B6D4",
-          "width": 1
-        },
-        "border": {
-          "corner_radius": 12
-        }
-      },
-      "items": [
-        {
-          "type": "text",
-          "font_size": 11,
-          "font_weight": "bold",
-          "text": "🪄 BACKGROUND REMOVAL — U-2-NETP (tools://u-2-Net.tflite · model not bundled)",
-          "text_color": "#67E8F9"
-        },
-        {
-          "type": "text",
-          "font_family": "monospace",
-          "font_size": 12,
-          "text": "Status: @{user.bg_remove_status}",
-          "text_color": "#E0F2FE"
-        },
-        {
-          "type": "image",
-          "image_url": "@{user.u2net_mask_uri}"
-        },
-        {
-          "type": "container",
-          "items": [
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "custom",
-                  "id": "tool_u-2-Net_tflite_segment",
-                  "action": {
-                    "log_id": "exec_tool_u-2-Net.tflite_segment",
-                    "url": "tools://u-2-Net.tflite/segment",
-                    "payload": {
-                      "operation": "segment",
-                      "options": {
-                        "threshold": "0.45",
-                        "camera": "true"
-                      },
-                      "output": {
-                        "status": "user.bg_remove_status",
-                        "uri": "user.u2net_mask_uri"
-                      }
-                    }
-                  },
-                  "custom_type": "button",
-                  "custom_props": {
-                    "text": "🪄 Remove Background (Camera)",
-                    "subtitle": "Returns UNSUPPORTED unless the U-2-Netp weights are bundled",
-                    "icon": "crop",
-                    "background_color": "#0891B2",
-                    "text_color": "#FFFFFF",
-                    "corner_radius": 10
-                  }
-                }
-              ]
-            },
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "custom",
-                  "id": "tool_u-2-Net_tflite_segment_file",
-                  "action": {
-                    "log_id": "exec_tool_u-2-Net.tflite_segment_file",
-                    "url": "tools://u-2-Net.tflite/segment",
-                    "payload": {
-                      "operation": "segment",
-                      "options": {
-                        "threshold": "0.45",
-                        "camera": "false"
-                      },
-                      "output": {
-                        "status": "user.bg_remove_status",
-                        "uri": "user.u2net_mask_uri"
-                      }
-                    }
-                  },
-                  "custom_type": "button",
-                  "custom_props": {
-                    "text": "🖼 Remove Background (Photo)",
-                    "subtitle": "Pick an existing image",
-                    "icon": "image",
-                    "background_color": "#155E75",
-                    "text_color": "#FFFFFF",
-                    "corner_radius": 10
-                  }
-                }
-              ],
-              "margins": {
-                "left": 8
-              }
-            }
-          ],
-          "orientation": "horizontal"
-        }
-      ],
-      "orientation": "vertical",
-      "paddings": {
-        "left": 12,
-        "right": 12,
-        "top": 10,
-        "bottom": 10
-      }
-    },
     "image_manipulation": {
       "type": "container",
       "background": [
@@ -3822,96 +3684,6 @@
           "font_size": 11,
           "text": "Status: @{user.image_processing_status} • @{user.processed_width}×@{user.processed_height}",
           "text_color": "#EDE9FE"
-        },
-        {
-          "type": "text",
-          "font_size": 11,
-          "font_weight": "bold",
-          "text": "Background removal",
-          "text_color": "#DDD6FE"
-        },
-        {
-          "type": "container",
-          "items": [
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "custom",
-                  "id": "tool_image-manipulation_remove_background",
-                  "action": {
-                    "log_id": "exec_tool_image-manipulation_remove_background",
-                    "url": "tools://image-manipulation/remove_background",
-                    "payload": {
-                      "operation": "remove_background",
-                      "options": {
-                        "op": "remove_background",
-                        "threshold": "0.35",
-                        "uri": "${demoImageUri}"
-                      },
-                      "output": {
-                        "uri": "user.processed_image_uri",
-                        "status": "user.image_processing_status",
-                        "width": "user.processed_width",
-                        "height": "user.processed_height",
-                        "source_image": "user.processed_source_uri"
-                      }
-                    }
-                  },
-                  "custom_type": "button",
-                  "custom_props": {
-                    "text": "Remove Background",
-                    "subtitle": "tools://image-manipulation/remove_background",
-                    "icon": "crop",
-                    "background_color": "#7C3AED",
-                    "text_color": "#FFFFFF",
-                    "corner_radius": 10
-                  }
-                }
-              ]
-            },
-            {
-              "type": "container",
-              "items": [
-                {
-                  "type": "custom",
-                  "id": "tool_image-manipulation_remove_background_wide",
-                  "action": {
-                    "log_id": "exec_tool_image-manipulation_remove_background_wide",
-                    "url": "tools://image-manipulation/remove_background",
-                    "payload": {
-                      "operation": "remove_background",
-                      "options": {
-                        "op": "remove_background",
-                        "threshold": "0.6",
-                        "uri": "${demoImageUri}"
-                      },
-                      "output": {
-                        "uri": "user.processed_image_uri",
-                        "status": "user.image_processing_status",
-                        "width": "user.processed_width",
-                        "height": "user.processed_height",
-                        "source_image": "user.processed_source_uri"
-                      }
-                    }
-                  },
-                  "custom_type": "button",
-                  "custom_props": {
-                    "text": "Remove Wide Matte",
-                    "subtitle": "Wider colour tolerance",
-                    "icon": "wand",
-                    "background_color": "#6D28D9",
-                    "text_color": "#FFFFFF",
-                    "corner_radius": 10
-                  }
-                }
-              ],
-              "margins": {
-                "left": 8
-              }
-            }
-          ],
-          "orientation": "horizontal"
         },
         {
           "type": "text",
@@ -8180,7 +7952,6 @@
     "codec",
     "camera",
     "mobilenet",
-    "u2net",
     "image_manipulation",
     "embedding",
     "crypto",

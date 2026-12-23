@@ -66,10 +66,10 @@ public enum NativeToolsSuite {
         ),
         ToolSchema(
             toolId: "image-manipulation",
-            displayName: "Universal Image Manipulation & Background Removal",
-            description: "On-device image processing using OS models.",
-            supportedOperations: ["process", "remove_background", "smooth", "adjust_color", "crop", "resize", "threshold"],
-            defaultOptions: ["op": "remove_background", "encoding": "uri"],
+            displayName: "Universal Image Manipulation",
+            description: "On-device image processing: smoothing, colour, threshold and geometry.",
+            supportedOperations: ["process", "smooth", "adjust_color", "crop", "resize", "threshold"],
+            defaultOptions: ["op": "process", "encoding": "uri"],
             defaultOutputMapping: ["uri": "user.processed_image_uri", "status": "user.image_processing_status"]
         ),
         ToolSchema(
@@ -123,14 +123,6 @@ public enum NativeToolsSuite {
                 "prediction_label": "user.ai_prediction_label", "prediction_sku": "user.ai_prediction_sku",
                 "confidence": "user.ai_confidence"
             ]
-        ),
-        ToolSchema(
-            toolId: "u-2-Net.tflite",
-            displayName: "U-2-Net Salient Object Segmentation",
-            description: "On-device salient object segmentation producing an alpha matte mask.",
-            supportedOperations: ["segment", "infer", "mask"],
-            defaultOptions: ["tensor_input": "320x320x3", "saliency_cutoff": "0.45"],
-            defaultOutputMapping: ["mask_uri": "user.u2net_mask_uri", "confidence": "user.u2net_confidence"]
         ),
         ToolSchema(
             toolId: "push",
@@ -289,7 +281,7 @@ public enum NativeToolsSuite {
             outcome = await executeCamera(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "vectorize":
             outcome = await executeVectorize(operation: operation, payload: payload)
-        case "image-manipulation", "image-process", "image-filter", "vision.image_manipulation@1", "image-background-remove":
+        case "image-manipulation", "image-process", "image-filter", "vision.image_manipulation@1":
             outcome = await executeImageManipulation(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "clipboard":
             outcome = await executeClipboard(options: options, payload: payload)
@@ -299,8 +291,6 @@ public enum NativeToolsSuite {
             outcome = await executeCrypto(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "mobilenetv4-small", "mobilenetv4":
             outcome = executeMobileNetV4(options: options, payload: payload, tenantId: tenantId)
-        case "u-2-net.tflite", "u2net":
-            outcome = executeU2Net(options: options)
         case "push":
             outcome = await executePush(operation: operation, options: options, payload: payload)
         case "offline-cache":
@@ -362,7 +352,6 @@ public enum NativeToolsSuite {
         case "biometrics", "auth.biometrics": return "biometrics"
         case "crypto", "webcrypto", "crypto.subtle", "web.crypto", "crypto@1": return "crypto"
         case "mobilenetv4-small", "mobilenetv4", "mobilenet", "vision.identify_product@1", "identify-product": return "MobileNetV4-small"
-        case "u-2-net.tflite", "u-2-net", "u2net", "u2net.tflite", "vision.remove_background@1": return "u-2-Net.tflite"
         case "push", "network.push", "network.push@1", "alerts": return "push"
         case "offline-cache", "offline_cache", "storage.offline_cache", "cache": return "offline-cache"
         case "realtime-ws", "realtime_ws", "network.realtime", "realtime", "ws": return "realtime-ws"
@@ -559,10 +548,6 @@ public enum NativeToolsSuite {
         // No image classifier ships with the iOS build. Reporting a canned SKU would make a
         // failed inference look successful, so refuse with a reason the card can render.
         unsupported("Image classification", reason: "No on-device classifier is bundled on iOS")
-    }
-
-    private static func executeU2Net(options: [String: String]) -> InternalToolResult {
-        unsupported("Background removal", reason: "U-2-Net weights are not bundled on iOS; use image-manipulation/remove_background")
     }
 
     private static func unsupported(_ label: String, reason: String) -> InternalToolResult {

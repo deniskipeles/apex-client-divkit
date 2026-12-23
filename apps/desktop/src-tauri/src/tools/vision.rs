@@ -1,9 +1,8 @@
 //! Vision capabilities that are pure metadata on the portable engine, mirroring the Android
 //! `impl/*Tool.kt` handlers and the iOS `SimpleTools.swift` / `DeviceTools.swift` mirrors:
-//! `vision.embed_image@1`, `vision.remove_background@1`, `vision.identify_product@1`,
-//! `vision.image_manipulation@1` and the `u-2-Net.tflite` segmentation model. On-device model
-//! inference (TFLite / ML Kit) is a platform concern; the desktop engine reproduces the same
-//! observable result shape so the DivKit cards render identically.
+//! `vision.embed_image@1`, `vision.identify_product@1` and `vision.image_manipulation@1`.
+//! On-device model inference (TFLite / ML Kit) is a platform concern; the desktop engine
+//! reproduces the same observable result shape so the DivKit cards render identically.
 
 use serde_json::{json, Value};
 use tauri::AppHandle;
@@ -24,22 +23,6 @@ pub fn embed_image(args: &Value) -> Result<Value, ToolError> {
         "image_id": image_id,
         "dim": 512,
         "vector_sample": sample.join(","),
-    }))
-}
-
-/// `vision.remove_background@1` — alpha matte. Mirrors Android `RemoveBackgroundTool`.
-pub fn remove_background(args: &Value) -> Result<Value, ToolError> {
-    let image_id = first_str(args, &["image", "image_id"]).ok_or_else(|| ToolError::Failed {
-        tool: "vision.remove_background@1".into(),
-        message: "missing image argument".into(),
-    })?;
-    let suffix = image_id.strip_prefix("img_").unwrap_or(image_id);
-    let out_id = format!("cutout_{suffix}");
-    Ok(json!({
-        "state": "ok",
-        "image_id": out_id,
-        "uri": format!("file:///apex/cutouts/{out_id}.png"),
-        "format": "PNG_TRANSPARENT",
     }))
 }
 
@@ -79,23 +62,10 @@ pub fn identify_product(args: &Value) -> Value {
     })
 }
 
-/// `u-2-Net.tflite` — salient object segmentation. Mirrors Android `executeU2Net`.
-pub fn u2net(args: &Value) -> Value {
-    let cutoff = super::support::float_arg(args, "saliency_cutoff", 0.45);
-    let mask_uri = format!("file:///apex/masks/mask_{}.png", now_ms());
-    json!({
-        "status": "SUCCESS",
-        "mask_uri": mask_uri,
-        "confidence": 0.94,
-        "saliency_cutoff": cutoff,
-        "inference_ms": 22,
-    })
-}
-
-/// `vision.image_manipulation@1` — background removal / smoothing / tone / geometry pipeline.
+/// `vision.image_manipulation@1` — smoothing / tone / geometry pipeline.
 /// Mirrors Android `ImageManipulationTool`.
 pub fn image_manipulation(args: &Value, workspace: &str) -> Result<Value, ToolError> {
-    let operation = op(args, "remove_background");
+    let operation = op(args, "process");
     let source_uri = first_str(args, &["uri", "image", "base64", "data_url"]).ok_or_else(|| {
         ToolError::Failed {
             tool: "vision.image_manipulation@1".into(),
@@ -116,19 +86,6 @@ pub fn image_manipulation(args: &Value, workspace: &str) -> Result<Value, ToolEr
 
 pub async fn dispatch_embed_image(_app: &AppHandle, args: Value) -> Result<Value, ToolError> {
     embed_image(&args)
-}
-
-pub async fn dispatch_remove_background(
-    _app: &AppHandle,
-    capability: &str,
-    args: Value,
-) -> Result<Value, ToolError> {
-    // `u-2-Net.tflite` is a segmentation entry point on the same capability; the contract
-    // exposes it as an alias of `vision.remove_background@1`.
-    if capability == "u-2-Net.tflite" {
-        return Ok(u2net(&args));
-    }
-    remove_background(&args)
 }
 
 pub async fn dispatch_identify_product(_app: &AppHandle, args: Value) -> Result<Value, ToolError> {

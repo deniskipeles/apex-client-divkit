@@ -83,12 +83,6 @@ const catalog: ToolCatalog = {
       "accent_color": "#A855F7"
     },
     {
-      "file": "u2net",
-      "label": "U-2-Net Matting",
-      "icon": "wand",
-      "accent_color": "#EC4899"
-    },
-    {
       "file": "image_manipulation",
       "label": "Image Editing",
       "icon": "palette",
@@ -206,7 +200,6 @@ const order = [
   "codec",
   "camera",
   "mobilenet",
-  "u2net",
   "image_manipulation",
   "embedding",
   "crypto",

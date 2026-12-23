@@ -61,7 +61,7 @@ match) and `DENIED` are failures; `CANCELLED`, `EMPTY`, `PARTIAL`, `STAGED` and
 
 The table asserts the negative paths as first-class cases, not as an afterthought:
 
-- `camera`, `mobilenetv4`, `u2net`, `image-manipulation`, `scan` OCR with no image source
+- `camera`, `mobilenetv4`, `image-manipulation`, `scan` OCR with no image source
   report `NO_INPUT`/`UNSUPPORTED` and never synthesise a frame or a prediction.
 - `print` with no receipt is `FAILED`; with a receipt but no open socket it is
   `UNSUPPORTED`. It used to report a successful 12-byte job.

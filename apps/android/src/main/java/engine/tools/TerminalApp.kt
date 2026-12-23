@@ -19,7 +19,6 @@ object TerminalApp {
             ScanCodeTool(),
             CameraTool(),
             EmbedImageTool(),
-            RemoveBackgroundTool(),
             ProductClassifierTool(),
             BiometricsTool(),
             ClipboardTool(),
@@ -71,10 +70,6 @@ object TerminalApp {
                 "vision.identify_product@1" -> {
                     handlerMap["MobileNetV4-small"] = h
                     handlerMap["identify_product"] = h
-                }
-                "vision.remove_background@1" -> {
-                    handlerMap["image-background-remove"] = h
-                    handlerMap["u-2-Net.tflite"] = h
                 }
                 "auth.biometrics@1" -> {
                     handlerMap["biometrics"] = h

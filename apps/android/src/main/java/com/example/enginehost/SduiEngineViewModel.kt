@@ -803,10 +803,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                         "user.ai_prediction_label" to DivVariableValue.Str("not_run"),
                         "user.ai_confidence_score" to DivVariableValue.Str("0"),
                         "user.ai_source_image_uri" to DivVariableValue.Str(""),
-                        // Nothing has been segmented yet: a fabricated URI here would render an
-                        // empty preview and claim a result the tool never produced.
-                        "user.u2net_mask_uri" to DivVariableValue.Str(""),
-                        "user.bg_remove_status" to DivVariableValue.Str("Not run yet"),
                         // Crypto is stateless: nothing is derived, encrypted or signed until a
                         // button runs, so every readout starts empty rather than seeded.
                         "user.crypto_input" to DivVariableValue.Str("apex-pos handoff · order 4471"),

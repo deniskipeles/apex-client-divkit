@@ -37,7 +37,6 @@ public final class TerminalRegistry: @unchecked Sendable {
         "vision.scan_code@1": ["scan-code", "scan_barcode", "scan-qr"],
         "vision.capture_photo@1": ["camera", "capture_photo"],
         "vision.embed_image@1": [],
-        "vision.remove_background@1": ["image-background-remove", "u-2-Net.tflite"],
         "vision.identify_product@1": ["MobileNetV4-small", "identify_product"],
         "crypto@1": ["crypto", "webcrypto", "crypto.subtle", "web.crypto"],
         "vectorize": ["vector", "embed", "embed-text", "embed-image"],

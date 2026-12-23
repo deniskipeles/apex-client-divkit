@@ -14,7 +14,6 @@ public struct ProvenanceChecker: Sendable {
         "vision.capture_photo@1",
         "vision.identify_product@1",
         "vision.embed_image@1",
-        "vision.remove_background@1",
         "crypto@1",
         "auth.biometrics@1",
         "device.clipboard@1",

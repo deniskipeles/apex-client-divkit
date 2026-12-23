@@ -46,7 +46,6 @@ class ProvenanceChecker {
         "vision.embed_image@1",
         "embedding",
         "vectorize",
-        "vision.remove_background@1",
         "auth.biometrics@1",
         "device.clipboard@1",
         "network.push@1",

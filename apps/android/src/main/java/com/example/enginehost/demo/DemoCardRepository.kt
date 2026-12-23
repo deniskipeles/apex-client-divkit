@@ -42,7 +42,6 @@ object DemoCardRepository {
         "codec",
         "camera",
         "mobilenet",
-        "u2net",
         "image_manipulation",
         "embedding",
         "crypto",

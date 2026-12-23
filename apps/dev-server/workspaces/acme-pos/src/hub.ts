@@ -172,16 +172,6 @@ const hubCard: any = {
         "value": "",
       },
       {
-        "name": "user.u2net_mask_uri",
-        "type": "string",
-        "value": "",
-      },
-      {
-        "name": "user.bg_remove_status",
-        "type": "string",
-        "value": "Not run yet",
-      },
-      {
         "name": "user.signal_session_id",
         "type": "string",
         "value": "",

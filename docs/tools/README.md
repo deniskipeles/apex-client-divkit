@@ -17,10 +17,9 @@ dispatch contract and the provenance gate.
 | [haptics.md](haptics.md) | `tools://haptics` | `hardware.haptics@1` | Semantic and waveform tactile feedback. |
 | [beeper.md](beeper.md) | `tools://beeper` | `hardware.beeper@1` | PCM tone synthesis, profiles, and sequences. |
 | [camera.md](camera.md) | `tools://camera` | `hardware.camera@1` (`vision.capture_photo@1` alias) | Camera frame capture and torch control. |
-| [image-manipulation.md](image-manipulation.md) | `tools://image-manipulation` | `vision.image_manipulation@1` | On-device image ops & background removal. |
+| [image-manipulation.md](image-manipulation.md) | `tools://image-manipulation` | `vision.image_manipulation@1` | On-device image ops (smooth, colour, threshold, geometry). |
 | [embed-image.md](embed-image.md) | — | `vision.embed_image@1` | Image descriptor vector (1000-dim). |
 | [mobilenetv4-small.md](mobilenetv4-small.md) | `tools://MobileNetV4-small` | `vision.identify_product@1` | On-device INT8 image classification / SKU. |
-| [u-2-net.md](u-2-net.md) | `tools://u-2-Net.tflite` | `vision.remove_background@1` | Salient object segmentation (alpha matte). |
 | [embedding.md](embedding.md) | `tools://embedding` (alias `tools://vectorize`) | — | Text/image/OCR embeddings + cosine similarity. |
 | [crypto.md](crypto.md) | `tools://crypto` | `crypto@1` | Stateless Web Crypto primitives (digest, HMAC, HKDF, PBKDF2, AES-GCM, signatures, X25519). |
 | [biometrics.md](biometrics.md) | `tools://biometrics` | `auth.biometrics@1` | Biometric / PIN authorization gate. |
@@ -38,10 +37,6 @@ dispatch contract and the provenance gate.
 | [icons.md](icons.md) | `icons://native/<name>` | — | Bundled native POS icon catalog (285 icons) + Compose vector resolver. |
 | [date.md](date.md) | `date://<op>` | — | Date arithmetic and the native picker DivKit 33 lacks (`now`, `parse`, `format`, `add`, `diff`, `compare`, `pick`), plus the `date_input` / `search_input` blocks. |
 
-> `vision.remove_background@1` is reachable through two entry points: the higher-level
-> [`image-manipulation.md`](image-manipulation.md) pipeline and the dedicated
-> [`u-2-net.md`](u-2-net.md) segmentation model.
->
 > `local-db://` and `icons://` are **URL schemes** (data plane), not `tools://` capabilities,
 > but they share the same router and `user.*` output-mapping contract.
 >

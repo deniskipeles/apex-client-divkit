@@ -5,7 +5,6 @@ import { codeGenerateCard } from './cards/codeGenerate.ts'
 import { codecCard } from './cards/codec.ts'
 import { cameraCard } from './cards/camera.ts'
 import { mobilenetCard } from './cards/mobilenet.ts'
-import { u2netCard } from './cards/u2net.ts'
 import { imageManipulationCard } from './cards/imageManipulation.ts'
 import { embeddingCard } from './cards/embedding.ts'
 import { cryptoCard } from './cards/crypto.ts'
@@ -32,7 +31,6 @@ export const cards: Record<string, DivNode> = {
   "codec": codecCard,
   "camera": cameraCard,
   "mobilenet": mobilenetCard,
-  "u2net": u2netCard,
   "image_manipulation": imageManipulationCard,
   "embedding": embeddingCard,
   "crypto": cryptoCard,

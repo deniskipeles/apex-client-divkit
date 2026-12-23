@@ -67,7 +67,6 @@ export const EXPECTATIONS: Record<string, Expect> = {
   'image-manipulation/threshold_without_image_fails': { success: false, status: 'NO_INPUT' },
   'image-manipulation/adjust_color_without_image_fails': { success: false, status: 'NO_INPUT' },
   'image-manipulation/smooth_without_image_fails': { success: false, status: 'NO_INPUT' },
-  'image-manipulation/remove_background_without_image_fails': { success: false, status: 'NO_INPUT' },
 
   // --- embedding -------------------------------------------------------
   'embedding/text_embeds': { success: true, status: 'SUCCESS', data: { dim: { equals: '512' } }, outputs: { 'user.vector_dim': { nonEmpty: true } } },
@@ -102,9 +101,6 @@ export const EXPECTATIONS: Record<string, Expect> = {
   'mobilenetv4/classify_without_image_fails_closed': { success: false, status: 'NO_INPUT' },
   'mobilenetv4/detect_alias_fails_closed': { success: false, status: 'NO_INPUT' },
   'mobilenetv4/predict_alias_fails_closed': { success: false, status: 'NO_INPUT' },
-  'u2net/segment_reports_unsupported': { success: false, status: 'NO_INPUT' },
-  'u2net/infer_reports_unsupported': { success: false, status: 'NO_INPUT' },
-  'u2net/mask_reports_unsupported': { success: false, status: 'NO_INPUT' },
 
   // --- push ------------------------------------------------------------
   'push/send_alert_posts': { success: true, status: 'LOGGED_TO_LEDGER', data: { notification_id: { startsWith: 'push_' } } },

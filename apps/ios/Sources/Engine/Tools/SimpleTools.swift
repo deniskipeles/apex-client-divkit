@@ -134,29 +134,6 @@ public final class EmbedImageTool: ToolHandler {
     }
 }
 
-/// 8.4 vision.remove_background@1. Mirrors Android `RemoveBackgroundTool`.
-public final class RemoveBackgroundTool: ToolHandler {
-    public let capability = "vision.remove_background@1"
-    public let requiredPermissions: Set<String> = []
-
-    public init() {}
-
-    public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
-        guard let imageId = args["image"] ?? args["image_id"] else {
-            return .failed(tool: capability, message: "missing image argument")
-        }
-        let suffix = imageId.hasPrefix("img_") ? String(imageId.dropFirst(4)) : imageId
-        let outId = "cutout_\(suffix)"
-        let maskUri = "content://com.example.provider/cutouts/\(outId).png"
-        return ToolSupport.success([
-            "state": "ok",
-            "image_id": outId,
-            "uri": maskUri,
-            "format": "PNG_TRANSPARENT"
-        ])
-    }
-}
-
 /// 8.5 vision.identify_product@1. Mirrors Android `ProductClassifierTool` + the
 /// `NativeToolsSuite.executeMobileNetV4` candidate set.
 public final class ProductClassifierTool: ToolHandler {

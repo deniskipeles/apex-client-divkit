@@ -159,7 +159,7 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   `OcrFrameConsensus`, so one blurred frame cannot report a line) and
   `NativeToolsSuite.imageDecodeSink` (a still image, decoded by `VNDetectBarcodesRequest`).
   `App/ImagePipelineHost.swift` implements `ImageManipulationTool.sink` with CoreImage
-  (`remove_background` through `VNGeneratePersonSegmentationRequest`) and installs the
+  (smooth / colour / threshold / geometry — no background removal) and installs the
   picker for `NativeToolsSuite.imageSourceSink`. `App/DeviceSinks.swift` answers haptics,
   tone playback (`AVAudioEngine`), keep-awake, supervisor authorization (`LAContext`) and the
   clipboard. A sink that is absent makes its tool fail closed — never a fabricated result.
@@ -1521,7 +1521,7 @@ modules. None renders another's UI. `apps/android` and `apps/ios` are untouched.
 - **Desktop tool parity.** The desktop engine is the same terminal as `apps/android` /
   `apps/ios` — it mirrors the **full** mobile tool inventory, one module per family:
   `haptics`, `beeper`, `audio` (shared tone synthesizer), `scanner`, `camera`, `vision`
-  (`embed_image` / `remove_background` / `u-2-Net` / `identify_product` / `image_manipulation`),
+  (`embed_image` / `identify_product` / `image_manipulation`),
   `security` (`biometrics`), `crypto` (SHA-2/SHA-3 digests, HMAC, HKDF, PBKDF2, AES-GCM,
   ed25519 sign/verify, X25519 ECDH, UUID v4), `vectorize`, `session` (`push` /
   `offline_cache` / `realtime`), `net` (`reqwest` HTTP + in-memory LAN hub registry), `print`
@@ -1931,9 +1931,12 @@ across many taps, which is why `EngineRouter.handleClearAll()` calls
   emits 1000 `UINT8` scores, so `Interpreter.run` threw on every call. Both the output type and
   the dimension must match the graph; read `getOutputTensor(0).quantizationParams()` for
   dequantization instead of assuming float logits.
-- U-2-Net is **not** bundled (smallest public weights are ~176MB ONNX, and there is no ONNX
-  runtime here). `executeU2Net` returns `UNSUPPORTED` with a reason and no `mask_uri`. Point users
-  at `image-manipulation/remove_background`, which is a real implementation.
+- **There is no segmentation model, background-removal or upscaler.** The `u-2-Net.tflite`
+  entry point (`vision.remove_background@1`, previously an alias of the
+  `image-manipulation/remove_background` op) is gone from the contract and every runtime, so
+  `image-manipulation` is a pure pixel pipeline (smooth, colour, threshold, geometry). A
+  workspace that needs a cutout must supply its own pipeline; `owner-pos` / `chama-ledger`
+  keep only `resize`.
 - `auth.biometrics@1` must be able to refuse. It previously authorised everyone via
   `pin == null || pin == "1234" || pin.isNotBlank()`, so every refund and void was "supervisor
   approved". Verification now goes through `BiometricsTool.sink`, installed by `MainActivity` and
@@ -1948,7 +1951,7 @@ across many taps, which is why `EngineRouter.handleClearAll()` calls
   unit-tested directly. Inference failures are caught as `Throwable`, because
   `UnsatisfiedLinkError` is an `Error` and would otherwise crash the terminal.
 - Demo cards must describe what the tool really does. Tests previously asserted the fabrications
-  (`nativeTools_u2NetProducesAlphaMatte`, `biometricsTool_authorizesSupervisorRole`,
+  (`biometricsTool_authorizesSupervisorRole`,
   `nativeTools_mobileNetV4DetectsSkuInLowLatency`); they now assert `UNSUPPORTED`/denial and real
   ranking instead. `DEMO_CARD_REVISION` is not the refresh trigger - `needsDemoCardRefresh` compares
   card content - so edited cards re-seed on the next launch.

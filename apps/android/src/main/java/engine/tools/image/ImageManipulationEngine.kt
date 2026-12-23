@@ -47,12 +47,6 @@ object ImageManipulationEngine {
             for (step in operations) {
                 val op = step["op"]?.jsonPrimitive?.contentOrNull?.lowercase() ?: continue
                 val next = when (op) {
-                    "remove_background", "bg_remove" -> {
-                        applied.add("remove_background")
-                        val bgColorHex = step["background_color"]?.jsonPrimitive?.contentOrNull
-                        val threshold = step["threshold"]?.jsonPrimitive?.doubleOrNull ?: 0.45
-                        removeBackground(bitmap, bgColorHex, threshold)
-                    }
                     "smooth", "blur" -> {
                         applied.add("smooth")
                         val radius = step["radius"]?.jsonPrimitive?.intOrNull
@@ -176,51 +170,7 @@ object ImageManipulationEngine {
     }
 
     // -------------------------------------------------------------
-    // 1. BACKGROUND REMOVAL (OS Model / Edge Saliency & Chroma Matting)
-    // -------------------------------------------------------------
-    private fun removeBackground(source: Bitmap, bgColorHex: String?, threshold: Double): Bitmap {
-        val w = source.width
-        val h = source.height
-        val output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val pixels = IntArray(w * h)
-        source.getPixels(pixels, 0, w, 0, 0, w, h)
-
-        val bgColor = bgColorHex?.let {
-            try { Color.parseColor(it) } catch (_: Exception) { null }
-        }
-
-        // Sample corner pixels to determine background luminance/chroma profile
-        val cornerColors = intArrayOf(
-            pixels[0], pixels[w - 1],
-            pixels[(h - 1) * w], pixels[w * h - 1]
-        )
-        val bgR = cornerColors.map { Color.red(it) }.average().toInt()
-        val bgG = cornerColors.map { Color.green(it) }.average().toInt()
-        val bgB = cornerColors.map { Color.blue(it) }.average().toInt()
-        val distThreshold = (threshold.coerceIn(0.0, 1.0) * 255.0).roundToInt().coerceIn(1, 255)
-
-        for (i in pixels.indices) {
-            val c = pixels[i]
-            val r = Color.red(c)
-            val g = Color.green(c)
-            val b = Color.blue(c)
-
-            val colorDist = sqrt(
-                ((r - bgR) * (r - bgR) + (g - bgG) * (g - bgG) + (b - bgB) * (b - bgB)).toDouble()
-            )
-
-            if (colorDist < distThreshold) {
-                // Background pixel
-                pixels[i] = bgColor ?: Color.TRANSPARENT
-            }
-        }
-
-        output.setPixels(pixels, 0, w, 0, 0, w, h)
-        return output
-    }
-
-    // -------------------------------------------------------------
-    // 2. SMOOTHING (Bilateral Edge-Preserving & Gaussian Blur)
+    // 1. SMOOTHING (Bilateral Edge-Preserving & Gaussian Blur)
     // -------------------------------------------------------------
     /**
      * Resolves the blur radius. Callers may pass a pixel [radius] directly or a 0..1
@@ -326,7 +276,7 @@ object ImageManipulationEngine {
     }
 
     // -------------------------------------------------------------
-    // 3. COLOR & TONE ADJUSTMENTS
+    // 2. COLOR & TONE ADJUSTMENTS
     // -------------------------------------------------------------
     private fun adjustColor(source: Bitmap, brightness: Float, contrast: Float, saturation: Float, grayscale: Boolean): Bitmap {
         val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
@@ -358,7 +308,7 @@ object ImageManipulationEngine {
     }
 
     // -------------------------------------------------------------
-    // 4. THRESHOLD / BINARIZATION
+    // 3. THRESHOLD / BINARIZATION
     // -------------------------------------------------------------
     private fun applyThreshold(source: Bitmap, threshold: Int): Bitmap {
         val w = source.width
@@ -377,7 +327,7 @@ object ImageManipulationEngine {
     }
 
     // -------------------------------------------------------------
-    // 5. CROPPING & ROTATION
+    // 4. CROPPING & ROTATION
     // -------------------------------------------------------------
     private fun applyCrop(
         source: Bitmap,

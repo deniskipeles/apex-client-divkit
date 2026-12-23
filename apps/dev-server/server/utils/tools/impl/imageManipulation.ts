@@ -8,7 +8,7 @@ import type { ToolOutcome } from '../types.ts'
 export class ImageManipulationTool extends ServerTool {
   readonly id = 'image-manipulation'
   readonly aliases = ['vision.image_manipulation', 'vision.image_manipulation@1', 'image-ops']
-  readonly operations = ['process', 'remove_background', 'smooth', 'adjust_color', 'crop', 'resize', 'threshold']
+  readonly operations = ['process', 'smooth', 'adjust_color', 'crop', 'resize', 'threshold']
   readonly supported = false
 
   invoke(operation: string, payload: Record<string, unknown>): ToolOutcome {

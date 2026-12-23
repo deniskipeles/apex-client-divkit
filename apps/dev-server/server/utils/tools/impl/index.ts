@@ -9,7 +9,7 @@ import { FilesTool } from './files.ts'
 import { BeeperTool, HapticsTool } from './hapticsBeeper.ts'
 import { ImageManipulationTool } from './imageManipulation.ts'
 import { CryptoTool } from './crypto.ts'
-import { MobileNetV4Tool, U2NetTool } from './ml.ts'
+import { MobileNetV4Tool } from './ml.ts'
 import { NetTool } from './net.ts'
 import { OfflineCacheTool } from './offlineCache.ts'
 import { PrintTool } from './print.ts'
@@ -18,8 +18,8 @@ import { RealtimeTool } from './realtime.ts'
 import { ScanTool } from './scan.ts'
 import { ScreenTool } from './screen.ts'
 
-// Order matters only for aliases shared by two tools. Keep the specific ones
-// (`u-2-Net` before `image-manipulation`) ahead of the generic families.
+// Order matters only for aliases shared by two tools: keep the specific tools ahead of the
+// generic families.
 export const TOOLS: ServerTool[] = [
   new CodecTool(),
   new ScanTool(),
@@ -40,5 +40,4 @@ export const TOOLS: ServerTool[] = [
   new RealtimeTool(),
   new CodeGenerateTool(),
   new MobileNetV4Tool(),
-  new U2NetTool(),
 ]

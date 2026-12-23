@@ -217,7 +217,6 @@ object SduiOnFlyBuilder {
     fun buildScannerToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "scanner")
     fun buildCodeGenerateToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "code_generate")
     fun buildMobileNetV4ClassifyToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "mobilenet")
-    fun buildU2NetToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "u2net")
     fun buildImageManipulationToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "image_manipulation")
     fun buildCameraToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "camera")
     fun buildEmbeddingToolBlock(spec: TenantWorkspaceSpec): JsonObject = buildToolCard(spec, "embedding")

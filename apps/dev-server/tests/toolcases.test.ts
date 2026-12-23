@@ -32,8 +32,10 @@ const loadFixture = (slug: string) =>
   }
 
 describe('tool-case modules', () => {
-  it('covers at least twenty capabilities', () => {
-    expect(TOOL_MODULES.length).toBeGreaterThanOrEqual(20)
+  it('covers every tools:// capability family', () => {
+    // u-2-Net / remove_background were dropped, so the table is 19 modules; a new capability
+    // needs its module here or the on-device conformance suite never sees a case.
+    expect(TOOL_MODULES.length).toBeGreaterThanOrEqual(19)
   })
 
   it('validates every module', () => {

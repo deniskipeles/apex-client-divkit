@@ -29,7 +29,7 @@
     {
       "slug": "image-manipulation",
       "toolId": "image-manipulation",
-      "caseCount": 7
+      "caseCount": 6
     },
     {
       "slug": "embedding",
@@ -54,11 +54,6 @@
     {
       "slug": "mobilenetv4",
       "toolId": "MobileNetV4-small",
-      "caseCount": 3
-    },
-    {
-      "slug": "u2net",
-      "toolId": "u-2-Net.tflite",
       "caseCount": 3
     },
     {

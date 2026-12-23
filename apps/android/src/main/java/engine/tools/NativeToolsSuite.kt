@@ -180,11 +180,11 @@ object NativeToolsSuite {
         ),
         ToolSchema(
             toolId = "image-manipulation",
-            displayName = "Universal Image Manipulation & Background Removal",
-            description = "High-performance on-device image processing using OS models (<4MB footprint). Supports neural/chroma background removal, edge-preserving smoothing, color adjustment, and cropping.",
-            supportedOperations = listOf("process", "remove_background", "smooth", "adjust_color", "crop", "resize", "threshold"),
+            displayName = "Universal Image Manipulation",
+            description = "High-performance on-device image processing: edge-preserving smoothing, colour adjustment, thresholding, geometry and cropping.",
+            supportedOperations = listOf("process", "smooth", "adjust_color", "crop", "resize", "threshold"),
             defaultOptions = mapOf(
-                "op" to "remove_background",
+                "op" to "process",
                 "encoding" to "uri"
             ),
             defaultOutputMapping = mapOf(
@@ -260,17 +260,6 @@ object NativeToolsSuite {
                 "prediction_label" to "user.ai_prediction_label",
                 "prediction_sku" to "user.ai_prediction_sku",
                 "confidence" to "user.ai_confidence"
-            )
-        ),
-        ToolSchema(
-            toolId = "u-2-Net.tflite",
-            displayName = "U-2-Net Salient Object Segmentation",
-            description = "On-device salient object segmentation producing an alpha matte mask.",
-            supportedOperations = listOf("segment", "infer", "mask"),
-            defaultOptions = mapOf("tensor_input" to "320x320x3", "saliency_cutoff" to "0.45"),
-            defaultOutputMapping = mapOf(
-                "mask_uri" to "user.u2net_mask_uri",
-                "confidence" to "user.u2net_confidence"
             )
         ),
         ToolSchema(
@@ -465,14 +454,12 @@ object NativeToolsSuite {
             "beeper", "device.beeper", "device.beeper@1" -> executeBeeper(operation, options, payload)
             "camera" -> executeCamera(operation, options, payload, tenantId)
             "embedding" -> executeEmbedding(operation, options, payload, tenantId)
-            "image-manipulation", "image-process", "image-filter", "vision.image_manipulation@1",
-            "image-background-remove" ->
+            "image-manipulation", "image-process", "image-filter", "vision.image_manipulation@1" ->
                 executeImageManipulation(operation, options, payload, tenantId)
             "clipboard" -> executeClipboard(operation, options, payload)
             "biometrics" -> executeBiometrics(operation, options, payload)
             "crypto", "webcrypto", "crypto.subtle", "web.crypto" -> executeCrypto(operation, options, payload)
             "mobilenetv4-small", "mobilenetv4" -> executeMobileNetV4(operation, options, payload, tenantId)
-            "u-2-net.tflite", "u2net" -> executeU2Net(operation, options, payload, tenantId)
             "push" -> executePush(operation, options, payload)
             "offline-cache" -> executeOfflineCache(operation, options, payload, tenantId)
             "realtime-ws" -> executeRealtimeWs(operation, options, payload, tenantId)
@@ -624,7 +611,6 @@ object NativeToolsSuite {
         "biometrics", "auth.biometrics" -> "biometrics"
         "crypto", "webcrypto", "crypto.subtle", "web.crypto", "subtle" -> "crypto"
         "mobilenetv4-small", "mobilenetv4", "mobilenet", "vision.identify_product@1", "identify-product" -> "MobileNetV4-small"
-        "u-2-net.tflite", "u-2-net", "u2net", "u2net.tflite", "vision.remove_background@1" -> "u-2-Net.tflite"
         "push", "network.push", "network.push@1", "alerts" -> "push"
         "offline-cache", "offline_cache", "storage.offline_cache", "cache" -> "offline-cache"
         "realtime-ws", "realtime_ws", "network.realtime", "network.realtime@1", "realtime",
@@ -1404,7 +1390,7 @@ object NativeToolsSuite {
     }
 
     // -------------------------------------------------------------------------
-    // ON-DEVICE SALIENT SEGMENTATION (U-2-Net alpha matte)
+    // FAIL-CLOSED RESULT HELPERS
     // -------------------------------------------------------------------------
     private fun noInput(label: String, message: String): InternalToolResult {
         val data = mapOf("status" to "NO_INPUT", "error" to message)
@@ -1422,113 +1408,6 @@ object NativeToolsSuite {
             summary = "$label cancelled: $message",
             dataMap = data,
             resultJson = buildJsonObject { data.forEach { (k, v) -> put(k, v) } }
-        )
-    }
-
-    private suspend fun executeU2Net(
-        operation: String,
-        options: Map<String, String>,
-        payload: JsonObject,
-        tenantId: String
-    ): InternalToolResult {
-        // U-2-Netp is bundled as a 4.4 MB TFLite graph and runs locally. The colour matte is
-        // only a fallback for hosts where TFLite cannot load (e.g. plain JVM tests).
-        val ctx = engine.db.currentAndroidContext?.invoke()
-            ?: return unsupported("Background removal", "No Android context")
-
-        val declared = payload["uri"]?.jsonPrimitive?.contentOrNull
-            ?: payload["image"]?.jsonPrimitive?.contentOrNull
-            ?: options["uri"]
-            ?: options["image"]
-        val wantsCamera = (payload["camera"]?.jsonPrimitive?.contentOrNull ?: options["camera"])
-            ?.equals("false", ignoreCase = true) != true
-        val uri = declared ?: run {
-            val sink = imageSourceSink
-                ?: return noInput("Background removal", "No image source host is installed")
-            sink(wantsCamera) ?: return cancelled("Background removal", "No image was captured or selected")
-        }
-
-        // Prefer the real U-2-Netp graph when the bundled model and TFLite runtime load.
-        android.util.Log.d("U2NetTool", "segment input=$uri")
-        val u2net = try {
-            val bitmap = decodeBitmap(ctx, uri)
-            try {
-                engine.tools.image.U2NetEngine.segment(ctx, tenantId, bitmap).also {
-                    android.util.Log.d("U2NetTool", "segment result=${it != null}")
-                }
-            } finally {
-                bitmap.recycle()
-            }
-        } catch (t: Throwable) {
-            android.util.Log.e("U2NetTool", "segment threw", t)
-            null
-        }
-        if (u2net != null) {
-            val data = mapOf(
-                "status" to "SUCCESS",
-                "uri" to u2net.cutoutUri,
-                "mask_uri" to u2net.maskUri,
-                "image_id" to u2net.imageId,
-                "width" to u2net.width,
-                "height" to u2net.height,
-                "confidence" to u2net.confidence,
-                "inference_ms" to u2net.inferenceMs,
-                "algorithm" to "U-2-Netp (TFLite, 320x320 salient-object matte)",
-                "model" to "u2netp.tflite",
-                "tensor_input" to "320x320x3",
-                "saliency_cutoff" to (options["threshold"] ?: options["saliency_cutoff"] ?: "0.45"),
-                "source_image" to uri
-            )
-            return InternalToolResult(
-                summary = "U-2-Netp removed the background (${(u2net.confidence * 100).toInt()}% mask coverage)",
-                dataMap = data,
-                resultJson = buildJsonObject { data.forEach { (k, v) -> put(k, v.toString()) } }
-            )
-        }
-
-        val result = try {
-            engine.tools.image.ImageManipulationEngine.process(
-                tenantId = tenantId,
-                inputUriOrBase64 = uri,
-                operations = listOf(
-                    buildJsonObject {
-                        put("op", "remove_background")
-                        // Older cards sent `saliency_cutoff`; accept both so the control works.
-                        val cutoff = (options["threshold"] ?: options["saliency_cutoff"])
-                            ?.toDoubleOrNull() ?: 0.45
-                        put("threshold", cutoff)
-                    }
-                ),
-                encoding = "uri"
-            )
-        } catch (e: Throwable) {
-            return InternalToolResult(
-                summary = "Background removal failed",
-                dataMap = mapOf("status" to "FAILED", "error" to (e.message ?: "processing error")),
-                resultJson = buildJsonObject {
-                    put("status", "FAILED")
-                    put("error", e.message ?: "processing error")
-                }
-            )
-        }
-
-        val data = mapOf(
-            "status" to "SUCCESS",
-            "uri" to result.uri,
-            // `mask_uri` matches this tool's declared output mapping.
-            "mask_uri" to result.uri,
-            "image_id" to result.imageId,
-            "width" to result.width,
-            "height" to result.height,
-            "algorithm" to "on-device colour-distance matte (U-2-Net fallback)",
-            "note" to "U-2-Netp inference was unavailable on this host; used the native matte fallback",
-            // Echo the segmented source so the card can show what was cut out.
-            "source_image" to uri
-        )
-        return InternalToolResult(
-            summary = "Background removed with the on-device matte fallback",
-            dataMap = data,
-            resultJson = buildJsonObject { data.forEach { (k, v) -> put(k, v.toString()) } }
         )
     }
 

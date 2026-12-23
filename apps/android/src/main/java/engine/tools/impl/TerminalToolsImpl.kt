@@ -98,51 +98,6 @@ class EmbedImageTool : ToolHandler {
 }
 
 /**
- * 8.4 vision.remove_background@1
- */
-class RemoveBackgroundTool : ToolHandler {
-    override val capability = "vision.remove_background@1"
-
-    override suspend fun invoke(args: ToolArgs, ctx: ToolContext): ToolResult {
-        val imageUri = args["uri"] ?: args["image"] ?: args["image_id"] ?: args["base64"]
-            ?: return ToolResult.Failed(capability, "missing image argument ('uri', 'image', or 'base64')")
-        val threshold = args["threshold"]?.toDoubleOrNull()
-            ?: args["saliency_cutoff"]?.toDoubleOrNull()
-            ?: 0.45
-
-        return try {
-            val result = engine.tools.image.ImageManipulationEngine.process(
-                tenantId = ctx.workspaceId,
-                inputUriOrBase64 = imageUri,
-                operations = listOf(
-                    buildJsonObject {
-                        put("op", "remove_background")
-                        put("threshold", threshold)
-                    }
-                ),
-                encoding = (args["encoding"] ?: "uri").lowercase(),
-                outputFormat = "png"
-            )
-            ToolResult.Success(
-                mapOf(
-                    "state" to "ok",
-                    "status" to "SUCCESS",
-                    "image_id" to result.imageId,
-                    "uri" to result.uri,
-                    "mask_uri" to result.uri,
-                    "width" to result.width,
-                    "height" to result.height,
-                    "size_bytes" to result.sizeBytes,
-                    "format" to "PNG_TRANSPARENT"
-                )
-            )
-        } catch (e: Exception) {
-            ToolResult.Failed(capability, e.message ?: "Background removal failed")
-        }
-    }
-}
-
-/**
  * 8.5 vision.identify_product@1 — generic on-device product classification.
  * Delegates to the unopinionated MobileNetV4 image classifier; the capability
  * itself embeds no domain catalogue or vendor-specific pipeline.
