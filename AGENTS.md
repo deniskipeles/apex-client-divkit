@@ -1127,6 +1127,15 @@ app state instead of authoring defaults:
     `startsWith` are not. `contains(haystack, needle)` is a plain substring test, so a card can
     ask whether a JSON list variable already holds a row (`contains(owner.cart_lines_json,
     '"sku":"' + item.sku + '"')`).
+  - **two evaluators, two tables.** DivKit evaluates a typed action's value and every `url`
+    itself; the app evaluates `payload` objects and `custom_props` through
+    `DivKitExpression.kt`/`expression.ts`, which also accept snake_case aliases. So
+    `@{format_date(now(), …)}` in a typed `set_variable` or a `date://` url is an unknown
+    function on the handset — the write never lands and the field renders blank — while the same
+    text inside a `local-db://` payload works. Use DivKit's names (`nowLocal`,
+    `formatDateAsLocal`, `formatDateAsUTC`) on the DivKit-owned surfaces;
+    `tests/workspaces.test.ts` walks every built card and fails on any other name
+    (the table is `div-evaluable` 33.13.0's `GeneratedBuiltinFunctionProvider`).
 - Custom blocks (`custom_type`) render through Compose, so their text is not in the Android view
   tree: card-level assertions must read the payload, not the `TextView`s.
 - **`json_list` row variables are namespaced by the list's variable.** A row's fields are

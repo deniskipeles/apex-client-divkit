@@ -1072,7 +1072,9 @@ const mainPosLayer = container({
                 setVar(
                   'charge_set_time',
                   'owner.confirm_time',
-                  expression("@{format_date(now(), 'MMM dd, HH:mm')}"),
+                  // A typed `set_variable` is evaluated by DivKit itself, so it may only use
+                  // DivKit's own function names (`nowLocal`, `formatDateAsLocal`).
+                  expression("@{formatDateAsLocal(nowLocal(), 'MMM dd, HH:mm')}"),
                 ),
                 setVar(
                   'charge_open_confirm',

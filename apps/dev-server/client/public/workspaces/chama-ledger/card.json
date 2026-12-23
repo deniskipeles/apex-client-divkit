@@ -439,6 +439,11 @@
       },
       {
         "type": "string",
+        "name": "chama.form_loan_today",
+        "value": ""
+      },
+      {
+        "type": "string",
         "name": "chama.form_loan_due",
         "value": ""
       },
@@ -14193,7 +14198,10 @@
                                   "type": "container",
                                   "actions": [
                                     {
-                                      "url": "date://add?value=@{format_date(now(), 'yyyy-MM-dd')}&input_format=yyyy-MM-dd&days=30&format=yyyy-MM-dd&out=chama.form_loan_due"
+                                      "url": "date://now?format=yyyy-MM-dd&out=chama.form_loan_today"
+                                    },
+                                    {
+                                      "url": "date://add?value=@{chama.form_loan_today}&input_format=yyyy-MM-dd&days=30&format=yyyy-MM-dd&out=chama.form_loan_due"
                                     },
                                     {
                                       "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"

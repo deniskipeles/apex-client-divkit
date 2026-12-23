@@ -140,3 +140,131 @@ function findBottomSheet(node: unknown): Array<Record<string, unknown>> | undefi
   }
   return undefined
 }
+
+/**
+ * DivKit evaluates some card strings itself and the app evaluates others.
+ *
+ * - DivKit's: a typed action's value (`set_variable`) and every `url` — `DivActionHandler` gets
+ *   the url already resolved.
+ * - The app's: `payload` objects (`resolvePayloadExpressions`) and `custom_props` (Compose
+ *   blocks), both through `DivKitExpression.kt` / `expression.ts`, which also accept snake_case
+ *   aliases (`format_date`, `now`, `if`, `coalesce`).
+ *
+ * A card written against the app's aliases therefore works in the preview and dies on the
+ * handset: `@{format_date(now(), …)}` in a typed `set_variable` is an unknown function to
+ * DivKit, the write never lands, and the field renders blank. This walks the surfaces DivKit
+ * owns and fails on any name it does not ship.
+ *
+ * Names from `com.yandex.div.evaluable.function.GeneratedBuiltinFunctionProvider`
+ * (`com.yandex.div:div-evaluable:33.13.0`).
+ */
+const DIVKIT_FUNCTIONS = new Set([
+  'abs', 'acos', 'addMillis', 'alphaBlend', 'argb', 'asin',
+  'atan', 'atan2', 'ceil', 'contains', 'containsKey', 'copySign',
+  'cos', 'cot', 'decimalFormat', 'decodeUri', 'div', 'encodeRegex',
+  'encodeUri', 'floor', 'formatDateAsLocal', 'formatDateAsLocalWithLocale', 'formatDateAsUTC', 'formatDateAsUTCWithLocale',
+  'getArray', 'getArrayBoolean', 'getArrayColor', 'getArrayFromArray', 'getArrayFromDict', 'getArrayInteger',
+  'getArrayNumber', 'getArrayOptBoolean', 'getArrayOptColor', 'getArrayOptInteger', 'getArrayOptNumber', 'getArrayOptString',
+  'getArrayOptUrl', 'getArrayString', 'getArrayUrl', 'getBoolean', 'getBooleanFromArray', 'getBooleanFromDict',
+  'getBooleanValue', 'getColor', 'getColorAlpha', 'getColorBlue', 'getColorFromArray', 'getColorFromDict',
+  'getColorGreen', 'getColorRed', 'getColorValue', 'getDay', 'getDayOfWeek', 'getDict',
+  'getDictBoolean', 'getDictColor', 'getDictFromArray', 'getDictFromDict', 'getDictInteger', 'getDictKeys',
+  'getDictNumber', 'getDictOptBoolean', 'getDictOptColor', 'getDictOptInteger', 'getDictOptNumber', 'getDictOptString',
+  'getDictOptUrl', 'getDictString', 'getDictUrl', 'getDictValues', 'getHours', 'getInteger',
+  'getIntegerFromArray', 'getIntegerFromDict', 'getIntegerValue', 'getIntervalHours', 'getIntervalMinutes', 'getIntervalSeconds',
+  'getIntervalTotalDays', 'getIntervalTotalHours', 'getIntervalTotalMinutes', 'getIntervalTotalSeconds', 'getIntervalTotalWeeks', 'getKeys',
+  'getMillis', 'getMinutes', 'getMonth', 'getNumber', 'getNumberFromArray', 'getNumberFromDict',
+  'getNumberValue', 'getOptArrayFromArray', 'getOptArrayFromDict', 'getOptBooleanFromArray', 'getOptBooleanFromDict', 'getOptColorFromArray',
+  'getOptColorFromDict', 'getOptDictFromArray', 'getOptDictFromDict', 'getOptIntegerFromArray', 'getOptIntegerFromDict', 'getOptNumberFromArray',
+  'getOptNumberFromDict', 'getOptStringFromArray', 'getOptStringFromDict', 'getOptUrlFromArray', 'getOptUrlFromDict', 'getSeconds',
+  'getStoredArrayValue', 'getStoredBooleanValue', 'getStoredColorValue', 'getStoredDictValue', 'getStoredIntegerValue', 'getStoredNumberValue',
+  'getStoredStringValue', 'getStoredUrlValue', 'getString', 'getStringFromArray', 'getStringFromDict', 'getStringValue',
+  'getTimestamp', 'getUrl', 'getUrlFromArray', 'getUrlFromDict', 'getUrlValue', 'getValues',
+  'getYear', 'index', 'isEmpty', 'lastIndex', 'len', 'max',
+  'maxInteger', 'maxNumber', 'min', 'minInteger', 'minNumber', 'mod',
+  'mul', 'nowLocal', 'padEnd', 'padStart', 'parseUnixTime', 'parseUnixTimeAsLocal',
+  'pi', 'replaceAll', 'rgb', 'round', 'setColorAlpha', 'setColorBlue',
+  'setColorGreen', 'setColorRed', 'setDay', 'setHours', 'setMillis', 'setMinutes',
+  'setMonth', 'setSeconds', 'setYear', 'signum', 'sin', 'sub',
+  'substring', 'sum', 'tan', 'testRegex', 'toBoolean', 'toColor',
+  'toDegrees', 'toInteger', 'toLowerCase', 'toNumber', 'toRadians', 'toString',
+  'toUpperCase', 'toUrl', 'trim', 'trimLeft', 'trimRight',
+])
+
+/** DivKit never sees inside these: the app resolves them with its own (more forgiving) table. */
+const APP_EVALUATED_KEYS = new Set(['payload', 'custom_props', 'variables'])
+
+const EXPRESSION = /@\{([\s\S]*?)\}/g
+const FUNCTION_CALL = /([A-Za-z_][A-Za-z0-9_]*)\s*\(/g
+
+/** A name inside a quoted string is text, not a call: `'No match (cancelled)'`. */
+const stripLiterals = (expression: string): string =>
+  expression.replace(/'(?:[^'\\]|\\.)*'/g, "''").replace(/"(?:[^"\\]|\\.)*"/g, '""')
+
+const unsupportedCalls = (text: string): string[] => {
+  if (!text.includes('@{')) return []
+  const names: string[] = []
+  for (const body of text.matchAll(EXPRESSION)) {
+    for (const call of stripLiterals(body[1]).matchAll(FUNCTION_CALL)) {
+      if (!DIVKIT_FUNCTIONS.has(call[1])) names.push(call[1])
+    }
+  }
+  return names
+}
+
+const walkDivkitSurfaces = (node: unknown, visit: (text: string) => void): void => {
+  if (typeof node === 'string') {
+    visit(node)
+    return
+  }
+  if (Array.isArray(node)) {
+    node.forEach((child) => walkDivkitSurfaces(child, visit))
+    return
+  }
+  if (!node || typeof node !== 'object') return
+  for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+    if (APP_EVALUATED_KEYS.has(key)) continue
+    walkDivkitSurfaces(value, visit)
+  }
+}
+
+describe('DivKit-evaluated expressions only use DivKit functions', () => {
+  it('never calls an app-only alias from a typed action or a url', () => {
+    const offenders: string[] = []
+    for (const slug of slugs) {
+      for (const { path, document } of cardsOf(slug)) {
+        walkDivkitSurfaces(document, (text) => {
+          for (const name of unsupportedCalls(text)) {
+            offenders.push(`${path.replace(ROOT, '')}: ${name}() in ${text.slice(0, 80)}`)
+          }
+        })
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps the DivKit function table honest', () => {
+    for (const name of [
+      'nowLocal',
+      'formatDateAsLocal',
+      'formatDateAsUTC',
+      'toString',
+      'toInteger',
+      'contains',
+      'len',
+      'round',
+      'min',
+      'max',
+      'getArrayString',
+      'substring',
+      'trim',
+      'toUpperCase',
+    ]) {
+      expect(DIVKIT_FUNCTIONS.has(name), name).toBe(true)
+    }
+    // The aliases the app's evaluator adds are not DivKit's, and `if`/`coalesce` do not exist.
+    for (const name of ['format_date', 'formatdate', 'now', 'now_local', 'if', 'coalesce', 'length', 'size']) {
+      expect(DIVKIT_FUNCTIONS.has(name), name).toBe(false)
+    }
+  })
+})

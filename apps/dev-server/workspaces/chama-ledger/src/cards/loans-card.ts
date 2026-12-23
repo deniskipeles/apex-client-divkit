@@ -25,9 +25,15 @@ import {
 import { dateInput } from '../../../core/kit/custom.ts'
 import { dateAction, pickDay } from '../../../core/kit/actions.ts'
 
-/** A loan falls due 30 days out: `date://add` then the readable label. */
+/**
+ * A loan falls due 30 days out: today, then the offset, then the readable label.
+ *
+ * A `date://` url is evaluated by DivKit before the app sees it, so it may only reference
+ * variables — `format_date(now(), …)` there is an unknown function to DivKit and drops the action.
+ */
 const dueIn30Days = [
-  dateAction('add', { value: '@{format_date(now(), \'yyyy-MM-dd\')}', input_format: 'yyyy-MM-dd', days: 30, format: 'yyyy-MM-dd', out: 'chama.form_loan_due' }),
+  dateAction('now', { format: 'yyyy-MM-dd', out: 'chama.form_loan_today' }),
+  dateAction('add', { value: '@{chama.form_loan_today}', input_format: 'yyyy-MM-dd', days: 30, format: 'yyyy-MM-dd', out: 'chama.form_loan_due' }),
   dateAction('format', { value: '@{chama.form_loan_due}', input_format: 'yyyy-MM-dd', format: 'dd MMM yyyy', out: 'chama.form_loan_due_label' }),
 ]
 
@@ -44,6 +50,7 @@ const variables = [
   new StringVariable({ name: 'chama.form_loan_party', value: '' }),
   new StringVariable({ name: 'chama.form_loan_principal', value: '' }),
   new StringVariable({ name: 'chama.form_loan_rate', value: '10' }),
+  new StringVariable({ name: 'chama.form_loan_today', value: '' }),
   new StringVariable({ name: 'chama.form_loan_due', value: '' }),
   new StringVariable({ name: 'chama.form_loan_due_label', value: '' }),
   new StringVariable({ name: 'chama.form_loan_ref', value: '' }),

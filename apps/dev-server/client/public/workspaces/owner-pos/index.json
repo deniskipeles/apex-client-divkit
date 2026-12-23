@@ -3306,7 +3306,7 @@
                                               "type": "set_variable",
                                               "value": {
                                                 "type": "string",
-                                                "value": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                                                "value": "@{formatDateAsLocal(nowLocal(), 'MMM dd, HH:mm')}"
                                               },
                                               "variable_name": "owner.confirm_time"
                                             }
@@ -15428,7 +15428,7 @@
                             "type": "set_variable",
                             "value": {
                               "type": "string",
-                              "value": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                              "value": "@{formatDateAsLocal(nowLocal(), 'MMM dd, HH:mm')}"
                             },
                             "variable_name": "owner.confirm_time"
                           }
