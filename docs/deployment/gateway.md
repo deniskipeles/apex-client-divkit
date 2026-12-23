@@ -219,9 +219,9 @@ The envelope also takes `version`, `name` and `notes`, and a bare base64 body wo
 document itself); it is stored byte-for-byte and the upload answer warns that its tree was not
 verified.
 
-### What the gateway injects before sealing
+### What the gateway injects before serving
 
-`workspace.bin` is built from the stored document at read time, and the **licence controls come
+Both surfaces are built from the stored document at read time, and the **licence controls come
 from the app row, never from the upload**:
 
 - `manifest.id` is set to the app's manifest id, so a bundle cannot claim another workspace.
@@ -231,9 +231,53 @@ from the app row, never from the upload**:
 - `manifest.urls.updates` becomes `{baseUrl: <origin>/api/workspaces, slug}`, so an applied update
   keeps pointing at the gateway it came from.
 
-The sealed bytes are therefore **not** byte-equal to the upload — `index.json` is (the dev import
-path serves the packed document as uploaded). Change the app's expiry and the next `workspace.bin`
-read carries the new value with no re-upload.
+Neither surface is byte-equal to the upload, because the controls are stamped on both:
+
+| surface | shape | carries the controls |
+| --- | --- | --- |
+| `<slug>/index.json` | the packed `apex.workspace.bundle/1` document, plaintext, JSON | yes |
+| `<slug>/workspace.bin` | `APXW \| 1 \| nonce \| AES-256-GCM(gzip(same document))` | yes |
+
+The plaintext path is stamped for the same reason as the sealed one: a dev handset installs
+`index.json` directly, so a licence claim inside the archive would otherwise be the one the device
+enforces. Change the app's expiry and the next read of either surface carries the new value with
+no re-upload, while the ETags (namespaced per representation) still answer `304`.
+
+`injectWorkspaceControls` is a pure function in [`shared/workspace-bundle.ts`](../../apps/gateway/shared/workspace-bundle.ts),
+so the dashboard can show exactly what will be served without calling the gateway.
+
+### Structure verification before publishing
+
+A version is a zip of the **whole workspace folder**, because that is what the handset needs:
+`workspace.json`, `card.json`, `tool_catalog.json`, `tools/<card>.json` and `collections/*.json`.
+Uploading the parts one at a time is what breaks a tree — nothing ties two separate uploads into
+one bundle.
+
+The scan (`packWorkspaceUpload`) is not advisory. It strips a wrapping top-level directory, drops
+build noise, refuses paths outside the root, and fails the upload with `data.issues` when the tree
+has no readable `workspace.json`, more than one of them, no hub card, an unreadable card or
+collection, or a manifest the handset would reject (`manifestIssues`). The dashboard's upload
+dialog runs the same function in the browser, so its preview and the `422` cannot disagree.
+
+`GET /api/apps/<uid>/schemas/<id>/structure` re-scans a **stored** version and answers what will
+be served for it:
+
+```json
+{
+  "structure": { "source": "zip", "root": "owner-pos", "hub": "card.json",
+                 "cards": ["owner_pos", "owner_inventory", "owner_sales"],
+                 "collections": ["inventory", "orders", "order_lines"],
+                 "files": ["workspace.json", "card.json", "…"], "errors": [], "warnings": [] },
+  "access": { "workspaceUid": "owner-pos", "issuedAt": "…", "expiresAt": "…", "plan": "…" },
+  "served": { "index": "…/api/workspaces/owner-pos/index.json",
+              "bin": "…/api/workspaces/owner-pos/workspace.bin" },
+  "published": true,
+  "status": "active"
+}
+```
+
+The App Studio's version row opens it with **structure**, so an operator confirms the tree and the
+licence the gateway will attach before a handset installs anything.
 
 `publish.mjs` reads `GATEWAY_URL` as the **edge base** (`…/api/v1/run/gateway`), not the
 workspace base.
@@ -241,7 +285,7 @@ workspace base.
 ## 7. Verify the deployment
 
 ```bash
-pnpm -C apps/gateway run v2:e2e  # its own ApexKit: create → upload → verify → decrypt (56 checks)
+pnpm -C apps/gateway run v2:e2e  # its own ApexKit: create → upload (zip) → verify → scan → decrypt (96 checks)
 pnpm -C apps/gateway run v1:e2e  # the same flow against a deployed v1
 ```
 

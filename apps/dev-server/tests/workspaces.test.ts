@@ -62,8 +62,10 @@ describe('search and date fields use the custom blocks', () => {
     // Back / scrim / swipe used to be a `div-action://set_variable` URL, which round-trips
     // through the router and left the 600ms carousel running. The dismiss must carry the typed
     // pair (auto-swap off, then closed) so it runs in memory like the Close button.
+    // The Z-report sheet is mounted once at the hub root, so both POS and Sales open the same
+    // sheet by flipping a variable — the card that owns it is the hub, not the sales page.
     const sheets: Array<{ slug: string; path: string; state: string; auto: string }> = [
-      { slug: 'owner-pos', path: 'tools/owner_sales.json', state: 'owner.show_z_sheet', auto: 'owner.z_auto_swap' },
+      { slug: 'owner-pos', path: 'card.json', state: 'owner.show_z_sheet', auto: 'owner.z_auto_swap' },
       { slug: 'customer-pos', path: 'tools/cust_profile.json', state: 'cust.show_profile_qr_sheet', auto: 'cust.p_auto_swap' },
     ]
     for (const sheet of sheets) {

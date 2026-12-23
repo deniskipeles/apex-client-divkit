@@ -3,6 +3,9 @@ import type { WorkspaceDefinition, WorkspaceMeta } from '../../core/types.ts'
 import { inventoryCard } from './cards/inventory-card.ts'
 import { posCard } from './cards/pos-card.ts'
 import { salesHistoryCard, salesTotalsActions } from './cards/sales-history-card.ts'
+import { zReportBottomSheet, zReportTimers, zReportVariableTriggers } from './cards/z-report-sheet.ts'
+import { container } from './cards/shared.ts'
+import { matchParent } from '@divkitframework/jsonbuilder'
 import { inventory, orderLines, orders } from './collections.ts'
 import { inventoryList, inventoryLowCount, inventoryStockValue, salesList } from './queries.ts'
 
@@ -106,37 +109,51 @@ const hub = {
   card: {
     log_id: 'owner_hub',
     variables: declarations(posCard, inventoryCard, salesHistoryCard),
-    timers: cardTimers(posCard, inventoryCard, salesHistoryCard),
-    variable_triggers: cardTriggers(posCard, inventoryCard, salesHistoryCard),
+    // The Z-Report carousel timer and its triggers belong to the sheet, which lives on the hub.
+    timers: [...cardTimers(posCard, inventoryCard, salesHistoryCard), ...zReportTimers],
+    variable_triggers: [
+      ...cardTriggers(posCard, inventoryCard, salesHistoryCard),
+      ...zReportVariableTriggers,
+    ],
     seed_ops: seedOps,
     states: [
       {
         state_id: 0,
-        div: nav({
-          initial: 'owner_pos',
-          tabs: [
-            {
-              id: 'owner_pos',
-              label: 'POS',
-              icon: 'pos',
-              actions: [seedOps[0]],
-            },
-            {
-              id: 'owner_inventory',
-              label: 'Inventory',
-              icon: 'stock',
-              actions: [seedOps[1], seedOps[2], stockValueOp],
-            },
-            {
-              id: 'owner_sales',
-              label: 'Sales',
-              icon: 'receipt',
-              // Opening Sales re-reads the ledger and the three settled totals, so a charge made
-              // on the POS tab is visible in the footer without leaving the screen.
-              actions: [seedOps[3], ...salesTotalsActions],
-            },
+        // The Z-Report sheet is mounted once, above every page: the POS tab and the Sales tab
+        // both open it, and a second copy would mean two sheet instances and two QR timers.
+        div: container({
+          orientation: 'overlap',
+          width: matchParent(),
+          height: matchParent(),
+          items: [
+            nav({
+              initial: 'owner_pos',
+              tabs: [
+                {
+                  id: 'owner_pos',
+                  label: 'POS',
+                  icon: 'pos',
+                  actions: [seedOps[0]],
+                },
+                {
+                  id: 'owner_inventory',
+                  label: 'Inventory',
+                  icon: 'stock',
+                  actions: [seedOps[1], seedOps[2], stockValueOp],
+                },
+                {
+                  id: 'owner_sales',
+                  label: 'Sales',
+                  icon: 'receipt',
+                  // Opening Sales re-reads the ledger and the three settled totals, so a charge
+                  // made on the POS tab is visible in the footer without leaving the screen.
+                  actions: [seedOps[3], ...salesTotalsActions],
+                },
+              ],
+              cards: pages as Array<{ id: string; div: any }>,
+            }),
+            zReportBottomSheet,
           ],
-          cards: pages as Array<{ id: string; div: any }>,
         }),
       },
     ],

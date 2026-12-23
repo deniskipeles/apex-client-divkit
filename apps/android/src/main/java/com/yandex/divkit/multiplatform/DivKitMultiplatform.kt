@@ -396,9 +396,19 @@ private suspend fun runActionChain(
         onDispatchAction(resolvedUrl, resolvedPayload)
         // Actions run sequentially: a later action may reference a variable an earlier
         // one produced (e.g. an inserted record id), so fold in the bridge's latest state.
-        current = current + EngineStateBridge.state.value
+        val latest = EngineStateBridge.state.value
+        current = current + latest
+        // A failed data-plane action publishes its reason into `user.engine_error`. Running the
+        // rest of the chain would both mask that reason (the next success clears it) and finish
+        // a half-committed flow — a `db.commit` that rejected a balance rule followed by the
+        // `mark_paid` and the cart reset it guards.
+        if (latest["user.engine_error"].asErrorText().isNotEmpty()) return
     }
 }
+
+/** The `user.engine_error` string, or `""` when it is absent or not a string. */
+private fun DivVariableValue?.asErrorText(): String =
+    (this as? DivVariableValue.Str)?.value?.trim().orEmpty()
 
 private val ARRAY_ACTION_TYPES = setOf(
     "array_insert_value",

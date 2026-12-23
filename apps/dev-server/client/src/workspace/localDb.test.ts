@@ -100,6 +100,69 @@ describe('local-db:// owner-pos flow', () => {
     expect(report.updates['user.engine_error']).toBe('Only 24 left — quantity unchanged')
   })
 
+  it('applies the balance rule inside db.commit and refuses a second commit', async () => {
+    const db = ownerDb()
+    const stock = () =>
+      (db.query('inventory', { where: { sku: 'LAT-01' }, limit: 1 })[0] as Record<string, unknown>).stock
+    expect(stock()).toBe(24)
+
+    const created = await run(db, 'local-db://op/db.upsert', {
+      collection: 'orders',
+      data: { status: 'draft' },
+      output: { id: 'user.order_id' },
+    })
+    const orderId = String(created.updates['user.order_id'])
+    await run(db, 'local-db://op/db.append_child', {
+      collection: 'order_lines',
+      parent_id: orderId,
+      data: { sku: 'LAT-01', item_name: 'Latte', unit_price: 4.5, quantity: 3 },
+    })
+    // Appending checks the rule but never moves the balance.
+    expect(stock()).toBe(24)
+
+    const committed = await run(db, 'local-db://op/db.commit', { collection: 'orders', id: orderId })
+    expect(committed.status).toBe('ok')
+    expect(stock()).toBe(21)
+
+    // `editable_status: ['draft']` blocks the second commit, so the balance cannot move twice.
+    const again = await run(db, 'local-db://op/db.commit', { collection: 'orders', id: orderId })
+    expect(again.status).toBe('failed')
+    expect(again.message).toBe('This record is submitted and can no longer change')
+    expect(stock()).toBe(21)
+  })
+
+  it('rolls back every balance when a later line breaks the rule', async () => {
+    const db = ownerDb()
+    const stock = (sku: string) =>
+      (db.query('inventory', { where: { sku }, limit: 1 })[0] as Record<string, unknown>).stock
+    // Pump one sku below the quantity the cart asks for *after* the write check ran, so only the
+    // commit-time rule can catch it — the same shape as two lines where the second is stale.
+    const created = await run(db, 'local-db://op/db.upsert', {
+      collection: 'orders',
+      data: { status: 'draft' },
+      output: { id: 'user.order_id' },
+    })
+    const orderId = String(created.updates['user.order_id'])
+    for (const sku of ['LAT-01', 'TEA-01']) {
+      await run(db, 'local-db://op/db.append_child', {
+        collection: 'order_lines',
+        parent_id: orderId,
+        data: { sku, item_name: sku, unit_price: 4.5, quantity: 2 },
+      })
+    }
+    // Ran out between cart and confirm: only the commit-time rule can catch this now.
+    const teaId = String(db.query('inventory', { where: { sku: 'TEA-01' }, limit: 1 })[0]?.id)
+    db.updateRecord('inventory', teaId, { stock: 1 })
+
+    const before = { late: stock('LAT-01'), tea: stock('TEA-01') }
+    const committed = await run(db, 'local-db://op/db.commit', { collection: 'orders', id: orderId })
+    expect(committed.status).toBe('failed')
+    expect(committed.message).toBe('Only 1 left — quantity unchanged')
+    // Line #1's sku was already valid, and the preview validates every delta before writing.
+    expect(stock('LAT-01')).toBe(before.late)
+    expect(stock('TEA-01')).toBe(before.tea)
+  })
+
   it('queries orders as JSON for a json_list', async () => {
     const db = ownerDb()
     const created = await run(db, 'local-db://op/db.upsert', {

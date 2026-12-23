@@ -138,28 +138,47 @@ data class ReferenceRule(
 )
 
 
-/** Stock ceiling checked when a child quantity is written. */
+/**
+ * Links a child numeric field to a numeric field on a referenced record.
+ *
+ * Parameterised purely by collection and field names, so any workspace can express a
+ * remaining-count ceiling, capacity limit, wallet balance or credit quota as data.
+ */
 @Serializable
-data class StockGuard(
+data class BalanceRule(
+    /** Referenced collection holding the target numeric field. */
     val collection: String,
+    /** Field on the referenced collection matched against the child's `merge_key`. */
     val match_field: String,
-    val stock_field: String = "stock"
+    /** Numeric field on the referenced collection to check (and optionally update). */
+    val value_field: String,
+    /** Optional lower bound (e.g. `0.0` to forbid negative balances). */
+    val min: Double? = null,
+    /** Optional upper bound (e.g. max capacity or quota). */
+    val max: Double? = null,
+    /** `"decrement"` (default) subtracts the child value; `"increment"` adds it. */
+    val mode: String = "decrement",
+    /** Check bounds during `db.append_child` and `db.set_child_qty`. */
+    val enforce_on_write: Boolean = true,
+    /** Apply the delta to `value_field` atomically inside `db.commit`. */
+    val apply_on_commit: Boolean = false,
+    /** Workspace-owned error template; supports `{available}` and `{key}`. */
+    val message: String? = null
 )
 
 /**
  * Declares that this collection is a child list of a header: how to merge a repeated
- * entry, which field carries the quantity, and where the stock ceiling lives. Generic —
- * the engine never learns what a "line" or a "cart" is.
+ * entry, which field carries the numeric delta, and an optional linked balance rule.
  */
 @Serializable
 data class ChildAppendRule(
     val parent: String,
     /** Field on this child that holds the parent id. */
     val parent_field: String,
-    /** Merge two rows when this field matches; the quantity is summed. */
+    /** Merge two rows when this field matches; the numeric field is summed. */
     val merge_key: String,
     val quantity_field: String = "quantity",
-    val stock: StockGuard? = null
+    val balance: BalanceRule? = null
 )
 
 @Serializable

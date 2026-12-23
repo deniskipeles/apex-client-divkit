@@ -41,12 +41,29 @@ export interface CanonicalView {
   store?: Record<string, string>
 }
 
+/**
+ * Links a child numeric field to a numeric field on a referenced record — the preview's mirror of
+ * the engine's `BalanceRule`. Parameterised by collection/field names only, so a workspace can
+ * express a stock ceiling, a capacity, a wallet balance or a quota as data.
+ */
+export interface BalanceRule {
+  collection: string
+  match_field: string
+  value_field: string
+  min?: number
+  max?: number
+  mode?: 'decrement' | 'increment'
+  enforce_on_write?: boolean
+  apply_on_commit?: boolean
+  message?: string
+}
+
 export interface AppendRule {
   parent: string
   parent_field: string
   merge_key: string
   quantity_field: string
-  stock?: { collection: string; match_field: string; stock_field: string }
+  balance?: BalanceRule
 }
 
 export interface ReferenceRule {
@@ -604,12 +621,55 @@ export class WorkspaceMemoryDb {
   }
 
   commit(collection: string, id: string): Record<string, unknown> {
+    // Validate every balance delta first, then write: the device applies them inside one SQLite
+    // transaction, so a rule that rejects child #2 must leave child #1's balance untouched.
+    const pending: Array<{ collection: string; id: string; patch: Record<string, unknown> }> = []
+    const rules = this.schema(collection)?.aggregates ?? []
+
+    for (const agg of rules) {
+      const childAppend = this.schema(agg.target)?.append
+      const rule = childAppend?.balance
+      if (!childAppend || !rule || !rule.apply_on_commit) continue
+      const children = this.query(agg.target, { where: { [agg.foreign_field]: id }, limit: 1000 })
+      for (const child of children) {
+        const key = asText(child[childAppend.merge_key])
+        const delta = asNumber(child[childAppend.quantity_field])
+        if (!key || delta === null || delta <= 0) continue
+        const target = this.query(rule.collection, { where: { [rule.match_field]: key }, limit: 1 })[0]
+        if (!target) throw new Error(`No '${rule.collection}' record matches ${rule.match_field}='${key}'`)
+        const current = asNumber(target[rule.value_field]) ?? 0
+        const next = rule.mode === 'increment' ? current + delta : current - delta
+        if (rule.min !== undefined && next < rule.min) {
+          throw new Error(balanceMessage(rule, current - rule.min, key))
+        }
+        if (rule.max !== undefined && next > rule.max) {
+          throw new Error(balanceMessage(rule, rule.max - current, key))
+        }
+        pending.push({ collection: rule.collection, id: String(target.id), patch: { [rule.value_field]: next } })
+      }
+    }
+
     const values = this.recompute(collection, id, true)
-    const status = (this.schema(collection)?.aggregates ?? [])
-      .map((rule) => rule.commit_status)
-      .find((value): value is string => Boolean(value))
+    for (const update of pending) this.updateRecord(update.collection, update.id, update.patch)
+    const status = rules.map((rule) => rule.commit_status).find((value): value is string => Boolean(value))
     if (status) this.updateRecord(collection, id, { status })
     return { ...values, ...(status ? { status } : {}) }
+  }
+
+  /** The workspace's own wording for a rejected delta, with `{available}` and `{key}` filled. */
+  private checkBalance(rule: BalanceRule | undefined, key: string, delta: number): void {
+    if (!rule || rule.enforce_on_write === false) return
+    const row = this.query(rule.collection, { where: { [rule.match_field]: key }, limit: 1 })[0]
+    if (!row) return
+    const current = asNumber(row[rule.value_field])
+    if (current === null) return
+    const projected = rule.mode === 'increment' ? current + delta : current - delta
+    if (rule.min !== undefined && projected < rule.min) {
+      throw new Error(balanceMessage(rule, current - rule.min, key))
+    }
+    if (rule.max !== undefined && projected > rule.max) {
+      throw new Error(balanceMessage(rule, rule.max - current, key))
+    }
   }
 
   private childCollection(collection: string, view: CanonicalView): string {
@@ -654,7 +714,7 @@ export class WorkspaceMemoryDb {
     if (editable.length === 0) return
     const status = asText(this.query(parentCollection, { where: { id: parentId }, limit: 1 })[0]?.status)
     if (status && !editable.includes(status)) {
-      throw new Error(`This order is ${status.toLowerCase()} and can no longer change`)
+      throw new Error(`This record is ${status.toLowerCase()} and can no longer change`)
     }
   }
 
@@ -676,11 +736,7 @@ export class WorkspaceMemoryDb {
     const existing = siblings.find((row) => asText(row[rule.merge_key]) === key)
     const requested = Math.trunc(asNumber(existing?.[rule.quantity_field]) ?? 0) + quantity
 
-    if (rule.stock) {
-      const stockRow = this.query(rule.stock.collection, { where: { [rule.stock.match_field]: key }, limit: 1 })[0]
-      const available = asNumber(stockRow?.[rule.stock.stock_field])
-      if (available !== null && requested > available) throw new Error(`Only ${available} left — quantity unchanged`)
-    }
+    this.checkBalance(rule.balance, key, requested)
 
     this.requireEditableParent(rule.parent, parentId)
 
@@ -717,15 +773,7 @@ export class WorkspaceMemoryDb {
         removedJson: JSON.stringify(child),
       }
     }
-    if (rule.stock) {
-      const key = asText(child[rule.merge_key]) ?? ''
-      const available = asNumber(
-        this.query(rule.stock.collection, { where: { [rule.stock.match_field]: key }, limit: 1 })[0]?.[
-          rule.stock.stock_field
-        ],
-      )
-      if (available !== null && quantity > available) throw new Error(`Only ${available} left — quantity unchanged`)
-    }
+    this.checkBalance(rule.balance, asText(child[rule.merge_key]) ?? '', quantity)
     this.updateRecord(collection, childId, { [rule.quantity_field]: quantity })
     const stored = this.query(collection, { where: { id: childId }, limit: 1 })[0] ?? child
     return { parentId, childId, child: stored, parent: this.recompute(rule.parent, parentId), removedJson: '' }
@@ -973,6 +1021,11 @@ function rowNumber(row: Record<string, unknown>, field: string): number {
 
 function trimNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : money(value)
+}
+
+function balanceMessage(rule: BalanceRule, available: number, key: string): string {
+  const template = rule.message ?? "Value exceeds limit ({available} available for '{key}')"
+  return template.replace('{available}', trimNumber(available)).replace('{key}', key)
 }
 
 function clamp(value: number, min: number, max: number): number {

@@ -12,8 +12,16 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import { inventoryList, inventorySearch, salesList } from '../queries.ts'
+import {
+  inventoryList,
+  inventoryLowCount,
+  inventorySearch,
+  inventoryStockValue,
+  salesList,
+} from '../queries.ts'
 import { container, headerBar, listBlock, setVar } from './shared.ts'
+import { salesTotalsActions } from './sales-history-card.ts'
+import { openZReportActions } from './z-report-sheet.ts'
 import { searchInput } from '../../../core/kit/custom.ts'
 
 const variables = [
@@ -39,6 +47,7 @@ const variables = [
   new StringVariable({ name: 'owner.scan_name', value: '' }),
   new NumberVariable({ name: 'owner.scan_price', value: 0 }),
   new StringVariable({ name: 'owner.show_handoff_modal', value: 'closed' }),
+  new StringVariable({ name: 'owner.confirm_time', value: '' }),
   new StringVariable({ name: 'owner.last_receipt_id', value: '' }),
   new StringVariable({ name: 'owner.last_paid_total', value: '0.00' }),
   new StringVariable({ name: 'owner.last_paid_method', value: 'M-Pesa' }),
@@ -545,6 +554,164 @@ const cartView = new DivGallery({
   ],
 })
 
+/**
+ * Stamp, commit, mark paid, snapshot the receipt and refresh every read-out.
+ *
+ * All three confirm buttons run exactly this: the balance deltas are applied inside `db.commit`'s
+ * transaction, so a cleared cart never mutates stock, a second commit is refused by
+ * `editable_status`, and a rule that rejects line #2 rolls line #1's balance back.
+ */
+const confirmOrderActions = (prefix: string) => [
+  setVar(`${prefix}_clr_err`, 'user.engine_error', ''),
+  {
+    log_id: `${prefix}_update_meta`,
+    url: 'local-db://op/db.update',
+    payload: {
+      collection: 'orders',
+      id: '@{owner.cart_id}',
+      data: {
+        payment_method: '@{owner.pay_method}',
+        shop_name: '@{owner.report_shop_name}',
+        shop_terminal: 'POS-001',
+        receipt_no: '#RCP-@{owner.cart_id}',
+        created_at: '@{owner.confirm_time}',
+      },
+    },
+  },
+  {
+    log_id: `${prefix}_commit`,
+    url: 'local-db://op/db.commit',
+    payload: {
+      collection: 'orders',
+      id: '@{owner.cart_id}',
+      output: { status: 'owner.cart_status', total_display: 'owner.last_paid_total' },
+    },
+  },
+  {
+    log_id: `${prefix}_mark_paid`,
+    url: 'local-db://op/db.update',
+    payload: { collection: 'orders', id: '@{owner.cart_id}', data: { status: 'paid' } },
+  },
+  setVar(`${prefix}_last_id`, 'owner.last_receipt_id', expression('@{owner.cart_id}')),
+  setVar(`${prefix}_last_method`, 'owner.last_paid_method', expression('@{owner.pay_method}')),
+  setVar(`${prefix}_sel_order_id`, 'owner.sel_order_id', expression('@{owner.cart_id}')),
+  setVar(`${prefix}_sel_receipt_id`, 'owner.sel_receipt_id', expression('#RCP-@{owner.cart_id}')),
+  setVar(`${prefix}_sel_amount`, 'owner.sel_amount', expression('@{owner.last_paid_total}')),
+  setVar(`${prefix}_sel_method`, 'owner.sel_method', expression('@{owner.pay_method}')),
+  // The refreshes matter: `db.commit` just decremented the linked balances, so the catalog,
+  // the stock KPIs and the ledger are stale the moment it returns.
+  {
+    log_id: `${prefix}_refresh_catalog`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...inventoryList(50),
+      output: { _json: 'owner.catalog_json', _count: 'owner.catalog_count' },
+    },
+  },
+  {
+    log_id: `${prefix}_refresh_inv`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...inventoryList(100),
+      output: { _json: 'owner.inventory_json', _count: 'owner.inventory_count' },
+    },
+  },
+  {
+    log_id: `${prefix}_refresh_low`,
+    url: 'local-db://op/db.query',
+    payload: { ...inventoryLowCount(), output: { _count: 'owner.inv_low_count' } },
+  },
+  {
+    log_id: `${prefix}_refresh_val`,
+    url: 'local-db://op/db.query',
+    payload: { ...inventoryStockValue, output: { stock_value: 'owner.inv_total_value' } },
+  },
+  {
+    log_id: `${prefix}_refresh_sales`,
+    url: 'local-db://op/db.query',
+    payload: { ...salesList(), output: { _json: 'owner.sales_json', _count: 'owner.sales_count' } },
+  },
+  ...salesTotalsActions.map((op: any) => ({ ...op, log_id: `${prefix}_${op.log_id}` })),
+  setVar(
+    `${prefix}_status`,
+    'owner.sale_status',
+    expression(
+      "@{user.engine_error == '' ? 'Paid KES ' + owner.last_paid_total + ' via ' + owner.pay_method : user.engine_error}",
+    ),
+  ),
+]
+
+
+/** One cart line inside the confirm preview: name × qty, then the line total. */
+const confirmLineRowCard = container({
+  orientation: 'horizontal',
+  width: matchParent(),
+  content_alignment_vertical: 'center',
+  paddings: { top: 4, bottom: 4 },
+  items: [
+    container({
+      orientation: 'vertical',
+      width: weighted(1),
+      items: [
+        new DivText({
+          text: expression('@{item.item_name} × @{toInteger(item.quantity)}'),
+          font_size: 13,
+          font_weight: 'bold',
+          text_color: '#0F172A',
+          max_lines: 1,
+        }),
+      ],
+    }),
+    new DivText({
+      text: expression('KES @{item.line_total_display}'),
+      font_size: 13,
+      font_weight: 'bold',
+      text_color: '#059669',
+      max_lines: 1,
+    }),
+  ],
+})
+
+const confirmButton = (
+  logId: string,
+  label: string,
+  background: string,
+  color: string,
+  actions: any[],
+  half = false,
+) =>
+  container({
+    width: half ? weighted(1) : matchParent(),
+    height: { type: 'fixed', value: 44 },
+    background: [new DivSolidBackground({ color: background })],
+    border: { corner_radius: 10 },
+    margins: { bottom: 8 },
+    content_alignment_horizontal: 'center',
+    content_alignment_vertical: 'center',
+    // `id` keeps the sheet's buttons addressable from a UI scenario.
+    id: logId,
+    actions,
+    items: [
+      new DivText({
+        text: label,
+        font_size: 13,
+        font_weight: 'bold',
+        text_color: color,
+        width: matchParent(),
+        text_alignment_horizontal: 'center',
+        max_lines: 1,
+      }),
+    ],
+  })
+
+/**
+ * Confirm receipt modal: what is about to be charged, and the three ways to commit it.
+ *
+ * Charge only opens it — nothing is written until one of the buttons runs
+ * `confirmOrderActions`, which stamps the receipt, commits (applying the schema's balance rule
+ * inside the transaction) and refreshes every read-out. A rejected commit keeps the modal open
+ * with the engine's reason in the red banner, because the action chain stops at the failure.
+ */
 const handoffModalLayer = container({
   orientation: 'vertical',
   width: matchParent(),
@@ -560,8 +727,10 @@ const handoffModalLayer = container({
       width: matchParent(),
       background: [new DivSolidBackground({ color: '#FFFFFF' })],
       border: { corner_radius: 18 },
-      paddings: { top: 18, bottom: 18, left: 16, right: 16 },
+      paddings: { top: 18, bottom: 14, left: 16, right: 16 },
+      content_constraint: { type: 'wrap_content' },
       items: [
+        // Header
         container({
           orientation: 'horizontal',
           width: matchParent(),
@@ -572,13 +741,19 @@ const handoffModalLayer = container({
               orientation: 'vertical',
               width: weighted(1),
               items: [
-                new DivText({ text: expression('Order #@{owner.last_receipt_id} Paid'), font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
                 new DivText({
-                  text: expression('KES @{owner.last_paid_total} via @{owner.last_paid_method}'),
-                  font_size: 13,
+                  text: 'Confirm Sale',
+                  font_size: 17,
                   font_weight: 'bold',
-                  text_color: '#059669',
+                  text_color: '#0F172A',
+                  max_lines: 1,
+                }),
+                new DivText({
+                  text: 'Review receipt before confirming',
+                  font_size: 11,
+                  text_color: '#64748B',
                   margins: { top: 2 },
+                  max_lines: 1,
                 }),
               ],
             }),
@@ -589,83 +764,143 @@ const handoffModalLayer = container({
               border: { corner_radius: 15 },
               content_alignment_horizontal: 'center',
               content_alignment_vertical: 'center',
-              actions: closeHandoffActions('close_handoff_x'),
-              items: [new DivText({ text: '✕', font_size: 13, font_weight: 'bold', text_color: '#475569', width: matchParent(), text_alignment_horizontal: 'center' })],
+              // Closing alone commits nothing and keeps the cart, so the operator can go back.
+              actions: [setVar('confirm_close_x', 'owner.show_handoff_modal', 'closed')],
+              items: [
+                new DivText({
+                  text: '✕',
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: '#475569',
+                  width: matchParent(),
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
             }),
           ],
         }),
-        new DivText({ text: 'Customer Handoff QR (doc.pack + code-generate)', font_size: 11, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 8 } }),
-        new DivImage({
-          image_url: expression('@{owner.last_qr_uri}'),
-          width: { type: 'fixed', value: 180 },
-          height: { type: 'fixed', value: 180 },
-          alignment_horizontal: 'center',
-          background: [{ type: 'solid', color: '#F8FAFC' }],
-          border: { corner_radius: 12, stroke: { color: '#E2E8F0', width: 1 } },
-          visibility: expression("@{owner.last_qr_uri != '' ? 'visible' : 'gone'}"),
+        // Engine error, e.g. a balance rule that refused the commit
+        container({
+          orientation: 'vertical',
+          width: matchParent(),
+          margins: { bottom: 10 },
+          paddings: { top: 8, bottom: 8, left: 10, right: 10 },
+          background: [new DivSolidBackground({ color: '#FEE2E2' })],
+          border: { corner_radius: 10 },
+          visibility: expression("@{user.engine_error == '' ? 'gone' : 'visible'}"),
+          items: [
+            new DivText({
+              text: expression('@{user.engine_error}'),
+              font_size: 12,
+              font_weight: 'bold',
+              text_color: '#B91C1C',
+            }),
+          ],
+        }),
+        // Receipt preview
+        new DivText({
+          text: expression("@{owner.report_shop_name + ' • ' + owner.report_location}"),
+          font_size: 13,
+          font_weight: 'bold',
+          text_color: '#0F172A',
+          max_lines: 1,
         }),
         new DivText({
-          text: expression('Chunks: @{toInteger(owner.last_chunk_count)} • Print: @{owner.print_status}'),
+          text: expression("@{'Receipt #RCP-' + owner.cart_id + ' • ' + owner.confirm_time}"),
           font_size: 11,
           text_color: '#64748B',
-          text_alignment_horizontal: 'center',
-          margins: { top: 8, bottom: 14 },
+          margins: { top: 2, bottom: 8 },
+          max_lines: 1,
+        }),
+        container({
+          orientation: 'vertical',
+          width: matchParent(),
+          paddings: { top: 6, bottom: 6 },
+          items: [
+            listBlock('owner.cart_lines_json', confirmLineRowCard, 4, 'No items in cart'),
+          ],
+        }),
+        container({
+          width: matchParent(),
+          height: { type: 'fixed', value: 1 },
+          background: [new DivSolidBackground({ color: '#E2E8F0' })],
+          margins: { top: 4, bottom: 10 },
+          items: [],
         }),
         container({
           orientation: 'horizontal',
           width: matchParent(),
+          content_alignment_vertical: 'center',
+          margins: { bottom: 12 },
           items: [
-            container({
+            new DivText({
+              text: expression("@{toInteger(owner.cart_items) + ' item(s) • ' + owner.pay_method}"),
+              font_size: 12,
+              text_color: '#64748B',
               width: weighted(1),
-              height: { type: 'fixed', value: 42 },
-              background: [new DivSolidBackground({ color: '#EFF6FF' })],
-              border: { corner_radius: 10 },
-              margins: { right: 8 },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: [
-                {
-                  log_id: 'handoff_print',
-                  url: 'tools://print/print',
-                  payload: {
-                    options: {
-                      receipt: 'APEX MARKET\nOrder #@{owner.last_receipt_id}\nTotal: KES @{owner.last_paid_total}\nPaid: @{owner.last_paid_method}',
-                      align: 'left',
-                      cut: 'true',
-                    },
-                    output: { status: 'owner.print_status' },
-                  },
-                },
-              ],
-              items: [new DivText({ text: 'Print Receipt', font_size: 13, font_weight: 'bold', text_color: '#2563EB', width: matchParent(), text_alignment_horizontal: 'center' })],
+              max_lines: 1,
             }),
-            container({
-              width: weighted(1),
-              height: { type: 'fixed', value: 42 },
-              background: [new DivSolidBackground({ color: '#F1F5F9' })],
-              border: { corner_radius: 10 },
-              margins: { right: 8 },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: [
-                {
-                  log_id: 'handoff_copy',
-                  url: 'tools://clipboard/copy',
-                  payload: { options: { op: 'copy', text: '@{owner.last_payload_json}' }, output: { status: 'owner.clipboard_status' } },
-                },
-              ],
-              items: [new DivText({ text: 'Copy Data', font_size: 13, font_weight: 'bold', text_color: '#0F172A', width: matchParent(), text_alignment_horizontal: 'center' })],
+            new DivText({
+              text: expression('KES @{owner.cart_total}'),
+              font_size: 20,
+              font_weight: 'bold',
+              text_color: '#0F172A',
+              max_lines: 1,
             }),
-            container({
-              width: weighted(1),
-              height: { type: 'fixed', value: 42 },
-              background: [new DivSolidBackground({ color: '#0F172A' })],
-              border: { corner_radius: 10 },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: closeHandoffActions('handoff_done'),
-              items: [new DivText({ text: 'Done', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', width: matchParent(), text_alignment_horizontal: 'center' })],
-            }),
+          ],
+        }),
+        // Stacked so every label fits on a phone width without truncation
+        confirmButton('confirm_print_btn', 'Confirm & Print Receipt', '#2563EB', '#FFFFFF', [
+          ...confirmOrderActions('cnf_print'),
+          {
+            log_id: 'cnf_do_print',
+            url: 'tools://print/print',
+            payload: {
+              options: {
+                receipt:
+                  '@{owner.report_shop_name}\nOrder #@{owner.last_receipt_id}\nItems: @{toInteger(owner.cart_items)}\nTotal: KES @{owner.last_paid_total}\nPaid: @{owner.last_paid_method}',
+                align: 'left',
+                cut: 'true',
+              },
+              output: { status: 'owner.print_status' },
+            },
+          },
+          ...closeHandoffActions('cnf_print_done'),
+        ]),
+        confirmButton('confirm_qr_btn', 'Confirm & Transfer Receipt over QR', '#0F172A', '#FFFFFF', [
+          ...confirmOrderActions('cnf_qr'),
+          // The workspace's one Z-Report sheet, mounted on the hub: the cart reset does not
+          // touch `owner.show_z_sheet`, so the QR opens on top of the closed confirm modal.
+          ...openZReportActions('pos_z'),
+          ...closeHandoffActions('cnf_qr_done'),
+        ]),
+        confirmButton('confirm_only_btn', 'Confirm', '#16A34A', '#FFFFFF', [
+          ...confirmOrderActions('cnf_only'),
+          ...closeHandoffActions('cnf_only_done'),
+        ]),
+        // The way out: Cancel keeps the cart for later, Cancel & reset drops it. Neither writes
+        // an order record — the cart is in-card state until a Confirm commits it.
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          items: [
+            confirmButton(
+              'confirm_cancel_btn',
+              'Cancel',
+              '#F1F5F9',
+              '#334155',
+              [setVar('cnf_cancel_close', 'owner.show_handoff_modal', 'closed')],
+              true,
+            ),
+            container({ width: { type: 'fixed', value: 8 } }),
+            confirmButton(
+              'confirm_cancel_reset_btn',
+              'Cancel & reset',
+              '#FEE2E2',
+              '#B91C1C',
+              [setVar('cnf_reset_msg', 'owner.sale_status', 'Ticket cleared'), ...closeHandoffActions('cnf_reset')],
+              true,
+            ),
           ],
         }),
       ],
@@ -803,16 +1038,6 @@ const mainPosLayer = container({
         container({
           orientation: 'horizontal',
           width: matchParent(),
-          content_alignment_vertical: 'center',
-          margins: { top: 6, bottom: 12 },
-          items: [
-            new DivText({ text: expression('@{toInteger(owner.cart_items)} pcs • @{owner.pay_method}'), font_size: 13, font_weight: 'bold', text_color: '#64748B', width: weighted(1) }),
-            new DivText({ text: expression('KES @{owner.cart_total}'), font_size: 20, font_weight: 'bold', text_color: '#0F172A' }),
-          ],
-        }),
-        container({
-          orientation: 'horizontal',
-          width: matchParent(),
           items: [
             container({
               width: { type: 'fixed', value: 76 },
@@ -841,67 +1066,24 @@ const mainPosLayer = container({
               content_alignment_horizontal: 'center',
               content_alignment_vertical: 'center',
               actions: [
-                {
-                  log_id: 'charge_update_meta',
-                  url: 'local-db://op/db.update',
-                  payload: {
-                    collection: 'orders',
-                    id: '@{owner.cart_id}',
-                    data: {
-                      payment_method: '@{owner.pay_method}',
-                      shop_name: 'APEX Market',
-                      shop_terminal: 'POS-001',
-                      receipt_no: '#RCP-@{owner.cart_id}',
-                      created_at: "@{format_date(now(), 'MMM dd, HH:mm')}",
-                    },
-                  },
-                },
-                {
-                  log_id: 'charge_commit_order',
-                  url: 'local-db://op/db.commit',
-                  payload: { collection: 'orders', id: '@{owner.cart_id}', output: { status: 'owner.cart_status', total_display: 'owner.last_paid_total' } },
-                },
-                {
-                  log_id: 'charge_mark_paid',
-                  url: 'local-db://op/db.update',
-                  payload: { collection: 'orders', id: '@{owner.cart_id}', data: { status: 'paid' } },
-                },
-                {
-                  log_id: 'charge_pack_qr',
-                  url: 'local-db://op/doc.pack',
-                  payload: {
-                    collection: 'orders',
-                    id: '@{owner.cart_id}',
-                    chunk_bytes: 500,
-                    output: {
-                      id: 'owner.last_receipt_id',
-                      payload_json: 'owner.last_payload_json',
-                      checksum: 'owner.last_checksum',
-                      chunks_json: 'owner.last_chunks_json',
-                      chunk_count: 'owner.last_chunk_count',
-                    },
-                  },
-                },
-                {
-                  log_id: 'charge_generate_qr',
-                  url: 'tools://code-generate/generate',
-                  payload: {
-                    options: { content: '@{owner.last_payload_json}', format: 'qr', width: '360', height: '360' },
-                    output: { uri: 'owner.last_qr_uri', status: 'owner.qr_status' },
-                  },
-                },
-                {
-                  log_id: 'charge_refresh_sales',
-                  url: 'local-db://op/db.query',
-                  payload: {
-                    ...salesList(),
-                    output: { _json: 'owner.sales_json', _count: 'owner.sales_count' },
-                  },
-                },
-                setVar('charge_paid_method', 'owner.last_paid_method', expression('@{owner.pay_method}')),
-                setVar('charge_paid_total', 'owner.last_paid_total', expression('@{owner.cart_total}')),
-                setVar('charge_sale_status', 'owner.sale_status', expression("@{'Paid KES ' + owner.cart_total + ' via ' + owner.pay_method}")),
-                setVar('charge_open_handoff', 'owner.show_handoff_modal', 'open'),
+                // Charge only opens the confirm modal: the receipt is stamped, committed and
+                // paid by `confirmOrderActions` once the operator has reviewed it.
+                setVar('charge_clear_err', 'user.engine_error', ''),
+                setVar(
+                  'charge_set_time',
+                  'owner.confirm_time',
+                  expression("@{format_date(now(), 'MMM dd, HH:mm')}"),
+                ),
+                setVar(
+                  'charge_open_confirm',
+                  'owner.show_handoff_modal',
+                  expression("@{owner.cart_items > 0 ? 'open' : 'closed'}"),
+                ),
+                setVar(
+                  'charge_empty_status',
+                  'owner.sale_status',
+                  expression("@{owner.cart_items > 0 ? 'Review receipt to confirm' : 'Add an item first'}"),
+                ),
               ],
               items: [new DivText({ text: expression('Charge KES @{owner.cart_total}'), font_size: 15, font_weight: 'bold', text_color: '#FFFFFF', width: matchParent(), text_alignment_horizontal: 'center' })],
             }),

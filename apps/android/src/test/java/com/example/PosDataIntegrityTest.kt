@@ -9,6 +9,7 @@ import engine.db.OpResult
 import engine.db.SchemaOps
 import engine.db.WorkspaceDatabase
 import engine.db.WorkspaceDriverFactory
+import engine.db.QueryFilter
 import engine.db.WorkspaceManager
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -16,6 +17,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -187,6 +189,62 @@ class PosDataIntegrityTest {
         assertTrue("append_child returned ${second::class.simpleName}", second is OpResult.Row)
         val lines = registry.rows(db, "owner_pos", "order_lines").mapNotNull { it.text("sku") }
         assertTrue("both lines must be written: $lines", lines.containsAll(listOf("6161105421405", "6161113781843")))
+    }
+
+    private fun engineStock(engine: ApexKitDatabaseEngine, sku: String): Double? =
+        engine.queryRecords("inventory", listOf(QueryFilter("sku", "=", sku)), limit = 1)
+            .firstOrNull()?.data?.get("stock")?.jsonPrimitive?.doubleOrNull
+
+    private fun commitOrder(registry: EngineRegistry, db: WorkspaceDatabase, orderId: String): OpResult =
+        registry.execute("db.commit", db, "owner_pos", buildJsonObject {
+            put("collection", "orders")
+            put("id", orderId)
+        })
+
+    @Test
+    fun `a commit applies the balance rule once and a second commit is refused`() = withKiosk { registry, db, engine ->
+        // `LAT-01` seeds at 24 and `order_lines` declares the balance rule (inventory.stock at
+        // sku, min 0, applied on commit), so the delta can only move inside the commit.
+        assertEquals(24.0, engineStock(engine, "LAT-01"))
+        val orderId = newOrder(registry, db)
+        assertTrue(appendLine(registry, db, orderId, "LAT-01", 3) is OpResult.Row)
+        // Appending checks the ceiling but does not move the balance.
+        assertEquals(24.0, engineStock(engine, "LAT-01"))
+
+        val first = runCatching { commitOrder(registry, db, orderId) }
+        assertTrue("commit failed: ${first.exceptionOrNull()?.message}", first.isSuccess)
+        assertEquals(21.0, engineStock(engine, "LAT-01"))
+
+        // `editable_status: ['draft']` refuses the second commit, so the balance cannot move twice.
+        val again = runCatching { commitOrder(registry, db, orderId) }
+        assertTrue(
+            "second commit must be refused: ${again.exceptionOrNull()?.message}",
+            again.exceptionOrNull()?.message?.contains("no longer change") == true,
+        )
+        assertEquals(21.0, engineStock(engine, "LAT-01"))
+    }
+
+    @Test
+    fun `a rejected commit leaves the earlier lines' balance untouched`() = withKiosk { registry, db, engine ->
+        val orderId = newOrder(registry, db)
+        assertTrue(appendLine(registry, db, orderId, "LAT-01", 2) is OpResult.Row)
+        assertTrue(appendLine(registry, db, orderId, "TEA-01", 2) is OpResult.Row)
+
+        // Ran out between cart and confirm: the write checks already passed, so only the
+        // commit-time rule can catch this now.
+        val tea = engine.queryRecords("inventory", listOf(QueryFilter("sku", "=", "TEA-01")), limit = 1).first()
+        engine.updateRecord("inventory", tea.id, buildJsonObject { put("stock", 1) })
+        val before = engineStock(engine, "LAT-01")
+
+        val failure = runCatching { commitOrder(registry, db, orderId) }.exceptionOrNull()
+        assertNotNull("the commit must fail on the second line", failure)
+        assertTrue(
+            "unexpected reason: ${failure?.message}",
+            failure?.message?.contains("Only 1 left") == true,
+        )
+        // One transaction for every delta: line #1's sku was valid and must not have moved.
+        assertEquals(before, engineStock(engine, "LAT-01"))
+        assertEquals(1.0, engineStock(engine, "TEA-01"))
     }
 
     @Test

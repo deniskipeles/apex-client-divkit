@@ -32,6 +32,7 @@ import {
   WorkspaceBundleError,
   decodeUploadEnvelope,
   injectWorkspaceControls,
+  packWorkspaceDocument,
   packWorkspaceUpload,
 } from '../shared/workspace-bundle'
 
@@ -1408,6 +1409,43 @@ async function schemaDocument(uid: string, schemaId: string) {
   return { schema, document: await readJson(schema) }
 }
 
+/**
+ * Re-scans a stored version and reports the controls that will be stamped on it.
+ *
+ * The upload scan is a one-off answer about a zip that is no longer on the server; this reads
+ * what is actually stored, so an operator can confirm the tree the gateway will serve (and the
+ * licence it will attach) before a handset installs it.
+ */
+async function schemaStructure(settings: Settings, uid: string, schemaId: string) {
+  const { schema, document } = await schemaDocument(uid, schemaId)
+  const app = await requireApp(uid)
+  const structure = packWorkspaceDocument(encoder.encode(document)).structure
+  const controls = injectWorkspaceControls(document, {
+    uid: app.uid,
+    manifestId: app.manifestId,
+    expiresAt: app.expiresAt,
+    plan: app.plan,
+    issuedAt: app.publishedAt ?? app.createdAt,
+    baseUrl: `${settings.publicUrl}/api/workspaces`,
+    slug: app.uid,
+  })
+  const stamped = JSON.parse(controls) as { manifest?: { access?: unknown } }
+  const sealed = Boolean(
+    app.workspaceKey ? workspaceKeyFrom(app.workspaceKey) : workspaceKeyFrom(settings.workspaceKey),
+  )
+  return {
+    schema,
+    structure,
+    published: app.schemaId === schema.id && app.verified,
+    access: stamped.manifest?.access ?? null,
+    served: {
+      index: `${settings.publicUrl}${urlsFor(app).index}`,
+      bin: sealed ? `${settings.publicUrl}${urlsFor(app).bin}` : null,
+    },
+    status: appStatus(app, new Date()),
+  }
+}
+
 // --- webhooks ---------------------------------------------------------------------------------
 
 async function addWebhookRecord(uid: string, input: { url?: unknown; events?: unknown; secret?: unknown }) {
@@ -1504,9 +1542,26 @@ async function resolvePublished(slug: string) {
   return { app, schema }
 }
 
-async function workspaceDocument(slug: string) {
+/**
+ * The served bundle for a published version, with the workbook's controls stamped on it.
+ *
+ * A zip is unpacked once at upload; both surfaces then carry the licence the app row holds now,
+ * never the one the archive claimed — the dev `index.json` exactly like the sealed `workspace.bin`,
+ * so an expired or re-pointed workspace cannot be installed from the plaintext path instead.
+ */
+async function workspaceDocument(settings: Settings, slug: string) {
   const { app, schema } = await resolvePublished(slug)
-  return { app, schema, document: await readJson(schema), etag: `"${schema.sha256}"` }
+  const document = injectWorkspaceControls(await readJson(schema), {
+    uid: app.uid,
+    manifestId: app.manifestId,
+    expiresAt: app.expiresAt,
+    plan: app.plan,
+    // Stable, or every read would stamp different bytes and the document could never answer 304.
+    issuedAt: app.publishedAt ?? app.createdAt,
+    baseUrl: `${settings.publicUrl}/api/workspaces`,
+    slug: app.uid,
+  })
+  return { app, schema, document, etag: `"${sha256Hex(document)}"` }
 }
 
 async function workspaceBin(settings: Settings, slug: string) {
@@ -1530,7 +1585,14 @@ async function workspaceBin(settings: Settings, slug: string) {
     baseUrl: `${settings.publicUrl}/api/workspaces`,
     slug: app.uid,
   })
-  return { app, schema, bin: await sealWorkspaceBin(controlled, key), etag: `"${sha256Hex(controlled)}"` }
+  // The container's digest is namespaced: the plaintext `index.json` now serves the same stamped
+  // document, and two representations of one bundle must not answer each other's ETag.
+  return {
+    app,
+    schema,
+    bin: await sealWorkspaceBin(controlled, key),
+    etag: `"${sha256Hex(`apxw:${controlled}`)}"`,
+  }
 }
 
 async function workspaceShare(settings: Settings, slug: string) {
@@ -2175,7 +2237,8 @@ app.get('/api/workspaces', catalogue)
 app.get('/api/workspaces/index.json', catalogue)
 
 app.get('/api/workspaces/:slug/index.json', async (c) => {
-  const { document, etag, schema } = await workspaceDocument(c.req.param('slug'))
+  const { settings } = await contextFor(c)
+  const { document, etag, schema } = await workspaceDocument(settings, c.req.param('slug'))
   if (etagMatches(c, etag)) return c.body(null, 304, withCors({ etag }))
   return c.body(
     document,
@@ -2214,7 +2277,8 @@ app.get('/api/workspaces/:slug/share', async (c) => {
 
 // `/api/workspaces/<slug>` is the workspace view: the document plus its ETag.
 app.get('/api/workspaces/:slug', async (c) => {
-  const { document, etag } = await workspaceDocument(c.req.param('slug'))
+  const { settings } = await contextFor(c)
+  const { document, etag } = await workspaceDocument(settings, c.req.param('slug'))
   return c.body(document, 200, withCors({ 'content-type': JSON_TYPE, etag }))
 })
 
@@ -2318,6 +2382,13 @@ app.post('/api/apps/:uid/schemas', async (c) => {
   const { schema, structure, notify: fanOut } = await publishSchemaRecord(base, c.req.param('uid'), upload)
   await notify(fanOut)
   return c.json({ ...schema, structure }, 201)
+})
+
+app.get('/api/apps/:uid/schemas/:schemaId/structure', async (c) => {
+  const caller = await workspaceCaller(c)
+  assertOwns(caller, await requireApp(c.req.param('uid')))
+  const { settings } = await contextFor(c)
+  return c.json(await schemaStructure(settings, c.req.param('uid'), c.req.param('schemaId')))
 })
 
 app.get('/api/apps/:uid/schemas/:schemaId/download', async (c) => {

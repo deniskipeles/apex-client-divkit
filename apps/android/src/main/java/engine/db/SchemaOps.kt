@@ -1,5 +1,6 @@
 package engine.db
 
+import engine.db.models.BalanceRule
 import engine.db.models.CanonicalView
 import engine.db.models.CollectionSchema
 import engine.db.models.FieldType
@@ -126,13 +127,107 @@ object SchemaOps {
      * This is the only place totals are produced, so a card can never drift from the rows.
      */
     fun commit(engine: ApexKitDatabaseEngine, collection: String, id: String): Map<String, Any?> {
-        val values = recompute(engine, collection, id, enforceCommitRules = true)
         val col = engine.getCollection(collection) ?: error("Collection '$collection' not found")
-        val status = col.schema?.aggregates?.mapNotNull { it.commit_status }?.firstOrNull()
-        if (status != null) {
-            engine.updateRecord(collection, id, buildJsonObject { put("status", status) })
+        val schema = col.schema ?: CollectionSchema()
+        // The roll-ups, every linked balance delta and the status write are one transaction: a
+        // rule that rejects the second child must leave the first child's balance untouched.
+        engine.driver.beginTransaction()
+        try {
+            val values = recompute(engine, collection, id, enforceCommitRules = true)
+            applyBalancesOnCommit(engine, schema, id)
+            val status = schema.aggregates.mapNotNull { it.commit_status }.firstOrNull()
+            if (status != null) {
+                engine.updateRecord(collection, id, buildJsonObject { put("status", status) })
+            }
+            engine.driver.setTransactionSuccessful()
+            return values + (status?.let { mapOf("status" to it) } ?: emptyMap())
+        } finally {
+            engine.driver.endTransaction()
         }
-        return values + (status?.let { mapOf("status" to it) } ?: emptyMap())
+    }
+
+    /**
+     * Applies each declared balance delta for a committing header.
+     *
+     * A child row holds a merge key (a sku, a seat number, an account) rather than the target
+     * record's id, and the engine has no loop action, so the delta can only be applied here —
+     * inside the commit transaction, once, from the children that survived the write checks.
+     */
+    private fun applyBalancesOnCommit(
+        engine: ApexKitDatabaseEngine,
+        parentSchema: CollectionSchema,
+        parentId: String
+    ) {
+        for (agg in parentSchema.aggregates) {
+            val childAppend = engine.getCollection(agg.target)?.schema?.append ?: continue
+            val rule = childAppend.balance ?: continue
+            if (!rule.apply_on_commit) continue
+
+            val children = engine.queryRecords(
+                agg.target,
+                listOf(QueryFilter(agg.foreign_field, "=", parentId)),
+                limit = 1000
+            )
+            for (child in children) {
+                val key = child.data[childAppend.merge_key]?.jsonPrimitive?.contentOrNull ?: continue
+                val delta = child.data[childAppend.quantity_field]?.jsonPrimitive?.doubleOrNull ?: continue
+                if (delta <= 0.0) continue
+
+                val target = engine.queryRecords(
+                    rule.collection,
+                    listOf(QueryFilter(rule.match_field, "=", key)),
+                    limit = 1
+                ).firstOrNull() ?: error("No '${rule.collection}' record matches ${rule.match_field}='$key'")
+
+                val current = target.data[rule.value_field]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                val next = if (rule.mode.equals("increment", ignoreCase = true)) {
+                    current + delta
+                } else {
+                    current - delta
+                }
+                rule.min?.let { lower ->
+                    if (next < lower) error(balanceMessage(rule, current - lower, key))
+                }
+                rule.max?.let { upper ->
+                    if (next > upper) error(balanceMessage(rule, upper - current, key))
+                }
+                val value: Number = if (next == next.toLong().toDouble()) next.toLong() else next
+                engine.updateRecord(rule.collection, target.id, buildJsonObject { put(rule.value_field, value) })
+            }
+        }
+    }
+
+    /** The workspace's own wording for a rejected delta, with `{available}` and `{key}` filled. */
+    private fun balanceMessage(rule: BalanceRule, available: Double, key: String): String {
+        val template = rule.message ?: "Value exceeds limit ({available} available for '{key}')"
+        return template.replace("{available}", trim(available)).replace("{key}", key)
+    }
+
+    /** Rejects an append / quantity that would take the linked balance out of its bounds. */
+    private fun checkBalance(
+        engine: ApexKitDatabaseEngine,
+        rule: BalanceRule,
+        key: String,
+        delta: Double
+    ) {
+        if (!rule.enforce_on_write) return
+        val row = engine.queryRecords(
+            rule.collection,
+            listOf(QueryFilter(rule.match_field, "=", key)),
+            limit = 1
+        ).firstOrNull() ?: return
+        val current = row.data[rule.value_field]?.jsonPrimitive?.doubleOrNull ?: return
+        val projected = if (rule.mode.equals("increment", ignoreCase = true)) {
+            current + delta
+        } else {
+            current - delta
+        }
+        rule.min?.let { lower ->
+            if (projected < lower) error(balanceMessage(rule, current - lower, key))
+        }
+        rule.max?.let { upper ->
+            if (projected > upper) error(balanceMessage(rule, upper - current, key))
+        }
     }
 
     /** Writes the declared roll-ups without changing the record's status. */
@@ -247,7 +342,7 @@ object SchemaOps {
 
     /**
      * Appends a row to a declared child list: merges by the schema's merge key, sums the
-     * quantity, enforces the declared stock ceiling, then recomputes the parent roll-ups.
+     * quantity, enforces the declared balance rule, then recomputes the parent roll-ups.
      */
     fun appendChild(
         engine: ApexKitDatabaseEngine,
@@ -272,17 +367,7 @@ object SchemaOps {
         val existing = siblings.firstOrNull { it.data[rule.merge_key]?.jsonPrimitive?.contentOrNull == key }
         val requested = (existing?.data?.get(rule.quantity_field)?.jsonPrimitive?.doubleOrNull?.toInt() ?: 0) + quantity
 
-        rule.stock?.let { guard ->
-            val stockRow = engine.queryRecords(
-                guard.collection,
-                listOf(QueryFilter(guard.match_field, "=", key)),
-                limit = 1
-            ).firstOrNull()
-            val available = stockRow?.data?.get(guard.stock_field)?.jsonPrimitive?.doubleOrNull?.toInt()
-            if (available != null && requested > available) {
-                error("Only $available left — quantity unchanged")
-            }
-        }
+        rule.balance?.let { checkBalance(engine, it, key, requested.toDouble()) }
 
         requireEditableParent(engine, rule.parent, parentId)
 
@@ -332,7 +417,7 @@ object SchemaOps {
             limit = 1
         ).firstOrNull()?.data?.get("status")?.jsonPrimitive?.contentOrNull ?: return
         if (status !in editable) {
-            error("This order is ${status.lowercase()} and can no longer change")
+            error("This record is ${status.lowercase()} and can no longer change")
         }
     }
 
@@ -355,14 +440,7 @@ object SchemaOps {
             return ChildWrite(parentId, childId, child.data, recompute(engine, rule.parent, parentId), child.data.toString())
         }
         val key = child.data[rule.merge_key]?.jsonPrimitive?.contentOrNull
-        rule.stock?.let { guard ->
-            val available = engine.queryRecords(
-                guard.collection,
-                listOf(QueryFilter(guard.match_field, "=", key ?: "")),
-                limit = 1
-            ).firstOrNull()?.data?.get(guard.stock_field)?.jsonPrimitive?.doubleOrNull?.toInt()
-            if (available != null && quantity > available) error("Only $available left — quantity unchanged")
-        }
+        rule.balance?.let { checkBalance(engine, it, key.orEmpty(), quantity.toDouble()) }
         engine.updateRecord(collection, childId, buildJsonObject { put(rule.quantity_field, quantity) })
         val stored = engine.queryRecords(collection, listOf(QueryFilter("id", "=", childId)), limit = 1)
             .firstOrNull()?.data ?: child.data

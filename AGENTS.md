@@ -501,7 +501,7 @@ answer (`GET /api/health` → `status`, `runtime`, `collections`, `binKeyConfigu
 | Router | hand-written segment matching | Hono from `https://esm.sh/hono@4.6.14` |
 | Crypto | hand-rolled SHA-256 + a `$wasm` AES module | `node:crypto` + `@noble/ciphers` |
 | gzip | `$zip`'s deflate + a hand-written gzip header | `fflate` |
-| Tests | 50 vitest unit tests + a stubbed smoke test | `v2/e2e.mjs`, 56 checks on a real binary |
+| Tests | 50 vitest unit tests + a stubbed smoke test | `v2/e2e.mjs`, 96 checks on a real binary |
 
 v2 is the target for new work; v1 stays until every deployment runs the newer binary.
 
@@ -544,6 +544,21 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   beats `APEX_WORKSPACE_KEY`. v1 seals through `@apex/workspace-bin` (WebCrypto), v2 through
   `@noble/ciphers`; `v2/e2e.mjs` decrypts the served bytes with the shared package, which is the
   same implementation the dev-server and the worker use.
+- **Both served surfaces carry the controls, not just the sealed one.** `injectWorkspaceControls`
+  stamps `manifest.access` / `manifest.id` / `manifest.urls.updates` from the **app row** on read,
+  and `workspaceDocument` (the dev plaintext `index.json`) applies it exactly like `workspaceBin`:
+  a dev handset installs the plaintext bundle, so an archive's own expiry would otherwise be the
+  one the device enforces. The two ETags are therefore namespaced (`apxw:<stamped>` for the bin) —
+  two representations of one bundle must not answer each other's `If-None-Match`. E2E compares the
+  served document with `withoutControls(...)`, and pins the row expiry reaching `index.json`.
+- **The upload is a zip of the workspace folder.** `shared/workspace-bundle.ts#packWorkspaceUpload`
+  strips a wrapping directory, ignores build noise, refuses paths outside the root and fails with
+  `data.issues` on a tree with no readable `workspace.json`, no hub card or an unreadable card; the
+  dashboard's upload dialog runs the same function in the browser so preview and `422` agree. A
+  packed single `.json` is still accepted (warned: its tree was not verified).
+  `GET /api/apps/:uid/schemas/:id/structure` re-scans a **stored** version and answers its tree,
+  the controls that will be stamped and the two install links — the App Studio version row's
+  `structure` action renders it, so publishing is not blind.
 - Accounts are **ApexKit users**, and v2 keeps none of that machinery: the dashboard posts to
   ApexKit's `/api/v1/auth/login` itself (the SPA is served by ApexKit, so it is same-origin), keeps
   the JWT and sends `Authorization: Bearer`, and `req.auth` is ApexKit's verified identity. There is
@@ -609,7 +624,7 @@ pnpm apexkit:fetch
 bash apps/gateway/v1/scripts/apexkit-dev.sh   # ApexKit :8090, data in apps/gateway/.data
 pnpm -C apps/gateway run v2:deploy            # collections + gateway.ts (GATEWAY_SCRIPT_NAME picks the name)
 pnpm -C apps/gateway run v2:check             # tsc --noEmit over the single file
-pnpm -C apps/gateway run v2:e2e               # its own ApexKit on :8092, 56 checks
+pnpm -C apps/gateway run v2:e2e               # its own ApexKit on :8092, 96 checks
 pnpm -C apps/gateway run dev                  # ApexKit + deploy v2 + Vite :3100 (HMR)
 pnpm -C apps/gateway run dev:v1               # the same loop against the v1 function
 pnpm -C apps/gateway run preview              # vite build + vite preview of dist/client :3100

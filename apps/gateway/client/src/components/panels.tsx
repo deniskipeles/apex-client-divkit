@@ -3,6 +3,7 @@ import { Download, Eye, ShieldCheck, ShieldX, Trash2 } from 'lucide-react'
 import { apiUrl, session, type Api, type AppDetail, type SchemaRecord, type WebhookEndpoint } from '../api'
 import { Badge, Button, Card, Field, Modal, TextArea, TextInput } from './ui'
 import { BundleInspectorModal } from './BundleUploadModal'
+import { BundleStructureModal } from './BundleStructureModal'
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
@@ -42,6 +43,7 @@ export function VersionsTable({
   onError: (message: string) => void
 }) {
   const [inspecting, setInspecting] = useState<SchemaRecord | null>(null)
+  const [verifying, setVerifying] = useState<SchemaRecord | null>(null)
   const [rejecting, setRejecting] = useState<SchemaRecord | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -129,6 +131,7 @@ export function VersionsTable({
                           schema={schema}
                           published={published}
                           onInspect={() => setInspecting(schema)}
+                          onStructure={() => setVerifying(schema)}
                           onDownload={() => void download(schema)}
                           onVerify={() =>
                             act(() => api.verify(app.app.uid, schema.id), `v${schema.version} verified and published`)
@@ -171,6 +174,7 @@ export function VersionsTable({
                       schema={schema}
                       published={published}
                       onInspect={() => setInspecting(schema)}
+                      onStructure={() => setVerifying(schema)}
                       onDownload={() => void download(schema)}
                       onVerify={() =>
                         act(() => api.verify(app.app.uid, schema.id), `v${schema.version} verified and published`)
@@ -188,6 +192,20 @@ export function VersionsTable({
           </ul>
         </>
       )}
+
+      <BundleStructureModal
+        open={Boolean(verifying)}
+        api={api}
+        uid={app.app.uid}
+        schema={verifying}
+        canPublish
+        onClose={() => setVerifying(null)}
+        onPublish={async (schema) => {
+          await api.verify(app.app.uid, schema.id)
+          onDone(`v${schema.version} verified and published`)
+        }}
+        onError={onError}
+      />
 
       <BundleInspectorModal
         open={Boolean(inspecting)}
@@ -242,6 +260,7 @@ function VersionActions({
   schema,
   published,
   onInspect,
+  onStructure,
   onDownload,
   onVerify,
   onReject,
@@ -250,6 +269,7 @@ function VersionActions({
   schema: SchemaRecord
   published: boolean
   onInspect: () => void
+  onStructure: () => void
   onDownload: () => void
   onVerify: () => void
   onReject: () => void
@@ -259,6 +279,14 @@ function VersionActions({
     <div className="flex flex-wrap items-center gap-1">
       <Button size="sm" variant="ghost" onClick={onInspect} aria-label={`inspect ${schema.version}`}>
         <Eye size={13} /> inspect
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={onStructure}
+        aria-label={`verify the structure of ${schema.version}`}
+      >
+        <ShieldCheck size={13} /> structure
       </Button>
       <Button size="sm" variant="ghost" onClick={onDownload} aria-label={`download ${schema.version}`}>
         <Download size={13} /> download

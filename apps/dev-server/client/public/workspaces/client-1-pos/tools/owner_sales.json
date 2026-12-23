@@ -1671,7 +1671,7 @@
               "type": "container",
               "actions": [
                 {
-                  "log_id": "z_clr_qr_0",
+                  "log_id": "sales_z_clr_qr_0",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1682,7 +1682,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_1",
+                  "log_id": "sales_z_clr_qr_1",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1693,7 +1693,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_2",
+                  "log_id": "sales_z_clr_qr_2",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1704,7 +1704,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_3",
+                  "log_id": "sales_z_clr_qr_3",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1715,7 +1715,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_4",
+                  "log_id": "sales_z_clr_qr_4",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1726,7 +1726,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_5",
+                  "log_id": "sales_z_clr_qr_5",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1737,7 +1737,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_6",
+                  "log_id": "sales_z_clr_qr_6",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1748,7 +1748,7 @@
                   }
                 },
                 {
-                  "log_id": "z_clr_qr_7",
+                  "log_id": "sales_z_clr_qr_7",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1759,7 +1759,7 @@
                   }
                 },
                 {
-                  "log_id": "z_reset_qr_idx",
+                  "log_id": "sales_z_reset_qr_idx",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1770,7 +1770,7 @@
                   }
                 },
                 {
-                  "log_id": "z_reset_chunks",
+                  "log_id": "sales_z_reset_chunks",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1781,7 +1781,7 @@
                   }
                 },
                 {
-                  "log_id": "z_reset_chunk_count",
+                  "log_id": "sales_z_reset_chunk_count",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1792,7 +1792,7 @@
                   }
                 },
                 {
-                  "log_id": "z_enable_auto_swap",
+                  "log_id": "sales_z_enable_auto_swap",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1803,7 +1803,7 @@
                   }
                 },
                 {
-                  "log_id": "z_sync_shop_name",
+                  "log_id": "sales_z_sync_shop_name",
                   "url": "local-db://op/db.update",
                   "payload": {
                     "collection": "orders",
@@ -1814,7 +1814,7 @@
                   }
                 },
                 {
-                  "log_id": "z_pack_receipt",
+                  "log_id": "sales_z_pack_receipt",
                   "url": "local-db://op/doc.pack",
                   "payload": {
                     "collection": "orders",
@@ -1829,7 +1829,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_0",
+                  "log_id": "sales_z_gen_qr_0",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1848,7 +1848,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_1",
+                  "log_id": "sales_z_gen_qr_1",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1866,7 +1866,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_2",
+                  "log_id": "sales_z_gen_qr_2",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1884,7 +1884,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_3",
+                  "log_id": "sales_z_gen_qr_3",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1902,7 +1902,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_4",
+                  "log_id": "sales_z_gen_qr_4",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1920,7 +1920,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_5",
+                  "log_id": "sales_z_gen_qr_5",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1938,7 +1938,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_6",
+                  "log_id": "sales_z_gen_qr_6",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1956,7 +1956,7 @@
                   }
                 },
                 {
-                  "log_id": "z_gen_qr_7",
+                  "log_id": "sales_z_gen_qr_7",
                   "url": "tools://code-generate/generate",
                   "payload": {
                     "options": {
@@ -1974,7 +1974,7 @@
                   }
                 },
                 {
-                  "log_id": "z_report_push",
+                  "log_id": "sales_z_report_push",
                   "url": "tools://push/send_alert",
                   "payload": {
                     "options": {
@@ -1990,7 +1990,7 @@
                   }
                 },
                 {
-                  "log_id": "z_sheet_open",
+                  "log_id": "sales_z_sheet_open",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -2897,439 +2897,6 @@
       "visibility": "@{owner.show_report_info_modal == 'open' ? 'visible' : 'gone'}",
       "width": {
         "type": "match_parent"
-      }
-    },
-    {
-      "type": "custom",
-      "id": "z_report_bottom_sheet",
-      "custom_type": "bottom_sheet",
-      "custom_props": {
-        "visible": "@{owner.show_z_sheet == 'open'}",
-        "title": "Z-Report · Receipt Transfer QR",
-        "body": [
-          {
-            "type": "container",
-            "items": [
-              {
-                "type": "container",
-                "background": [
-                  {
-                    "type": "solid",
-                    "color": "#0F172A"
-                  }
-                ],
-                "border": {
-                  "corner_radius": 14,
-                  "border": {
-                    "corner_radius": 14
-                  }
-                },
-                "items": [
-                  {
-                    "type": "text",
-                    "font_size": 16,
-                    "font_weight": "bold",
-                    "max_lines": 1,
-                    "text": "@{(owner.sel_receipt_id != '' ? owner.sel_receipt_id : 'Order #' + owner.sel_order_id) + ' • KES ' + owner.sel_amount}",
-                    "text_color": "#FFFFFF"
-                  },
-                  {
-                    "type": "text",
-                    "font_size": 12,
-                    "margins": {
-                      "top": 3
-                    },
-                    "max_lines": 2,
-                    "text": "@{owner.report_shop_name + ' • ' + owner.report_location + ' • Attendant: ' + owner.report_attendant}",
-                    "text_color": "#CBD5E1"
-                  },
-                  {
-                    "type": "text",
-                    "font_size": 11,
-                    "margins": {
-                      "top": 4
-                    },
-                    "max_lines": 1,
-                    "text": "@{(toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) >= 2 ? 'Multi-chunk transfer • 600ms direct swap (' + toString((toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count))) + ' QRs)' : 'Single QR transfer • Static'}",
-                    "text_color": "#38BDF8"
-                  }
-                ],
-                "orientation": "vertical",
-                "paddings": {
-                  "top": 12,
-                  "bottom": 12,
-                  "left": 14,
-                  "right": 14
-                },
-                "width": {
-                  "type": "match_parent"
-                }
-              },
-              {
-                "type": "container",
-                "background": [
-                  {
-                    "type": "solid",
-                    "color": "#FFFFFF"
-                  }
-                ],
-                "border": {
-                  "corner_radius": 16,
-                  "stroke": {
-                    "color": "@{(toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) >= 2 ? '#3B82F6' : '#CBD5E1'}",
-                    "width": 2
-                  },
-                  "border": {
-                    "corner_radius": 16
-                  }
-                },
-                "content_alignment_horizontal": "center",
-                "content_alignment_vertical": "center",
-                "height": {
-                  "type": "fixed",
-                  "value": 280
-                },
-                "items": [
-                  {
-                    "type": "image",
-                    "height": {
-                      "type": "match_parent"
-                    },
-                    "image_url": "@{owner.z_qr_0 == '' ? '' : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 0 ? owner.z_qr_0 : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 1 ? owner.z_qr_1 : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 2 ? owner.z_qr_2 : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 3 ? owner.z_qr_3 : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 4 ? owner.z_qr_4 : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 5 ? owner.z_qr_5 : ((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) == 6 ? owner.z_qr_6 : owner.z_qr_7)))))))}",
-                    "preload_required": true,
-                    "scale": "fit",
-                    "visibility": "@{owner.z_qr_0 != '' ? 'visible' : 'gone'}",
-                    "width": {
-                      "type": "match_parent"
-                    }
-                  },
-                  {
-                    "type": "image",
-                    "height": {
-                      "type": "fixed",
-                      "value": 72
-                    },
-                    "image_url": "icons://native/qr",
-                    "scale": "fit",
-                    "tint_color": "#64748B",
-                    "visibility": "@{owner.z_qr_0 == '' ? 'visible' : 'gone'}",
-                    "width": {
-                      "type": "fixed",
-                      "value": 72
-                    }
-                  }
-                ],
-                "margins": {
-                  "top": 12
-                },
-                "orientation": "vertical",
-                "width": {
-                  "type": "match_parent"
-                }
-              },
-              {
-                "type": "container",
-                "items": [
-                  {
-                    "type": "text",
-                    "font_size": 13,
-                    "font_weight": "bold",
-                    "text": "@{'QR ' + toString((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) + 1) + ' of ' + toString((toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) > 0 ? (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) : 1) + ' • Chunks: ' + toString(toInteger(owner.z_chunk_count))}",
-                    "text_alignment_horizontal": "center",
-                    "text_color": "#F8FAFC"
-                  },
-                  {
-                    "type": "text",
-                    "font_size": 11,
-                    "margins": {
-                      "top": 3
-                    },
-                    "max_lines": 2,
-                    "text": "@{'Checksum: ' + owner.z_checksum + ' • Alert: ' + owner.push_status}",
-                    "text_alignment_horizontal": "center",
-                    "text_color": "#94A3B8"
-                  }
-                ],
-                "margins": {
-                  "top": 10,
-                  "bottom": 10
-                },
-                "orientation": "vertical",
-                "paddings": {
-                  "left": 4,
-                  "right": 4
-                },
-                "width": {
-                  "type": "match_parent"
-                }
-              },
-              {
-                "type": "container",
-                "items": [
-                  {
-                    "type": "container",
-                    "actions": [
-                      {
-                        "log_id": "z_qr_prev",
-                        "typed": {
-                          "type": "set_variable",
-                          "value": {
-                            "type": "integer",
-                            "value": "@{(toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) > 0 ? toInteger(((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) + (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) - 1) % (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count))) : 0}"
-                          },
-                          "variable_name": "owner.z_qr_index"
-                        }
-                      }
-                    ],
-                    "background": [
-                      {
-                        "type": "solid",
-                        "color": "#1E293B"
-                      }
-                    ],
-                    "border": {
-                      "corner_radius": 10,
-                      "border": {
-                        "corner_radius": 10
-                      }
-                    },
-                    "content_alignment_horizontal": "center",
-                    "content_alignment_vertical": "center",
-                    "height": {
-                      "type": "fixed",
-                      "value": 38
-                    },
-                    "items": [
-                      {
-                        "type": "text",
-                        "font_size": 12,
-                        "font_weight": "bold",
-                        "text": "← Prev",
-                        "text_alignment_horizontal": "center",
-                        "text_color": "#F8FAFC"
-                      }
-                    ],
-                    "width": {
-                      "type": "match_parent",
-                      "weight": 1
-                    }
-                  },
-                  {
-                    "type": "container",
-                    "width": {
-                      "type": "fixed",
-                      "value": 8
-                    }
-                  },
-                  {
-                    "type": "container",
-                    "actions": [
-                      {
-                        "log_id": "z_qr_toggle_auto_swap",
-                        "typed": {
-                          "type": "set_variable",
-                          "value": {
-                            "type": "string",
-                            "value": "@{owner.z_auto_swap == 'on' ? 'off' : 'on'}"
-                          },
-                          "variable_name": "owner.z_auto_swap"
-                        }
-                      }
-                    ],
-                    "background": [
-                      {
-                        "type": "solid",
-                        "color": "@{owner.z_auto_swap == 'on' ? '#F59E0B' : '#2563EB'}"
-                      }
-                    ],
-                    "border": {
-                      "corner_radius": 10,
-                      "border": {
-                        "corner_radius": 10
-                      }
-                    },
-                    "content_alignment_horizontal": "center",
-                    "content_alignment_vertical": "center",
-                    "height": {
-                      "type": "fixed",
-                      "value": 38
-                    },
-                    "items": [
-                      {
-                        "type": "text",
-                        "font_size": 12,
-                        "font_weight": "bold",
-                        "text": "@{owner.z_auto_swap == 'on' ? 'Pause Swap' : 'Auto 600ms'}",
-                        "text_alignment_horizontal": "center",
-                        "text_color": "#FFFFFF"
-                      }
-                    ],
-                    "width": {
-                      "type": "match_parent",
-                      "weight": 1.2
-                    }
-                  },
-                  {
-                    "type": "container",
-                    "width": {
-                      "type": "fixed",
-                      "value": 8
-                    }
-                  },
-                  {
-                    "type": "container",
-                    "actions": [
-                      {
-                        "log_id": "z_qr_next",
-                        "typed": {
-                          "type": "set_variable",
-                          "value": {
-                            "type": "integer",
-                            "value": "@{(toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) > 0 ? toInteger(((toInteger(owner.z_qr_index) < (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count)) ? toInteger(owner.z_qr_index) : 0) + 1) % (toInteger(owner.z_chunk_count) > 8 ? 8 : toInteger(owner.z_chunk_count))) : 0}"
-                          },
-                          "variable_name": "owner.z_qr_index"
-                        }
-                      }
-                    ],
-                    "background": [
-                      {
-                        "type": "solid",
-                        "color": "#1E293B"
-                      }
-                    ],
-                    "border": {
-                      "corner_radius": 10,
-                      "border": {
-                        "corner_radius": 10
-                      }
-                    },
-                    "content_alignment_horizontal": "center",
-                    "content_alignment_vertical": "center",
-                    "height": {
-                      "type": "fixed",
-                      "value": 38
-                    },
-                    "items": [
-                      {
-                        "type": "text",
-                        "font_size": 12,
-                        "font_weight": "bold",
-                        "text": "Next →",
-                        "text_alignment_horizontal": "center",
-                        "text_color": "#F8FAFC"
-                      }
-                    ],
-                    "width": {
-                      "type": "match_parent",
-                      "weight": 1
-                    }
-                  }
-                ],
-                "margins": {
-                  "bottom": 10
-                },
-                "orientation": "horizontal",
-                "width": {
-                  "type": "match_parent"
-                }
-              },
-              {
-                "type": "container",
-                "actions": [
-                  {
-                    "log_id": "z_sheet_auto_off",
-                    "typed": {
-                      "type": "set_variable",
-                      "value": {
-                        "type": "string",
-                        "value": "off"
-                      },
-                      "variable_name": "owner.z_auto_swap"
-                    }
-                  },
-                  {
-                    "log_id": "close_z_sheet_btn",
-                    "typed": {
-                      "type": "set_variable",
-                      "value": {
-                        "type": "string",
-                        "value": "closed"
-                      },
-                      "variable_name": "owner.show_z_sheet"
-                    }
-                  }
-                ],
-                "background": [
-                  {
-                    "type": "solid",
-                    "color": "#0F172A"
-                  }
-                ],
-                "border": {
-                  "corner_radius": 10,
-                  "border": {
-                    "corner_radius": 10
-                  }
-                },
-                "content_alignment_horizontal": "center",
-                "content_alignment_vertical": "center",
-                "height": {
-                  "type": "fixed",
-                  "value": 44
-                },
-                "items": [
-                  {
-                    "type": "text",
-                    "font_size": 13,
-                    "font_weight": "bold",
-                    "text": "Close",
-                    "text_alignment_horizontal": "center",
-                    "text_color": "#FFFFFF",
-                    "width": {
-                      "type": "match_parent"
-                    }
-                  }
-                ],
-                "width": {
-                  "type": "match_parent"
-                }
-              }
-            ],
-            "orientation": "vertical",
-            "paddings": {
-              "bottom": 8
-            },
-            "width": {
-              "type": "match_parent"
-            }
-          }
-        ],
-        "dismiss": {
-          "actions": [
-            {
-              "log_id": "z_sheet_dismiss_auto_off",
-              "typed": {
-                "type": "set_variable",
-                "value": {
-                  "type": "string",
-                  "value": "off"
-                },
-                "variable_name": "owner.z_auto_swap"
-              }
-            },
-            {
-              "log_id": "close_z_sheet_dismiss",
-              "typed": {
-                "type": "set_variable",
-                "value": {
-                  "type": "string",
-                  "value": "closed"
-                },
-                "variable_name": "owner.show_z_sheet"
-              }
-            }
-          ]
-        }
       }
     }
   ],

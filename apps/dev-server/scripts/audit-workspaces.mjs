@@ -110,7 +110,8 @@ const REQUIRED_ARGS = {
   'records.delete': [['collection', 'table'], ['id']],
   'db.append_child': [['collection', 'table'], ['parent_id'], ['data', 'values', 'record']],
   'db.set_child_qty': [['collection', 'table'], ['id'], ['quantity']],
-  'db.remove_child': [['collection', 'table'], ['id']],
+  // `data` matching the schema's `append.merge_key` removes the same row as an `id`.
+  'db.remove_child': [['collection', 'table'], ['id', 'data']],
   'db.commit': [['collection', 'table'], ['id', 'record_id']],
   'lookup.resolve': [['collection', 'table'], ['value', 'raw']],
   'records.resolve': [['collection', 'table'], ['value', 'raw']],

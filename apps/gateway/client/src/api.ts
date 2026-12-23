@@ -50,6 +50,16 @@ export interface AppSummary {
   urls: { index: string; bin: string; share: string }
 }
 
+/** What the gateway re-scans a stored version for, and the controls it will stamp on it. */
+export interface SchemaStructure {
+  schema: SchemaRecord
+  structure: WorkspaceStructure
+  published: boolean
+  access: Record<string, unknown> | null
+  served: { index: string; bin: string | null }
+  status: AppStatus
+}
+
 export interface SchemaRecord {
   id: string
   appId: string
@@ -368,6 +378,11 @@ export function createApi(initialToken = '') {
       if (!response.ok) throw new ApiError(`download failed (${response.status})`, response.status)
       return response.text()
     },
+    /** Re-scans a stored version: the tree the gateway serves and the licence it attaches. */
+    schemaStructure: (uid: string, id: string) =>
+      call<SchemaStructure>(
+        `/api/apps/${encodeURIComponent(uid)}/schemas/${encodeURIComponent(id)}/structure`,
+      ),
     verify: (uid: string, id: string) =>
       call(`/api/apps/${encodeURIComponent(uid)}/schemas/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
     reject: (uid: string, id: string, reason: string) =>

@@ -276,7 +276,16 @@ try {
   const document = await call(`/api/workspaces/${slug}/index.json`, {}, 200)
   check('a public response carries CORS', document.headers.get('access-control-allow-origin') === '*')
   check('the digest header is exposed to the browser', (document.headers.get('access-control-expose-headers') ?? '').includes('etag'))
-  check('index.json serves the uploaded document', sameDocument(document.text, JSON.stringify(bundle)))
+  check(
+    'index.json serves the uploaded document',
+    sameDocument(JSON.stringify(withoutControls(document.text)), JSON.stringify(bundle)),
+  )
+  const plainAccess = JSON.parse(document.text).manifest?.access
+  check(
+    'index.json carries the licence controls from the app row, not the archive',
+    plainAccess?.workspaceUid === slug && typeof plainAccess?.issuedAt === 'string',
+    JSON.stringify(plainAccess),
+  )
   check('index.json reports the version', document.headers.get('x-apex-version') === '1.0.0')
   const etag = document.headers.get('etag')
   check('index.json carries an ETag', Boolean(etag))
@@ -376,6 +385,28 @@ try {
     JSON.stringify(zipDocument.manifest),
   )
 
+  const scanned = JSON.parse(
+    (await call(`/api/apps/${slug}/schemas/${zipped.id}/structure`, {}, 200)).text,
+  )
+  check(
+    'a stored version is re-scanned for its structure',
+    scanned.structure?.hub === 'hub' &&
+      scanned.structure?.cards?.[0] === 'home' &&
+      scanned.structure?.errors?.length === 0,
+    JSON.stringify(scanned.structure),
+  )
+  check(
+    'the scan reports the controls the gateway will stamp',
+    scanned.access?.workspaceUid === slug && scanned.published === true,
+    JSON.stringify(scanned.access),
+  )
+  check(
+    'the scan reports both install links',
+    String(scanned.served?.index ?? '').endsWith(`/api/workspaces/${slug}/index.json`) &&
+      String(scanned.served?.bin ?? '').endsWith(`/api/workspaces/${slug}/workspace.bin`),
+    JSON.stringify(scanned.served),
+  )
+
   const brokenZip = zipSync({ 'owner-pos/card.json': strToU8('{}') })
   const refused = await call(`/api/apps/${slug}/schemas?version=9.9.9`, {
     method: 'POST',
@@ -431,6 +462,23 @@ try {
   check('the licence accepts a past date', JSON.parse(expired.text).app.status === 'expired')
   const expiredDocument = await call(`/api/workspaces/${slug}/index.json`, {}, 410)
   check('an expired workspace answers 410', expiredDocument.status === 410)
+  const shortLicence = await call(`/api/apps/${slug}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ expiresAt: '2099-01-01' }),
+  }, 200)
+  check('the licence takes a future date', JSON.parse(shortLicence.text).app.status === 'active')
+  const stampedDocument = JSON.parse((await call(`/api/workspaces/${slug}/index.json`, {}, 200)).text)
+  check(
+    'the plaintext bundle carries the row expiry, so a dev install honours it too',
+    String(stampedDocument.manifest?.access?.expiresAt ?? '').startsWith('2099-01-01'),
+    JSON.stringify(stampedDocument.manifest?.access),
+  )
+  await call(`/api/apps/${slug}/license`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ expiresAt: '2020-01-01' }),
+  }, 200)
   const expiredCatalogue = JSON.parse((await call('/api/workspaces', {}, 200)).text)
   check('an expired workspace leaves the catalogue', expiredCatalogue.count === 0)
 
