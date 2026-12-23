@@ -1,0 +1,150 @@
+{
+  "id": 3,
+  "name": "tickets",
+  "schema": {
+    "fields": {
+      "client_name": {
+        "type": "string",
+        "required": true,
+        "max_length": 60,
+        "uid": "tickets_client_name"
+      },
+      "client_phone": {
+        "type": "string",
+        "max_length": 30,
+        "uid": "tickets_client_phone"
+      },
+      "service_id": {
+        "type": "string",
+        "uid": "tickets_service_id"
+      },
+      "service_name": {
+        "type": "string",
+        "required": true,
+        "uid": "tickets_service_name"
+      },
+      "barber_id": {
+        "type": "string",
+        "uid": "tickets_barber_id"
+      },
+      "barber_name": {
+        "type": "string",
+        "required": true,
+        "uid": "tickets_barber_name"
+      },
+      "price": {
+        "type": "number",
+        "required": true,
+        "min": 0,
+        "uid": "tickets_price"
+      },
+      "commission_pct": {
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "uid": "tickets_commission_pct"
+      },
+      "commission_amount": {
+        "type": "number",
+        "min": 0,
+        "uid": "tickets_commission_amount"
+      },
+      "payment_method": {
+        "type": "select",
+        "options": [
+          "M-Pesa",
+          "Cash",
+          "Card"
+        ],
+        "uid": "tickets_payment_method"
+      },
+      "status": {
+        "type": "select",
+        "options": [
+          "waiting",
+          "in_chair",
+          "completed",
+          "cancelled"
+        ],
+        "uid": "tickets_status"
+      },
+      "service_date": {
+        "type": "string",
+        "required": true,
+        "uid": "tickets_service_date"
+      },
+      "created_at": {
+        "type": "string",
+        "uid": "tickets_created_at"
+      }
+    },
+    "relations": {
+      "service_id": {
+        "target_collection": "services",
+        "relation_type": "one",
+        "uid": "tickets_service_id"
+      },
+      "barber_id": {
+        "target_collection": "barbers",
+        "relation_type": "one",
+        "uid": "tickets_barber_id"
+      }
+    },
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": [
+    {
+      "id": "tkt_1",
+      "client_name": "Walk-in Client",
+      "client_phone": "",
+      "service_id": "svc_fade",
+      "service_name": "Fade Cut",
+      "barber_id": "brb_1",
+      "barber_name": "Brian Otieno",
+      "price": 300,
+      "commission_pct": 40,
+      "commission_amount": 120,
+      "payment_method": "M-Pesa",
+      "status": "completed",
+      "service_date": "2026-12-23",
+      "created_at": "09:15"
+    },
+    {
+      "id": "tkt_2",
+      "client_name": "Samuel Njoroge",
+      "client_phone": "+254 733 400 010",
+      "service_id": "svc_beard",
+      "service_name": "Beard Trim & Line-up",
+      "barber_id": "brb_2",
+      "barber_name": "Kevin Mwangi",
+      "price": 150,
+      "commission_pct": 40,
+      "commission_amount": 0,
+      "payment_method": "Cash",
+      "status": "waiting",
+      "service_date": "2026-12-23",
+      "created_at": "10:05"
+    },
+    {
+      "id": "tkt_3",
+      "client_name": "Alex Kimani",
+      "client_phone": "",
+      "service_id": "svc_clean",
+      "service_name": "Clean Shave",
+      "barber_id": "brb_1",
+      "barber_name": "Brian Otieno",
+      "price": 200,
+      "commission_pct": 40,
+      "commission_amount": 0,
+      "payment_method": "M-Pesa",
+      "status": "in_chair",
+      "service_date": "2026-12-23",
+      "created_at": "10:20"
+    }
+  ]
+}

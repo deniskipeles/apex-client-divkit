@@ -1,0 +1,56 @@
+{
+  "id": 4,
+  "name": "expenses",
+  "schema": {
+    "fields": {
+      "category": {
+        "type": "select",
+        "options": [
+          "Blades",
+          "Supplies",
+          "Utilities",
+          "Rent",
+          "Other"
+        ],
+        "uid": "expenses_category"
+      },
+      "amount": {
+        "type": "number",
+        "required": true,
+        "min": 1,
+        "uid": "expenses_amount"
+      },
+      "note": {
+        "type": "string",
+        "max_length": 120,
+        "uid": "expenses_note"
+      },
+      "expense_date": {
+        "type": "string",
+        "required": true,
+        "uid": "expenses_expense_date"
+      },
+      "created_at": {
+        "type": "string",
+        "uid": "expenses_created_at"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": [
+    {
+      "id": "exp_1",
+      "category": "Blades",
+      "amount": 200,
+      "note": "Pack of razor blades",
+      "expense_date": "2026-12-23",
+      "created_at": "08:00"
+    }
+  ]
+}

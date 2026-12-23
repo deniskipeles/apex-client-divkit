@@ -823,7 +823,8 @@ Both are `DivCustom` blocks in `packages/contract/custom-blocks.json`, with kit 
 ### Dev-server authoring (TypeScript-only)
 
 `apps/dev-server/workspaces/**` is the single source for `acme-pos`, `apex-kiosk` (manifest
-`owner_pos`) and `motorbike`. It contains no `.json` sources or imports; the
+`owner_pos`), `client-1-pos`, `customer-pos`, `chama-ledger`, `kinyozi-management` and
+`motorbike`. It contains no `.json` sources or imports; the
 `build-workspaces.mjs` guard fails the build if either appears. Shared infrastructure lives in
 `workspaces/core/` (`types.ts`, `registry.ts`, `build.ts`, `kit/`, `divkit/`). Each workspace is
 `workspaces/<slug>/index.ts` plus a `src/` tree for its cards, collections and variables.

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "collections": [
+    "services.json",
+    "barbers.json",
+    "tickets.json",
+    "expenses.json"
+  ]
+}

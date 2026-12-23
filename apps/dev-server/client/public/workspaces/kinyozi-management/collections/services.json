@@ -1,0 +1,101 @@
+{
+  "id": 1,
+  "name": "services",
+  "schema": {
+    "fields": {
+      "name": {
+        "type": "string",
+        "required": true,
+        "min_length": 2,
+        "max_length": 60,
+        "uid": "services_name"
+      },
+      "category": {
+        "type": "select",
+        "options": [
+          "Haircut",
+          "Beard",
+          "Kids",
+          "Grooming"
+        ],
+        "uid": "services_category"
+      },
+      "price": {
+        "type": "number",
+        "required": true,
+        "min": 0,
+        "uid": "services_price"
+      },
+      "duration_min": {
+        "type": "number",
+        "min": 5,
+        "uid": "services_duration_min"
+      },
+      "active": {
+        "type": "boolean",
+        "uid": "services_active"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    },
+    "lookup": {
+      "field": "name"
+    },
+    "references": [
+      {
+        "collection": "tickets",
+        "field": "service_id",
+        "match": "id",
+        "restrict_delete": true,
+        "message": "Service has tickets on record — deactivate it instead of deleting"
+      }
+    ]
+  },
+  "seed": [
+    {
+      "id": "svc_fade",
+      "name": "Fade Cut",
+      "category": "Haircut",
+      "price": 300,
+      "duration_min": 30,
+      "active": true
+    },
+    {
+      "id": "svc_clean",
+      "name": "Clean Shave",
+      "category": "Haircut",
+      "price": 200,
+      "duration_min": 20,
+      "active": true
+    },
+    {
+      "id": "svc_beard",
+      "name": "Beard Trim & Line-up",
+      "category": "Beard",
+      "price": 150,
+      "duration_min": 15,
+      "active": true
+    },
+    {
+      "id": "svc_kids",
+      "name": "Kids Cut",
+      "category": "Kids",
+      "price": 200,
+      "duration_min": 20,
+      "active": true
+    },
+    {
+      "id": "svc_dye",
+      "name": "Black Dye & Wash",
+      "category": "Grooming",
+      "price": 500,
+      "duration_min": 40,
+      "active": true
+    }
+  ]
+}

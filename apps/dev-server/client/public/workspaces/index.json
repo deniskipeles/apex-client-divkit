@@ -101,6 +101,26 @@
       }
     },
     {
+      "slug": "kinyozi-management",
+      "manifestId": "kinyozi_management",
+      "title": "Kinyozi Manager",
+      "subtitle": "Queue, services, barbers & sales",
+      "accent": "#D97706",
+      "terminal": "KNZ-001",
+      "cardCount": 4,
+      "collectionCount": 4,
+      "android": true,
+      "channels": [
+        "dev",
+        "prod"
+      ],
+      "version": {
+        "major": 1,
+        "minor": 0,
+        "patch": 0
+      }
+    },
+    {
       "slug": "acme-pos",
       "manifestId": "acme_pos",
       "title": "Apex POS Terminal",

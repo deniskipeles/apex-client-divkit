@@ -1,0 +1,30 @@
+{
+  "title": "Kinyozi Manager",
+  "subtitle": "Barbershop queue, cuts, barbers and daily earnings",
+  "entries": [
+    {
+      "file": "kinyozi_queue",
+      "label": "Queue",
+      "icon": "cut",
+      "subtitle": "Walk-ins & active chairs"
+    },
+    {
+      "file": "kinyozi_services",
+      "label": "Services",
+      "icon": "tag",
+      "subtitle": "Cuts, shaves & prices"
+    },
+    {
+      "file": "kinyozi_barbers",
+      "label": "Barbers",
+      "icon": "group",
+      "subtitle": "Roster & commissions"
+    },
+    {
+      "file": "kinyozi_sales",
+      "label": "Sales & Expenses",
+      "icon": "receipt",
+      "subtitle": "Completed cuts & totals"
+    }
+  ]
+}

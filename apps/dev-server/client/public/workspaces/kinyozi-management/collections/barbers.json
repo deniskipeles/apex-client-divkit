@@ -1,0 +1,86 @@
+{
+  "id": 2,
+  "name": "barbers",
+  "schema": {
+    "fields": {
+      "name": {
+        "type": "string",
+        "required": true,
+        "min_length": 2,
+        "max_length": 60,
+        "uid": "barbers_name"
+      },
+      "phone": {
+        "type": "string",
+        "max_length": 30,
+        "uid": "barbers_phone"
+      },
+      "commission_pct": {
+        "type": "number",
+        "required": true,
+        "min": 0,
+        "max": 100,
+        "uid": "barbers_commission_pct"
+      },
+      "chair_no": {
+        "type": "number",
+        "min": 1,
+        "uid": "barbers_chair_no"
+      },
+      "status": {
+        "type": "select",
+        "options": [
+          "available",
+          "busy",
+          "off"
+        ],
+        "uid": "barbers_status"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    },
+    "lookup": {
+      "field": "name"
+    },
+    "references": [
+      {
+        "collection": "tickets",
+        "field": "barber_id",
+        "match": "id",
+        "restrict_delete": true,
+        "message": "Barber has tickets on record — mark them off duty instead of deleting"
+      }
+    ]
+  },
+  "seed": [
+    {
+      "id": "brb_1",
+      "name": "Brian Otieno",
+      "phone": "+254 712 200 001",
+      "commission_pct": 40,
+      "chair_no": 1,
+      "status": "available"
+    },
+    {
+      "id": "brb_2",
+      "name": "Kevin Mwangi",
+      "phone": "+254 712 200 002",
+      "commission_pct": 40,
+      "chair_no": 2,
+      "status": "available"
+    },
+    {
+      "id": "brb_3",
+      "name": "Hassan Ali",
+      "phone": "+254 712 200 003",
+      "commission_pct": 45,
+      "chair_no": 3,
+      "status": "off"
+    }
+  ]
+}
