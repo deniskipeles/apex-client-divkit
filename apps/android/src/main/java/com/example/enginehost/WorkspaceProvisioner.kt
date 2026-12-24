@@ -33,16 +33,26 @@ data class WorkspaceToolPermissions(
             realtimeEngineWsSse
         ).count { it }
 
+    /**
+     * The bundle's capabilities with the eight switches applied in both directions.
+     *
+     * Switching a capability *on* used to add it and switching it off left it in place, so
+     * `hardware://haptics` kept working after the operator disabled it. Applying the same rule
+     * twice is now a no-op, which is what lets a reload re-hydrate stored switches safely.
+     */
     fun toCapabilitiesSet(baseCapabilities: Set<String> = emptySet()): Set<String> = buildSet {
         addAll(baseCapabilities)
-        if (cameraBarcodeScanner) add("scanner") else remove("scanner")
-        if (hapticVibration) add("haptics")
-        if (hardwareBeeperAudio) add("beeper")
-        if (supervisorBiometricAuth) add("biometrics")
-        if (clipboardAccess) add("clipboard")
-        if (backgroundAlertsPush) add("push")
-        if (offlinePageCaching) add("offline_cache")
-        if (realtimeEngineWsSse) add("realtime_ws")
+        fun apply(capability: String, enabled: Boolean) {
+            if (enabled) add(capability) else remove(capability)
+        }
+        apply("scanner", cameraBarcodeScanner)
+        apply("haptics", hapticVibration)
+        apply("beeper", hardwareBeeperAudio)
+        apply("biometrics", supervisorBiometricAuth)
+        apply("clipboard", clipboardAccess)
+        apply("push", backgroundAlertsPush)
+        apply("offline_cache", offlinePageCaching)
+        apply("realtime_ws", realtimeEngineWsSse)
     }
 }
 

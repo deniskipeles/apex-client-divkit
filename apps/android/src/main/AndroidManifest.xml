@@ -74,6 +74,15 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
+        <!-- Silent FCM wake-up: a data-only SYNC_PENDING poke drains the gateway queue. -->
+        <service
+            android:name=".service.AppFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Exposes workspace files to external viewers for "Open with". -->
         <provider
             android:name="androidx.core.content.FileProvider"

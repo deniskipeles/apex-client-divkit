@@ -81,3 +81,8 @@
 -dontwarn java.lang.management.ManagementFactory
 -dontwarn java.lang.management.RuntimeMXBean
 -dontwarn io.ktor.util.debug.**
+
+# Firebase instantiates the messaging service by name from the manifest. With
+# -repackageclasses the class is renamed, so it and its no-arg constructor must survive;
+# a `-keep class X` alone keeps only the class (see the Room/WorkManager note in AGENTS.md).
+-keep class com.example.service.AppFirebaseMessagingService { <init>(); *; }

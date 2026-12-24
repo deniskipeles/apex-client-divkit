@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.enginehost.EngineThemeMode
@@ -199,6 +202,18 @@ fun SduiPosEngineRoot() {
         }
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Resume is the one moment every path converges: a poke may have drained while the app was
+    // closed, the token may have been minted since the last launch, and the gateway queue is only
+    // emptied when asked. Cheap and idempotent, so it runs on every resume.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshPushRegistration()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     // Engine theme defaults to System (EngineThemeMode.SYSTEM), and can be switched in App Settings
     val isDark = when (uiState.themeMode) {

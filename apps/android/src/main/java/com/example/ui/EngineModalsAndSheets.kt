@@ -282,10 +282,16 @@ fun AppSettingsBottomSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = uiState.fcmPushToken,
+                            text = uiState.fcmPushToken.ifBlank {
+                                "Not registered — this build has no Firebase configuration"
+                            },
                             fontSize = 13.sp,
                             fontFamily = FontFamily.Monospace,
-                            color = colorScheme.onSurface,
+                            color = if (uiState.fcmPushToken.isBlank()) {
+                                colorScheme.onSurfaceVariant
+                            } else {
+                                colorScheme.onSurface
+                            },
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(8.dp))

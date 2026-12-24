@@ -1884,6 +1884,77 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
   that displays an id and then acts on it sends a different value.
   `DemoCardRenderTest.longNumericIdentifierReachesTheActionAsText` pins this.
 
+## Workspace tool permissions (`WorkspaceToolPermissions`)
+
+A workspace's Workspace Settings switches are capability changes, not preferences: each one
+removes a family of `tools://` ids from that workspace's runtime.
+
+- `WorkspacePermissionStore` persists the eight flags per workspace. It writes a `_saved`
+  marker, so "the operator switched everything off" is distinguishable from "never saved" —
+  without it a fresh install read as all-off and every gated tool was denied.
+- `WorkspacePermissionGate` maps every canonical tool id **and every alias** to a flag, mirroring
+  `NativeToolsSuite`'s alias table (a new alias that is missing here is an ungated hole; the
+  gate test asserts the mirror). Families with no switch — `db`, `fs`, `crypto`, `codec`,
+  `screen`, `net`, `storage`, `embedding`, `code-generate` — stay available, so no switch can
+  brick a workspace that only needs its data plane.
+- `EngineRouter` gates both `tools://…` and `div-action://terminal.tool.invoke`, before the
+  handler runs and before any host sink (camera, clipboard, biometrics) is reached.
+- A denial is not silence. It applies the tool's own `defaultOutputMapping` with
+  `status = DENIED` (so a card's readout says why), sets `user.engine_error`, and keeps the
+  `permission` flag name in the data. A silent gate is indistinguishable from a broken card.
+- `?optional=true` turns a denial into a silent `Handled`. That is what the viewfinder's implicit
+  beep and haptic use: a workspace with Beeper or Haptics off still scans, it just does not
+  click, and no error banner appears.
+- `WorkspaceProvisioner.toCapabilitiesSet` is the symmetric view of the same flags (a switch on
+  means the capability is listed), so a card's declared `tools` and the gate cannot disagree.
+- The store is hydrated at startup, re-read on `reloadWorkspacePackages`, saved before a
+  workspace re-renders, and forgotten when a workspace is disconnected.
+
+## Push: registration, realtime stream, FCM wake-up
+
+The gateway (`apps/gateway`, the ApexKit `apexapp-push` script — its deployed schema and script
+are in `apexkit-*-tenant-apexapp-push-20261224.*` at the repo root) and the handset agree on:
+
+| route | client |
+| --- | --- |
+| `POST /device/install` | `AppRegistrationManager.registerInstall` |
+| `POST /device/client-id` | `registerWorkspace` (mints/caches the gateway `pk_live_…`) |
+| `POST /device/mute` | `setWorkspaceMute` (the Background Alerts switch, server-side) |
+| `GET /device/sync-pending?deviceId=` | `drainPending` |
+| `POST /dispatch` (Bearer `APEXAPP_GATEWAY_KEY`) | the diagnostics sheet's curl snippet |
+| SSE `/api/v1/realtime/sse?channel=<wskey_…>` | `RealtimeEngine` |
+
+- **Three ids, three jobs.** `deviceId` is the install's `app_<32 hex>`; `origin` is the
+  workspace's public `wskey_…`; the gateway mints its own `pk_live_…` client id per
+  `(deviceId, origin)` pair, and *that* is what `/device/mute` and `/dispatch` take. Sending
+  `workspace://…` where a client id is expected answers `404 Unknown or expired clientId`.
+- **A blank `fcmToken` must be omitted, not sent.** The gateway stores a unique token, so two
+  installs sending `""` collide. `registerInstall` omits it, and `fetchToken` returns null on a
+  build with no `google-services.json` (`FirebaseApp.getApps` is empty) instead of throwing.
+- **Nothing leaves the device without `APEX_APP_KEY`.** No `appId` means no registration, no
+  client id, no drain: `AppRegistrationTest.withoutAnAppKeyNothingLeavesTheDevice` pins it.
+- `AppFirebaseMessagingService` receives a data-only `{action: "SYNC_PENDING"}` poke (the
+  gateway's `sendSilentWakeupPoke`), drains the queue and delivers. It checks each workspace's
+  Background Alerts switch before posting — a mute that only silences the in-app tray would still
+  light the status bar.
+- `PushInbox` is the hand-off between a background drain and the tray: persisted, because the
+  gateway deletes the queue on read, so losing the drained items loses the alert.
+  `SduiEngineViewModel.consumePushInbox` merges it into `NotificationCenter` on resume.
+- `RealtimeEngine` is one SSE subscription per workspace whose **Realtime (WS/SSE)** switch is on,
+  carrying `x-device-id` (the header ApexKit's `watch-conn-open` hook reads to mark the install
+  online — that presence flag is what makes `/dispatch` choose realtime over the queue). A
+  dropped stream reconnects with exponential backoff. `RealtimeHost` owns the process-wide
+  instance so the stream outlives a rotation.
+- `NetworkMonitor` re-registers and drains when a network appears: an install that booted offline
+  was never seen by the gateway, so the poke that should have woken it was never sent.
+- `GatewayConfig` is the only place a push URL lives (`-PpushGatewayUrl=` /
+  `PUSH_GATEWAY_URL` → `BuildConfig.PUSH_GATEWAY_URL`, falling back to the deployed host). The
+  hardcoded FCM token that used to ship in `SduiEngineUiState` is gone; the diagnostics sheet
+  shows what Firebase actually minted, or says the build has no Firebase configuration.
+- The service is kept by name in `proguard-rules.pro` **with its constructor** (`-keep class …
+  { <init>(); *; }`): Firebase instantiates it from the manifest, and `-repackageclasses` would
+  otherwise leave it unconstructable.
+
 ## Realtime channels (`tools://realtime`)
 
 `engine/tools/impl/RealtimeTool.kt` is a **stateful singleton** (`NativeToolsSuite.realtimeTool`):

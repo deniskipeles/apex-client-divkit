@@ -11,6 +11,7 @@ import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import engine.state.WorkspaceVariableScope
 import engine.tools.NativeToolsSuite.ToolExecutionOutcome
+import engine.tools.WorkspacePermissionGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -34,7 +35,12 @@ class EngineRouter(
     private val registry: EngineRegistry,
     private val activeWorkspace: () -> String = { config.tenantId },
     private val hardwareDispatcher: (suspend (capability: String, url: String, payload: JsonObject?) -> Boolean)? = null,
-    private val navigationDispatcher: ((url: String) -> Boolean)? = null
+    private val navigationDispatcher: ((url: String) -> Boolean)? = null,
+    /**
+     * The workspace's live Workspace Settings switches. Defaults to allow: a caller that has no
+     * permissions to consult (a unit test, a headless dispatch) keeps the un-gated behaviour.
+     */
+    private val isToolAllowed: (workspaceId: String, toolOrCapability: String) -> Boolean = { _, _ -> true }
 ) {
     companion object {
         private const val OP_TIMEOUT_MS = 5_000L
@@ -90,6 +96,13 @@ class EngineRouter(
             if (written) return ActionOutcome.Handled
         }
         val ws = activeWorkspace()
+        DivActionUrl.params(url)["tool"]?.let { invoked ->
+            val denied = denial(ws, invoked)
+            if (denied != null) {
+                emitError(denied, payload ?: JsonObject(emptyMap()))
+                return ActionOutcome.Error(denied)
+            }
+        }
         val ctx = engine.tools.ToolContext(workspaceId = ws)
         val result = engine.tools.TerminalApp.router.handle(
             raw = url,
@@ -116,6 +129,22 @@ class EngineRouter(
 
     private suspend fun handleTools(url: String, payload: JsonObject): ActionOutcome {
         val ws = activeWorkspace()
+        val rawTool = url.removePrefix("tools://").removePrefix("tool://")
+            .substringBefore('?')
+            .substringBefore('/')
+        val optional = DivActionUrl.params(url)["optional"]?.equals("true", ignoreCase = true) == true ||
+            payload["optional"]?.jsonPrimitive?.contentOrNull?.equals("true", ignoreCase = true) == true
+        val denied = denial(ws, rawTool)
+        if (denied != null && optional) {
+            // Implicit feedback (the viewfinder's beep and click) must not stop the scan chain:
+            // a denied action reports through `user.engine_error`, and the card stops there.
+            return ActionOutcome.Handled
+        }
+        if (denied != null) {
+            publishToolOutputs(deniedOutcome(rawTool, url, denied), payload)
+            emitError(denied, payload)
+            return ActionOutcome.Error(denied)
+        }
         return try {
             val outcome = engine.tools.NativeToolsSuite.execute(url, payload, tenantId = ws)
             publishToolOutputs(outcome, payload)
@@ -162,6 +191,28 @@ class EngineRouter(
     }
 
     /** A JSON primitive as the Kotlin value [toDivValue] expects; a structured value stays text. */
+    /**
+     * The message a disabled switch produces, or `null` when the call may run.
+     *
+     * A gate that answered `null` for an alias would let `tools://tone/play` beep with the Beeper
+     * switch off, which is exactly the report this exists for.
+     */
+    private fun denial(workspaceId: String, toolOrCapability: String): String? {
+        val flag = WorkspacePermissionGate.flagFor(toolOrCapability) ?: return null
+        if (isToolAllowed(workspaceId, toolOrCapability)) return null
+        return "Permission denied: enable '${flag.label}' in Workspace Settings"
+    }
+
+    /** The result a denied call publishes, so a card's status readout says why it stopped. */
+    private fun deniedOutcome(rawTool: String, url: String, message: String): ToolExecutionOutcome =
+        engine.tools.NativeToolsSuite.deniedOutcome(
+            rawTool = rawTool,
+            operation = url.removePrefix("tools://").removePrefix("tool://")
+                .substringBefore('?')
+                .substringAfter('/', "default"),
+            message = message,
+        )
+
     private fun jsonPrimitiveValue(element: JsonElement?): Any? = when (element) {
         null, is JsonNull -> null
         is JsonPrimitive -> when {

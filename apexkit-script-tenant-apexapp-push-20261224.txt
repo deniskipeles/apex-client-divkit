@@ -1,0 +1,1155 @@
+//====================start-metadata====================
+// {"active":true,"id":4,"metadata":{"active":true,"extension":"js","id":4,"name":"realtime","path":"./webhooks/","target_collection":null,"trigger_type":"manual","type":"webhook","visibility":"private"},"name":"realtime","target_collection":null,"trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+/**
+ * Webhook / Module: realtime
+ * Endpoint: /api/v1/webhook/realtime
+ * 
+ * A general-purpose real-time broadcasting module for ApexKit.
+ * 
+ * - Exports `broadcastEvent` so other database hooks and cron jobs can import it natively.
+ * - Exposes a Hono HTTP router so external services can trigger WebSocket/SSE broadcasts via REST.
+ */
+import { Hono } from "https://esm.sh/hono@4.7.4";
+
+// ============================================================================
+// 1. REUSABLE INTERNAL LOGIC (Exported for other ApexKit scripts)
+// ============================================================================
+
+/**
+ * Generic broadcaster for any custom channel and event.
+ * 
+ * @param {string} channel - Target channel (e.g. "system_events", "chat_room_1")
+ * @param {string} eventName - The event label (e.g. "Update", "NewMessage")
+ * @param {object} payload - JSON payload to broadcast
+ * @returns {Promise<boolean>} Success state
+ */
+export async function broadcastEvent(channel, eventName, payload = {}) {
+    if (typeof $realtime === "undefined") {
+        console.warn("⚠️ $realtime API is not available in this context.");
+        return false;
+    }
+
+    try {
+        // Native ApexKit Call: $realtime.send(channel, event, data)
+        await $realtime.send(channel, eventName, payload);
+        return true;
+    } catch (err) {
+        console.error(`❌ Failed to broadcast '${eventName}' to '${channel}':`, err);
+        return false;
+    }
+}
+
+
+// ============================================================================
+// 2. HONO REST API ROUTER (For external HTTP triggers)
+// ============================================================================
+
+const app = new Hono();
+
+// Health Check
+app.get("/", (c) => {
+    return c.json({
+        status: "online",
+        service: "ApexKit General Realtime Broadcaster"
+    });
+});
+
+/**
+ * POST /broadcast
+ * Trigger a real-time event from an external HTTP client.
+ * 
+ * Body: { "channel": "string", "event": "string", "payload": object }
+ */
+app.post("/broadcast", async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const { channel, event, payload } = body;
+
+    // Validate required fields
+    if (!channel || !event) {
+        return c.json({
+            success: false,
+            error: "Missing required fields: 'channel' and 'event'"
+        }, 400);
+    }
+
+    // Fire the broadcast using the internal logic
+    const success = await broadcastEvent(channel, event, payload || {});
+
+    if (success) {
+        return c.json({
+            success: true,
+            message: `Event '${event}' dispatched to channel '${channel}'`
+        });
+    } else {
+        return c.json({
+            success: false,
+            error: "Failed to broadcast event to the realtime engine"
+        }, 500);
+    }
+});
+
+// Fallback 404
+app.notFound((c) => {
+    return c.json({ error: "Realtime route not found" }, 404);
+});
+
+
+// ============================================================================
+// 3. APEXKIT HTTP EXECUTION ADAPTER
+// ============================================================================
+
+export default async function (req) {
+    return await app.fetch(req);
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":7,"metadata":{"active":true,"extension":"ts","id":7,"name":"fcm","path":"./webhooks/","target_collection":null,"trigger_type":"manual","type":"webhook","visibility":"private"},"name":"fcm","target_collection":null,"trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+import { Hono } from "https://esm.sh/hono@4.7.4";
+import { provisionApp, getAppStats, authenticateAppAndTrackUsage } from "@/custom/app-registry";
+import {
+  registerDeviceTelemetry,
+  getOrCreateScopedClientId,
+  resolveClient,
+  isDeviceOnline,
+  setClientMuteStatus,
+  isClientMuted
+} from "@/custom/device-registry";
+import { enqueueOfflineNotification, drainPendingNotifications } from "@/custom/pending-queue";
+
+const app = new Hono();
+
+app.get("/", (c) => {
+  return c.json({
+    status: "online",
+    service: "ApexKit Push Gateway",
+    architecture: "Event-Driven Sockets + 10s FCM Queue"
+  });
+});
+
+app.post("/apps", async (c) => {
+  const masterKey = await $env.get("GATEWAY_MASTER_ADMIN_KEY");
+  const authHeader = c.req.header("authorization") || c.req.header("x-master-key") || "";
+
+  if (masterKey && authHeader !== `Bearer ${masterKey}` && authHeader !== masterKey) {
+    return c.json({ error: "Unauthorized: Master Admin Key required." }, 401);
+  }
+
+  const { appName, developerEmail, dailyQuota } = await c.req.json().catch(() => ({}));
+  if (!appName || !developerEmail) {
+    return c.json({ error: "Missing appName or developerEmail" }, 400);
+  }
+
+  const appResult = await provisionApp({ appName, developerEmail, dailyQuota });
+  return c.json({ success: true, app: appResult }, 201);
+});
+
+app.get("/apps/:appId/stats", async (c) => {
+  const appId = c.req.param("appId");
+  const authHeader = c.req.header("authorization") || c.req.header("x-gateway-key") || "";
+  const key = authHeader.replace(/^Bearer\s+/i, "");
+
+  const appInfo = await getAppStats(appId);
+  if (!appInfo) return c.json({ error: "App not found." }, 404);
+
+  if (appInfo.appData.gateway_key !== key) {
+    const masterKey = await $env.get("GATEWAY_MASTER_ADMIN_KEY");
+    if (!masterKey || key !== masterKey) {
+      return c.json({ error: "Unauthorized access to app stats." }, 403);
+    }
+  }
+
+  return c.json(appInfo.stats);
+});
+
+app.post("/device/install", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  if (!body.deviceId) return c.json({ error: "Missing deviceId" }, 400);
+
+  await registerDeviceTelemetry(body);
+  return c.json({ success: true, message: "Device registered" });
+});
+
+app.post("/device/client-id", async (c) => {
+  const { deviceId, origin } = await c.req.json().catch(() => ({}));
+  if (!deviceId || !origin) {
+    return c.json({ error: "Missing deviceId or origin" }, 400);
+  }
+
+  const clientId = await getOrCreateScopedClientId(deviceId, origin);
+  return c.json({ success: true, clientId });
+});
+
+app.post("/device/mute", async (c) => {
+  const { clientId, muted = true } = await c.req.json().catch(() => ({}));
+  if (!clientId) return c.json({ error: "Missing clientId" }, 400);
+
+  await setClientMuteStatus(clientId, muted);
+  return c.json({ success: true, clientId, muted });
+});
+
+app.post("/dispatch", async (c) => {
+  const authHeader = c.req.header("authorization") || c.req.header("x-gateway-key") || "";
+  const key = authHeader.replace(/^Bearer\s+/i, "").trim();
+
+  if (!key) {
+    return c.json({ error: "Missing APEXAPP_GATEWAY_KEY in Authorization header." }, 401);
+  }
+
+  let appRecord;
+  try {
+    appRecord = await authenticateAppAndTrackUsage(key);
+  } catch (err: any) {
+    return c.json({ error: err.message }, 403);
+  }
+
+  const { clientId, event, payload = {}, notification } = await c.req.json().catch(() => ({}));
+  if (!clientId || !event) {
+    return c.json({ error: "Missing required fields: clientId and event." }, 400);
+  }
+
+  const clientInfo = await resolveClient(clientId);
+  if (!clientInfo) {
+    return c.json({ error: "Unknown or expired clientId." }, 404);
+  }
+
+  if (await isClientMuted(clientId)) {
+    return c.json({ success: false, reason: "Notifications muted for this client." });
+  }
+
+  const { deviceId, origin } = clientInfo;
+  const isOnline = await isDeviceOnline(deviceId);
+
+  if (isOnline) {
+    try {
+      if (typeof $realtime !== "undefined") {
+        await $realtime.send(origin, event, {
+          clientId,
+          appId: appRecord.data.app_id,
+          payload,
+          notification
+        });
+      }
+      return c.json({
+        success: true,
+        delivery: "realtime_socket",
+        latency: "<15ms",
+        status: "online"
+      });
+    } catch (e: any) {
+      console.warn("Realtime socket dispatch failed, falling back to offline queue:", e);
+    }
+  }
+
+  const queueResult = await enqueueOfflineNotification(deviceId, {
+    id: `notif_${Date.now()}_${$util.randomHex(4)}`,
+    appId: appRecord.data.app_id,
+    origin,
+    event,
+    payload,
+    notification,
+    queuedAt: Date.now()
+  });
+
+  return c.json({
+    success: true,
+    delivery: "buffered_queue",
+    status: "offline",
+    queueLength: queueResult.queueLength,
+    poked: queueResult.poked,
+    error: queueResult.error || null,
+    note: queueResult.poked
+      ? "Silent wake-up poke dispatched via FCM."
+      : queueResult.error
+      ? queueResult.error
+      : "Notification buffered. 10s cooldown active (device waking up)."
+  });
+});
+
+app.get("/device/sync-pending", async (c) => {
+  const deviceId = c.req.query("deviceId");
+  if (!deviceId) return c.json({ error: "Missing deviceId query parameter" }, 400);
+
+  const notifications = await drainPendingNotifications(deviceId);
+  return c.json({
+    success: true,
+    count: notifications.length,
+    notifications
+  });
+});
+
+app.notFound((c) => c.json({ error: "Gateway route not found." }, 404));
+
+export default async function (req: Request) {
+  return await app.fetch(req);
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":15,"metadata":{"active":true,"extension":"ts","id":15,"name":"watch-conn-close","path":"./webhooks/","target_collection":null,"trigger_type":"after_realtime_connection_desconnected","type":"webhook","visibility":"private"},"name":"watch-conn-close","target_collection":null,"trigger_type":"after_realtime_connection_desconnected","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+import { markDeviceOfflineFromHeaders } from "@/custom/device-registry";
+
+export default async function (event: {
+  trigger: string;
+  data: { ip: string; protocol: "sse" | "websocket"; headers: Record<string, string> };
+  auth: any;
+}) {
+  const { headers } = event.data;
+  console.log("conn close",headers);
+
+  // Connection dropped: immediately clear online presence
+  await markDeviceOfflineFromHeaders(headers);
+
+  return true;
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":16,"metadata":{"active":true,"extension":"ts","id":16,"name":"watch-conn-open","path":"./webhooks/","target_collection":null,"trigger_type":"before_realtime_connection_established","type":"webhook","visibility":"private"},"name":"watch-conn-open","target_collection":null,"trigger_type":"before_realtime_connection_established","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+import { markDeviceOnlineFromHeaders } from "@/custom/device-registry";
+
+export default async function (event: {
+  trigger: string;
+  data: { ip: string; protocol: "sse" | "websocket"; headers: Record<string, string> };
+  auth: any;
+}) {
+  const { headers } = event.data;
+  console.log("conn open",headers);
+
+  // Automatically track socket presence using the x-device-id header
+  await markDeviceOnlineFromHeaders(headers);
+
+  return true;
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":18,"metadata":{"active":true,"extension":"ts","id":18,"name":"app-registry","path":"./modules/custom/","target_collection":"gateway_apps","trigger_type":"manual","type":"custom:module","visibility":"private"},"name":"app-registry","target_collection":"gateway_apps","trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+export interface AppRecord {
+  id: string | number;
+  data: {
+    app_id: string;
+    app_name: string;
+    developer_email: string;
+    gateway_key: string;
+    status: "active" | "suspended";
+    daily_quota?: number;
+    total_pokes: number;
+    last_poked_at?: string;
+  };
+}
+
+export async function provisionApp(params: { appName: string; developerEmail: string; dailyQuota?: number }) {
+  const appId = $util.slugify(params.appName) || `app_${$util.randomHex(6)}`;
+  const gatewayKey = `gwk_live_${$util.randomHex(24)}`;
+  const dailyQuota = Number(params.dailyQuota) || 5000;
+
+  const created = await $db.records.create("gateway_apps", {
+    app_id: appId,
+    app_name: params.appName,
+    developer_email: params.developerEmail,
+    gateway_key: gatewayKey,
+    status: "active",
+    daily_quota: dailyQuota,
+    total_pokes: 0,
+    created_at: new Date().toISOString()
+  });
+
+  return {
+    id: created.id,
+    appId,
+    appName: params.appName,
+    gatewayKey,
+    dailyQuota
+  };
+}
+
+export async function authenticateAppAndTrackUsage(key: string): Promise<AppRecord> {
+  const cacheKey = `app_by_key:${key}`;
+  let recordJson = await $cache.get(cacheKey);
+  let appRecord: AppRecord | null = null;
+
+  if (recordJson) {
+    appRecord = JSON.parse(recordJson);
+  } else {
+    const res = await $db.records.list("gateway_apps", {
+      filter: { gateway_key: key },
+      limit: 1
+    });
+
+    if (res.items && res.items.length > 0) {
+      appRecord = res.items[0] as AppRecord;
+      await $cache.set(cacheKey, JSON.stringify(appRecord), 3600);
+    }
+  }
+
+  if (!appRecord) {
+    throw new Error("Invalid or unassigned APEXAPP_GATEWAY_KEY.");
+  }
+
+  if (appRecord.data.status !== "active") {
+    throw new Error("This App Gateway Key has been suspended or revoked.");
+  }
+
+  // Daily quota check
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyKey = `usage:daily:${appRecord.data.app_id}:${today}`;
+  const dailyCount = await $cache.incr(dailyKey, 1);
+
+  if (appRecord.data.daily_quota && dailyCount > appRecord.data.daily_quota) {
+    throw new Error(`Daily quota exceeded (${dailyCount}/${appRecord.data.daily_quota}).`);
+  }
+
+  const totalCount = await $cache.incr(`usage:total:${appRecord.data.app_id}`, 1);
+
+  if (totalCount % 10 === 0 || totalCount === 1) {
+    $db.records.update("gateway_apps", appRecord.id, {
+      total_pokes: totalCount,
+      last_poked_at: new Date().toISOString()
+    }).catch((e) => console.error("Failed persisting app stats:", e));
+  }
+
+  return appRecord;
+}
+
+export async function getAppStats(appId: string) {
+  const res = await $db.records.list("gateway_apps", {
+    filter: { app_id: appId },
+    limit: 1
+  });
+
+  if (!res.items || res.items.length === 0) return null;
+
+  const appData = res.items[0].data;
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyCount = Number((await $cache.get(`usage:daily:${appId}:${today}`)) || 0);
+  const totalCount = Number((await $cache.get(`usage:total:${appId}`)) || appData.total_pokes || 0);
+
+  return {
+    appData,
+    stats: {
+      appId,
+      appName: appData.app_name,
+      status: appData.status,
+      dailyUsage: dailyCount,
+      dailyQuota: appData.daily_quota,
+      totalPokes: totalCount,
+      lastPokedAt: appData.last_poked_at || "Never"
+    }
+  };
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":19,"metadata":{"active":true,"extension":"ts","id":19,"name":"device-registry","path":"./modules/custom/","target_collection":"gateway_devices","trigger_type":"manual","type":"custom:module","visibility":"private"},"name":"device-registry","target_collection":"gateway_devices","trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+export interface DeviceTelemetry {
+  deviceId: string;
+  deviceModel?: string;
+  osVersion?: string;
+  appVersion?: string;
+  fcmToken?: string;
+  platform?: string;
+}
+
+// ── DISTRIBUTED LOCK VIA SHARED ATOMIC $cache ────────────────────────────────
+async function acquireDistributedLock(resourceKey: string, maxWaitMs = 3000): Promise<boolean> {
+  const lockKey = `lock:${resourceKey}`;
+  const start = Date.now();
+
+  while (Date.now() - start < maxWaitMs) {
+    const count = await $cache.incr(lockKey, 1);
+    if (count === 1) {
+      // Lock acquired successfully
+      return true;
+    }
+    // Resource is busy; yield execution briefly before retrying
+    await $util.sleep(60);
+  }
+  return false;
+}
+
+async function releaseDistributedLock(resourceKey: string): Promise<void> {
+  await $cache.delete(`lock:${resourceKey}`);
+}
+
+async function withDistributedLock<T>(resourceKey: string, task: () => Promise<T>): Promise<T | null> {
+  const acquired = await acquireDistributedLock(resourceKey);
+  if (!acquired) {
+    console.warn(`Distributed lock timed out for key: ${resourceKey}`);
+    return null;
+  }
+  try {
+    return await task();
+  } finally {
+    await releaseDistributedLock(resourceKey);
+  }
+}
+
+// ── REGISTRATION & TELEMETRY ─────────────────────────────────────────────────
+
+export async function registerDeviceTelemetry(data: DeviceTelemetry): Promise<void> {
+  if (!data.deviceId) return;
+
+  return await withDistributedLock(`device:${data.deviceId}`, async () => {
+    const now = new Date().toISOString();
+    await $cache.set(`device:info:${data.deviceId}`, JSON.stringify(data), 86400 * 90);
+
+    const hasValidToken = Boolean(data.fcmToken && data.fcmToken.trim().length > 0);
+    if (hasValidToken && data.fcmToken) {
+      await $cache.set(`device:fcm:${data.deviceId}`, data.fcmToken.trim(), 86400 * 90);
+    }
+
+    const isOnline = (await $cache.get(`presence:${data.deviceId}`)) === "online";
+
+    try {
+      const existing = await $db.records.list("gateway_devices", {
+        filter: { device_id: data.deviceId },
+        limit: 1
+      });
+
+      if (existing.items && existing.items.length > 0) {
+        const updateData: Record<string, unknown> = {
+          last_seen: now,
+          status: isOnline ? "online" : (existing.items[0].data.status || "offline")
+        };
+        if (data.deviceModel) updateData.device_model = data.deviceModel;
+        if (data.osVersion) updateData.os_version = data.osVersion;
+        if (data.appVersion) updateData.app_version = data.appVersion;
+
+        if (hasValidToken && data.fcmToken) {
+          updateData.fcm_token = data.fcmToken.trim();
+        }
+
+        await $db.records.update("gateway_devices", existing.items[0].id, updateData);
+      } else {
+        const createData: Record<string, unknown> = {
+          device_id: data.deviceId,
+          device_model: data.deviceModel || "Unknown",
+          os_version: data.osVersion || "Android",
+          app_version: data.appVersion || "1.0",
+          platform: data.platform || "android",
+          status: isOnline ? "online" : "offline",
+          created_at: now,
+          last_seen: now
+        };
+
+        if (hasValidToken && data.fcmToken) {
+          createData.fcm_token = data.fcmToken.trim();
+        }
+
+        await $db.records.create("gateway_devices", createData);
+      }
+    } catch (e) {
+      console.error("registerDeviceTelemetry DB error:", e);
+    }
+  });
+}
+
+export async function getOrCreateScopedClientId(deviceId: string, origin: string): Promise<string> {
+  const cleanOrigin = origin.trim().replace(/\/$/, "");
+  const pairKey = `pair:${deviceId}:${cleanOrigin}`;
+  let clientId = await $cache.get(pairKey);
+
+  if (!clientId) {
+    const rawSeed = `${deviceId}:${cleanOrigin}`;
+    const hash = $util.hash(rawSeed, "sha256").substring(0, 24);
+    clientId = `pk_live_${hash}`;
+    await $cache.set(pairKey, clientId, 86400 * 90);
+  }
+
+  await $cache.set(`client:${clientId}`, JSON.stringify({ deviceId, origin: cleanOrigin }), 86400 * 90);
+
+  await withDistributedLock(`client:${clientId}`, async () => {
+    try {
+      const existing = await $db.records.list("gateway_clients", {
+        filter: { client_id: clientId },
+        limit: 1
+      });
+      if (!existing.items || existing.items.length === 0) {
+        await $db.records.create("gateway_clients", {
+          client_id: clientId,
+          device_id: deviceId,
+          origin: cleanOrigin,
+          created_at: new Date().toISOString()
+        });
+      }
+    } catch (e) {
+      console.error("getOrCreateScopedClientId DB error:", e);
+    }
+  });
+
+  return clientId;
+}
+
+export async function resolveClient(clientId: string): Promise<{ deviceId: string; origin: string } | null> {
+  const cached = await $cache.get(`client:${clientId}`);
+  if (cached) {
+    return JSON.parse(cached) as { deviceId: string; origin: string };
+  }
+
+  try {
+    const res = await $db.records.list("gateway_clients", {
+      filter: { client_id: clientId },
+      limit: 1
+    });
+    if (res.items && res.items.length > 0) {
+      const row = res.items[0].data;
+      const data = { deviceId: String(row.device_id || ""), origin: String(row.origin || "") };
+      await $cache.set(`client:${clientId}`, JSON.stringify(data), 86400 * 90);
+      return data;
+    }
+  } catch (_) {}
+
+  return null;
+}
+
+// ── CONNECTION PRESENCE HOOK HANDLERS ────────────────────────────────────────
+
+export async function markDeviceOnlineFromHeaders(headers: Record<string, string>): Promise<void> {
+  const deviceId = headers["x-device-id"] || headers["x-device"] || headers["device-id"];
+  if (!deviceId) return;
+
+  const now = new Date().toISOString();
+  await $cache.set(`presence:${deviceId}`, "online", 86400);
+
+  await withDistributedLock(`device:${deviceId}`, async () => {
+    try {
+      const existing = await $db.records.list("gateway_devices", {
+        filter: { device_id: deviceId },
+        limit: 1
+      });
+      if (existing.items && existing.items.length > 0) {
+        await $db.records.update("gateway_devices", existing.items[0].id, {
+          status: "online",
+          last_seen: now
+        });
+      } else {
+        // Device opened socket before /device/install; register baseline record directly as online
+        await $db.records.create("gateway_devices", {
+          device_id: deviceId,
+          device_model: "Android Device",
+          os_version: "Android",
+          app_version: "1.0",
+          platform: "android",
+          status: "online",
+          created_at: now,
+          last_seen: now
+        });
+      }
+    } catch (e) {
+      console.error("Failed to update status='online' in gateway_devices:", e);
+    }
+  });
+}
+
+export async function markDeviceOfflineFromHeaders(headers: Record<string, string>): Promise<void> {
+  const deviceId = headers["x-device-id"] || headers["x-device"] || headers["device-id"];
+  if (!deviceId) return;
+
+  const now = new Date().toISOString();
+  await $cache.delete(`presence:${deviceId}`);
+
+  await withDistributedLock(`device:${deviceId}`, async () => {
+    try {
+      const existing = await $db.records.list("gateway_devices", {
+        filter: { device_id: deviceId },
+        limit: 1
+      });
+      if (existing.items && existing.items.length > 0) {
+        await $db.records.update("gateway_devices", existing.items[0].id, {
+          status: "offline",
+          last_seen: now
+        });
+      }
+    } catch (e) {
+      console.error("Failed to update status='offline' in gateway_devices:", e);
+    }
+  });
+}
+
+export async function isDeviceOnline(deviceId: string): Promise<boolean> {
+  const cached = await $cache.get(`presence:${deviceId}`);
+  if (cached === "online") return true;
+
+  try {
+    const res = await $db.records.list("gateway_devices", {
+      filter: { device_id: deviceId },
+      limit: 1
+    });
+    return res.items?.[0]?.data?.status === "online";
+  } catch (_) {
+    return false;
+  }
+}
+
+export async function getDeviceFcmToken(deviceId: string): Promise<string | null> {
+  const cachedToken = await $cache.get(`device:fcm:${deviceId}`);
+  if (cachedToken && cachedToken.trim().length > 0) return cachedToken.trim();
+
+  try {
+    const existing = await $db.records.list("gateway_devices", {
+      filter: { device_id: deviceId },
+      limit: 1
+    });
+    if (existing.items && existing.items.length > 0) {
+      const row = existing.items[0].data;
+      if (row.fcm_token && typeof row.fcm_token === "string" && row.fcm_token.trim().length > 0) {
+        const token = row.fcm_token.trim();
+        await $cache.set(`device:fcm:${deviceId}`, token, 86400 * 90);
+        return token;
+      }
+    }
+  } catch (_) {}
+
+  return null;
+}
+
+export async function setClientMuteStatus(clientId: string, muted: boolean): Promise<void> {
+  await $cache.set(`mute:${clientId}`, muted ? "muted" : "active", 86400 * 60);
+}
+
+export async function isClientMuted(clientId: string): Promise<boolean> {
+  const status = await $cache.get(`mute:${clientId}`);
+  return status === "muted";
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":20,"metadata":{"active":true,"extension":"ts","id":20,"name":"fcm-sender","path":"./modules/custom/","target_collection":null,"trigger_type":"manual","type":"custom:module","visibility":"private"},"name":"fcm-sender","target_collection":null,"trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+import { getGoogleAccessToken, getServiceAccount } from "@/custom/google-auth";
+
+export interface SilentPokePayload {
+  fcmToken: string;
+  deviceId: string;
+}
+
+export async function resolveFirebaseProjectId(): Promise<string> {
+  let projectId = await $env.get("FCM_PROJECT_ID");
+  if (!projectId) {
+    try {
+      const sa = await getServiceAccount();
+      projectId = sa.project_id;
+    } catch (_) {}
+  }
+  if (!projectId) {
+    throw new Error("FCM_PROJECT_ID could not be determined from configuration or service account.");
+  }
+  return projectId;
+}
+
+/**
+ * Fires a high-priority, data-only silent wake-up poke to the device.
+ */
+export async function sendSilentWakeupPoke(payload: SilentPokePayload): Promise<void> {
+  const projectId = await resolveFirebaseProjectId();
+  const bearerToken = await getGoogleAccessToken();
+
+  const fcmMessage = {
+    message: {
+      token: payload.fcmToken,
+      data: {
+        action: "SYNC_PENDING",
+        deviceId: payload.deviceId,
+        timestamp: String(Date.now())
+      },
+      android: {
+        priority: "high"
+      },
+      apns: {
+        payload: {
+          aps: {
+            "content-available": 1
+          }
+        }
+      }
+    }
+  };
+
+  const response = await fetch(
+    `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${bearerToken}`
+      },
+      body: JSON.stringify(fcmMessage)
+    }
+  );
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`FCM API Error (${response.status}): ${errorText}`);
+  }
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":21,"metadata":{"active":true,"extension":"ts","id":21,"name":"google-auth","path":"./modules/custom/","target_collection":null,"trigger_type":"manual","type":"custom:module","visibility":"private"},"name":"google-auth","target_collection":null,"trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+export interface ServiceAccountCredentials {
+  project_id?: string;
+  private_key_id?: string;
+  client_email: string;
+  private_key: string;
+}
+
+// ── 1. CREDENTIALS PARSER (JSON, BASE64, & STORAGE) ──────────────────────────
+
+export async function getServiceAccount(): Promise<ServiceAccountCredentials> {
+  let raw =
+    (await $env.get("GOOGLE_APPLICATION_CREDENTIALS")) ||
+    (await $env.get("FIREBASE_SERVICE_ACCOUNT")) ||
+    (await $env.get("GCP_SERVICE_ACCOUNT"));
+
+  if (!raw || !raw.trim()) {
+    throw new Error(
+      "Service account credentials not configured. Please set GOOGLE_APPLICATION_CREDENTIALS."
+    );
+  }
+
+  raw = raw.trim();
+
+  // A. Plain JSON string
+  if (raw.startsWith("{") && raw.endsWith("}")) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.private_key && parsed.client_email) {
+        if (typeof parsed.private_key === "string") {
+          parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
+        }
+        return parsed;
+      }
+    } catch (_) {}
+  }
+
+  // B. Base64-encoded JSON string
+  try {
+    const decoded = globalThis.$util?.base64Decode
+      ? $util.base64Decode(raw)
+      : atob(raw);
+    const clean = decoded.trim();
+    if (clean.startsWith("{") && clean.endsWith("}")) {
+      const parsed = JSON.parse(clean);
+      if (parsed.private_key && parsed.client_email) {
+        if (typeof parsed.private_key === "string") {
+          parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
+        }
+        return parsed;
+      }
+    }
+  } catch (_) {}
+
+  // C. Storage file path
+  if (globalThis.$fs && (raw.endsWith(".json") || raw.includes("/"))) {
+    try {
+      const fileData = await $fs.read(raw);
+      if (fileData) {
+        const parsed = JSON.parse(fileData.trim());
+        if (parsed.private_key && parsed.client_email) {
+          if (typeof parsed.private_key === "string") {
+            parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
+          }
+          return parsed;
+        }
+      }
+    } catch (_) {}
+  }
+
+  throw new Error("Invalid service account credential format (must be Plain JSON or Base64).");
+}
+
+// ── 2. NATIVE BASE64URL ENCODER ──────────────────────────────────────────────
+
+function toBase64Url(data: string | Uint8Array): string {
+  // Uses Rust's standard base64 engine directly without padding bugs
+  const b64 = globalThis.$util?.base64Encode ? $util.base64Encode(data) : btoa(typeof data === "string" ? data : String.fromCharCode(...data));
+  return b64.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+// ── 3. ROBUST ASN.1 DER PARSER (PKCS#1 & PKCS#8) ─────────────────────────────
+
+function parseRsaPrivateKey(pem: string): { d: bigint; n: bigint } {
+  const cleanPem = pem.replace(/\\n/g, "\n");
+  const cleanBase64 = cleanPem
+    .replace(/-----BEGIN [A-Z ]+-----/g, "")
+    .replace(/-----END [A-Z ]+-----/g, "")
+    .replace(/[^A-Za-z0-9+/=]/g, "");
+
+  // Use native ArrayBuffer decoder to preserve binary bytes
+  const buffer = globalThis.$util?.base64DecodeBuffer
+    ? $util.base64DecodeBuffer(cleanBase64)
+    : new ArrayBuffer(0);
+  const bytes = new Uint8Array(buffer);
+  let pos = 0;
+
+  function readLen(): number {
+    let b = bytes[pos++];
+    if ((b & 0x80) === 0) return b;
+    const numBytes = b & 0x7f;
+    let len = 0;
+    for (let i = 0; i < numBytes; i++) {
+      len = len * 256 + bytes[pos++];
+    }
+    return len;
+  }
+
+  function readInteger(): bigint {
+    if (bytes[pos++] !== 0x02) {
+      throw new Error(`ASN.1: Expected INTEGER (0x02) at pos ${pos - 1}, found 0x${bytes[pos - 1]?.toString(16)}`);
+    }
+    const len = readLen();
+    let hex = "";
+    for (let i = 0; i < len; i++) {
+      const h = bytes[pos++].toString(16).padStart(2, "0");
+      hex += h;
+    }
+    return BigInt("0x" + (hex || "0"));
+  }
+
+  if (bytes[pos++] !== 0x30) {
+    throw new Error(`ASN.1: Expected SEQUENCE (0x30) at pos ${pos - 1}`);
+  }
+  readLen();
+
+  const isPkcs8 = !cleanPem.includes("RSA PRIVATE KEY");
+  if (isPkcs8) {
+    readInteger(); // version: 0
+    if (bytes[pos++] !== 0x30) {
+      throw new Error(`ASN.1: Expected AlgorithmIdentifier (0x30) at pos ${pos - 1}`);
+    }
+    const algLen = readLen();
+    pos += algLen; // skip AlgorithmIdentifier
+    if (bytes[pos++] !== 0x04) {
+      throw new Error(`ASN.1: Expected OCTET STRING (0x04) at pos ${pos - 1}`);
+    }
+    readLen(); // OCTET STRING length
+    if (bytes[pos++] !== 0x30) {
+      throw new Error(`ASN.1: Expected Inner SEQUENCE (0x30) at pos ${pos - 1}`);
+    }
+    readLen(); // Inner SEQUENCE length
+  }
+
+  readInteger(); // version
+  const n = readInteger(); // modulus
+  readInteger(); // public exponent e
+  const d = readInteger(); // private exponent d
+
+  return { d, n };
+}
+
+function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
+  let res = 1n;
+  base = base % mod;
+  while (exp > 0n) {
+    if (exp % 2n === 1n) res = (res * base) % mod;
+    base = (base * base) % mod;
+    exp /= 2n;
+  }
+  return res;
+}
+
+async function rsaSha256Sign(data: string, pemKey: string): Promise<string> {
+  const hashHex = globalThis.$util?.hash ? $util.hash(data, "sha256") : "";
+  const hashBytes = new Uint8Array(
+    hashHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16))
+  );
+
+  const { d, n } = parseRsaPrivateKey(pemKey);
+
+  const sha256Prefix = new Uint8Array([
+    0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04,
+    0x02, 0x01, 0x05, 0x00, 0x04, 0x20
+  ]);
+
+  const k = Math.ceil(n.toString(2).length / 8);
+  const em = new Uint8Array(k);
+  em[0] = 0x00;
+  em[1] = 0x01;
+  const psLen = k - hashBytes.length - sha256Prefix.length - 3;
+  for (let i = 0; i < psLen; i++) em[2 + i] = 0xff;
+  em[2 + psLen] = 0x00;
+  em.set(sha256Prefix, 3 + psLen);
+  em.set(hashBytes, 3 + psLen + sha256Prefix.length);
+
+  let emHex = "";
+  for (let i = 0; i < em.length; i++) {
+    emHex += em[i].toString(16).padStart(2, "0");
+  }
+  const m = BigInt("0x" + emHex);
+  const s = modPow(m, d, n);
+
+  let sigHex = s.toString(16);
+  if (sigHex.length % 2 !== 0) sigHex = "0" + sigHex;
+  while (sigHex.length < k * 2) sigHex = "00" + sigHex;
+
+  const sigBytes = new Uint8Array(
+    sigHex.match(/.{1,2}/g)!.map((byte) => parseInt(byte, 16))
+  );
+
+  return toBase64Url(sigBytes);
+}
+
+// ── 4. GOOGLE OAUTH2 ACCESS TOKEN MANAGER ────────────────────────────────────
+
+export async function getGoogleAccessToken(): Promise<string> {
+  const directToken = await $env.get("FCM_BEARER_TOKEN");
+  if (directToken && directToken.trim()) return directToken.trim();
+
+  const cached = await $cache.get("google:oauth_access_token");
+  if (cached) return cached;
+
+  const sa = await getServiceAccount();
+  const now = Math.floor(Date.now() / 1000) - 10;
+
+  const header: Record<string, string> = { alg: "RS256", typ: "JWT" };
+  if (sa.private_key_id) {
+    header.kid = sa.private_key_id;
+  }
+
+  const claimSet: Record<string, any> = {
+    iss: sa.client_email,
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+    scope: "https://www.googleapis.com/auth/firebase.messaging"
+  };
+
+  const headerStr = JSON.stringify(header);
+  const claimsStr = JSON.stringify(claimSet);
+  const signingInput = `${toBase64Url(headerStr)}.${toBase64Url(claimsStr)}`;
+
+  const signature = await rsaSha256Sign(signingInput, sa.private_key);
+  const jwtAssertion = `${signingInput}.${signature}`;
+
+  const formBody = `grant_type=${encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer")}&assertion=${jwtAssertion}`;
+
+  const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: formBody
+  });
+
+  if (!tokenResp.ok) {
+    const errText = await tokenResp.text();
+    throw new Error(`Google OAuth2 Token Exchange Failed (${tokenResp.status}): ${errText}`);
+  }
+
+  const tokenData = await tokenResp.json();
+  const accessToken = tokenData.access_token;
+  const ttl = (tokenData.expires_in || 3600) - 300;
+
+  await $cache.set("google:oauth_access_token", accessToken, ttl);
+  return accessToken;
+}
+//====================end-code====================
+
+//====================start-metadata====================
+// {"active":true,"id":22,"metadata":{"active":true,"extension":"ts","id":22,"name":"pending-queue","path":"./modules/custom/","target_collection":null,"trigger_type":"manual","type":"custom:module","visibility":"private"},"name":"pending-queue","target_collection":null,"trigger_type":"manual","visibility":"private"}
+//====================end-metadata====================
+//====================start-code====================
+import { sendSilentWakeupPoke } from "@/custom/fcm-sender";
+import { getDeviceFcmToken } from "@/custom/device-registry";
+
+export interface PendingNotificationItem {
+  id: string;
+  appId: string;
+  origin: string;
+  event: string;
+  payload: any;
+  notification?: {
+    title: string;
+    body: string;
+    route?: string;
+    section?: string;
+  };
+  queuedAt: number;
+}
+
+export async function enqueueOfflineNotification(
+  deviceId: string,
+  item: PendingNotificationItem
+): Promise<{ poked: boolean; queueLength: number; error?: string }> {
+  const queueKey = `queue:${deviceId}`;
+
+  // 1. Buffer notification in persistent queue
+  let existingItems: PendingNotificationItem[] = [];
+  try {
+    const raw = await $cache.get(queueKey);
+    if (raw) existingItems = JSON.parse(raw);
+  } catch (_) {}
+
+  existingItems.push(item);
+  await $cache.set(queueKey, JSON.stringify(existingItems), 86400 * 3);
+  const queueLength = existingItems.length;
+
+  // 2. Retrieve FCM token BEFORE locking the throttle
+  const fcmToken = await getDeviceFcmToken(deviceId);
+
+  if (!fcmToken || fcmToken.trim().length === 0) {
+    return {
+      poked: false,
+      queueLength,
+      error: "Device has no FCM token registered on Gateway. Notification is buffered."
+    };
+  }
+
+  // 3. Evaluate 10-second throttle ONLY when a valid token exists
+  const throttleKey = `throttle:poke:${deviceId}`;
+  const isThrottled = await $cache.get(throttleKey);
+
+  if (isThrottled) {
+    return {
+      poked: false,
+      queueLength,
+      error: "Throttled: 10s wake-up cooldown active."
+    };
+  }
+
+  // 4. Send silent wake-up poke and lock throttle ONLY on successful attempt
+  try {
+    await sendSilentWakeupPoke({ fcmToken, deviceId });
+    await $cache.set(throttleKey, "locked", 10);
+    return { poked: true, queueLength };
+  } catch (err: any) {
+    return {
+      poked: false,
+      queueLength,
+      error: `FCM Dispatch Error: ${err.message}`
+    };
+  }
+}
+
+export async function drainPendingNotifications(deviceId: string): Promise<PendingNotificationItem[]> {
+  const queueKey = `queue:${deviceId}`;
+  let items: PendingNotificationItem[] = [];
+
+  try {
+    const raw = await $cache.get(queueKey);
+    if (raw) items = JSON.parse(raw);
+  } catch (_) {}
+
+  await $cache.delete(queueKey);
+  await $cache.delete(`throttle:poke:${deviceId}`);
+
+  return items;
+}
+//====================end-code====================
+

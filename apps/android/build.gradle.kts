@@ -79,6 +79,11 @@ android {
   // falls through to the manifest. Prod ships "" so a release APK cannot be repointed at an
   // authoring server.
   val devGatewayUrl = (project.findProperty("apexGatewayUrl") as String?).orEmpty()
+  // Push gateway (registration + FCM drain). Blank falls back to GatewayConfig.DEFAULT_BASE,
+  // so a build without the property still talks to the deployed gateway.
+  val pushGatewayUrl = (project.findProperty("pushGatewayUrl") as String?
+      ?: System.getenv("PUSH_GATEWAY_URL")
+      ?: "").trim()
   // Identity secret: `appId` / `clientId` / `workspaceKey` are HMACs of it
   // (`engine/crypto/WorkspaceIdentity.kt`). Without it the app derives no identifier and the
   // settings sheet says so, rather than showing one every install would share.
@@ -92,6 +97,7 @@ android {
       buildConfigField("String", "WORKSPACE_MODE", "\"dev\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"\"")
       buildConfigField("String", "GATEWAY_URL", "\"$devGatewayUrl\"")
+      buildConfigField("String", "PUSH_GATEWAY_URL", "\"$pushGatewayUrl\"")
       buildConfigField("String", "APP_KEY", "\"$appKey\"")
     }
     create("prod") {
@@ -99,6 +105,7 @@ android {
       buildConfigField("String", "WORKSPACE_MODE", "\"prod\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"${workspaceKey()}\"")
       buildConfigField("String", "GATEWAY_URL", "\"\"")
+      buildConfigField("String", "PUSH_GATEWAY_URL", "\"$pushGatewayUrl\"")
       buildConfigField("String", "APP_KEY", "\"$appKey\"")
     }
   }
@@ -181,6 +188,10 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.okhttp)
+  // FCM only delivers the silent SYNC_PENDING poke; google-services.json is optional
+  // (missingGoogleServicesStrategy = WARN) and the client fails closed without it.
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.messaging)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

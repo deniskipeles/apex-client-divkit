@@ -33,6 +33,8 @@ import engine.navigation.DivCardNavigator
 import engine.navigation.NavOp
 import engine.navigation.NavigationUrlParser
 import engine.notifications.NotificationCenter
+import engine.notifications.NotificationTarget
+import engine.notifications.NotificationType
 import engine.notifications.NotificationSeed
 import engine.notifications.WorkspaceNotification
 import engine.router.EngineRouter
@@ -95,8 +97,9 @@ data class SduiEngineUiState(
     val themeMode: EngineThemeMode = EngineThemeMode.SYSTEM,
     val isGridView: Boolean = true,
     val searchQuery: String = "",
-    val pushGatewayBase: String = "https://kipeles-apexkit.hf.space/tenant/apexapp-push",
-    val fcmPushToken: String = "fxF-S18CSsehc3lubcw_Ys:APA91bE4FCZ0XrmpHB7gVK-dMOk2sicVlcPX137g5MZ5zRgAF9MK14bc",
+    val pushGatewayBase: String = engine.push.GatewayConfig.baseUrl,
+    /** The install's real FCM token; empty until Firebase mints one. Never a placeholder. */
+    val fcmPushToken: String = "",
     val wsConnected: Boolean = true,
     val tenantToolsMap: Map<String, WorkspaceToolPermissions> =
         WorkspaceProvisioner.defaultWorkspaces.associate { it.tenantId to it.defaultTools },
@@ -186,6 +189,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     val workspaceManager = WorkspaceManager(driverFactory)
     val registry = EngineRegistry()
     private val usageStore = TenantUsageStore(context)
+    private val permissionStore = WorkspacePermissionStore(context)
+    private val pushRegistration by lazy { engine.push.AppRegistrationManager(context) }
     val fileManager = WorkspaceFileManager(context)
 
     // Constructed lazily so ViewModel creation (and therefore the first frame) stays cheap;
@@ -209,6 +214,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
      */
     private val initialWorkspaces = WorkspaceProvisioner.defaultWorkspaces
         .filterNot { it.tenantId in usageStore.disconnectedIds() }
+        .map(::withStoredPermissions)
         .sortedByUsage(usageStore.usage())
 
     /** Tenant whose workspace should be re-opened on the next launch, if any. */
@@ -235,6 +241,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
     init {
         currentAndroidContext = { context }
+        // The diagnostics sheet shows the token Firebase actually minted, not a literal.
+        _uiState.update { it.copy(fcmPushToken = pushRegistration.cachedToken()) }
         reloadWorkspaceIcons()
         // Seed the workspace notifications tray so grouping, unread counts and actions render
         // populated on first frame.
@@ -560,6 +568,66 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
 
     private var notificationSequence: Int = 0
 
+    /**
+     * Registers this install, mirrors the workspace switches and drains the gateway queue.
+     *
+     * Runs on every resume: an alert that arrived while the app was closed waits in the gateway's
+     * queue until something asks for it, and the poke that should have woken us may never have
+     * been sent (no token, de-Googled ROM, notification permission denied).
+     */
+    fun refreshPushRegistration() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val token = pushRegistration.fetchToken()
+                pushRegistration.registerInstall(token)
+                pushRegistration.syncWorkspaces(usageStore.disconnectedIds())
+                com.example.service.AppFirebaseMessagingService.drainAndDeliver(context)
+                engine.push.RealtimeHost.sync()
+            }
+            consumePushInbox()
+            _uiState.update { it.copy(fcmPushToken = pushRegistration.cachedToken()) }
+        }
+    }
+
+    /**
+     * Merges alerts the background FCM/realtime path drained while no ViewModel was alive.
+     *
+     * Called on resume: the inbox is where a poke that arrived with the app closed lands, and a
+     * workspace whose Background Alerts switch is off never reaches it (the service filters).
+     */
+    fun consumePushInbox() {
+        val alerts = engine.push.PushInbox.take(context)
+        if (alerts.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val muted = _uiState.value.notifications.filter { it.isMuted }.map { it.workspaceId }.toSet()
+        mutateNotifications {
+            alerts.fold(it) { acc, alert ->
+                engine.notifications.NotificationCenter.add(acc, alert.toWorkspaceNotification(now), muted)
+            }
+        }
+        _uiState.update {
+            it.copy(fcmPushToken = pushRegistration.cachedToken())
+        }
+    }
+
+    private fun engine.push.PushAlert.toWorkspaceNotification(now: Long): WorkspaceNotification {
+        val spec = _uiState.value.workspaces.firstOrNull {
+            it.workspaceKey.isNotBlank() && it.workspaceKey == workspaceKey
+        }
+        val tenantId = spec?.tenantId ?: workspaceKey
+        return WorkspaceNotification(
+            id = id,
+            workspaceId = tenantId,
+            workspaceName = spec?.displayName ?: tenantId,
+            workspaceIcon = engine.notifications.NotificationSeed.iconFor(tenantId),
+            title = title,
+            message = body.ifBlank { null },
+            createdAt = if (queuedAt > 0) queuedAt else now,
+            type = NotificationType.SYSTEM,
+            target = route?.let { NotificationTarget(type = "route", id = it, url = it) },
+        )
+    }
+
     private fun mutateNotifications(
         message: String? = null,
         transform: (List<WorkspaceNotification>) -> List<WorkspaceNotification>
@@ -750,7 +818,10 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                     hardwareDispatcher = { capability, url, _ ->
                         handleHardwareCapability(spec, capability, url)
                     },
-                    navigationDispatcher = { url -> handleNavigation(url) }
+                    navigationDispatcher = { url -> handleNavigation(url) },
+                    isToolAllowed = { workspaceId, tool ->
+                        engine.tools.WorkspacePermissionGate.allows(permissionsFor(workspaceId), tool)
+                    }
                 )
                 activeRouter = router
 
@@ -994,12 +1065,13 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             .sortedByUsage(usageStore.usage())
         reloadWorkspaceIcons(report.bundles)
         _uiState.update { state ->
-            val active = specs.firstOrNull { it.tenantId == state.activeWorkspace.tenantId }
-                ?: WorkspaceProvisioner.firstOrEmpty(specs)
+            val hydrated = specs.map(::withStoredPermissions)
+            val active = hydrated.firstOrNull { it.tenantId == state.activeWorkspace.tenantId }
+                ?: WorkspaceProvisioner.firstOrEmpty(hydrated)
             state.copy(
-                workspaces = specs,
+                workspaces = hydrated,
                 activeWorkspace = active,
-                tenantToolsMap = specs.associate { it.tenantId to it.defaultTools },
+                tenantToolsMap = hydrated.associate { it.tenantId to it.defaultTools },
                 packageLoadErrors = report.failures.associate { it.id to it.reason }
             )
         }
@@ -1594,9 +1666,33 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         }
     }
 
+    /**
+     * Re-applies the switches saved for [spec]'s workspace, so a cold launch enforces what the
+     * operator chose instead of the bundle's defaults.
+     */
+    private fun withStoredPermissions(spec: TenantWorkspaceSpec): TenantWorkspaceSpec {
+        val stored = permissionStore.load(spec.tenantId, spec.defaultTools)
+        return spec.copy(
+            defaultTools = stored,
+            capabilities = stored.toCapabilitiesSet(spec.capabilities),
+        )
+    }
+
+    /** The live switches for [workspaceId]: the UI's copy, else what is on disk, else the spec. */
+    private fun permissionsFor(workspaceId: String): WorkspaceToolPermissions =
+        _uiState.value.tenantToolsMap[workspaceId]
+            ?: permissionStore.load(
+                workspaceId,
+                _uiState.value.workspaces.firstOrNull { it.tenantId == workspaceId }?.defaultTools
+                    ?: WorkspaceToolPermissions(),
+            )
+
     fun saveWorkspaceToolPermissions(tenantId: String, permissions: WorkspaceToolPermissions) {
         val currentWorkspaces = _uiState.value.workspaces
         val targetSpec = currentWorkspaces.find { it.tenantId == tenantId } ?: return
+        // Persisted before the in-memory update: a crash between the two must not leave the UI
+        // showing switches that the next launch will not enforce.
+        permissionStore.save(tenantId, permissions)
         val updatedCapabilities = permissions.toCapabilitiesSet(targetSpec.capabilities)
         val updatedSpec = targetSpec.copy(
             capabilities = updatedCapabilities,
@@ -1617,6 +1713,19 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         if (_uiState.value.activeWorkspace.tenantId == tenantId) {
             switchWorkspace(updatedSpec, openDedicatedScreen = _uiState.value.isWorkspaceOpen)
         }
+        // The switches are not local preferences: the gateway decides whether to broadcast or
+        // queue, and the realtime engine must open or close this workspace's channel.
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                if (updatedSpec.workspaceKey.isNotBlank()) {
+                    pushRegistration.setWorkspaceMute(
+                        workspaceKey = updatedSpec.workspaceKey,
+                        muted = !permissions.backgroundAlertsPush,
+                    )
+                }
+            }
+            engine.push.RealtimeHost.sync()
+        }
     }
 
     /**
@@ -1631,6 +1740,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
     fun disconnectWorkspace(tenantId: String) {
         val current = _uiState.value.workspaces
         usageStore.forget(tenantId)
+        permissionStore.forget(tenantId)
         usageStore.markDisconnected(tenantId)
         WorkspaceUpdate.clear(tenantId, context.filesDir)
         WorkspaceRepository.unload(tenantId, context.filesDir)

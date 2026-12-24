@@ -15,6 +15,24 @@ object NotificationSeed {
     private const val HOUR = 60 * MINUTE
     private const val DAY = 24 * HOUR
 
+    /**
+     * The glyph a workspace's group header shows.
+     *
+     * Names come from [engine.icons.NativeIconCatalog], so a typo fails the icon test rather than
+     * rendering a blank square.
+     */
+    fun iconFor(workspaceId: String): String = when {
+        workspaceId.startsWith("owner_pos") -> "storefront"
+        workspaceId.startsWith("acme_pos") -> "storefront"
+        workspaceId.startsWith("motorbike") -> "delivery"
+        workspaceId.startsWith("customer_pos") -> "group"
+        workspaceId.startsWith("client_1_pos") -> "storefront"
+        workspaceId.startsWith("chama") -> "group"
+        workspaceId.startsWith("kinyozi") -> "cut"
+        workspaceId.startsWith("logistics") -> "shipping"
+        else -> "storefront"
+    }
+
     fun demo(nowMillis: Long): List<WorkspaceNotification> = listOf(
         // ---- Marketing Workspace ----
         WorkspaceNotification(

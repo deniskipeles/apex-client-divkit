@@ -166,12 +166,15 @@ fun DeveloperDiagnosticsSheet(
                     fontSize = 11.sp,
                     color = colorScheme.onSurfaceVariant
                 )
-                val curlSnippet = remember(spec.publicClientId, uiState.pushGatewayBase) {
+                val gatewayClientId = remember(spec.workspaceKey) {
+                    engine.push.AppRegistrationManager(context).cachedClientId(spec.workspaceKey)
+                }
+                val curlSnippet = remember(gatewayClientId, spec.workspaceKey, uiState.pushGatewayBase) {
                     """
-                    curl -X POST ${uiState.pushGatewayBase}/api/v1/webhook/fcm/dispatch \
-                      -H "Authorization: Bearer <gateway-token>" \
+                    curl -X POST ${uiState.pushGatewayBase}/dispatch \
+                      -H "Authorization: Bearer <APEXAPP_GATEWAY_KEY>" \
                       -H "Content-Type: application/json" \
-                      -d '{"clientId": "${spec.publicClientId}", "event": "ORDER_READY", "notification": {"title": "Kitchen Alert", "body": "Order #4091 is ready for pick-up!"}}'
+                      -d '{"clientId": "${gatewayClientId.ifBlank { "<pk_live_… — open the app once to register>" }}", "event": "ORDER_READY", "notification": {"title": "Kitchen Alert", "body": "Order #4091 is ready for pick-up!"}}'
                     """.trimIndent()
                 }
                 Surface(

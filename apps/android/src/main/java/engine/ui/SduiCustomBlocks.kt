@@ -387,8 +387,12 @@ object SduiCustomBlocks {
                         scope.launch {
                             scanMutex.withLock {
                                 EngineStateBridge.pushUpdate("user.scanned_code", DivVariableValue.Str(raw))
-                                dispatch("tools://beeper/beep", null)
-                                dispatch("tools://haptics/click", null)
+                                // Implicit feedback: a workspace with Beeper or Haptics switched
+                                // off must stay silent here without failing the scan chain, so
+                                // these two carry `optional=true` and the router swallows the
+                                // denial instead of raising `user.engine_error`.
+                                dispatch("tools://beeper/beep?optional=true", null)
+                                dispatch("tools://haptics/click?optional=true", null)
                                 if (onScanOp.isNotBlank()) {
                                     dispatch("local-db://op/$onScanOp", substituteScanRaw(onScanArgs, raw))
                                 }

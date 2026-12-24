@@ -626,6 +626,41 @@ object NativeToolsSuite {
         else -> raw
     }
 
+    /**
+     * The outcome a permission denial reports.
+     *
+     * It carries the tool's own `defaultOutputMapping` so the card's status readout says DENIED
+     * instead of keeping its seed value — a silent gate is indistinguishable from a broken card.
+     */
+    fun deniedOutcome(rawTool: String, operation: String, message: String): ToolExecutionOutcome {
+        val toolId = normalizeToolId(rawTool)
+        val schema = registeredSchemas.firstOrNull { it.toolId.equals(toolId, ignoreCase = true) }
+        val flag = WorkspacePermissionGate.flagFor(rawTool)
+        val data = buildJsonObject {
+            put("status", "DENIED")
+            put("error", message)
+            if (flag != null) put("permission", flag.name)
+        }
+        val mapped = schema?.defaultOutputMapping.orEmpty().mapNotNull { (column, variable) ->
+            val value = when (column) {
+                "status" -> "DENIED"
+                "error" -> message
+                "permission" -> flag?.name
+                else -> null
+            } ?: return@mapNotNull null
+            variable to DivVariableValue.Str(value)
+        }.toMap()
+        return ToolExecutionOutcome(
+            success = false,
+            toolId = schema?.toolId ?: rawTool,
+            operation = operation,
+            summary = message,
+            latencyMs = 0L,
+            resultData = data,
+            outputVariables = mapped,
+        )
+    }
+
     data class InternalToolResult(
         val summary: String,
         val dataMap: Map<String, Any>,

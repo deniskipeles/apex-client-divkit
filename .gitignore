@@ -82,3 +82,6 @@ apps/ios/Workspaces/*
 !apps/ios/Workspaces/.gitkeep
 apps/ios/ApexClient.xcodeproj
 apps/ios/build
+
+# Per-deployment Firebase config: absent builds still register (see AGENTS.md push section).
+google-services.json
