@@ -8865,50 +8865,6 @@
                                             "type": "container",
                                             "actions": [
                                               {
-                                                "log_id": "sync_item_name",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.new_item_name}"
-                                                  },
-                                                  "variable_name": "owner.new_item_name"
-                                                }
-                                              },
-                                              {
-                                                "log_id": "sync_item_sku",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.new_item_sku}"
-                                                  },
-                                                  "variable_name": "owner.new_item_sku"
-                                                }
-                                              },
-                                              {
-                                                "log_id": "sync_item_price",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.new_item_price}"
-                                                  },
-                                                  "variable_name": "owner.new_item_price"
-                                                }
-                                              },
-                                              {
-                                                "log_id": "sync_item_qty",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.new_item_qty}"
-                                                  },
-                                                  "variable_name": "owner.new_item_qty"
-                                                }
-                                              },
-                                              {
                                                 "log_id": "inv_upsert_item",
                                                 "url": "local-db://op/db.upsert",
                                                 "payload": {
@@ -11925,39 +11881,6 @@
                                           {
                                             "type": "container",
                                             "actions": [
-                                              {
-                                                "log_id": "sync_report_shop",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.report_shop_name}"
-                                                  },
-                                                  "variable_name": "owner.report_shop_name"
-                                                }
-                                              },
-                                              {
-                                                "log_id": "sync_report_loc",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.report_location}"
-                                                  },
-                                                  "variable_name": "owner.report_location"
-                                                }
-                                              },
-                                              {
-                                                "log_id": "sync_report_att",
-                                                "typed": {
-                                                  "type": "set_variable",
-                                                  "value": {
-                                                    "type": "string",
-                                                    "value": "@{owner.report_attendant}"
-                                                  },
-                                                  "variable_name": "owner.report_attendant"
-                                                }
-                                              },
                                               {
                                                 "log_id": "save_report_subtitle",
                                                 "typed": {
@@ -21048,50 +20971,6 @@
                           "type": "container",
                           "actions": [
                             {
-                              "log_id": "sync_item_name",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.new_item_name}"
-                                },
-                                "variable_name": "owner.new_item_name"
-                              }
-                            },
-                            {
-                              "log_id": "sync_item_sku",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.new_item_sku}"
-                                },
-                                "variable_name": "owner.new_item_sku"
-                              }
-                            },
-                            {
-                              "log_id": "sync_item_price",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.new_item_price}"
-                                },
-                                "variable_name": "owner.new_item_price"
-                              }
-                            },
-                            {
-                              "log_id": "sync_item_qty",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.new_item_qty}"
-                                },
-                                "variable_name": "owner.new_item_qty"
-                              }
-                            },
-                            {
                               "log_id": "inv_upsert_item",
                               "url": "local-db://op/db.upsert",
                               "payload": {
@@ -24105,39 +23984,6 @@
                         {
                           "type": "container",
                           "actions": [
-                            {
-                              "log_id": "sync_report_shop",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.report_shop_name}"
-                                },
-                                "variable_name": "owner.report_shop_name"
-                              }
-                            },
-                            {
-                              "log_id": "sync_report_loc",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.report_location}"
-                                },
-                                "variable_name": "owner.report_location"
-                              }
-                            },
-                            {
-                              "log_id": "sync_report_att",
-                              "typed": {
-                                "type": "set_variable",
-                                "value": {
-                                  "type": "string",
-                                  "value": "@{owner.report_attendant}"
-                                },
-                                "variable_name": "owner.report_attendant"
-                              }
-                            },
                             {
                               "log_id": "save_report_subtitle",
                               "typed": {

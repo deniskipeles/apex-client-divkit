@@ -2800,39 +2800,6 @@
                       "type": "container",
                       "actions": [
                         {
-                          "log_id": "sync_report_shop",
-                          "typed": {
-                            "type": "set_variable",
-                            "value": {
-                              "type": "string",
-                              "value": "@{owner.report_shop_name}"
-                            },
-                            "variable_name": "owner.report_shop_name"
-                          }
-                        },
-                        {
-                          "log_id": "sync_report_loc",
-                          "typed": {
-                            "type": "set_variable",
-                            "value": {
-                              "type": "string",
-                              "value": "@{owner.report_location}"
-                            },
-                            "variable_name": "owner.report_location"
-                          }
-                        },
-                        {
-                          "log_id": "sync_report_att",
-                          "typed": {
-                            "type": "set_variable",
-                            "value": {
-                              "type": "string",
-                              "value": "@{owner.report_attendant}"
-                            },
-                            "variable_name": "owner.report_attendant"
-                          }
-                        },
-                        {
                           "log_id": "save_report_subtitle",
                           "typed": {
                             "type": "set_variable",

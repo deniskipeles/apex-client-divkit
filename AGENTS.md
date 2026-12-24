@@ -1175,6 +1175,16 @@ app state instead of authoring defaults:
   the tap evaluated the *previous* scan's values. Two bugs came from the old fire-and-forget:
   `lookup.resolve` read an empty `owner.scanned_code`, and `db.append_child` ran before
   `db.upsert` had written `owner.cart_id` (`Record '' not found`).
+- **The controller holds what the operator typed — push diffs, never the whole map.** A
+  `DivInput` writes its text into DivKit's `DivVariableController` and tells nobody, so the bridge
+  keeps the value from before the edit. `ControllerBridgeSync` (one per controller, shared by the
+  card and every `sdui_nav` page / `json_list` row) records the value both sides last agreed on: a
+  key that moved in the bridge is pushed, a key only the controller moved is left alone and
+  flushed to the bridge before the next action runs (`EngineDivActionHandler.flushInputs`).
+  Re-applying every key reset each untouched field, which is why a typed client name vanished when
+  a payment pill was tapped; `FormInputPreservationTest` pins both halves (a background push must
+  not clear the field, a tap must send the typed value). `currentVariables()` reads the live
+  controller first, so an `@{…}` inside a `div-action://set_variable` URL sees the edit.
 - **Card switches must not expose the canvas.** `DivKitRenderer.setDocument`/`setCardJson` take an
   `onReady` that fires after the next layout; `DivView`/`NestedDivDocument` render inside
   `AndroidView(factory = …)` so the first frame already has the document. `SduiNavBlock` and

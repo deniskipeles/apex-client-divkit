@@ -52,15 +52,21 @@ class DivKitRenderer(
 
     val view: Div2View
 
-    /** Declared variables, so an expression can be evaluated against the card's own state. */
-    private val declared = mutableMapOf<String, Variable>()
+    /** Names declared on [controller]; expressions are evaluated against their live values. */
+    private val declaredNames = mutableSetOf<String>()
+
+    /**
+     * The bridge diff for [controller]. A nested page shares its card's controller, so this is
+     * looked up per controller rather than per renderer.
+     */
+    private val bridgeSync: ControllerBridgeSync
 
     /**
      * A nested page shares its card's controller, so only the root renderer may register the
-     * process-wide sink: a nested one used to overwrite it and then null it on release, leaving
-     * the still-active card unable to write its own variables.
+     * process-wide sink and push bridge state: a nested one used to overwrite the sink and then
+     * null it on release, and every mounted page pushed the same full map at the same controller.
      */
-    private val ownsCardSink = sharedController == null
+    private val ownsController = sharedController == null
 
     private val cardRawWriter: (String, String) -> Boolean = { name, raw -> writeCardVariable(name, raw) }
     private val cardValueWriter: (String, DivVariableValue) -> Boolean = { name, value ->
@@ -84,9 +90,12 @@ class DivKitRenderer(
         )
         view = Div2View(div2Context)
         controller = div2Context.divVariableController
+        bridgeSync = ControllerBridgeSync.forController(controller)
         actionHandler.controller = controller
         actionHandler.cardVariableWriter = cardRawWriter
-        if (ownsCardSink) {
+        // Typed `DivInput` text lives only in the controller; an action must see it.
+        actionHandler.flushInputs = { bridgeSync.flushControllerEdits(controller) }
+        if (ownsController) {
             CardVariableSink.rawWriter = cardRawWriter
             CardVariableSink.valueWriter = cardValueWriter
         }
@@ -114,19 +123,29 @@ class DivKitRenderer(
     fun writeCardValue(name: String, value: DivVariableValue): Boolean {
         val target = controller.get(name) ?: return false
         runCatching { applyVariableUpdate(target, value.toDivVariable(name)) }
-        controller.get(name)?.let { live ->
-            declared[name] = live
-            val appValue = variableValueToAppValue(live.getValue())
-            CardVariables.put(name, appValue)
-            if (WorkspaceVariableScope.isValid(name)) {
-                EngineStateBridge.pushUpdate(name, appValue)
-            }
+        val live = controller.get(name) ?: return false
+        val appValue = variableValueToAppValue(live.getValue())
+        declaredNames.add(name)
+        // Recorded before the bridge push: the push re-enters `pushVariables`, which must see this
+        // value as already applied instead of writing it back.
+        bridgeSync.recordApplied(name, appValue)
+        CardVariables.put(name, appValue)
+        if (WorkspaceVariableScope.isValid(name)) {
+            EngineStateBridge.pushUpdate(name, appValue)
         }
         return true
     }
 
-    private fun currentVariables(): Map<String, DivVariableValue> =
-        declared.mapValues { variableValueToAppValue(it.value.getValue()) } + EngineStateBridge.state.value
+    /**
+     * Live controller values win over the bridge: an `@{…}` in a `div-action://set_variable` URL
+     * must read what the operator just typed, not the last value the engine pushed.
+     */
+    private fun currentVariables(): Map<String, DivVariableValue> {
+        val live = declaredNames.mapNotNull { name ->
+            controller.get(name)?.let { name to variableValueToAppValue(it.getValue()) }
+        }.toMap()
+        return EngineStateBridge.state.value + live
+    }
 
     /**
      * Renders [json], which is either the `{"card": …}` envelope the workspace bundles ship or a
@@ -190,24 +209,35 @@ class DivKitRenderer(
                 val entry = entries.optJSONObject(index) ?: continue
                 val name = entry.optString("name").takeIf { it.isNotEmpty() } ?: continue
                 val variable = declaredVariable(name, entry.optString("type"), entry.opt("value")) ?: continue
+                val existing = EngineStateBridge.state.value[name]
                 if (controller.isDeclared(name)) {
                     // `json_list` row variables (`<list>_0_*`) are re-declared by every render of a
                     // new row set. Skipping them left a filtered list showing the old rows'
                     // values, so an undeclared-in-state name is updated in place instead.
-                    if (!EngineStateBridge.state.value.containsKey(name)) {
+                    if (existing == null) {
                         controller.get(name)?.let { current ->
                             runCatching { applyVariableUpdate(current, variable) }
                         }
                     }
                 } else {
-                    if (!EngineStateBridge.state.value.containsKey(name)) {
-                        seeds[name] = variableValueToAppValue(variable.getValue())
+                    if (existing == null) seeds[name] = variableValueToAppValue(variable.getValue())
+                    runCatching {
+                        // Declared with the card's own type, then filled from the bridge: a value
+                        // the engine already holds must not be reset to the authoring default by
+                        // a re-render, and the diff push below skips it because it is unchanged.
+                        controller.declare(variable)
+                        if (existing != null) {
+                            controller.get(name)?.let { current ->
+                                runCatching { applyVariableUpdate(current, existing.toDivVariable(name)) }
+                            }
+                        }
                     }
-                    runCatching { controller.declare(variable) }
                 }
                 controller.get(name)?.let { live ->
-                    declared[name] = live
-                    mirrored[name] = variableValueToAppValue(live.getValue())
+                    val liveValue = variableValueToAppValue(live.getValue())
+                    declaredNames.add(name)
+                    bridgeSync.recordDeclared(name, liveValue)
+                    mirrored[name] = liveValue
                 }
             }
         }
@@ -235,29 +265,18 @@ class DivKitRenderer(
     /**
      * Mirrors the app's variables into DivKit's controller, which is what evaluates `@{…}`.
      *
-     * A card declares its variables itself, so DivKit already owns a mutable variable per name;
-     * `setValue` notifies the nodes bound to it. Only names the card did not declare are created
-     * here (a pushed card may reference a variable its own document never lists).
+     * Only keys that moved since the last sync are applied — a full copy reset every `DivInput`
+     * the operator had typed into, because DivKit keeps that text in the controller and the
+     * bridge still holds the value from before the edit. Only the renderer that owns the
+     * controller pushes: nested pages share it and would push the same map a second time.
      */
     fun pushVariables(state: Map<String, DivVariableValue>) {
-        val mirrored = CardVariables.snapshot()
-        val changed = mutableMapOf<String, DivVariableValue>()
-        for ((name, value) in state) {
-            val next = value.toDivVariable(name) ?: continue
-            runCatching {
-                val current = if (controller.isDeclared(name)) controller.get(name) else null
-                if (current == null) controller.declare(next) else applyVariableUpdate(current, next)
-            }
-            declared[name] = next
-            // Blocks already collect `EngineStateBridge` directly; mirroring an unchanged value
-            // only re-emits the state flow and rebuilds every list row bound to it.
-            if (mirrored[name] != value) changed[name] = value
-        }
-        if (changed.isNotEmpty()) CardVariables.putAll(changed)
+        if (!ownsController) return
+        bridgeSync.pushBridgeDiff(controller, state)
     }
 
     fun release() {
-        if (ownsCardSink && CardVariableSink.rawWriter === cardRawWriter) {
+        if (ownsController && CardVariableSink.rawWriter === cardRawWriter) {
             CardVariableSink.rawWriter = null
             CardVariableSink.valueWriter = null
         }

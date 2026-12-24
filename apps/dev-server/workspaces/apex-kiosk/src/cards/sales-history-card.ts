@@ -375,9 +375,6 @@ const reportInfoModalLayer = container({
               content_alignment_horizontal: 'center',
               content_alignment_vertical: 'center',
               actions: [
-                setVar('sync_report_shop', 'owner.report_shop_name', expression('@{owner.report_shop_name}')),
-                setVar('sync_report_loc', 'owner.report_location', expression('@{owner.report_location}')),
-                setVar('sync_report_att', 'owner.report_attendant', expression('@{owner.report_attendant}')),
                 setVar('save_report_subtitle', 'owner.sales_subtitle', expression("@{'Report info saved • ' + owner.report_attendant}")),
                 setVar('close_report_info_save', 'owner.show_report_info_modal', 'closed'),
               ],

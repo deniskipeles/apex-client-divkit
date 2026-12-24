@@ -528,10 +528,6 @@ const addItemModalLayer = container({
               content_alignment_horizontal: 'center',
               content_alignment_vertical: 'center',
               actions: [
-                setVar('sync_item_name', 'owner.new_item_name', expression('@{owner.new_item_name}')),
-                setVar('sync_item_sku', 'owner.new_item_sku', expression('@{owner.new_item_sku}')),
-                setVar('sync_item_price', 'owner.new_item_price', expression('@{owner.new_item_price}')),
-                setVar('sync_item_qty', 'owner.new_item_qty', expression('@{owner.new_item_qty}')),
                 {
                   log_id: 'inv_upsert_item',
                   url: 'local-db://op/db.upsert',

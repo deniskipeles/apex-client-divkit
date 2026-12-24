@@ -78,6 +78,13 @@ internal class EngineDivActionHandler(
     /** Writes a card-local variable into the controller that renders the card. */
     var cardVariableWriter: ((name: String, rawValue: String) -> Boolean)? = null
 
+    /**
+     * Copies text the operator typed into a `DivInput` out of DivKit's controller before an
+     * action reads or pushes variables: DivKit never reports those edits, so without this the
+     * bridge still holds the pre-edit value and the form loses it on the next push.
+     */
+    var flushInputs: (() -> Unit)? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var tail: Job = Job().apply { complete() }
 
@@ -94,6 +101,8 @@ internal class EngineDivActionHandler(
         // Claimed before anything is queued: an inert action must not wait behind a tool call,
         // and it must not reach the router as an unknown scheme.
         if (url != null && EngineActionSchemes.isNoop(url)) return true
+        // Anything the operator typed belongs to the bridge before this tap does anything.
+        runCatching { flushInputs?.invoke() }
         // The URL form of `set_variable` carries no typed half, so DivKit would drop it; evaluate
         // it here, which is what makes a card's tabs, filters and modals react at all.
         if (url != null) {
@@ -141,6 +150,7 @@ internal class EngineDivActionHandler(
         val previous = tail
         tail = scope.launch {
             previous.join()
+            runCatching { flushInputs?.invoke() }
             runCatching { syncVariables() }
             // One action may carry both a typed command and a url; run the typed half first so a
             // `set_variable` that feeds the url's payload still lands.
@@ -160,6 +170,7 @@ internal class EngineDivActionHandler(
         val previous = tail
         val job = scope.launch {
             previous.join()
+            runCatching { flushInputs?.invoke() }
             runCatching { syncVariables() }
             runCatching { dispatch(url, payload) }
             runCatching { syncVariables() }
@@ -173,6 +184,7 @@ internal class EngineDivActionHandler(
         val previous = tail
         val job = scope.launch {
             previous.join()
+            runCatching { flushInputs?.invoke() }
             runCatching { syncVariables() }
             runCatching { block() }
         }
@@ -184,8 +196,12 @@ internal class EngineDivActionHandler(
         val typed = action.typed as? DivActionTyped.SetVariable ?: return
         val name = runCatching { typed.value.variableName.evaluate(resolver) }.getOrNull() ?: return
         val value = controller?.get(name)?.getValue() ?: return
+        val appValue = variableValueToAppValue(value)
+        // DivKit already applied the value, so it is the new baseline: without this the next
+        // bridge push would treat it as unsynced and write it back over a later edit.
+        controller?.let { ControllerBridgeSync.forController(it).recordApplied(name, appValue) }
         // A card may write any variable; only workspace-scoped names belong in the bridge.
-        runCatching { EngineStateBridge.pushUpdate(name, variableValueToAppValue(value)) }
+        runCatching { EngineStateBridge.pushUpdate(name, appValue) }
     }
 
     private fun resolvePayload(payload: JsonObject, resolver: ExpressionResolver): JsonObject =
