@@ -281,10 +281,15 @@ final class ScenarioRunner: XCTestCase {
     private func isTappable(_ node: Node, in screen: CGRect) -> Bool {
         let center = CGPoint(x: node.frame.midX, y: node.frame.midY)
         guard screen.contains(center) else { return false }
-        // A button in the bottom strip *is* the chrome (a tab bar item, the floating action
+        // A control in the bottom strip *is* the chrome (a tab bar item, the floating action
         // button), so tap it where it is. A row or label recorded there is covered by that chrome
-        // and has to scroll clear first.
-        if node.type == "Button" || node.type == "TabBar" { return true }
+        // and has to scroll clear first. Node types print lower-cased (`button`, `tabbar`), and a
+        // tab item can be an `other`, so the identifier decides too.
+        let bottomChrome = node.type == "button" || node.type == "tabbar"
+            || node.identifier.hasPrefix("nav_")
+            || node.identifier.hasPrefix("hub_tab_")
+            || node.identifier.hasPrefix("workspace_tab_")
+        if bottomChrome { return true }
         return center.y < screen.maxY - 130
     }
 

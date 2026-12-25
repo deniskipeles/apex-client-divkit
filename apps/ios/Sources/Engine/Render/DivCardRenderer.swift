@@ -320,6 +320,13 @@ public final class DivCardRenderer {
         return nil
     }
 
+    /// The hub's authored variable defaults: what a card shows before any tool has run.
+    ///
+    /// The host evaluates the `@{…}` it draws itself, so it needs these values too — without them
+    /// the workspace title and every seeded counter rendered empty until a tool call overwrote
+    /// them, which read as a card that had not loaded.
+    public var defaultVariables: [String: String] { self.declaredVariables }
+
     private static func declaredVariables(hub: JsonValue) -> [String: String] {
         var out: [String: String] = [:]
         for entry in hub["card"]?["variables"]?.arrayValue ?? [] {

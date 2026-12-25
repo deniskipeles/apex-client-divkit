@@ -179,7 +179,10 @@ final class WorkspaceViewController: UIViewController {
     }
 
     private func render() {
-        let variables = session.variableSnapshot().merging(cardVariables) { _, new in new }
+        // Card defaults first: a bundle shows its seeded title and counters before a tool runs.
+        let variables = session.renderer.defaultVariables
+            .merging(session.variableSnapshot()) { _, new in new }
+            .merging(cardVariables) { _, new in new }
         let renderer = CardRenderer(
             variables: variables,
             onAction: { [weak self] action in self?.dispatch(action) },
