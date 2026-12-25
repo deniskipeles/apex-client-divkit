@@ -268,11 +268,24 @@ class ScenarioRunner:
         if action == "tap_id":
             step = {**step, "id": step.get("id", step.get("value"))}
             return self._dispatch({**step, "action": "tap", "scroll": step.get("scroll", False)})
+        if action == "assert_gone":
+            step = {**step, "action": "assert_absent"}
+            return self._dispatch(step)
+        if action == "type":
+            step = {**step, "action": "input_text", "value": step.get("text", step.get("value", ""))}
+            return self._dispatch(step)
         if action in ("wait_text", "wait"):
             return self._wait_for(step, present=True)
         if action in ("wait_gone", "wait_absent"):
             return self._wait_for(step, present=False)
-        if action in ("assert_text", "assert_visible"):
+        if action in ("screenshot", "shot", "capture"):
+            label = str(step.get("label") or f"shot_{len(self.results):02d}")
+            label = re.sub(r"[^A-Za-z0-9_.-]+", "-", label)
+            target = (self._artifacts or Path(".")) / f"{label}.png"
+            self.adb.screencap(target)
+            return f"saved {target.name}"
+
+        if action in ("assert", "assert_text", "assert_visible"):
             nodes = self._dump()
             node = self._find(nodes, step)
             if node is None and step.get("scroll"):

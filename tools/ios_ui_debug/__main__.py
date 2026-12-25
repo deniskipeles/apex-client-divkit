@@ -199,6 +199,9 @@ def command_run(args: argparse.Namespace) -> int:
     if watcher is not None:
         watcher.stop()
     simctl.log_show(device, predicate='process == "ApexClient"', target=out_dir / "app.log")
+    labelled = scenarios.export_labels(scenario, out_dir)
+    if labelled:
+        _log("labelled frames: " + ", ".join(path.name for path in labelled))
     report = scenarios.verify(scenario, out_dir)
     if not run.ok:
         # The runner's own failure first, then whatever xcodebuild said: a test bundle that

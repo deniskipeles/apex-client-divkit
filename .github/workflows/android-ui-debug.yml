@@ -42,11 +42,13 @@ on:
       - 'apps/dev-server/scripts/**'
       - 'tools/android_ui_debug/**'
       - 'tools/llm_rate_proxy.py'
+      - 'tools/ui_parity/**'
       - '.github/workflows/android-ui-debug.yml'
       - 'pnpm-lock.yaml'
-  # The working branches: a push here runs the same job the PR does.
+  # The working branches and `main`: a push there runs the same job the PR does, and the parity
+  # capture (tools/ui_parity) needs an artifact per commit on `main` to pair against.
   push:
-    branches: ['openhands/**']
+    branches: ['openhands/**', 'main']
     paths:
       - 'apps/android/**'
       - 'packages/contract/**'
@@ -155,26 +157,26 @@ jobs:
           echo "APK_PATH=$PWD/$apk" >> "$GITHUB_ENV"
           echo "Built $apk"
 
-      - name: Cache the Mobilerun tool environment
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/uv/tools
-            ~/.cache/uv
-          key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/android-ui-debug.yml') }}
-          restore-keys: |
-            mobilerun-${{ runner.os }}-
+      # - name: Cache the Mobilerun tool environment
+      #   uses: actions/cache@v4
+      #   with:
+      #     path: |
+      #       ~/.local/share/uv/tools
+      #       ~/.cache/uv
+      #     key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/android-ui-debug.yml') }}
+      #     restore-keys: |
+      #       mobilerun-${{ runner.os }}-
 
-      - name: Install uv and the Mobilerun agent
-        run: |
-          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
-          export PATH="$HOME/.local/bin:$PATH"
-          # `mobilerun agent` lives in the add-on, so it must share the tool environment.
-          if ! mobilerun agent run --help > /dev/null 2>&1; then
-            uv tool install --force mobilerun --with mobilerun-agents
-          fi
-          mobilerun --version
-          mobilerun agent run --help > /dev/null
+      # - name: Install uv and the Mobilerun agent
+      #   run: |
+      #     command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+      #     export PATH="$HOME/.local/bin:$PATH"
+      #     # `mobilerun agent` lives in the add-on, so it must share the tool environment.
+      #     if ! mobilerun agent run --help > /dev/null 2>&1; then
+      #       uv tool install --force mobilerun --with mobilerun-agents
+      #     fi
+      #     mobilerun --version
+      #     mobilerun agent run --help > /dev/null
 
       # Without these udev rules `/dev/kvm` is root-only, the emulator action falls back to
       # `-accel off`, and the emulator refuses software CPU emulation outright.
@@ -190,20 +192,34 @@ jobs:
           fi
           ls -l /dev/kvm
 
-      - name: Boot the emulator and run the UI agent
+      # - name: Boot the emulator and run the UI agent
+      #   uses: reactivecircus/android-emulator-runner@v2
+      #   env:
+      #     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
+      #     PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
+      #   with:
+      #     api-level: 34
+      #     arch: x86_64
+      #     profile: pixel_6
+      #     disable-animations: true
+      #     emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+      #     # The action runs each line of `script:` in its own shell, so the flow is one command.
+      #     script: |
+      #       bash tools/android_ui_agent.sh
+
+      # The Mobilerun + Gemini agent is parked (see the commented block above): the UI work is
+      # now a side-by-side comparison against the iOS build, and `tools/ui_parity` needs a
+      # labelled frame per screen from the same scenarios both platforms run.
+      - name: Boot the emulator and capture the parity frames
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
-          PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          # The action runs each line of `script:` in its own shell, so the flow is one command.
           script: |
-            bash tools/android_ui_agent.sh
+            bash tools/ui_parity/android.sh
 
       - name: Report the agent's findings
         if: always()

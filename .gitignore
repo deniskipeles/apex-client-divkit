@@ -85,3 +85,6 @@ apps/ios/build
 
 # Per-deployment Firebase config: absent builds still register (see AGENTS.md push section).
 google-services.json
+
+# UI parity dumps and the WebP cache (tools/ui_parity)
+.agent_tmp/

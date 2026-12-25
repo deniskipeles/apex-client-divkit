@@ -51,11 +51,13 @@ on:
       - 'apps/dev-server/scripts/**'
       - 'tools/ios_ui_debug/**'
       - 'tools/llm_rate_proxy.py'
+      - 'tools/ui_parity/**'
       - '.github/workflows/ios-ui-debug.yml'
       - 'pnpm-lock.yaml'
-  # The working branches: a push here runs the same job the PR does.
+  # The working branches and `main`: a push there runs the same job the PR does, and the parity
+  # capture (tools/ui_parity) needs an artifact per commit on `main` to pair against.
   push:
-    branches: ['openhands/**']
+    branches: ['openhands/**', 'main']
     paths:
       - 'apps/ios/**'
       - 'packages/contract/**'
@@ -221,69 +223,78 @@ jobs:
           mkdir -p build/ui-debug
           xcrun simctl io "$udid" screenshot build/ui-debug/01-launcher.png || true
 
-      - name: Start the iOS portal
-        id: portal
-        continue-on-error: true
+      # - name: Start the iOS portal
+      #   id: portal
+      #   continue-on-error: true
+      #   env:
+      #     SIMULATOR_NAME: ${{ steps.simulator.outputs.name }}
+      #   run: |
+      #     set -o pipefail
+      #     mkdir -p apps/ios/build/ui-debug
+      #     git clone --filter=blob:none "$PORTAL_REPO" /tmp/ios-portal
+      #     git -C /tmp/ios-portal checkout "$PORTAL_COMMIT"
+      #     # `./simulator.sh` is the same xcodebuild test, but its FlyingFox dependency ships a
+      #     # macro plugin that a non-interactive Xcode refuses to trust, so the build stops at
+      #     # "Macro Plugins from package FlyingFoxMacros must be enabled". Pass the skip flags.
+      #     defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES || true
+      #     ( cd /tmp/ios-portal && xcodebuild test \
+      #         -project droidrun-ios-portal.xcodeproj \
+      #         -scheme droidrun-ios-portal \
+      #         -destination "platform=iOS Simulator,name=$SIMULATOR_NAME" \
+      #         -only-testing "Droidrun Server" \
+      #         -skipMacroValidation -skipPackagePluginValidation ) \
+      #       > apps/ios/build/ui-debug/portal.log 2>&1 &
+      #     echo "up=0" >> "$GITHUB_OUTPUT"
+      #     for i in $(seq 1 180); do
+      #       if curl -fsS --max-time 2 "$PORTAL_URL/device/date" > /dev/null 2>&1; then
+      #         echo "up=1" >> "$GITHUB_OUTPUT"
+      #         echo "Portal answered on $PORTAL_URL"
+      #         exit 0
+      #       fi
+      #       [ $((i % 12)) -eq 0 ] && echo "waiting for the portal (${i}x5s): $(tail -n 1 apps/ios/build/ui-debug/portal.log 2>/dev/null)"
+      #       sleep 5
+      #     done
+      #     echo "::warning::The iOS portal never answered on $PORTAL_URL, so the vision agent is skipped. See the portal.log artifact: the portal is archived upstream and its XCUITest build may not match this Xcode."
+      #     tail -n 80 apps/ios/build/ui-debug/portal.log
+      #     exit 1
+
+      # - name: Cache the Mobilerun tool environment
+      #   uses: actions/cache@v4
+      #   with:
+      #     path: |
+      #       ~/.local/share/uv/tools
+      #       ~/.cache/uv
+      #     key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/ios-ui-debug.yml') }}
+      #     restore-keys: |
+      #       mobilerun-${{ runner.os }}-
+
+      # - name: Install uv and the Mobilerun agent
+      #   run: |
+      #     command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+      #     export PATH="$HOME/.local/bin:$PATH"
+      #     # `mobilerun agent` lives in the add-on, so it must share the tool environment.
+      #     if ! mobilerun agent run --help > /dev/null 2>&1; then
+      #       uv tool install --force mobilerun --with mobilerun-agents
+      #     fi
+      #     mobilerun --version
+      #     mobilerun agent run --help > /dev/null
+
+      # - name: Run the vision agent
+      #   env:
+      #     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
+      #     PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
+      #     PORTAL_REPO: ${{ env.PORTAL_REPO }}
+      #     PORTAL_COMMIT: ${{ env.PORTAL_COMMIT }}
+      #   run: bash tools/ios_ui_agent.sh
+
+      # The Mobilerun + Gemini agent is parked (see the commented block above): UI work is a
+      # side-by-side comparison against the Android build now, so the same parity scenarios the
+      # Android job runs are executed here and each screen is captured under its label.
+      - name: Capture the parity frames
         env:
           SIMULATOR_NAME: ${{ steps.simulator.outputs.name }}
-        run: |
-          set -o pipefail
-          mkdir -p apps/ios/build/ui-debug
-          git clone --filter=blob:none "$PORTAL_REPO" /tmp/ios-portal
-          git -C /tmp/ios-portal checkout "$PORTAL_COMMIT"
-          # `./simulator.sh` is the same xcodebuild test, but its FlyingFox dependency ships a
-          # macro plugin that a non-interactive Xcode refuses to trust, so the build stops at
-          # "Macro Plugins from package FlyingFoxMacros must be enabled". Pass the skip flags.
-          defaults write com.apple.dt.Xcode IDESkipMacroFingerprintValidation -bool YES || true
-          ( cd /tmp/ios-portal && xcodebuild test \
-              -project droidrun-ios-portal.xcodeproj \
-              -scheme droidrun-ios-portal \
-              -destination "platform=iOS Simulator,name=$SIMULATOR_NAME" \
-              -only-testing "Droidrun Server" \
-              -skipMacroValidation -skipPackagePluginValidation ) \
-            > apps/ios/build/ui-debug/portal.log 2>&1 &
-          echo "up=0" >> "$GITHUB_OUTPUT"
-          for i in $(seq 1 180); do
-            if curl -fsS --max-time 2 "$PORTAL_URL/device/date" > /dev/null 2>&1; then
-              echo "up=1" >> "$GITHUB_OUTPUT"
-              echo "Portal answered on $PORTAL_URL"
-              exit 0
-            fi
-            [ $((i % 12)) -eq 0 ] && echo "waiting for the portal (${i}x5s): $(tail -n 1 apps/ios/build/ui-debug/portal.log 2>/dev/null)"
-            sleep 5
-          done
-          echo "::warning::The iOS portal never answered on $PORTAL_URL, so the vision agent is skipped. See the portal.log artifact: the portal is archived upstream and its XCUITest build may not match this Xcode."
-          tail -n 80 apps/ios/build/ui-debug/portal.log
-          exit 1
-
-      - name: Cache the Mobilerun tool environment
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/uv/tools
-            ~/.cache/uv
-          key: mobilerun-${{ runner.os }}-${{ hashFiles('.github/workflows/ios-ui-debug.yml') }}
-          restore-keys: |
-            mobilerun-${{ runner.os }}-
-
-      - name: Install uv and the Mobilerun agent
-        run: |
-          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
-          export PATH="$HOME/.local/bin:$PATH"
-          # `mobilerun agent` lives in the add-on, so it must share the tool environment.
-          if ! mobilerun agent run --help > /dev/null 2>&1; then
-            uv tool install --force mobilerun --with mobilerun-agents
-          fi
-          mobilerun --version
-          mobilerun agent run --help > /dev/null
-
-      - name: Run the vision agent
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_API_KEY || secrets.GOOGLE_GENAI_API_KEY }}
-          PROMPT: ${{ inputs.test_prompt || env.DEFAULT_PROMPT }}
-          PORTAL_REPO: ${{ env.PORTAL_REPO }}
-          PORTAL_COMMIT: ${{ env.PORTAL_COMMIT }}
-        run: bash tools/ios_ui_agent.sh
+          PYTHONPATH: ${{ github.workspace }}
+        run: bash tools/ui_parity/ios.sh
 
       - name: Report the agent's findings
         if: always()
@@ -293,7 +304,7 @@ jobs:
             echo
             echo "- Model: \`$MODEL\` (vision on), \`$STEPS\` steps, paced at \`$RPM\` calls/min"
             echo "- Simulator: ${{ steps.simulator.outputs.name }}"
-            echo "- Portal: ${{ steps.portal.outputs.up == '1' && 'up' || 'did not answer (agent skipped)' }}"
+            echo "- Portal: parked (the Gemini agent is disabled; parity frames come from \`tools/ui_parity\`)"
             echo
             if [ -f apps/ios/build/ui-debug/agent.log ]; then
               echo "#### Agent report"

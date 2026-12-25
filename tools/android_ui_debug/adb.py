@@ -189,6 +189,15 @@ class Adb:
         escaped = text.replace("%", "%%").replace(" ", "%s")
         self.shell("input", "text", shlex.quote(escaped))
 
+    def screencap(self, target: Path | str) -> Path:
+        """Save a PNG of the current screen (``exec-out`` keeps it byte-exact)."""
+        path = Path(target)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = self.run("exec-out", "screencap", "-p", binary=True)
+        raw = data if isinstance(data, bytes) else str(data).encode("latin-1", "replace")
+        path.write_bytes(raw)
+        return path
+
     def screen_size(self) -> tuple[int, int]:
         out = self.shell("wm", "size")
         match = re.search(r"(\d+)x(\d+)", out)

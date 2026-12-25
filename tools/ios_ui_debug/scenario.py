@@ -123,6 +123,30 @@ def artifact_name(scenario: dict[str, Any]) -> str:
     return f"{slug}-{stamp}"
 
 
+def export_labels(scenario: dict[str, Any], out_dir: Path) -> list[Path]:
+    """Copies the frame of each labelled `screenshot` step to `<label>.png`.
+
+    The XCUITest runner records every step as `step_NN.png`; the parity harness pairs an iOS
+    frame with the Android one by label, so the copy is the file the comparison reads.
+    """
+    written: list[Path] = []
+    for index, step in enumerate(scenario.get("steps", [])):
+        if str(step.get("action", "")).lower() not in ("screenshot", "shot", "capture"):
+            continue
+        label = str(step.get("label") or f"shot_{index:02d}")
+        label = re.sub(r"[^A-Za-z0-9_.-]+", "-", label)
+        source = out_dir / f"step_{index:02d}.png"
+        if not source.is_file():
+            continue
+        target = out_dir / f"{label}.png"
+        try:
+            target.write_bytes(source.read_bytes())
+        except OSError:
+            continue
+        written.append(target)
+    return written
+
+
 def read_runner_report(out_dir: Path) -> Optional[dict[str, Any]]:
     report = out_dir / "report.json"
     if not report.is_file():

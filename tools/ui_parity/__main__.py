@@ -1,0 +1,71 @@
+"""UI parity harness: one scenario set, two platforms, a side-by-side gallery.
+
+    python3 -m tools.ui_parity --help
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+USAGE = """ui_parity — capture the same screens on iOS and Android and compare them
+
+  preview   Serve the side-by-side gallery (WebP) from a dump directory
+  fetch     Download the newest parity artifacts from GitHub Actions
+  scenarios List the shared scenario files both platforms run
+"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ui_parity", usage=USAGE)
+    sub = parser.add_subparsers(dest="command")
+
+    preview = sub.add_parser("preview", help="serve the comparison gallery")
+    preview.add_argument("--host", default="0.0.0.0")
+    preview.add_argument("--port", type=int, default=12000)
+    preview.add_argument("--dump", default=".agent_tmp/ui_parity")
+    preview.add_argument("--refresh", action="store_true")
+    preview.add_argument("--watch", action="store_true")
+    preview.add_argument("--interval", type=float, default=120.0)
+
+    fetch = sub.add_parser("fetch", help="download the newest artifacts")
+    fetch.add_argument("--branch", default="main")
+    fetch.add_argument("--run", type=int, default=None)
+    fetch.add_argument("--dump", default=".agent_tmp/ui_parity")
+
+    sub.add_parser("scenarios", help="list the shared scenarios")
+
+    args = parser.parse_args(argv)
+    root = Path(__file__).resolve().parents[2]
+
+    if args.command == "scenarios" or args.command is None:
+        for path in sorted((root / "tools/ui_parity/scenarios").glob("*.json")):
+            print(path.relative_to(root))
+        return 0
+
+    if args.command == "fetch":
+        from . import fetch as fetch_mod
+
+        meta = fetch_mod.fetch(branch=args.branch or None, run_id=args.run, dump=Path(args.dump))
+        print(f"ios={bool(meta['sides'].get('ios'))} android={bool(meta['sides'].get('android'))}")
+        return 0 if meta["sides"] else 1
+
+    if args.command == "preview":
+        from . import preview as preview_mod
+
+        return preview_mod.main([
+            "--host", args.host,
+            "--port", str(args.port),
+            "--dump", args.dump,
+            *(["--refresh"] if args.refresh else []),
+            *(["--watch"] if args.watch else []),
+            "--interval", str(args.interval),
+        ])
+
+    parser.print_help()
+    return 2
+
+
+if __name__ == "__main__":  # pragma: no cover - CLI
+    sys.exit(main())

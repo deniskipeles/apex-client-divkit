@@ -1,0 +1,20 @@
+{
+  "name": "parity-launcher",
+  "package": "io.apexkit.client.terminal",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 5
+    },
+    {
+      "action": "wait",
+      "contains": "Apex POS Terminal",
+      "timeout": 120
+    },
+    {
+      "action": "screenshot",
+      "label": "01-launcher"
+    }
+  ]
+}

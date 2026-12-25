@@ -1,0 +1,250 @@
+"""Side-by-side iOS/Android screenshot preview.
+
+The point of the harness: one row per labelled frame with the iOS build on the left and the
+Android reference on the right, both served as WebP so a phone-width retina PNG does not cost
+4 MB a page load. PNGs stay the artifact of record; the WebP copies are a cache under
+`<dump>/.webp/` and are rebuilt when the source is newer.
+
+    python3 -m tools.ui_parity.preview --port 12000           # serve the last fetch
+    python3 -m tools.ui_parity.preview --port 12000 --watch   # also poll GitHub every 2 min
+
+Open `/` for the gallery, `/meta.json` for what the last fetch saw, `GET /refresh` to pull the
+newest artifacts from GitHub Actions without restarting the server.
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import os
+import re
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+from flask import Flask, abort, jsonify, render_template_string, request, send_file
+
+from . import fetch as fetch_mod
+
+SIDES = ("ios", "android")
+SIDE_TITLES = {"ios": "iOS", "android": "Android (reference)"}
+WEBP_QUALITY = 82
+
+
+def natural_key(text: str):
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", text)]
+
+
+def labels_in(dump: Path) -> dict[str, dict[str, Path]]:
+    """`{label: {side: png}}` for every frame on disk."""
+    out: dict[str, dict[str, Path]] = {}
+    for side in SIDES:
+        folder = dump / side
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("*.png"):
+            out.setdefault(path.stem, {})[side] = path
+    return dict(sorted(out.items(), key=lambda item: natural_key(item[0])))
+
+
+def meta_of(dump: Path) -> dict:
+    try:
+        return json.loads((dump / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
+    app = Flask(__name__)
+    dump = Path(dump)
+    dump.mkdir(parents=True, exist_ok=True)
+    cache = dump / ".webp"
+    cache.mkdir(parents=True, exist_ok=True)
+    lock = threading.Lock()
+
+    def webp_for(side: str, label: str) -> Path:
+        source = dump / side / f"{label}.png"
+        if not source.is_file():
+            abort(404)
+        target = cache / f"{side}-{label}.webp"
+        with lock:
+            if not target.is_file() or target.stat().st_mtime < source.stat().st_mtime:
+                from PIL import Image  # imported lazily: the gallery works with no Pillow
+
+                with Image.open(source) as image:
+                    image.load()
+                    image.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
+        return target
+
+    @app.get("/")
+    def index():
+        pairs = labels_in(dump)
+        meta = meta_of(dump)
+        return render_template_string(
+            PAGE,
+            pairs=pairs,
+            meta=meta,
+            sides=SIDES,
+            titles=SIDE_TITLES,
+            only=request.args.get("only", ""),
+        )
+
+    @app.get("/img/<side>/<label>.webp")
+    def image(side: str, label: str):
+        if side not in SIDES:
+            abort(404)
+        return send_file(webp_for(side, label), mimetype="image/webp", max_age=0)
+
+    @app.get("/raw/<side>/<label>.png")
+    def raw(side: str, label: str):
+        if side not in SIDES:
+            abort(404)
+        path = dump / side / f"{label}.png"
+        if not path.is_file():
+            abort(404)
+        return send_file(path, mimetype="image/png", max_age=0)
+
+    @app.get("/meta.json")
+    def meta_json():
+        return jsonify({"meta": meta_of(dump), "labels": sorted(labels_in(dump), key=natural_key)})
+
+    @app.route("/refresh", methods=["GET", "POST"])
+    def refresh():
+        branch = request.values.get("branch") or "main"
+        run_id = request.values.get("run")
+        result = fetch_mod.fetch(
+            branch=branch or None,
+            run_id=int(run_id) if run_id else None,
+            dump=dump,
+        )
+        if request.method == "GET" and request.args.get("json") == "0":
+            return index()
+        return jsonify(result)
+
+    return app
+
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iOS ⇄ Android parity</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#232a37; --ink:#e8ecf4; --dim:#8d97a8; --accent:#7c9cff; --warn:#ffb454; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:rgba(11,13,18,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--edge); padding:12px 20px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:15px; font-weight:600; margin:0; letter-spacing:.02em; }
+  .meta { color:var(--dim); font-size:12px; }
+  .meta b { color:var(--ink); font-weight:600; }
+  .spacer { flex:1; }
+  a.button, button.button { background:var(--panel); border:1px solid var(--edge); color:var(--ink); border-radius:8px; padding:6px 12px; font-size:12px; text-decoration:none; cursor:pointer; }
+  a.button:hover, button.button:hover { border-color:var(--accent); }
+  main { padding:18px 20px 60px; display:flex; flex-direction:column; gap:26px; }
+  .pair { border:1px solid var(--edge); border-radius:14px; overflow:hidden; background:var(--panel); }
+  .pair > h2 { margin:0; padding:10px 14px; font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--dim); border-bottom:1px solid var(--edge); display:flex; gap:10px; align-items:center; }
+  .pair > h2 .tag { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; text-transform:none; color:var(--ink); letter-spacing:0; }
+  .sides { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--edge); }
+  .side { background:#0e1218; display:flex; flex-direction:column; }
+  .side h3 { margin:0; padding:8px 12px; font-size:12px; font-weight:500; color:var(--dim); display:flex; gap:8px; align-items:center; }
+  .side h3 span.dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
+  .side.android h3 span.dot { background:#3ddc84; }
+  .side img { width:100%; height:auto; display:block; background:#000; }
+  .missing { padding:40px 12px; text-align:center; color:var(--warn); font-size:12px; }
+  .only { padding:10px 14px; color:var(--dim); font-size:12px; }
+  footer { color:var(--dim); font-size:12px; padding:0 20px 40px; }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>iOS ⇄ Android parity</h1>
+  <div class="meta">
+    {% if meta.fetchedAt %}fetched <b>{{ meta.fetchedAt }}</b>{% endif %}
+    {% if meta.sides %}
+      {% for side in sides %}
+        {% if meta.sides[side] %}· {{ side }} run <b>#{{ meta.sides[side].run_id }}</b> ({{ meta.sides[side].frames|length }} frames){% endif %}
+      {% endfor %}
+    {% endif %}
+  </div>
+  <div class="spacer"></div>
+  <a class="button" href="/refresh?json=0">Fetch newest runs</a>
+  <a class="button" href="/meta.json">meta.json</a>
+</header>
+<main>
+{% if not pairs %}
+  <div class="pair"><h2>No frames yet</h2><div class="only">Run <code>python3 -m tools.ui_parity.fetch</code>, or press <b>Fetch newest runs</b> once the workflows have finished.</div></div>
+{% endif %}
+{% for label, sideset in pairs.items() %}
+  {% if not only or only in label %}
+  <section class="pair">
+    <h2><span class="tag">{{ label }}</span>{% if not sideset.get('ios') or not sideset.get('android') %}<span style="color:var(--warn)">incomplete pair</span>{% endif %}</h2>
+    <div class="sides">
+      {% for side in sides %}
+      <div class="side {{ side }}">
+        <h3><span class="dot"></span>{{ titles[side] }}</h3>
+        {% if sideset.get(side) %}
+          <a href="/raw/{{ side }}/{{ label }}.png"><img loading="lazy" src="/img/{{ side }}/{{ label }}.webp" alt="{{ side }} {{ label }}"></a>
+        {% else %}
+          <div class="missing">no {{ side }} frame</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if not sideset.get('ios') or not sideset.get('android') %}
+      <div class="only">Only {{ sideset.keys()|join(', ') }} captured this screen — the scenario failed or the label differs.</div>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endfor %}
+</main>
+<footer>
+  Frames come from the <code>ios-ui-debug</code> and <code>android-ui-debug</code> workflows, which run
+  the same <code>tools/ui_parity/scenarios/*.json</code>. WebP is generated on first request from the
+  uploaded PNG.
+</footer>
+</body>
+</html>
+"""
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(prog="ui_parity.preview", description=__doc__)
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "12000")))
+    parser.add_argument("--dump", default=str(fetch_mod.DEFAULT_DUMP))
+    parser.add_argument("--refresh", action="store_true", help="fetch the newest artifacts before serving")
+    parser.add_argument("--watch", action="store_true", help="re-fetch every --interval seconds")
+    parser.add_argument("--interval", type=float, default=120.0)
+    args = parser.parse_args(argv)
+
+    dump = Path(args.dump)
+    if args.refresh:
+        try:
+            fetch_mod.fetch(branch="main", dump=dump)
+        except Exception as exc:  # noqa: BLE001 - serve whatever is already on disk
+            print(f"[ui-parity] refresh failed: {exc}", flush=True)
+
+    if args.watch:
+        def loop() -> None:
+            while True:
+                time.sleep(args.interval)
+                try:
+                    fetch_mod.fetch(branch="main", dump=dump)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[ui-parity] watch refresh failed: {exc}", flush=True)
+
+        threading.Thread(target=loop, daemon=True).start()
+
+    app = create_app(dump)
+    print(f"[ui-parity] serving {dump} on http://{args.host}:{args.port}", flush=True)
+    app.run(host=args.host, port=args.port, threaded=True)
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover - CLI
+    sys.exit(main())

@@ -1,0 +1,34 @@
+{
+  "name": "parity-hub-apex-pos",
+  "package": "io.apexkit.client.terminal",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 5
+    },
+    {
+      "action": "wait",
+      "contains": "Apex POS Terminal",
+      "timeout": 120
+    },
+    {
+      "action": "tap",
+      "contains": "Apex POS Terminal",
+      "settle": 7
+    },
+    {
+      "action": "screenshot",
+      "label": "02-hub-apex-pos"
+    },
+    {
+      "action": "swipe",
+      "direction": "up",
+      "settle": 1.2
+    },
+    {
+      "action": "screenshot",
+      "label": "03-hub-apex-pos-scrolled"
+    }
+  ]
+}
