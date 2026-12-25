@@ -262,9 +262,15 @@ public final class DivCardRenderer {
             return ([WorkspacePage(id: "hub", body: div)], [], "hub")
         }
         let props = nav["custom_props"] ?? .object([])
+        // A sheet is a sibling of the nav in the page container (`items[1]`), not part of a page
+        // card, so a page body carries them too — otherwise `bottom_sheet` never rose to the host.
+        let siblings = (div["items"]?.arrayValue ?? []).filter {
+            let kind = $0["custom_type"]?.stringOrNull
+            return kind == "bottom_sheet" || kind == "form_modal"
+        }
         let pages = (props["cards"]?.arrayValue ?? []).compactMap { entry -> WorkspacePage? in
             guard let id = entry["id"]?.stringOrNull, let body = entry["div"] else { return nil }
-            return WorkspacePage(id: id, body: body)
+            return WorkspacePage(id: id, body: pageBody(body, siblings: siblings))
         }
         let tabs = (props["tabs"]?.arrayValue ?? []).compactMap { entry -> WorkspaceTab? in
             guard let id = entry["id"]?.stringOrNull else { return nil }
@@ -282,6 +288,24 @@ public final class DivCardRenderer {
             return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
         }
         return (pages, tabs, initial)
+    }
+
+    /// A page card with the page container's non-nav children (sheets) appended.
+    private static func pageBody(_ body: JsonValue, siblings: [JsonValue]) -> JsonValue {
+        guard !siblings.isEmpty else { return body }
+        if body["type"]?.stringOrNull == "container" {
+            var pairs = body.objectPairs ?? []
+            if let index = pairs.firstIndex(where: { $0.0 == "items" }) {
+                pairs[index].1 = .array((pairs[index].1.arrayValue ?? []) + siblings)
+            } else {
+                pairs.append(("items", .array(siblings)))
+            }
+            return .object(pairs)
+        }
+        return .object([
+            ("type", .string("container")),
+            ("items", .array([body] + siblings))
+        ])
     }
 
     /// The `sdui_nav` block anywhere in the page tree, depth-first from the state's `div`.
