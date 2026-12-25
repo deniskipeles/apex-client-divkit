@@ -293,7 +293,7 @@ final class CardRenderer: NSObject {
             ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14),
             weight: fontWeight(node["font_weight"]?.stringOrNull)
         )
-        label.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
+        label.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
         label.numberOfLines = node["max_lines"]?.intOrNull.map { Int($0) } ?? 0
         if label.numberOfLines == 1 {
             label.lineBreakMode = node["ellipsize"]?.stringOrNull == "end" ? .byTruncatingTail : .byWordWrapping
@@ -312,7 +312,7 @@ final class CardRenderer: NSObject {
         let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
         if let image = IconSymbols.image(for: reference, pointSize: pointSize) {
             let view = UIImageView(image: image)
-            view.tintColor = UIColor.fromCard(node["tint_color"]?.stringOrNull, fallback: .label)
+            view.tintColor = UIColor.fromCard(node["tint_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
             view.contentMode = .scaleAspectFit
             return decorate(view, node)
         }
@@ -328,7 +328,7 @@ final class CardRenderer: NSObject {
         let field = UITextField()
         field.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
         field.placeholder = DivExpression.resolve(node["hint_text"]?.stringOrNull ?? "", variables: variables)
-        field.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
+        field.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
         field.font = UIFont.systemFont(ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14))
         field.borderStyle = .roundedRect
         if let variable = node["text_variable"]?.stringOrNull {
@@ -373,7 +373,7 @@ final class CardRenderer: NSObject {
 
     private func separator(_ node: JsonValue) -> UIView {
         let line = CardContainerView()
-        line.background = UIColor.fromCard(node["color"]?.stringOrNull, fallback: .separator)
+        line.background = UIColor.fromCard(node["color"]?.stringOrNull, fallback: Palette.canvasOutline)
         line.explicitHeight = 1
         return decorate(line, node)
     }
@@ -382,7 +382,7 @@ final class CardRenderer: NSObject {
         let label = UILabel()
         label.text = "⟨\(node["type"]?.stringOrNull ?? "node")⟩"
         label.font = .systemFont(ofSize: 11)
-        label.textColor = .secondaryLabel
+        label.textColor = Palette.canvasOnSurfaceVariant
         return decorate(label, node)
     }
 
@@ -415,7 +415,7 @@ final class CardRenderer: NSObject {
             box.cornerRadius = CGFloat(radius)
         }
         if node["border"]?["stroke"] != nil || node["border"]?["has_stroke"]?.boolOrNull == true {
-            box.borderColor = UIColor.fromCard(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: .separator)
+            box.borderColor = UIColor.fromCard(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: Palette.canvasOutline)
             box.borderWidth = 1
         }
         attachActions(box, node)

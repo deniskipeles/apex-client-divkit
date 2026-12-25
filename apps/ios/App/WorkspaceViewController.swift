@@ -11,6 +11,9 @@ final class WorkspaceViewController: UIViewController {
     private var session: WorkspaceSession
     private let scroll = UIScrollView()
     private let tabs = UISegmentedControl(items: [])
+    private let tabsHost = UIView()
+    private let pillButton = UIButton(type: .custom)
+    private let pillBar = UIView()
     private var pageId: String
     private var pushedCard: String?
     private var cardVariables: [String: String] = [:]
@@ -28,13 +31,22 @@ final class WorkspaceViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // A workspace is its own app: the card owns the whole viewport and the chrome is the
+        // standout pill, exactly as `PosTerminalTab` renders it on Android. No nav bar, no host
+        // tab bar, no footer — a breadcrumb would be chrome the card did not author.
+        navigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = Palette.canvas
         title = session.entry.title
         navigationItem.largeTitleDisplayMode = .never
 
         scroll.alwaysBounceVertical = true
+        scroll.backgroundColor = .clear
         scroll.accessibilityIdentifier = "workspace_card"
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
@@ -54,15 +66,47 @@ final class WorkspaceViewController: UIViewController {
             object: nil
         )
 
+        tabsHost.isHidden = true
         tabs.accessibilityIdentifier = "workspace_tabs"
         tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
-        navigationItem.titleView = tabs
-        let menu = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: nil)
-        menu.accessibilityIdentifier = "workspace_menu"
-        menu.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) { [weak self] action in
+        tabs.translatesAutoresizingMaskIntoConstraints = false
+        tabsHost.translatesAutoresizingMaskIntoConstraints = false
+        tabsHost.addSubview(tabs)
+        tabs.pinEdges(to: tabsHost)
+        view.addSubview(tabsHost)
+        NSLayoutConstraint.activate([
+            tabsHost.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 34),
+            tabsHost.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            tabsHost.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
+        ])
+
+        // The collapsed pill (`WorkspaceStandoutPill`): a 56×20 bar at 65 % inside a 48 pt target.
+        // Tapping it opens the workspace menu, which is what the Android app bar expands to.
+        pillBar.backgroundColor = UIColor(rgb: 0x64748B).withAlphaComponent(0.65)
+        pillBar.layer.cornerRadius = 10
+        pillBar.layer.borderWidth = 1
+        pillBar.layer.borderColor = UIColor(rgb: 0xCBD5E1).withAlphaComponent(0.65).cgColor
+        pillBar.isUserInteractionEnabled = false
+        pillBar.translatesAutoresizingMaskIntoConstraints = false
+        pillButton.translatesAutoresizingMaskIntoConstraints = false
+        pillButton.accessibilityIdentifier = "workspace_menu"
+        pillButton.accessibilityLabel = "Workspace menu"
+        pillButton.addSubview(pillBar)
+        pillButton.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) { [weak self] action in
             self?.handle(menuAction: action)
         }
-        navigationItem.rightBarButtonItem = menu
+        pillButton.showsMenuAsPrimaryAction = true
+        view.addSubview(pillButton)
+        NSLayoutConstraint.activate([
+            pillButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            pillButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            pillButton.widthAnchor.constraint(equalToConstant: 56),
+            pillButton.heightAnchor.constraint(equalToConstant: 44),
+            pillBar.centerXAnchor.constraint(equalTo: pillButton.centerXAnchor),
+            pillBar.topAnchor.constraint(equalTo: pillButton.topAnchor, constant: 2),
+            pillBar.widthAnchor.constraint(equalToConstant: 56),
+            pillBar.heightAnchor.constraint(equalToConstant: 20)
+        ])
 
         // The card comes from the bundle, so it draws before the database is touched: a slow or
         // failing schema import must not leave the screen blank.
@@ -103,9 +147,11 @@ final class WorkspaceViewController: UIViewController {
         tabs.removeAllSegments()
         guard !items.isEmpty else {
             tabs.isHidden = true
+            tabsHost.isHidden = true
             return
         }
         tabs.isHidden = false
+        tabsHost.isHidden = false
         for (index, tab) in items.enumerated() {
             tabs.insertSegment(withTitle: tab.label, at: index, animated: false)
             if tab.id == pageId { tabs.selectedSegmentIndex = index }

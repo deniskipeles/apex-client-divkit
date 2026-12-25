@@ -249,52 +249,18 @@ final class WorkspaceShareViewController: UIViewController {
     }
 
     private func install(from url: URL) {
-        let filesDir = AppEnvironment.shared.filesDir
-        guard let bytes = try? Data(contentsOf: url) else {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else {
             statusLabel.text = "Cannot read \(url.lastPathComponent)"
             return
         }
-        if WorkspaceCipher.isEncrypted(bytes) {
-            let verdict = WorkspaceSharePackager.verify(
-                bytes: bytes,
-                key: bundleKey,
-                appId: WorkspaceProvisioner.currentAppId,
-                sourceUrl: "file://\(url.lastPathComponent)"
-            )
-            guard case let .accepted(bundle, _, _, _) = verdict else {
-                if case let .bounced(reason, _, _) = verdict { statusLabel.text = reason }
-                return
-            }
-            guard let key = bundleKey else {
-                statusLabel.text = "This build has no workspace key, so it cannot install the package."
-                return
-            }
-            do {
-                _ = try WorkspaceSharePackager.install(
-                    verdict,
-                    key: key,
-                    filesDir: filesDir,
-                    appId: WorkspaceProvisioner.currentAppId
-                )
-                statusLabel.text = "Installed \(bundle.title) \(bundle.versionLabel)"
-                NotificationCenter.default.post(name: .apexWorkspaceRestored, object: bundle.id)
-            } catch {
-                statusLabel.text = "Install failed: \(error)"
-            }
-            return
-        }
-
-        // A plaintext zip is a dev import, which is refused outside the dev channel.
-        let outcome = DevWorkspaceImport.importZip(
-            workspaceId: "",
-            zip: bytes,
-            filesDir: filesDir,
-            devMode: AppEnvironment.shared.isDevChannel
+        // One install path: the launcher's +/QR and this sheet must agree on what a bundle is.
+        statusLabel.text = WorkspaceInstaller.install(
+            data,
+            name: url.lastPathComponent,
+            filesDir: AppEnvironment.shared.filesDir
         )
-        statusLabel.text = outcome.message
-        if outcome.ok, let id = outcome.id {
-            NotificationCenter.default.post(name: .apexWorkspaceRestored, object: id)
-        }
     }
 }
 
