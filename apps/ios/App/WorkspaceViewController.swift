@@ -10,6 +10,13 @@ final class WorkspaceViewController: UIViewController {
     /// Replaced when Workspace Settings saves new tool permissions or an update is applied.
     private var session: WorkspaceSession
     private let scroll = UIScrollView()
+    /// A pushed tool card gets a host-owned "Back" row.
+    ///
+    /// Android wraps every pushed card under a Back button, and this host hides the navigation bar
+    /// the pill replaces, so without this row a tool card had no way out at all — the close button
+    /// existed on a bar nobody could see.
+    private let cardHeader = UIView()
+    private var cardHeaderHeight: CGFloat { pushedCard == nil ? 0 : 44 }
     private let tabsBar = UIView()
     private let tabsStack = UIStackView()
     private var scrollBottom: NSLayoutConstraint?
@@ -213,6 +220,22 @@ final class WorkspaceViewController: UIViewController {
 
         let div = document?["card"]?["states"]?.arrayValue?.first?["div"] ?? .object([])
         body?.removeFromSuperview()
+        cardHeader.removeFromSuperview()
+        if pushedCard != nil {
+            cardHeader.backgroundColor = Palette.canvasSurface
+            cardHeader.subviews.forEach { $0.removeFromSuperview() }
+            cardHeader.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: cardHeaderHeight)
+            let back = UIButton(type: .system)
+            back.setTitle("Back", for: .normal)
+            back.setImage(UIImage(systemName: "chevron.left"), for: .normal)
+            back.tintColor = Palette.primary
+            back.accessibilityIdentifier = "card_back"
+            back.frame = CGRect(x: 8, y: 0, width: 96, height: cardHeaderHeight)
+            back.contentHorizontalAlignment = .leading
+            back.addTarget(self, action: #selector(closePushedCard), for: .touchUpInside)
+            cardHeader.addSubview(back)
+            scroll.addSubview(cardHeader)
+        }
         let card = renderer.view(for: div)
         body = card
         scroll.addSubview(card)
@@ -240,8 +263,9 @@ final class WorkspaceViewController: UIViewController {
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         guard width > 0 else { return }
         let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
-        body.frame = CGRect(x: 0, y: 0, width: width, height: height)
-        scroll.contentSize = CGSize(width: width, height: height)
+        cardHeader.frame = CGRect(x: 0, y: 0, width: width, height: cardHeaderHeight)
+        body.frame = CGRect(x: 0, y: cardHeaderHeight, width: width, height: height)
+        scroll.contentSize = CGSize(width: width, height: height + cardHeaderHeight)
     }
 
     // MARK: - Actions

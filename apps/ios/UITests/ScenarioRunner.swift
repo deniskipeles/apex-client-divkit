@@ -303,12 +303,7 @@ final class ScenarioRunner: XCTestCase {
         let bar = app.navigationBars.firstMatch
         if bar.exists, bar.buttons.firstMatch.exists, bar.buttons.firstMatch.isHittable {
             bar.buttons.firstMatch.tap()
-        } else if let cardBack = ["card_back", "workspace_back", "tool_back"]
-            .compactMap({ identifier -> XCUIElement? in
-                let element = app.descendants(matching: .any)[identifier]
-                return element.exists && element.isHittable ? element : nil
-            })
-            .first {
+        } else if let cardBack = backControl() {
             cardBack.tap()
         } else if let leading = snapshot().first(where: { $0.frame.minX < 80 && $0.frame.minY < 140 && $0.frame.minY > 40 }).map({ $0.frame }) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
@@ -319,6 +314,19 @@ final class ScenarioRunner: XCTestCase {
             app.swipeRight()
         }
         Thread.sleep(forTimeInterval: settle)
+    }
+
+    /// The card's own Back row, by identifier or by label.
+    private func backControl() -> XCUIElement? {
+        for identifier in ["card_back", "workspace_back", "tool_back"] {
+            let element = app.descendants(matching: .any)[identifier]
+            if element.exists, element.isHittable { return element }
+        }
+        let labelled = app.buttons.matching(NSPredicate(format: "label ==[c] 'Back'"))
+        for index in 0..<labelled.count where labelled.element(boundBy: index).isHittable {
+            return labelled.element(boundBy: index)
+        }
+        return nil
     }
 
     private func tap(_ node: Node) throws {
@@ -370,18 +378,26 @@ final class ScenarioRunner: XCTestCase {
         return node
     }
 
+    /// Scrolls until the node is on screen — down the list first, then back up.
+    ///
+    /// A scenario that opens the last workspace leaves the list at the bottom, so a later step
+    /// looking for the second one swiped up (further down) for its whole budget and failed with
+    /// the card sitting just above the fold.
     private func scrollTo(_ step: Step) throws -> Node {
         let attempts = step.json["max_swipes"] as? Int ?? 10
         let screen = app.frame
-        for attempt in 0...attempts {
-            let nodes = snapshot()
-            if let node = firstMatch(step, in: nodes),
-               screen.contains(CGPoint(x: node.frame.midX, y: node.frame.midY)) {
-                return node
+        for direction in ["up", "down"] {
+            for attempt in 0...attempts {
+                let nodes = snapshot()
+                if let node = firstMatch(step, in: nodes),
+                   screen.contains(CGPoint(x: node.frame.midX, y: node.frame.midY)) {
+                    return node
+                }
+                if attempt == attempts { break }
+                if direction == "up" { app.swipeUp() } else { app.swipeDown() }
+                // A swipe during deceleration is read as a scroll stop, so each one waits.
+                Thread.sleep(forTimeInterval: 1.0)
             }
-            if attempt == attempts { break }
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 1.0)
         }
         throw RunnerError("could not scroll to \(selector(step)); visible:\n\(visibleSummary(snapshot()))")
     }
