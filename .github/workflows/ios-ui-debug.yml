@@ -66,6 +66,7 @@ on:
       - 'apps/dev-server/scripts/**'
       - 'tools/ios_ui_debug/**'
       - 'tools/llm_rate_proxy.py'
+      - 'tools/ui_parity/**'
       - '.github/workflows/ios-ui-debug.yml'
       - 'pnpm-lock.yaml'
 
