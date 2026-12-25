@@ -9,15 +9,17 @@
       "clear_data": true
     },
     {
-      "action": "wait",
+      "action": "scroll_to",
       "contains": "APEX Customer",
-      "timeout": 60
+      "max_swipes": 12,
+      "settle": 8
     },
     {
       "action": "tap",
       "contains": "APEX Customer",
-      "settle": 8,
-      "max_swipes": 8
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
     },
     {
       "action": "screenshot",
@@ -30,7 +32,7 @@
     },
     {
       "action": "screenshot",
-      "label": "07-hub-customer-scrolled"
+      "label": "06-hub-customer-scrolled"
     }
   ]
 }

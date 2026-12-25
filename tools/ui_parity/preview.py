@@ -206,7 +206,13 @@ PAGE = """<!doctype html>
     {% if meta.fetchedAt %}fetched <b>{{ meta.fetchedAt }}</b>{% endif %}
     {% if meta.sides %}
       {% for side in sides %}
-        {% if meta.sides[side] %}· {{ side }} run <b>#{{ meta.sides[side].run_id }}</b> ({{ meta.sides[side].frames|length }} frames){% endif %}
+        {% if meta.sides[side] %}
+          {% if meta.sides[side].source == 'baseline' %}
+            · {{ side }} <b>baseline</b> ({{ meta.sides[side].frames|length }} frames)
+          {% else %}
+            · {{ side }} run <b>#{{ meta.sides[side].run_id }}</b> ({{ meta.sides[side].frames|length }} frames)
+          {% endif %}
+        {% endif %}
       {% endfor %}
     {% endif %}
   </div>

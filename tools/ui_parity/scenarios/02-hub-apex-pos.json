@@ -9,15 +9,17 @@
       "clear_data": true
     },
     {
-      "action": "wait",
+      "action": "scroll_to",
       "contains": "Apex POS Terminal",
-      "timeout": 60
+      "max_swipes": 12,
+      "settle": 8
     },
     {
       "action": "tap",
       "contains": "Apex POS Terminal",
-      "settle": 8,
-      "max_swipes": 8
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
     },
     {
       "action": "screenshot",
@@ -30,7 +32,7 @@
     },
     {
       "action": "screenshot",
-      "label": "03-hub-apex-pos-scrolled"
+      "label": "02-hub-apex-pos-scrolled"
     }
   ]
 }

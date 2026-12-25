@@ -9,15 +9,17 @@
       "clear_data": true
     },
     {
-      "action": "wait",
+      "action": "scroll_to",
       "contains": "APEX Owner",
-      "timeout": 60
+      "max_swipes": 12,
+      "settle": 8
     },
     {
       "action": "tap",
       "contains": "APEX Owner",
-      "settle": 8,
-      "max_swipes": 8
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
     },
     {
       "action": "screenshot",
@@ -30,7 +32,7 @@
     },
     {
       "action": "screenshot",
-      "label": "05-hub-owner-scrolled"
+      "label": "04-hub-owner-scrolled"
     }
   ]
 }
