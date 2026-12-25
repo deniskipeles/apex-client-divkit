@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Optional
 
 from flask import Flask, abort, jsonify, render_template_string, request, send_file
@@ -50,6 +51,34 @@ def labels_in(dump: Path) -> dict[str, dict[str, Path]]:
     return dict(sorted(out.items(), key=lambda item: natural_key(item[0])))
 
 
+def frame_digest(path: Path) -> str:
+    import hashlib
+
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+def repeated_frames(pairs: dict[str, dict[str, Path]]) -> dict[str, str]:
+    """`{label: first label sharing its bytes}` for frames that did not change.
+
+    A `swipe` between two screenshots that produced identical bytes means the gesture did nothing
+    — a scenario bug that otherwise reads as "the build looks the same scrolled".
+    """
+    seen: dict[tuple[str, str], str] = {}
+    repeats: dict[str, str] = {}
+    for label, sides in pairs.items():
+        for side, path in sides.items():
+            try:
+                digest = frame_digest(path)
+            except OSError:
+                continue
+            key = (side, digest)
+            if key in seen:
+                repeats[f"{side}/{label}"] = seen[key]
+            else:
+                seen[key] = label
+    return repeats
+
+
 def meta_of(dump: Path) -> dict:
     try:
         return json.loads((dump / "meta.json").read_text(encoding="utf-8"))
@@ -59,25 +88,33 @@ def meta_of(dump: Path) -> dict:
 
 def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
     app = Flask(__name__)
-    dump = Path(dump)
+    # Absolute: Flask resolves a relative path in `send_file` against the app's root_path
+    # (`tools/ui_parity`), not the process working directory, so a relative `--dump` served a
+    # 500 for every frame while the page itself rendered fine.
+    dump = Path(dump).expanduser().resolve()
     dump.mkdir(parents=True, exist_ok=True)
     cache = dump / ".webp"
     cache.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
 
-    def webp_for(side: str, label: str) -> Path:
+    def webp_for(side: str, label: str) -> tuple[Path, str]:
+        """The cached WebP for a frame, or the PNG when it cannot be converted."""
         source = dump / side / f"{label}.png"
         if not source.is_file():
             abort(404)
         target = cache / f"{side}-{label}.webp"
         with lock:
             if not target.is_file() or target.stat().st_mtime < source.stat().st_mtime:
-                from PIL import Image  # imported lazily: the gallery works with no Pillow
+                try:
+                    from PIL import Image  # imported lazily: the gallery works with no Pillow
 
-                with Image.open(source) as image:
-                    image.load()
-                    image.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
-        return target
+                    with Image.open(source) as image:
+                        image.load()
+                        image.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
+                except Exception as error:  # noqa: BLE001 - a missing encoder must not 500
+                    print(f"[ui-parity] {source} stays PNG: {error}", flush=True)
+                    return source, "image/png"
+        return target, "image/webp"
 
     @app.get("/")
     def index():
@@ -89,6 +126,7 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
             meta=meta,
             sides=SIDES,
             titles=SIDE_TITLES,
+            repeats=repeated_frames(pairs),
             only=request.args.get("only", ""),
         )
 
@@ -96,7 +134,8 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
     def image(side: str, label: str):
         if side not in SIDES:
             abort(404)
-        return send_file(webp_for(side, label), mimetype="image/webp", max_age=0)
+        path, mimetype = webp_for(side, label)
+        return send_file(path, mimetype=mimetype, max_age=0)
 
     @app.get("/raw/<side>/<label>.png")
     def raw(side: str, label: str):
@@ -105,7 +144,7 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
         path = dump / side / f"{label}.png"
         if not path.is_file():
             abort(404)
-        return send_file(path, mimetype="image/png", max_age=0)
+        return send_file(path.resolve(), mimetype="image/png", max_age=0)
 
     @app.get("/meta.json")
     def meta_json():
@@ -153,7 +192,7 @@ PAGE = """<!doctype html>
   .side h3 { margin:0; padding:8px 12px; font-size:12px; font-weight:500; color:var(--dim); display:flex; gap:8px; align-items:center; }
   .side h3 span.dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
   .side.android h3 span.dot { background:#3ddc84; }
-  .side img { width:100%; height:auto; display:block; background:#000; }
+  .side img { width:100%; height:auto; max-height:88vh; object-fit:contain; object-position:top center; display:block; background:#000; }
   .missing { padding:40px 12px; text-align:center; color:var(--warn); font-size:12px; }
   .only { padding:10px 14px; color:var(--dim); font-size:12px; }
   footer { color:var(--dim); font-size:12px; padding:0 20px 40px; }
@@ -189,6 +228,9 @@ PAGE = """<!doctype html>
         <h3><span class="dot"></span>{{ titles[side] }}</h3>
         {% if sideset.get(side) %}
           <a href="/raw/{{ side }}/{{ label }}.png"><img loading="lazy" src="/img/{{ side }}/{{ label }}.webp" alt="{{ side }} {{ label }}"></a>
+          {% if repeats.get(side ~ '/' ~ label) %}
+            <div class="only" style="color:var(--warn)">identical to <b>{{ repeats[side ~ '/' ~ label] }}</b> — the gesture between them did nothing</div>
+          {% endif %}
         {% else %}
           <div class="missing">no {{ side }} frame</div>
         {% endif %}
@@ -212,6 +254,52 @@ PAGE = """<!doctype html>
 """
 
 
+def selftest(dump: Optional[Path] = None) -> int:
+    """Prove the gallery serves every frame it lists.
+
+    A page can render while every `<img>` answers 500 — that is exactly how a relative `--dump`
+    shipped once — so the check reads the frames back instead of trusting the markup.
+    """
+    if dump is None:
+        from PIL import Image
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for side in SIDES:
+                folder = root / side
+                folder.mkdir(parents=True)
+                Image.new("RGB", (32, 96), (20, 24, 33)).save(folder / "01-launcher.png")
+            (root / "meta.json").write_text("{}", encoding="utf-8")
+            return selftest(root)
+
+    dump = Path(dump).resolve()
+    pairs = labels_in(dump)
+    if not pairs:
+        print(f"[ui-parity] selftest: no frames in {dump}", flush=True)
+        return 1
+
+    client = create_app(dump).test_client()
+    failures: list[str] = []
+    for label, sides in pairs.items():
+        for side in sides:
+            response = client.get(f"/img/{side}/{label}.webp")
+            body = response.data
+            served = body.startswith(b"RIFF") or body.startswith(b"\x89PNG")
+            print(
+                f"[ui-parity] selftest: {side}/{label} -> {response.status_code} "
+                f"{len(body)}B {response.mimetype}",
+                flush=True,
+            )
+            if response.status_code != 200 or not served:
+                failures.append(f"{side}/{label}: {response.status_code} {len(body)}B")
+
+    if failures:
+        print("[ui-parity] selftest FAILED: " + ", ".join(failures), flush=True)
+        return 1
+    print(f"[ui-parity] selftest OK: {len(pairs)} labels served", flush=True)
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="ui_parity.preview", description=__doc__)
     parser.add_argument("--host", default="0.0.0.0")
@@ -220,9 +308,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--refresh", action="store_true", help="fetch the newest artifacts before serving")
     parser.add_argument("--watch", action="store_true", help="re-fetch every --interval seconds")
     parser.add_argument("--interval", type=float, default=120.0)
+    parser.add_argument("--selftest", action="store_true", help="check every frame loads, then exit")
     args = parser.parse_args(argv)
 
     dump = Path(args.dump)
+    if args.selftest:
+        return selftest(dump)
     if args.refresh:
         try:
             fetch_mod.fetch(branch="main", dump=dump)

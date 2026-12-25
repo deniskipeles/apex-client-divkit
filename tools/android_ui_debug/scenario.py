@@ -153,15 +153,19 @@ class ScenarioRunner:
         return found[0] if found else None
 
     def _swipe_vertical(self, direction: str, percent: float = 0.65) -> None:
+        """Swipe the finger `direction`, the same vocabulary as XCUITest's `swipeUp`.
+
+        `up` moves the finger up, which reveals content below. The Android harness used to mean
+        the opposite (the content's direction), so a shared parity scenario scrolled nothing and
+        captured two identical frames.
+        """
         width, height = self.adb.screen_size()
         x = width // 2
         distance = int(height * max(0.1, min(0.9, percent)))
-        if direction in ("down", "up"):
-            # Finger down -> content scrolls up; finger up -> content scrolls down.
-            if direction == "down":
-                self.adb.swipe(x, int(height * 0.8), x, int(height * 0.8 - distance))
-            else:
-                self.adb.swipe(x, int(height * 0.2), x, int(height * 0.2 + distance))
+        if direction == "up":
+            self.adb.swipe(x, int(height * 0.8), x, int(height * 0.8 - distance))
+        elif direction == "down":
+            self.adb.swipe(x, int(height * 0.2), x, int(height * 0.2 + distance))
         else:
             raise ScenarioFailure(f"unknown swipe direction: {direction}")
         time.sleep(self.settle)
@@ -175,7 +179,9 @@ class ScenarioRunner:
                 return node
             if attempt == attempts:
                 break
-            self._swipe_vertical(str(step.get("scroll_direction", "down")), float(step.get("scroll_percent", 0.65)))
+            # `scroll_direction: down` reveals content below, which is a finger-up swipe.
+            scrolls_down = str(step.get("scroll_direction", "down")) == "down"
+            self._swipe_vertical("up" if scrolls_down else "down", float(step.get("scroll_percent", 0.65)))
         raise ScenarioFailure(
             f"could not find {self._selectors(step)} after {attempts} swipes; "
             f"visible:\n{summarize(self._dump())}"

@@ -6,7 +6,7 @@
     {
       "action": "launch",
       "settle": 5,
-      "restart": true
+      "clear_data": true
     },
     {
       "action": "wait",
