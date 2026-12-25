@@ -293,7 +293,7 @@ final class CardRenderer: NSObject {
             ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14),
             weight: fontWeight(node["font_weight"]?.stringOrNull)
         )
-        label.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
+        label.textColor = cardColor(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
         label.numberOfLines = node["max_lines"]?.intOrNull.map { Int($0) } ?? 0
         if label.numberOfLines == 1 {
             label.lineBreakMode = node["ellipsize"]?.stringOrNull == "end" ? .byTruncatingTail : .byWordWrapping
@@ -312,7 +312,7 @@ final class CardRenderer: NSObject {
         let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
         if let image = IconSymbols.image(for: reference, pointSize: pointSize) {
             let view = UIImageView(image: image)
-            view.tintColor = UIColor.fromCard(node["tint_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
+            view.tintColor = cardColor(node["tint_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
             view.contentMode = .scaleAspectFit
             return decorate(view, node)
         }
@@ -328,7 +328,7 @@ final class CardRenderer: NSObject {
         let field = UITextField()
         field.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
         field.placeholder = DivExpression.resolve(node["hint_text"]?.stringOrNull ?? "", variables: variables)
-        field.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
+        field.textColor = cardColor(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
         field.font = UIFont.systemFont(ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14))
         field.borderStyle = .roundedRect
         if let variable = node["text_variable"]?.stringOrNull {
@@ -373,7 +373,7 @@ final class CardRenderer: NSObject {
 
     private func separator(_ node: JsonValue) -> UIView {
         let line = CardContainerView()
-        line.background = UIColor.fromCard(node["color"]?.stringOrNull, fallback: Palette.canvasOutline)
+        line.background = cardColor(node["color"]?.stringOrNull, fallback: Palette.canvasOutline)
         line.explicitHeight = 1
         return decorate(line, node)
     }
@@ -410,16 +410,26 @@ final class CardRenderer: NSObject {
             height: height == .wrapContent && box.minHeight == 0 ? .wrapContent : .matchParent,
             weight: 1
         )]
-        box.background = UIColor.fromCard(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
+        box.background = cardColor(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
         if let radius = node["border"]?["corner_radius"]?.doubleOrNull {
             box.cornerRadius = CGFloat(radius)
         }
         if node["border"]?["stroke"] != nil || node["border"]?["has_stroke"]?.boolOrNull == true {
-            box.borderColor = UIColor.fromCard(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: Palette.canvasOutline)
+            box.borderColor = cardColor(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: Palette.canvasOutline)
             box.borderWidth = 1
         }
         attachActions(box, node)
         return box
+    }
+
+    /// A colour prop: `@{…}` first, because the bundles choose colours from state
+    /// (`@{owner.pos_view == 'quick_items' ? '#FFFFFF' : '#475569'}`), then the hex.
+    ///
+    /// Parsing the unresolved expression answered the fallback, so every tab label, payment tile
+    /// and stock line inside a white row drew white on white — present, but invisible.
+    private func cardColor(_ value: String?, fallback: UIColor) -> UIColor {
+        guard let value, !value.isEmpty else { return fallback }
+        return UIColor.fromCard(DivExpression.resolve(value, variables: variables), fallback: fallback)
     }
 
     private func solidColor(_ node: JsonValue) -> String? {
