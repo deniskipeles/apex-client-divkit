@@ -202,13 +202,7 @@ final class ScenarioRunner: XCTestCase {
             Thread.sleep(forTimeInterval: seconds)
             return "slept \(seconds)s"
         case "back":
-            let bar = app.navigationBars.firstMatch
-            if bar.exists, bar.buttons.firstMatch.exists {
-                bar.buttons.firstMatch.tap()
-            } else {
-                app.navigationBars.buttons.element(boundBy: 0).tap()
-            }
-            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
+            try goBack(step)
             return "went back"
         default:
             throw RunnerError("unknown action '\(step.action)'")
@@ -277,7 +271,9 @@ final class ScenarioRunner: XCTestCase {
             }
             if attempt == attempts { break }
             app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.4)
+            // A swipe during deceleration is read as a scroll stop, not a scroll, so the loop
+            // burned its attempts and gave up on a card one flick away.
+            Thread.sleep(forTimeInterval: 1.0)
         }
         throw RunnerError("could not scroll \(selector(step)) clear of the bottom bar; visible:\n\(visibleSummary(snapshot()))")
     }
@@ -285,9 +281,39 @@ final class ScenarioRunner: XCTestCase {
     private func isTappable(_ node: Node, in screen: CGRect) -> Bool {
         let center = CGPoint(x: node.frame.midX, y: node.frame.midY)
         guard screen.contains(center) else { return false }
-        // The tab bar and the floating action button own the bottom strip; a row recorded there
-        // is covered, so scroll it up instead of tapping the chrome.
+        // A button in the bottom strip *is* the chrome (a tab bar item, the floating action
+        // button), so tap it where it is. A row or label recorded there is covered by that chrome
+        // and has to scroll clear first.
+        if node.type == "Button" || node.type == "TabBar" { return true }
         return center.y < screen.maxY - 130
+    }
+
+    /// Back has to work where there is no navigation bar to tap.
+    ///
+    /// The workspace host hides the bar (Android draws a pill instead), so a pushed card's back
+    /// control is the card's own button; a nav-bar tap on that screen threw "No matches found for
+    /// Descendants matching type NavigationBar" and failed the whole scenario.
+    private func goBack(_ step: Step) throws {
+        let settle = step.json["settle"] as? TimeInterval ?? 0.6
+        let bar = app.navigationBars.firstMatch
+        if bar.exists, bar.buttons.firstMatch.exists, bar.buttons.firstMatch.isHittable {
+            bar.buttons.firstMatch.tap()
+        } else if let cardBack = ["card_back", "workspace_back", "tool_back"]
+            .compactMap({ identifier -> XCUIElement? in
+                let element = app.descendants(matching: .any)[identifier]
+                return element.exists && element.isHittable ? element : nil
+            })
+            .first {
+            cardBack.tap()
+        } else if let leading = snapshot().first(where: { $0.frame.minX < 80 && $0.frame.minY < 140 && $0.frame.minY > 40 }).map({ $0.frame }) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+                .withOffset(CGVector(dx: leading.midX, dy: leading.midY))
+                .tap()
+        } else {
+            // The interactive pop gesture is the last resort; it needs no button at all.
+            app.swipeRight()
+        }
+        Thread.sleep(forTimeInterval: settle)
     }
 
     private func tap(_ node: Node) throws {
@@ -350,7 +376,7 @@ final class ScenarioRunner: XCTestCase {
             }
             if attempt == attempts { break }
             app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.3)
+            Thread.sleep(forTimeInterval: 1.0)
         }
         throw RunnerError("could not scroll to \(selector(step)); visible:\n\(visibleSummary(snapshot()))")
     }
