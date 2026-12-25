@@ -208,15 +208,16 @@ def fetch(
     dump.mkdir(parents=True, exist_ok=True)
     sides: dict[str, dict] = {}
     errors: dict[str, str] = {}
+    # The baseline is local, so it is always in the dump: `--only ios` must still pair.
+    baseline = baseline_frames(dump) if use_baseline else []
+    if baseline:
+        sides["android"] = {"side": "android", "source": "baseline", "frames": baseline}
+        _log(f"android: {len(baseline)} frames from the committed baseline")
     for side in SIDES:
         if only and side != only:
             continue
-        if side == "android" and use_baseline:
-            names = baseline_frames(dump)
-            if names:
-                sides[side] = {"side": side, "source": "baseline", "frames": names}
-                _log(f"android: {len(names)} frames from the committed baseline")
-                continue
+        if side == "android":
+            continue
         try:
             result = fetch_side(side, branch=branch, run_id=run_id, dump=dump)
             sides[side] = result.__dict__
