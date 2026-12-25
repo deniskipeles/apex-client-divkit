@@ -290,6 +290,27 @@ Two things that will bite when editing them:
   `python3 tools/llm_rate_proxy.py --self-test` checks the window arithmetic and the chunked
   SSE path against a fake upstream.
 
+## iOS ⇄ Android frame parity (`tools/ui_parity`)
+
+Both UI workflows run the same `tools/ui_parity/scenarios/*.json` and upload one PNG per label, so
+parity is a picture comparison, not a description of one. `python3 -m tools.ui_parity.fetch` fills
+`.agent_tmp/ui_parity/{ios,android}` and `python3 -m tools.ui_parity.preview` serves them side by
+side (`--selftest` proves every listed frame is served).
+
+- **The Android side is committed.** `tools/ui_parity/baseline/android/*.png` is the reference:
+  `fetch` copies it into the dump, so an iOS push costs one simulator job, not an APK build plus an
+  emulator boot. `--capture-android` downloads a fresh set and `--save-baseline` replaces the
+  committed one; `--only ios` fetches a single side.
+- **A tap must land on what is visible.** Android's uiautomator dump lists only on-screen nodes, so
+  a `wait` for a card below the fold times out; use `scroll_to` then `tap` with `"scroll": true`.
+  The iOS runner taps recorded frames, so its `tap` scrolls the row clear of the tab bar first —
+  without that the tap hit the chrome and the "hub" frame was the launcher.
+- **Settle long enough to see a card.** A card switch repaints well after the tap on the emulator;
+  the parity scenarios settle 8 s after `launch`, `tap` and `swipe`. A shorter settle screenshots
+  a blank card and reads as a layout bug.
+- `tools/ui_parity/preview.py --selftest` is the check that the gallery serves the frames a run
+  produced; it is cheap and catches the relative-path regression that made every image a 500.
+
 ## Workspace packages (dev / prod channels)
 
 A workspace is data, not Kotlin. A bundle is `workspace.json` (identity, `tools` flags, `urls`,

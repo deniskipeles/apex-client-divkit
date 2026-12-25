@@ -10,8 +10,9 @@ final class WorkspaceViewController: UIViewController {
     /// Replaced when Workspace Settings saves new tool permissions or an update is applied.
     private var session: WorkspaceSession
     private let scroll = UIScrollView()
-    private let tabs = UISegmentedControl(items: [])
-    private let tabsHost = UIView()
+    private let tabsBar = UIView()
+    private let tabsStack = UIStackView()
+    private var scrollBottom: NSLayoutConstraint?
     private let pillButton = UIButton(type: .custom)
     private let pillBar = UIView()
     private var pageId: String
@@ -53,11 +54,12 @@ final class WorkspaceViewController: UIViewController {
         scroll.accessibilityIdentifier = "workspace_card"
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
+        scrollBottom = scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            scrollBottom!
         ])
 
         // A restore or a received workspace swapped the database behind this session, so the
@@ -69,18 +71,26 @@ final class WorkspaceViewController: UIViewController {
             object: nil
         )
 
-        tabsHost.isHidden = true
-        tabs.accessibilityIdentifier = "workspace_tabs"
-        tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
-        tabs.translatesAutoresizingMaskIntoConstraints = false
-        tabsHost.translatesAutoresizingMaskIntoConstraints = false
-        tabsHost.addSubview(tabs)
-        tabs.pinEdges(to: tabsHost)
-        view.addSubview(tabsHost)
+        // The workspace's own tabs are a bottom bar, not a control over the card: the card owns
+        // the viewport and Android draws this bar under it (`sdui_nav`'s tab bar). A segmented
+        // control pinned over the top covered the card's own header.
+        tabsBar.backgroundColor = Palette.canvasSurface
+        tabsBar.isHidden = true
+        tabsBar.translatesAutoresizingMaskIntoConstraints = false
+        tabsStack.axis = .horizontal
+        tabsStack.distribution = .fillEqually
+        tabsStack.translatesAutoresizingMaskIntoConstraints = false
+        tabsBar.addSubview(tabsStack)
+        view.addSubview(tabsBar)
         NSLayoutConstraint.activate([
-            tabsHost.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 34),
-            tabsHost.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-            tabsHost.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16)
+            tabsBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tabsBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tabsBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            tabsStack.topAnchor.constraint(equalTo: tabsBar.topAnchor, constant: 6),
+            tabsStack.leadingAnchor.constraint(equalTo: tabsBar.leadingAnchor, constant: 8),
+            tabsStack.trailingAnchor.constraint(equalTo: tabsBar.trailingAnchor, constant: -8),
+            tabsStack.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
+            tabsStack.heightAnchor.constraint(equalToConstant: 48)
         ])
 
         // The collapsed pill (`WorkspaceStandoutPill`): a 56×20 bar at 65 % inside a 48 pt target.
@@ -147,17 +157,24 @@ final class WorkspaceViewController: UIViewController {
 
     private func reloadTabs() {
         let items = session.renderer.tabs
-        tabs.removeAllSegments()
+        tabsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         guard !items.isEmpty else {
-            tabs.isHidden = true
-            tabsHost.isHidden = true
+            tabsBar.isHidden = true
+            scrollBottom?.constant = 0
             return
         }
-        tabs.isHidden = false
-        tabsHost.isHidden = false
-        for (index, tab) in items.enumerated() {
-            tabs.insertSegment(withTitle: tab.label, at: index, animated: false)
-            if tab.id == pageId { tabs.selectedSegmentIndex = index }
+        tabsBar.isHidden = false
+        // The card scrolls above the bar, so the last row is never hidden behind it.
+        scrollBottom?.constant = -(48 + 12)
+        for tab in items {
+            let button = UIButton(type: .system)
+            button.setTitle(tab.label, for: .normal)
+            button.titleLabel?.font = Palette.font(12, tab.id == pageId ? .semibold : .regular)
+            button.tintColor = tab.id == pageId ? Palette.primary : Palette.canvasOnSurfaceVariant
+            button.accessibilityIdentifier = "workspace_tab_\(tab.id)"
+            button.tag = items.firstIndex(of: tab) ?? 0
+            button.addTarget(self, action: #selector(tabTapped(_:)), for: .touchUpInside)
+            tabsStack.addArrangedSubview(button)
         }
     }
 
@@ -319,8 +336,8 @@ final class WorkspaceViewController: UIViewController {
         render()
     }
 
-    @objc private func tabChanged() {
-        let index = tabs.selectedSegmentIndex
+    @objc private func tabTapped(_ sender: UIButton) {
+        let index = sender.tag
         guard session.renderer.tabs.indices.contains(index) else { return }
         let tab = session.renderer.tabs[index]
         pageId = tab.id
@@ -328,7 +345,10 @@ final class WorkspaceViewController: UIViewController {
         Task { [weak self] in
             guard let self else { return }
             await self.session.select(tab: tab)
-            await MainActor.run { self.render() }
+            await MainActor.run {
+                self.reloadTabs()
+                self.render()
+            }
         }
     }
 
