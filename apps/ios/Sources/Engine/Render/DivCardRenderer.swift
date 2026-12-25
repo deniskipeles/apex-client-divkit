@@ -254,10 +254,14 @@ public final class DivCardRenderer {
         guard let div = firstStateDiv else {
             return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
         }
-        guard div["type"]?.stringOrNull == "custom", div["custom_type"]?.stringOrNull == "sdui_nav" else {
+        // The bundle nests the nav inside the page container (`div.items[0]`), and a page wrapper
+        // is not the nav itself. Looking only at `div` made every bundle look like one page called
+        // "hub", so a workspace with `owner_pos` / `owner_inventory` / `owner_sales` rendered a
+        // single page and its own tabs never appeared.
+        guard let nav = findNav(div) else {
             return ([WorkspacePage(id: "hub", body: div)], [], "hub")
         }
-        let props = div["custom_props"] ?? .object([])
+        let props = nav["custom_props"] ?? .object([])
         let pages = (props["cards"]?.arrayValue ?? []).compactMap { entry -> WorkspacePage? in
             guard let id = entry["id"]?.stringOrNull, let body = entry["div"] else { return nil }
             return WorkspacePage(id: id, body: body)
@@ -278,6 +282,18 @@ public final class DivCardRenderer {
             return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
         }
         return (pages, tabs, initial)
+    }
+
+    /// The `sdui_nav` block anywhere in the page tree, depth-first from the state's `div`.
+    private static func findNav(_ node: JsonValue, depth: Int = 0) -> JsonValue? {
+        if node["type"]?.stringOrNull == "custom", node["custom_type"]?.stringOrNull == "sdui_nav" {
+            return node
+        }
+        guard depth < 4 else { return nil }
+        for child in node["items"]?.arrayValue ?? [] {
+            if let found = findNav(child, depth: depth + 1) { return found }
+        }
+        return nil
     }
 
     private static func declaredVariables(hub: JsonValue) -> [String: String] {

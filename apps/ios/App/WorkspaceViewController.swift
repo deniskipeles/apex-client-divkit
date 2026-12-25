@@ -26,6 +26,9 @@ final class WorkspaceViewController: UIViewController {
         self.session = session
         self.pageId = session.renderer.initialPage
         super.init(nibName: nil, bundle: nil)
+        // A workspace is the whole screen: the Hub's Files/Notifications bar belongs to the
+        // launcher, not to a card (Android renders the workspace above its bottom nav).
+        hidesBottomBarWhenPushed = true
     }
 
     @available(*, unavailable)

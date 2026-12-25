@@ -138,7 +138,7 @@ final class ScenarioRunner: XCTestCase {
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 2)
             return "relaunched"
         case "tap":
-            let node = try require(step)
+            let node = try tapTarget(step)
             try tap(node)
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
             return "tapped \(node.summary)"
@@ -260,6 +260,34 @@ final class ScenarioRunner: XCTestCase {
             stack.append(contentsOf: current.children.reversed())
         }
         return nodes
+    }
+
+    /// The node to tap, scrolled clear of the tab bar and the floating button first.
+    ///
+    /// A snapshot lists rows that are scrolled under the bottom bar, and their recorded frame sits
+    /// behind it, so tapping the frame hit the tab bar and the tap silently did nothing (the
+    /// launcher stayed put and the "hub" frame was a screenshot of the launcher).
+    private func tapTarget(_ step: Step) throws -> Node {
+        let attempts = step.json["max_swipes"] as? Int ?? 8
+        let screen = app.frame
+        for attempt in 0...attempts {
+            let nodes = snapshot()
+            if let node = firstMatch(step, in: nodes), isTappable(node, in: screen) {
+                return node
+            }
+            if attempt == attempts { break }
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        throw RunnerError("could not scroll \(selector(step)) clear of the bottom bar; visible:\n\(visibleSummary(snapshot()))")
+    }
+
+    private func isTappable(_ node: Node, in screen: CGRect) -> Bool {
+        let center = CGPoint(x: node.frame.midX, y: node.frame.midY)
+        guard screen.contains(center) else { return false }
+        // The tab bar and the floating action button own the bottom strip; a row recorded there
+        // is covered, so scroll it up instead of tapping the chrome.
+        return center.y < screen.maxY - 130
     }
 
     private func tap(_ node: Node) throws {

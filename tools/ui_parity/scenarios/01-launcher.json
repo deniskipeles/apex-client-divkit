@@ -5,13 +5,13 @@
   "steps": [
     {
       "action": "launch",
-      "settle": 5,
+      "settle": 8,
       "clear_data": true
     },
     {
       "action": "wait",
       "contains": "Apex POS Terminal",
-      "timeout": 120
+      "timeout": 60
     },
     {
       "action": "screenshot",
