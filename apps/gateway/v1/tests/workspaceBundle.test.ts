@@ -148,17 +148,31 @@ describe('workspace bundle packing', () => {
     expect(failure.issues).toContain('../evil.json is outside the archive root')
   })
 
-  it('keeps a legacy JSON upload byte-identical and flags that its tree was not verified', async () => {
+  it('refuses a single JSON document: only the folder zip can be scanned', async () => {
     const document = JSON.stringify({
       manifest: { id: 'owner_pos', version: '1.0.0' },
       hub: { card: { log_id: 'hub' } },
       cards: [],
       collections: [],
     })
-    const packed = await pack(encoder.encode(document))
-    expect(packed.document).toBe(document)
-    expect(packed.structure.source).toBe('json')
-    expect(packed.structure.warnings.join(' ')).toMatch(/zip the workspace folder/)
+    const failure = await pack(encoder.encode(document)).catch((error) => error)
+    expect(failure).toBeInstanceOf(WorkspaceBundleError)
+    expect(failure.message).toMatch(/\.zip/)
+    expect(failure.issues.join(' ')).toMatch(/not accepted/)
+  })
+
+  it('refuses a zip that holds only a packed index.json', async () => {
+    const packed = JSON.stringify({
+      format: 'apex.workspace.bundle/1',
+      manifest: { id: 'owner_pos' },
+      hub: { card: {} },
+      cards: [],
+      collections: [],
+    })
+    const failure = await pack(zipSync({ 'index.json': strToU8(packed) })).catch((error) => error)
+    expect(failure).toBeInstanceOf(WorkspaceBundleError)
+    expect(failure.message).toMatch(/no workspace\.json/)
+    expect(failure.issues.join(' ')).toMatch(/zip the workspace folder itself/)
   })
 })
 

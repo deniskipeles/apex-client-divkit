@@ -7,12 +7,13 @@
  *   APEX_WORKSPACE_KEY=<64 hex> \
  *   node apps/gateway/v1/scripts/e2e.mjs
  *
- * Proves the whole promise: a plain JSON upload is stored, is NOT served while unverified,
- * is served as an APXW bundle once verified, and fires a signed webhook. The document is
- * compared structurally: ApexKit re-serialises a JSON request body with sorted keys.
+ * Proves the whole promise: a workspace folder zip is scanned and stored, is NOT served while
+ * unverified, is served as an APXW bundle once verified, and fires a signed webhook. The served
+ * document is compared on the fields that matter: the packer adds its own envelope.
  */
 import { createServer } from 'node:http'
 import { createHmac } from 'node:crypto'
+import { strToU8, zipSync } from 'fflate'
 import { decodeWorkspaceBin, workspaceKeyFrom } from '@apex/workspace-bin'
 
 const gateway = (process.env.GATEWAY_URL ?? 'http://127.0.0.1:8090/api/v1/run/gateway').replace(/\/+$/, '')
@@ -25,15 +26,33 @@ if (!key) {
 }
 
 const slug = `e2e-${Date.now().toString(36)}`
-const bundle = {
-  format: 'apex-workspace/1',
-  manifest: { id: slug.replace(/-/g, '_'), title: 'E2E', subtitle: 'gateway e2e', version: '1.0.0' },
-  hub: { card: { type: 'container', items: [] } },
-  cards: [],
-  collections: [],
-  icons: {},
+const manifestId = slug.replace(/-/g, '_')
+/** The workspace folder the gateway publishes: one zip, scanned file by file. */
+const archive = zipSync({
+  'e2e/workspace.json': strToU8(JSON.stringify({
+    format: 'apex.workspace/1',
+    id: manifestId,
+    title: 'E2E',
+    subtitle: 'gateway e2e',
+    version: '1.0.0',
+    cards: { dir: 'tools', order: ['home'] },
+    collections: { dir: 'collections', files: [] },
+  })),
+  'e2e/card.json': strToU8('{"card":{"type":"container","items":[]}}'),
+  'e2e/tools/home.json': strToU8('{"title":"Home","body":{"type":"container","items":[]}}'),
+  'e2e/collections/index.json': strToU8('{"collections":[]}'),
+})
+const body = JSON.stringify({ bundleBase64: Buffer.from(archive).toString('base64') })
+/** What the served document must carry, whatever the archive looked like on disk. */
+const packedOk = (document) => {
+  const parsed = JSON.parse(document)
+  return (
+    parsed.format === 'apex.workspace.bundle/1' &&
+    parsed.manifest?.id === manifestId &&
+    parsed.manifest?.version === '1.0.0' &&
+    (parsed.cards ?? []).map((card) => card.name).join(',') === 'home'
+  )
 }
-const body = JSON.stringify(bundle)
 
 let failures = 0
 const check = (label, condition, detail = '') => {
@@ -54,17 +73,6 @@ async function call(path, init = {}, expected = 200) {
     throw new Error(`${init.method ?? 'GET'} ${path} → ${response.status}: ${text.slice(0, 300)}`)
   }
   return { status: response.status, text, headers: response.headers }
-}
-
-/** Compares two JSON documents ignoring key order. */
-function sameDocument(left, right) {
-  const canonical = (value) =>
-    Array.isArray(value)
-      ? value.map(canonical)
-      : value && typeof value === 'object'
-        ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]))
-        : value
-  return JSON.stringify(canonical(JSON.parse(left))) === JSON.stringify(canonical(JSON.parse(right)))
 }
 
 const received = []
@@ -122,12 +130,12 @@ try {
   await call(`/api/apps/${slug}/schemas/${schema.id}/verify`, { method: 'POST' }, 200)
 
   const document = await call(`/api/workspaces/${slug}/index.json`)
-  check('index.json returns the uploaded document', sameDocument(document.text, body))
+  check('index.json returns the packed bundle', packedOk(document.text), document.text.slice(0, 300))
 
   const bin = await fetch(`${gateway}/api/workspaces/${slug}/workspace.bin`)
   const blob = Buffer.from(await bin.arrayBuffer())
   check('workspace.bin is an APXW container', blob.subarray(0, 4).toString('ascii') === 'APXW')
-  check('workspace.bin decrypts to the upload', sameDocument(await decodeWorkspaceBin(blob, key), body))
+  check('workspace.bin decrypts to the packed bundle', packedOk(await decodeWorkspaceBin(blob, key)))
 
   const catalogueAfter = JSON.parse((await call('/api/workspaces/index.json')).text)
   check(

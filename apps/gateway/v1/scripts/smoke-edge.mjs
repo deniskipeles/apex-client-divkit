@@ -9,6 +9,7 @@
 import { pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { strToU8, zipSync } from 'fflate'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const entry = pathToFileURL(join(here, '../edge/dist/gateway.mjs')).href
@@ -89,18 +90,32 @@ const created = await call('/api/apps', {
 })
 check('create app', created.status === 201, `${created.status} ${await created.clone().text()}`)
 
-const bundle = JSON.stringify({
-  format: 'apex-workspace/1',
-  manifest: { id: 'smoke_pos', title: 'Smoke', version: '1.0.0' },
-  hub: { card: { type: 'container', items: [] } },
-  cards: [],
-  collections: [],
-  icons: {},
+// A workspace is a tree, so the upload is the folder zip — the only shape the gateway publishes.
+const archive = zipSync({
+  'smoke-pos/workspace.json': strToU8(JSON.stringify({
+    format: 'apex.workspace/1',
+    id: 'smoke_pos',
+    title: 'Smoke',
+    version: '1.0.0',
+    cards: { dir: 'tools', order: ['home'] },
+    collections: { dir: 'collections', files: [] },
+  })),
+  'smoke-pos/card.json': strToU8('{"card":{"type":"container","items":[]}}'),
+  'smoke-pos/tools/home.json': strToU8('{"title":"Home","body":{"type":"container","items":[]}}'),
+  'smoke-pos/collections/index.json': strToU8('{"collections":[]}'),
 })
+
+const plainDocument = await call('/api/apps/smoke-pos/schemas?version=0.9.9', {
+  method: 'POST',
+  headers: { authorization: 'Bearer smoke', 'content-type': 'application/json' },
+  body: JSON.stringify({ manifest: { id: 'smoke_pos' }, hub: { card: {} }, cards: [] }),
+})
+check('a single JSON upload is refused', plainDocument.status === 422, String(plainDocument.status))
+
 const upload = await call('/api/apps/smoke-pos/schemas?version=1.0.0', {
   method: 'POST',
   headers: { authorization: 'Bearer smoke', 'content-type': 'application/json' },
-  body: bundle,
+  body: JSON.stringify({ bundleBase64: Buffer.from(archive).toString('base64') }),
 })
 const schema = await upload.json()
 check('upload schema', upload.status === 201, `${upload.status} ${JSON.stringify(schema)}`)
@@ -115,7 +130,14 @@ const verify = await call(`/api/apps/smoke-pos/schemas/${schema.id}/verify`, {
 check('verify schema', verify.status === 200, `${verify.status} ${await verify.clone().text()}`)
 
 const served = await call('/api/workspaces/smoke-pos/index.json')
-check('verified document is byte-identical', (await served.text()) === bundle)
+const servedDocument = await served.json()
+check(
+  'verified document is the packed bundle',
+  servedDocument.format === 'apex.workspace.bundle/1' &&
+    servedDocument.manifest?.id === 'smoke_pos' &&
+    servedDocument.cards?.[0]?.name === 'home',
+  JSON.stringify(servedDocument.manifest),
+)
 
 const bin = await call('/api/workspaces/smoke-pos/workspace.bin')
 const bytes = new Uint8Array(await bin.arrayBuffer())

@@ -16,10 +16,19 @@ which one answered.
 
 `v2` is the target for new work; `v1` stays until every deployment runs the newer binary.
 
-A workspace is authored as plain JSON (`workspace.json` + `card.json` + `tools/*` +
-`collections/*`, exactly what `apps/dev-server` produces). The gateway stores that JSON, lets an
-operator **verify** a version, and only then serves it — as `index.json` for the dev channel and
-as an `APXW` `workspace.bin` for the prod channel.
+A workspace is authored as a folder (`workspace.json` + `card.json` + `tools/*` +
+`collections/*`, exactly what `apps/dev-server` produces) and **uploaded as one `.zip`**. Loose
+JSON files are refused: only the archive can be scanned file by file, and a tree that drifts from
+the documents it was assembled from is what produces a bundle no one verified.
+
+The gateway unzips the upload, scans its structure (`workspace.json`, the hub card, every card
+and collection the manifest declares), packs it into one `apex.workspace.bundle/1` document and
+stores that as the version. On every read it injects the **controls from its own database** — the
+licence (`issuedAt`, `expiresAt`, plan), the app uid, the manifest id and the update base — and
+then seals `workspace.bin` (`APXW | 1 | nonce | AES-256-GCM(gzip(json))`). An author therefore
+cannot extend their own licence or rename their workspace, and a key rotation needs no re-upload.
+An operator **verifies** a version before any of that is served: `index.json` for the dev channel,
+`workspace.bin` for the prod channel.
 
 There is no server to deploy. The gateway is one script that runs **inside ApexKit's QuickJS
 sandbox**, so ApexKit is not a database behind a Node process — it is the whole runtime: it stores
@@ -27,7 +36,7 @@ the catalogue, holds the uploaded documents, mints the accounts and executes the
 `<origin>/api/v1/run/gateway/<path>`.
 
 ```
-author (JSON)                 ApexKit + edge function                   handset
+author (folder .zip)          ApexKit + edge function                   handset
      │                                 │                                     │
      │  POST …/gateway/api/apps/<uid>/schemas                                │
      ├────────────────────────────────▶│ apps + json_schemas ($db)           │

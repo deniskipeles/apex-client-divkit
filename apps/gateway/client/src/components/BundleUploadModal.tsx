@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { unzipSync } from 'fflate'
-import { AlertTriangle, FileArchive, FileJson, UploadCloud } from 'lucide-react'
+import { AlertTriangle, FileArchive, UploadCloud } from 'lucide-react'
 import type { WorkspaceStructure } from '../../../shared/workspace-bundle'
 import { packWorkspaceUpload } from '../../../shared/workspace-bundle'
 import type { Api, SchemaRecord } from '../api'
 import { Badge, Button, Field, Modal, TextArea, TextInput } from './ui'
 
-export const MAX_SCHEMA_BYTES = 5 * 1024 * 1024
 /** A workspace folder zip may be larger than the packed document it becomes. */
 export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024
 
@@ -101,72 +100,47 @@ export function BundleUploadModal({
     setBusy(false)
   }, [open, canVerify])
 
+  /** Reads the folder zip with the gateway's own scanner, so the preview and the 422 agree. */
   const take = async (candidate: File | undefined) => {
     if (!candidate) return
     setInvalid(null)
     setPreview(null)
     setScan(null)
     setFile(null)
-    const lower = candidate.name.toLowerCase()
 
-    if (lower.endsWith('.zip')) {
-      if (candidate.size > MAX_UPLOAD_BYTES) {
-        setInvalid(`That zip is ${sizeLabel(candidate.size)}; the limit is ${sizeLabel(MAX_UPLOAD_BYTES)}.`)
-        return
-      }
-      let found: WorkspaceStructure
-      try {
-        // The gateway's own scanner, so the preview and the 422 cannot disagree.
-        const packed = await packWorkspaceUpload(new Uint8Array(await candidate.arrayBuffer()), unzipSync)
-        found = packed.structure
-      } catch (cause) {
-        const issues = (cause as { issues?: string[] }).issues
-        setInvalid(
-          issues?.length
-            ? issues.join(' ')
-            : `That is not a readable zip: ${cause instanceof Error ? cause.message : String(cause)}`,
-        )
-        return
-      }
-      setFile(candidate)
-      setScan(found)
-      setPreview({
-        format: 'apex.workspace/1',
-        manifestId: found.manifestId,
-        title: found.title,
-        version: found.version,
-        cards: found.cards.length,
-        collections: found.collections.length,
-        icons: found.icons ? 1 : null,
-      })
-      if (found.warnings.length) setInvalid(found.warnings.join(' '))
-      if (found.version) setVersion(found.version)
-      if (found.title) setName(found.title)
+    if (!candidate.name.toLowerCase().endsWith('.zip')) {
+      setInvalid('Upload the workspace folder as a `.zip` — individual JSON files are not accepted.')
       return
     }
-
-    if (!lower.endsWith('.json')) {
-      setInvalid('Upload the workspace folder as a `.zip`, or a packed `.json` bundle.')
+    if (candidate.size > MAX_UPLOAD_BYTES) {
+      setInvalid(`That zip is ${sizeLabel(candidate.size)}; the limit is ${sizeLabel(MAX_UPLOAD_BYTES)}.`)
       return
     }
-    if (candidate.size > MAX_SCHEMA_BYTES) {
-      setInvalid(`That file is ${sizeLabel(candidate.size)}; the limit is ${sizeLabel(MAX_SCHEMA_BYTES)}.`)
-      return
-    }
-    let parsed: unknown
+    let found: WorkspaceStructure
     try {
-      parsed = JSON.parse(await candidate.text())
+      const packed = await packWorkspaceUpload(new Uint8Array(await candidate.arrayBuffer()), unzipSync)
+      found = packed.structure
     } catch (cause) {
-      setInvalid(`That is not valid JSON: ${cause instanceof Error ? cause.message : String(cause)}`)
+      const issues = (cause as { issues?: string[] }).issues
+      setInvalid(
+        issues?.length
+          ? issues.join(' ')
+          : `That is not a readable zip: ${cause instanceof Error ? cause.message : String(cause)}`,
+      )
       return
     }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      setInvalid('A bundle is a JSON object with a `manifest`.')
-      return
-    }
-    const found = previewBundle(parsed)
     setFile(candidate)
-    setPreview(found)
+    setScan(found)
+    setPreview({
+      format: 'apex.workspace/1',
+      manifestId: found.manifestId,
+      title: found.title,
+      version: found.version,
+      cards: found.cards.length,
+      collections: found.collections.length,
+      icons: found.icons ? 1 : null,
+    })
+    if (found.warnings.length) setInvalid(found.warnings.join(' '))
     if (found.version) setVersion(found.version)
     if (found.title) setName(found.title)
   }
@@ -178,7 +152,7 @@ export function BundleUploadModal({
       const uploaded = await api.upload(uid, file, version.trim(), notes.trim(), name.trim())
       const scanned = uploaded.structure
       const summary = scanned
-        ? `${scanned.source === 'zip' ? `${scanned.files.length} files · ` : ''}${scanned.cards.length} cards · ${scanned.collections.length} collections`
+        ? `${scanned.files.length} files · ${scanned.cards.length} cards · ${scanned.collections.length} collections`
         : ''
       if (publishNow) {
         await api.verify(uid, uploaded.id)
@@ -198,7 +172,7 @@ export function BundleUploadModal({
     <Modal
       open={open}
       title="Upload a workspace bundle"
-      subtitle={`${uid} · a workspace folder .zip (or a packed .json), sealed to APXW on read`}
+      subtitle={`${uid} · the workspace folder .zip, sealed to APXW on read`}
       onClose={onClose}
       wide
       footer={
@@ -243,22 +217,22 @@ export function BundleUploadModal({
             {file ? file.name : 'Drop the workspace folder .zip here, or click to browse'}
           </p>
           <p className="text-[11px] text-slate-500">
-            {file
-              ? `${sizeLabel(file.size)} · ${scan ? `${scan.files.length} files scanned` : 'packed JSON'}`
+            {file && scan
+              ? `${sizeLabel(file.size)} · ${scan.files.length} files scanned`
               : `workspace.json + card.json + tools/ + collections/ · zip up to ${sizeLabel(MAX_UPLOAD_BYTES)}`}
           </p>
           <p className="max-w-md text-[11px] text-slate-500">
             Zip the <span className="text-slate-300">whole workspace folder</span> (the folder holding
             <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">workspace.json</code>
-            and <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">card.json</code>) — a
-            zipped <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">index.json</code> is
-            also a complete app on its own. Publishing individual JSON files one by one is what breaks a
-            tree: the gateway reads the whole structure, stamps the licence and seals it.
+            and <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">card.json</code>).
+            Individual JSON files are refused: the gateway verifies the structure file by file, then
+            stamps the licence from its own database and seals the archive as
+            <code className="mx-1 rounded bg-slate-800/70 px-1 text-slate-300">workspace.bin</code>.
           </p>
           <input
             ref={inputRef}
             type="file"
-            accept=".zip,.json,application/zip,application/json"
+            accept=".zip,application/zip"
             className="hidden"
             onChange={(event) => void take(event.target.files?.[0])}
           />
@@ -274,8 +248,8 @@ export function BundleUploadModal({
         {preview && (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
             <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-300">
-              {scan ? <FileArchive size={14} className="text-violet-300" /> : <FileJson size={14} className="text-violet-300" />}
-              {scan ? 'Scanned workspace tree' : 'Bundle preview'}
+              <FileArchive size={14} className="text-violet-300" />
+              Scanned workspace tree
               {scan?.root && <Badge tone="muted">{scan.root}/</Badge>}
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] sm:grid-cols-3">

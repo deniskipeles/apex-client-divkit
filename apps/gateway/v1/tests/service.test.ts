@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
 import { workspaceKeyFrom, decodeWorkspaceBin } from '@apex/workspace-bin'
 import { WebhookDispatcher } from '../edge/src/webhooks'
 import { MemoryRepository } from './support/memoryRepo'
@@ -27,17 +28,25 @@ const withoutControls = (document: string) => {
   delete parsed.manifest.urls
   return parsed
 }
+/** The workspace folder an author uploads: the only shape the gateway still publishes. */
 const bundle = (id: string, version: string) =>
   Buffer.from(
-    JSON.stringify({
-      format: 'apex-workspace/1',
-      manifest: { id, title: 'Demo', subtitle: 'bundle', version },
-      hub: { card: { type: 'container', items: [] } },
-      cards: [],
-      collections: [],
-      icons: {},
+    zipSync({
+      [`${id}/workspace.json`]: strToU8(
+        JSON.stringify({
+          format: 'apex.workspace/1',
+          id,
+          title: 'Demo',
+          version,
+          cards: { dir: 'tools', order: ['home'] },
+          collections: { dir: 'collections', files: ['inventory.json'] },
+        }),
+      ),
+      [`${id}/card.json`]: strToU8(JSON.stringify({ card: { type: 'container', items: [] } })),
+      [`${id}/tools/home.json`]: strToU8(JSON.stringify({ title: 'Home', body: { type: 'container' } })),
+      [`${id}/collections/index.json`]: strToU8('{"collections":["inventory.json"]}'),
+      [`${id}/collections/inventory.json`]: strToU8('{"name":"inventory","fields":[]}'),
     }),
-    'utf8',
   )
 
 function context(): GatewayContext {
@@ -81,7 +90,11 @@ describe('publish → verify → serve', () => {
     expect(new TextDecoder().decode(bin.bin.subarray(0, 4))).toBe('APXW')
     const decrypted = await decodeWorkspaceBin(bin.bin, workspaceKeyFrom(KEY_TEXT)!)
     const parsed = JSON.parse(decrypted)
-    expect(withoutControls(decrypted)).toEqual(JSON.parse(bundle('owner_pos', '1.0.0').toString('utf8')))
+    const packed = withoutControls(decrypted)
+    expect(packed.format).toBe('apex.workspace.bundle/1')
+    expect(packed.manifest).toMatchObject({ id: 'owner_pos', title: 'Demo', version: '1.0.0' })
+    expect(packed.cards.map((card: { name: string }) => card.name)).toEqual(['home'])
+    expect(packed.collections.map((collection: { name: string }) => collection.name)).toEqual(['inventory'])
     expect(parsed.manifest.access.workspaceUid).toBe('owner-pos')
     expect(parsed.manifest.access.expiresAt ?? null).toBe(bin.app.expiresAt)
     expect(parsed.manifest.urls.updates.slug).toBe('owner-pos')
@@ -170,7 +183,7 @@ describe('publish → verify → serve', () => {
     await expect(workspaceBin(noKey, 'nokey')).rejects.toMatchObject({ statusCode: 404 })
   })
 
-  it('validates the uploaded document', async () => {
+  it('validates the uploaded archive', async () => {
     await createAppRecord(ctx, { uid: 'strict', name: 'Strict' })
     await expect(
       publishSchema(ctx, 'strict', { bytes: Buffer.from('not json'), version: '1.0.0' }),
@@ -178,12 +191,20 @@ describe('publish → verify → serve', () => {
     await expect(
       publishSchema(ctx, 'strict', { bytes: Buffer.from('[1,2]'), version: '1.0.0' }),
     ).rejects.toMatchObject({ statusCode: 422 })
+    // A packed document is no longer an upload: the gateway verifies the folder, not one file.
+    const document = Buffer.from(
+      JSON.stringify({ manifest: { id: 'strict', version: '1.0.0' }, hub: { card: {} }, cards: [] }),
+      'utf8',
+    )
+    await expect(
+      publishSchema(ctx, 'strict', { bytes: document, version: '1.0.0' }),
+    ).rejects.toMatchObject({ statusCode: 422, message: expect.stringMatching(/\.zip/) })
     await expect(
       publishSchema(ctx, 'strict', { bytes: bundle('strict', '1.0.0'), version: 'bad version!' }),
     ).rejects.toMatchObject({ statusCode: 422 })
   })
 
-  it('derives the version from the dev-server bundle when the upload omits one', async () => {
+  it('derives the version from the folder manifest when the upload omits one', async () => {
     await createAppRecord(ctx, { uid: 'derived', name: 'Derived' })
     const document = {
       meta: { slug: 'derived', manifestId: 'derived_ws', version: { major: 1, minor: 7, patch: 0 } },
@@ -194,8 +215,21 @@ describe('publish → verify → serve', () => {
     expect(versionOf({ manifest: { version: '2.0.0' } })).toBe('2.0.0')
     expect(versionOf({})).toBeNull()
 
+    const tree = zipSync({
+      'derived/workspace.json': strToU8(
+        JSON.stringify({
+          format: 'apex.workspace/1',
+          id: 'derived_ws',
+          title: 'Derived',
+          version: { major: 1, minor: 7, patch: 0 },
+          cards: { dir: 'tools', order: [] },
+          collections: { dir: 'collections', files: [] },
+        }),
+      ),
+      'derived/card.json': strToU8('{"card":{"type":"container","items":[]}}'),
+    })
     const { schema } = await publishSchema(ctx, 'derived', {
-      bytes: Buffer.from(JSON.stringify(document), 'utf8'),
+      bytes: Buffer.from(tree),
       version: '',
     })
     expect(schema.version).toBe('1.7.0')

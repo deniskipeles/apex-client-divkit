@@ -1282,7 +1282,7 @@ async function deleteAppRecord(uid: string) {
   return { deleted: true as const, notify }
 }
 
-/** Packs a zip tree (or a legacy JSON document) and turns a bad tree into a 422 with its issues. */
+/** Packs an uploaded workspace folder and turns a bad tree into a 422 with its issues. */
 async function packUpload(bytes: Uint8Array) {
   try {
     return await packWorkspaceUpload(bytes, async (data) => (await sealer()).unzipSync(data))
@@ -1412,9 +1412,10 @@ async function schemaDocument(uid: string, schemaId: string) {
 /**
  * Re-scans a stored version and reports the controls that will be stamped on it.
  *
- * The upload scan is a one-off answer about a zip that is no longer on the server; this reads
- * what is actually stored, so an operator can confirm the tree the gateway will serve (and the
- * licence it will attach) before a handset installs it.
+ * The upload scan is a one-off answer about a zip that is no longer on the server — only the
+ * packed document it became is kept — so this reads what is actually stored, so an operator can
+ * confirm the tree the gateway will serve (and the licence it will attach) before a handset
+ * installs it.
  */
 async function schemaStructure(settings: Settings, uid: string, schemaId: string) {
   const { schema, document } = await schemaDocument(uid, schemaId)

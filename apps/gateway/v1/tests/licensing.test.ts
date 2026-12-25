@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
 import { workspaceKeyFrom } from '@apex/workspace-bin'
 import { WebhookDispatcher } from '../edge/src/webhooks'
 import { MemoryRepository } from './support/memoryRepo'
@@ -22,19 +23,29 @@ import {
 } from '../edge/src/service'
 
 const KEY_TEXT = 'a'.repeat(64)
-const bundle = (id: string, version: string) =>
-  Buffer.from(
-    JSON.stringify({
-      format: 'apex-workspace/1',
-      // The handset refuses a dash in manifest.id, so a fixture id normalises like a slug does.
-      manifest: { id: id.replace(/-/g, '_'), title: 'Demo', subtitle: 'bundle', version },
-      hub: { card: { type: 'container', items: [] } },
-      cards: [],
-      collections: [],
-      icons: {},
+/** The workspace folder an author uploads; the gateway publishes zips only. */
+const bundle = (id: string, version: string) => {
+  // The handset refuses a dash in manifest.id, so a fixture id normalises like a slug does.
+  const manifestId = id.replace(/-/g, '_')
+  return Buffer.from(
+    zipSync({
+      [`${id}/workspace.json`]: strToU8(
+        JSON.stringify({
+          format: 'apex.workspace/1',
+          id: manifestId,
+          title: 'Demo',
+          subtitle: 'bundle',
+          version,
+          cards: { dir: 'tools', order: ['home'] },
+          collections: { dir: 'collections', files: [] },
+        }),
+      ),
+      [`${id}/card.json`]: strToU8(JSON.stringify({ card: { type: 'container', items: [] } })),
+      [`${id}/tools/home.json`]: strToU8(JSON.stringify({ title: 'Home', body: { type: 'container' } })),
+      [`${id}/collections/index.json`]: strToU8('{"collections":[]}'),
     }),
-    'utf8',
   )
+}
 
 function context(now = new Date('2026-12-14T00:00:00.000Z')): GatewayContext {
   return {

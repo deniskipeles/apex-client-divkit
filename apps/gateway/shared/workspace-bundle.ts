@@ -24,6 +24,7 @@ export type Unzip = (data: Uint8Array) => UnzippedFiles | Promise<UnzippedFiles>
 
 /** What the scan found: what the dashboard shows and what a failed upload explains. */
 export interface WorkspaceStructure {
+  /** `json` only for a version stored before the zip-only rule; it is no longer uploadable. */
   source: 'zip' | 'json'
   /** Top-level folder stripped from the archive, when the zip wrapped one. */
   root: string | null
@@ -120,8 +121,9 @@ export function decodeBase64(text: string): Uint8Array {
  * ApexKit decodes a request body as UTF-8 and re-encodes it, so a raw zip arrives corrupted —
  * every byte that is not valid UTF-8 becomes `EF BF BD` (a 276-byte archive arrived as 320). The
  * upload therefore travels as base64: a JSON envelope (`{bundleBase64, version, notes}`), a
- * multipart `bundle` field, or a bare base64 text body. A packed JSON document still passes
- * through untouched, and a body that is already a zip (a non-ApexKit runtime) is used as is.
+ * multipart `bundle` field, or a bare base64 text body. A body that is already a zip (a
+ * non-ApexKit runtime) is used as is. Anything that decodes to something other than a zip is
+ * refused — the gateway publishes workspace folders only.
  */
 export interface UploadEnvelope {
   bytes: Uint8Array
@@ -156,7 +158,7 @@ export function decodeUploadEnvelope(bytes: Uint8Array, contentType = ''): Uploa
         notes: textOf(parsed.notes),
       }
     }
-    // A workspace document (or any other JSON) keeps the legacy document path.
+    // Any other JSON reaches `packWorkspaceUpload` unchanged, which refuses it: uploads are zips.
     return empty
   }
 
@@ -237,17 +239,24 @@ export function manifestVersionLabel(manifest: Record<string, unknown>): string 
 }
 
 /**
- * Packs either the folder zip or a single JSON document (the pre-zip upload path).
+ * Packs the workspace folder an author uploads.
  *
- * A legacy document is accepted so an existing flow keeps working, but its structure is not
- * verifiable file by file — the returned report says so in `warnings`.
+ * A workspace is a tree — `workspace.json`, `card.json`, `tool_catalog.json`, `tools/*.json`,
+ * `collections/*.json` — and only the folder zip can be verified file by file, so a single JSON
+ * document is refused rather than accepted with a warning: loose documents drift apart from the
+ * folder they came from, and the handset then renders a bundle that was never scanned.
  */
 export async function packWorkspaceUpload(
   bytes: Uint8Array,
   unzip: Unzip,
 ): Promise<PackedWorkspace> {
-  if (isZip(bytes)) return packWorkspaceZip(bytes, unzip)
-  return packWorkspaceDocument(bytes)
+  if (!isZip(bytes)) {
+    throw new WorkspaceBundleError('upload the workspace folder as a .zip archive', [
+      'a single JSON document is not accepted: the gateway verifies the uploaded tree file by file',
+      'a zip is sent base64-encoded (bundleBase64) because ApexKit re-encodes a binary body as UTF-8',
+    ])
+  }
+  return packWorkspaceZip(bytes, unzip)
 }
 
 async function packWorkspaceZip(bytes: Uint8Array, unzip: Unzip): Promise<PackedWorkspace> {
@@ -301,18 +310,16 @@ async function packWorkspaceZip(bytes: Uint8Array, unzip: Unzip): Promise<Packed
   // directory that holds workspace.json, so a zip of the directory's contents works too.
   const manifestPaths = [...files.keys()].filter((name) => name.split('/').pop() === 'workspace.json')
   if (manifestPaths.length === 0) {
-    const indexOnly = [...files.keys()].find((name) => name === 'index.json' || name.endsWith('/index.json'))
-    if (indexOnly && files.size === 1) {
-      const packed = packWorkspaceDocument(files.get(indexOnly) as Uint8Array)
-      packed.structure.source = 'zip'
-      packed.structure.warnings.push(
-        'the archive holds only a packed index.json; upload the workspace folder to verify its tree',
-      )
-      return packed
-    }
-    throw new WorkspaceBundleError('the archive has no workspace.json', [
-      'the zip must contain the workspace folder (workspace.json, card.json, tools/, collections/)',
-    ])
+    const packedOnly = [...files.keys()].some((name) => name.split('/').pop() === 'index.json')
+    throw new WorkspaceBundleError(
+      'the archive has no workspace.json',
+      packedOnly
+        ? [
+            'the archive holds only a packed index.json; zip the workspace folder itself',
+            'the gateway scans workspace.json, card.json, tools/ and collections/ before it publishes',
+          ]
+        : ['the zip must contain the workspace folder (workspace.json, card.json, tools/, collections/)'],
+    )
   }
   if (manifestPaths.length > 1) {
     throw new WorkspaceBundleError('the archive has more than one workspace.json', manifestPaths)
@@ -471,7 +478,11 @@ async function packWorkspaceZip(bytes: Uint8Array, unzip: Unzip): Promise<Packed
   return { document: JSON.stringify(document), structure }
 }
 
-/** The pre-zip path: one JSON document in the bundle or dev-server `index.json` shape. */
+/**
+ * Reads a packed document — the shape a version was stored in before the zip-only rule, and what
+ * the `structure` route re-scans for such a row. Not an upload path: `packWorkspaceUpload` refuses
+ * a document so nothing new lands in this shape.
+ */
 export function packWorkspaceDocument(bytes: Uint8Array): PackedWorkspace {
   if (bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
     throw new WorkspaceBundleError(

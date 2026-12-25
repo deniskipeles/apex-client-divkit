@@ -193,7 +193,7 @@ curl -fsS -X POST "$GATEWAY/api/apps/owner-pos" \
   -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"uid":"owner-pos","name":"Owner POS"}'
 
-# the folder itself; --bundle also takes a .zip, a packed .json or a URL
+# the folder itself; --bundle also takes its .zip or a URL serving one
 pnpm gateway:publish --app owner-pos \
   --bundle apps/dev-server/client/public/workspaces/owner-pos --verify
 ```

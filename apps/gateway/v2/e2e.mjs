@@ -5,7 +5,7 @@
  *   node apps/gateway/v2/e2e.mjs                 # starts a scratch ApexKit, deploys, checks
  *   APEXKIT_URL=http://127.0.0.1:8090 node ...   # reuse a running instance (it gets redeployed)
  *
- * The point of the run is the whole promise: a plain JSON upload is stored, is NOT served while
+ * The point of the run is the whole promise: a workspace folder zip is scanned, is NOT served while
  * unverified, is served as an APXW bundle once verified — and that bundle decrypts with Node's
  * crypto, i.e. the bytes the handset's `WorkspaceCipher` will accept. Licensing, the request
  * workflow and the signed webhook fan-out are exercised too.
@@ -35,13 +35,37 @@ if (!key) throw new Error('APEX_WORKSPACE_KEY must be 64 hex, base64 or a passph
 
 const slug = `e2e-${Date.now().toString(36)}`
 const manifestId = slug.replace(/-/g, '_')
-const bundle = {
-  format: 'apex-workspace/1',
-  manifest: { id: manifestId, title: 'E2E', subtitle: 'gateway v2 e2e', version: '1.0.0' },
-  hub: { card: { type: 'container', items: [] } },
-  cards: [],
-  collections: [],
-  icons: {},
+/** The workspace folder an author uploads — the only shape the gateway publishes. */
+const zipFor = (version) =>
+  zipSync({
+    'e2e/workspace.json': strToU8(JSON.stringify({
+      format: 'apex.workspace/1',
+      id: manifestId,
+      title: 'E2E',
+      subtitle: 'gateway v2 e2e',
+      version,
+      cards: { dir: 'tools', order: ['home'] },
+      collections: { dir: 'collections', files: ['inventory.json'] },
+    })),
+    'e2e/card.json': strToU8(JSON.stringify({ card: { type: 'container', items: [] } })),
+    'e2e/tool_catalog.json': strToU8('{"tools":[]}'),
+    'e2e/tools/home.json': strToU8(JSON.stringify({ title: 'Home', body: { type: 'container', items: [] } })),
+    'e2e/collections/index.json': strToU8('{"collections":["inventory.json"]}'),
+    'e2e/collections/inventory.json': strToU8('{"name":"inventory","fields":[]}'),
+  })
+
+/** What the packed document must carry, whatever the archive looked like on disk. */
+function packedOk(document, version) {
+  const parsed = JSON.parse(document)
+  return (
+    parsed.format === 'apex.workspace.bundle/1' &&
+    parsed.origin === 'gateway' &&
+    parsed.manifest?.id === manifestId &&
+    parsed.manifest?.version === version &&
+    (parsed.cards ?? []).map((card) => card.name).join(',') === 'home' &&
+    (parsed.collections ?? []).map((collection) => collection.name).join(',') === 'inventory' &&
+    Boolean(parsed.hub?.card)
+  )
 }
 
 let failures = 0
@@ -51,25 +75,6 @@ const check = (label, condition, detail = '') => {
     failures += 1
     console.error(`  FAIL ${label}${detail ? ` — ${detail}` : ''}`)
   }
-}
-
-/** Compares two JSON documents ignoring key order (ApexKit re-serialises request bodies). */
-function sameDocument(left, right) {
-  const canonical = (value) =>
-    Array.isArray(value)
-      ? value.map(canonical)
-      : value && typeof value === 'object'
-        ? Object.fromEntries(Object.keys(value).sort().map((entry) => [entry, canonical(value[entry])]))
-        : value
-  return JSON.stringify(canonical(JSON.parse(left))) === JSON.stringify(canonical(JSON.parse(right)))
-}
-
-/** The gateway stamps its own licence controls into the sealed bin, so compare around them. */
-function withoutControls(document) {
-  const parsed = JSON.parse(document)
-  delete parsed.manifest.access
-  delete parsed.manifest.urls
-  return parsed
 }
 
 async function call(path, init = {}, expected = 200) {
@@ -249,10 +254,21 @@ try {
   )
 
 
+  const plainDocument = await call(`/api/apps/${slug}/schemas?version=0.9.9`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ manifest: { id: manifestId }, hub: { card: {} }, cards: [], collections: [] }),
+  }, 422)
+  check(
+    'a single JSON document is refused: the folder zip is the only upload',
+    /\.zip/.test(JSON.parse(plainDocument.text).message ?? ''),
+    plainDocument.text,
+  )
+
   const upload = await call(`/api/apps/${slug}/schemas?version=1.0.0`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(bundle),
+    body: JSON.stringify({ bundleBase64: Buffer.from(zipFor('1.0.0')).toString('base64') }),
   }, 201)
   const schema = JSON.parse(upload.text)
   check('upload stores the version unverified', schema.version === '1.0.0' && schema.verified === false)
@@ -277,8 +293,9 @@ try {
   check('a public response carries CORS', document.headers.get('access-control-allow-origin') === '*')
   check('the digest header is exposed to the browser', (document.headers.get('access-control-expose-headers') ?? '').includes('etag'))
   check(
-    'index.json serves the uploaded document',
-    sameDocument(JSON.stringify(withoutControls(document.text)), JSON.stringify(bundle)),
+    'index.json serves the packed bundle',
+    packedOk(document.text, '1.0.0'),
+    document.text.slice(0, 300),
   )
   const plainAccess = JSON.parse(document.text).manifest?.access
   check(
@@ -298,7 +315,8 @@ try {
   const decrypted = await decodeWorkspaceBin(bin.bytes, key)
   check(
     'workspace.bin decrypts with the workspace key',
-    sameDocument(JSON.stringify(withoutControls(decrypted)), JSON.stringify(bundle)),
+    packedOk(decrypted, '1.0.0'),
+    decrypted.slice(0, 300),
   )
   const sealed = JSON.parse(decrypted)
   check(
@@ -335,8 +353,8 @@ try {
   const multipart = Buffer.concat([
     Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="version"\r\n\r\n1.0.1\r\n`),
     Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="notes"\r\n\r\nsecond cut\r\n`),
-    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="bundle.json"\r\nContent-Type: application/json\r\n\r\n`),
-    Buffer.from(JSON.stringify({ ...bundle, manifest: { ...bundle.manifest, version: '1.0.1' } })),
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="bundle.zip"\r\nContent-Type: application/zip\r\n\r\n`),
+    Buffer.from(Buffer.from(zipFor('1.0.1')).toString('base64')),
     Buffer.from(`\r\n--${boundary}--\r\n`),
   ])
   const second = JSON.parse((await call(`/api/apps/${slug}/schemas`, {
@@ -642,10 +660,14 @@ try {
   const devSchema = JSON.parse((await asDev(`/api/apps/${devUid}/schemas?version=0.1.0`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(bundle),
+    body: JSON.stringify({ bundleBase64: Buffer.from(zipFor('0.1.0')).toString('base64') }),
   }, 201)).text)
   const devDownload = await asDev(`/api/apps/${devUid}/schemas/${devSchema.id}/download`, {}, 200)
-  check('a developer downloads their own stored bundle', sameDocument(devDownload.text, JSON.stringify(bundle)))
+  check(
+    'a developer downloads their own stored bundle',
+    packedOk(devDownload.text, '0.1.0'),
+    devDownload.text.slice(0, 300),
+  )
   const devHook = JSON.parse((await asDev(`/api/apps/${devUid}/webhooks`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -711,7 +733,7 @@ try {
   const reupload = await call(`/api/apps/${slug}/schemas?version=1.0.0`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(bundle),
+    body: JSON.stringify({ bundleBase64: Buffer.from(zipFor('1.0.0')).toString('base64') }),
   }, 201)
   check('the same version can be uploaded to the new app', reupload.status === 201)
   await call(`/api/apps/${slug}`, { method: 'DELETE' }, 200)

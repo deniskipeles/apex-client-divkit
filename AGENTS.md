@@ -604,9 +604,11 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   anything outside `[a-z0-9_]{2,40}`, and the app row's id is stamped into every sealed bundle, so
   the dashboard normalises as you type (`toManifestId`) and `POST/PATCH /api/apps` answers `422`
   with a `suggestion`. A row created before that guard no longer poisons a bundle either:
-  `injectWorkspaceControls` keeps the authored id when the row's one is invalid. The upload
-  dropzone says the upload is the whole folder (a zipped `index.json` is a complete app on its
-  own) — publishing individual JSON files is what breaks a tree.
+  `injectWorkspaceControls` keeps the authored id when the row's one is invalid. **The upload is
+  the whole folder as one `.zip` and nothing else**: `packWorkspaceUpload` refuses a single JSON
+  document (and a zip that only wraps a packed `index.json`) because the tree is what gets scanned,
+  the dashboard's dropzone accepts `accept=".zip"`, and `packWorkspaceZip` is the only path into a
+  version. Publishing individual JSON files is what breaks a tree.
 - **A `Modal` must be portalled.** `Card` uses `backdrop-blur`, which is a containing block for
   `position: fixed`, so a modal rendered inside one was clipped to the card (the install-link QR
   lost its header and footer). `ui.tsx`'s `Modal` returns `createPortal(…, document.body)`; any

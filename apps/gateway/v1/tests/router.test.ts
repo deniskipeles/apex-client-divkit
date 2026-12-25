@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
 import { decodeWorkspaceBin, workspaceKeyFrom } from '@apex/workspace-bin'
 import { handle, parseMultipart } from '../edge/src/router'
 import { WebhookDispatcher } from '../edge/src/webhooks'
@@ -19,16 +20,39 @@ const withoutControls = (document: string) => {
   return parsed
 }
 
-const bundle = (id: string, version: string) =>
-  JSON.stringify({
-    format: 'apex-workspace/1',
-    // The handset refuses a dash in manifest.id, so a fixture id normalises like a slug does.
-    manifest: { id: id.replace(/-/g, '_'), title: 'Demo', subtitle: 'bundle', version },
-    hub: { card: { type: 'container', items: [] } },
-    cards: [],
-    collections: [],
-    icons: {},
+/**
+ * The workspace folder an author uploads. The gateway publishes zips only, so a fixture is a zip
+ * tree and its body is the base64 envelope ApexKit's UTF-8 re-encoding forces on a binary body.
+ */
+const bundle = (id: string, version: string) => {
+  // The handset refuses a dash in manifest.id, so a fixture id normalises like a slug does.
+  const manifestId = id.replace(/-/g, '_')
+  return zipSync({
+    [`${id}/workspace.json`]: strToU8(
+      JSON.stringify({
+        format: 'apex.workspace/1',
+        id: manifestId,
+        title: 'Demo',
+        subtitle: 'bundle',
+        version,
+        cards: { dir: 'tools', order: ['home'] },
+        collections: { dir: 'collections', files: [] },
+      }),
+    ),
+    [`${id}/card.json`]: strToU8(JSON.stringify({ card: { type: 'container', items: [] } })),
+    [`${id}/tools/home.json`]: strToU8(JSON.stringify({ title: 'Home', body: { type: 'container' } })),
+    [`${id}/collections/index.json`]: strToU8('{"collections":[]}'),
   })
+}
+
+/** The JSON body a dashboard sends: one base64 zip, the version and the notes. */
+const envelope = (archive: Uint8Array, version?: string) =>
+  new TextEncoder().encode(
+    JSON.stringify({
+      bundleBase64: Buffer.from(archive).toString('base64'),
+      ...(version ? { version } : {}),
+    }),
+  )
 
 interface RequestOptions {
   body?: unknown
@@ -74,7 +98,7 @@ async function publish(ctx: GatewayContext, uid: string, version = '1.0.0') {
   const upload = await handle(
     ctx,
     request('POST', `/api/apps/${uid}/schemas?version=${version}`, {
-      raw: new TextEncoder().encode(bundle(uid, version)),
+      raw: envelope(bundle(uid, version)),
       headers: { ...admin, 'content-type': 'application/json' },
     }),
   )
@@ -99,7 +123,7 @@ describe('edge router', () => {
     expect(signedIn.status).toBe(200)
   })
 
-  it('serves nothing until the version is verified, then serves the exact document', async () => {
+  it('serves nothing until the version is verified, then serves the packed bundle', async () => {
     const ctx = context()
     const schema = await publish(ctx, 'owner-pos')
 
@@ -114,7 +138,10 @@ describe('edge router', () => {
 
     const document = await handle(ctx, request('GET', '/api/workspaces/owner-pos/index.json'))
     expect(document.status).toBe(200)
-    expect(document.body).toBe(bundle('owner-pos', '1.0.0'))
+    const packed = JSON.parse(String(document.body))
+    expect(packed.format).toBe('apex.workspace.bundle/1')
+    expect(packed.manifest).toMatchObject({ id: 'owner_pos', version: '1.0.0' })
+    expect(packed.cards.map((card: { name: string }) => card.name)).toEqual(['home'])
 
     const cached = await handle(
       ctx,
@@ -127,7 +154,9 @@ describe('edge router', () => {
     const bin = await handle(ctx, request('GET', '/api/workspaces/owner-pos/workspace.bin'))
     expect(bin.status).toBe(200)
     const decrypted = await decodeWorkspaceBin(bin.body as Uint8Array, workspaceKeyFrom(KEY_TEXT)!)
-    expect(withoutControls(decrypted)).toEqual(JSON.parse(bundle('owner-pos', '1.0.0')))
+    const served = withoutControls(decrypted)
+    expect(served.manifest).toMatchObject({ id: 'owner_pos', version: '1.0.0' })
+    expect(served.cards.map((card: { name: string }) => card.name)).toEqual(['home'])
     const sealed = JSON.parse(decrypted)
     expect(sealed.manifest.access.workspaceUid).toBe('owner-pos')
     expect(sealed.manifest.urls.updates.slug).toBe('owner-pos')
@@ -151,9 +180,9 @@ describe('edge router', () => {
     const boundary = 'apex-boundary'
     const parts = [
       `--${boundary}\r\nContent-Disposition: form-data; name="version"\r\n\r\n2.1.0\r\n`,
-      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="bundle.json"\r\n`,
-      'Content-Type: application/json\r\n\r\n',
-      bundle('kiosk', '2.1.0'),
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="bundle.zip"\r\n`,
+      'Content-Type: application/zip\r\n\r\n',
+      Buffer.from(bundle('kiosk', '2.1.0')).toString('base64'),
       `\r\n--${boundary}--\r\n`,
     ].join('')
 

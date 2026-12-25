@@ -7,9 +7,9 @@
  *     --bundle apps/dev-server/client/public/workspaces/owner-pos \
  *     --verify
  *
- * `--bundle` takes the workspace **folder** (it is zipped here), a `.zip`, a packed `.json`, or a
- * URL serving either. A folder/zip is what the gateway prefers: it scans the tree, so a missing
- * card or collection is refused instead of shipped as a card that renders nothing.
+ * `--bundle` takes the workspace **folder** (it is zipped here), its `.zip`, or a URL serving one.
+ * The gateway publishes folders only: it scans the tree, so a missing card or collection is
+ * refused instead of shipped as a card that renders nothing.
  * `--version` defaults to the manifest's version. Environment: GATEWAY_URL (the edge function
  * base, `<apexkit>/api/v1/run/gateway`) and GATEWAY_ADMIN_TOKEN.
  */
@@ -39,7 +39,7 @@ if (!token) {
   process.exit(2)
 }
 if (!bundleSource || bundleSource === true) {
-  console.error('usage: publish.mjs --app <uid> --bundle <dir|zip|json|url> [--version v] [--verify] [--notes text]')
+  console.error('usage: publish.mjs --app <uid> --bundle <dir|zip|url> [--version v] [--verify] [--notes text]')
   process.exit(2)
 }
 
@@ -64,7 +64,7 @@ async function load(source) {
     const type = response.headers.get('content-type') ?? ''
     const bytes = new Uint8Array(await response.arrayBuffer())
     const zipped = /zip|octet-stream/.test(type) || (bytes[0] === 0x50 && bytes[1] === 0x4b)
-    return { bytes, kind: zipped ? 'zip' : 'json' }
+    return { bytes, kind: zipped ? 'zip' : 'document' }
   }
   const info = await stat(source)
   if (info.isDirectory()) {
@@ -77,19 +77,18 @@ async function load(source) {
     }
   }
   const bytes = new Uint8Array(await readFile(source))
-  return { bytes, kind: bytes[0] === 0x50 && bytes[1] === 0x4b ? 'zip' : 'json' }
+  return { bytes, kind: bytes[0] === 0x50 && bytes[1] === 0x4b ? 'zip' : 'document' }
 }
 
-/** The manifest document: a packed bundle itself, or the zip's workspace.json. */
+/** The zip's workspace.json — the only upload the gateway accepts. */
 function manifestOf({ bytes, kind }) {
   const decode = (data) => new TextDecoder().decode(data)
-  if (kind === 'json') {
-    try {
-      return JSON.parse(decode(bytes)) ?? {}
-    } catch (cause) {
-      console.error(`bundle is not JSON: ${cause.message}`)
-      process.exit(2)
-    }
+  if (kind !== 'zip') {
+    console.error(
+      'a packed .json is not an upload any more: pass the workspace folder (or its .zip), ' +
+        'so the gateway can scan workspace.json, card.json, tools/ and collections/',
+    )
+    process.exit(2)
   }
   let entries
   try {
@@ -166,7 +165,7 @@ console.log(`uploaded ${uid} ${schema.version} (${schema.size} bytes, sha256 ${s
 const scan = schema.structure
 if (scan) {
   console.log(
-    `  scanned ${scan.source === 'zip' ? `${scan.files.length} files` : 'a packed document'} · ` +
+    `  scanned ${scan.files.length} files · ` +
       `${scan.cards.length} cards · ${scan.collections.length} collections` +
       (scan.root ? ` · root ${scan.root}/` : ''),
   )

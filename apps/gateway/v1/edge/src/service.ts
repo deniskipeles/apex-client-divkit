@@ -330,7 +330,7 @@ export async function publishSchema(
   }
 }
 
-/** Packs a zip tree (or a legacy JSON document) and turns a bad tree into a 422 with its issues. */
+/** Packs an uploaded workspace folder and turns a bad tree into a 422 with its issues. */
 async function packUpload(bytes: Bytes) {
   try {
     return await packWorkspaceUpload(bytes, (data) => unzipSync(data))
