@@ -230,6 +230,11 @@ class ScenarioRunner:
         if action == "launch":
             if step.get("clear_data"):
                 self.adb.clear_data(self.package)
+            # `am start` only brings an existing task to the front, so a parity scenario that
+            # follows one that opened a workspace would resume inside that workspace and never
+            # see the launcher. The iOS harness reinstalls the app per scenario, so restart.
+            if step.get("restart"):
+                self.adb.force_stop(self.package)
             out = self.adb.start(self.package, step.get("activity"))
             time.sleep(float(step.get("settle", 2.0)))
             return out.strip()
