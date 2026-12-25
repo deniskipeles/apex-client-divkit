@@ -7,6 +7,7 @@ import com.yandex.div.json.expressions.ExpressionResolver
 import com.yandex.div2.DivAction
 import com.yandex.div2.DivActionTyped
 import com.yandex.divkit.multiplatform.resolveJsonExpressions
+import engine.state.CardVariables
 import engine.state.DivVariableValue
 import engine.state.EngineStateBridge
 import kotlinx.coroutines.CoroutineScope
@@ -200,6 +201,12 @@ internal class EngineDivActionHandler(
         // DivKit already applied the value, so it is the new baseline: without this the next
         // bridge push would treat it as unsynced and write it back over a later edit.
         controller?.let { ControllerBridgeSync.forController(it).recordApplied(name, appValue) }
+        // A Compose block evaluates its `custom_props` against [CardVariables], and the adapter
+        // lets that mirror win over the bridge. DivKit applies a typed `set_variable` itself and
+        // never reports it, so without this write the mirror kept the card's authoring seed: the
+        // panel opened (DivKit's `visibility` follows the controller) while the block inside it
+        // stayed on `active == false` — the customer scan viewfinder with a dark camera.
+        CardVariables.put(name, appValue)
         // A card may write any variable; only workspace-scoped names belong in the bridge.
         runCatching { EngineStateBridge.pushUpdate(name, appValue) }
     }

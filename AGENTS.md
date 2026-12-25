@@ -1153,6 +1153,14 @@ app state instead of authoring defaults:
   the only way a `div-action://set_variable?name=…` or a tool's `?out=` reaches it —
   `EngineStateBridge` rejects a name without a `<scope>.` prefix. A second controller makes every
   `@{…}` in the page resolve to empty, which reads as "the card ignored the tap".
+- **A typed `set_variable` has to reach `CardVariables` too.** DivKit applies a card's typed action
+  itself and reports nothing, so `EngineDivActionHandler.mirror` writes the new value into the
+  mirror as well as the bridge. Without that write the mirror kept the authoring seed, and because
+  a block reads the mirror over the bridge (`bridgeState + cardState`), its panel opened —
+  `visibility` follows the controller — while the block inside it stayed on `active == false`:
+  the customer scan viewfinder showed a dark frame, and a Workspace Settings save only "fixed" it
+  because a workspace switch clears the mirror. `TypedSetVariableActivationTest` clicks the
+  shipped customer card's Scan QR button.
 - **`div-action://` is DivKit's.** `EngineActionSchemes` owns only
   `div-action://terminal.tool.invoke`; owning the whole scheme meant `set_variable` never reached
   DivKit and every tab, filter and modal stayed inert. The URL form is evaluated in
