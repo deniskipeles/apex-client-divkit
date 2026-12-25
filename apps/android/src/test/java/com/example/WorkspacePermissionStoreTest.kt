@@ -13,9 +13,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The switches were in-memory only, so every cold launch restored the bundle's defaults: a
- * workspace with Beeper off beeped again after a restart. These pin the persistence, including
- * the difference between "saved with everything off" and "never saved".
+ * The switch was in-memory only, so every cold launch restored the bundle's default: a workspace
+ * with alerts off started pushing again after a restart. These pin the persistence, including the
+ * difference between "saved with alerts off" and "never saved".
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -26,12 +26,8 @@ class WorkspacePermissionStoreTest {
     private fun freshStore() = WorkspacePermissionStore(context)
 
     @Test
-    fun savedSwitchesSurviveAFreshStoreInstance() {
-        val saved = WorkspaceToolPermissions(
-            hapticVibration = true,
-            cameraBarcodeScanner = true,
-            backgroundAlertsPush = true,
-        )
+    fun theSavedSwitchSurvivesAFreshStoreInstance() {
+        val saved = WorkspaceToolPermissions(backgroundAlertsPush = true)
         freshStore().save("owner_pos", saved)
 
         // A second instance is what a restarted process gets.
@@ -39,41 +35,41 @@ class WorkspacePermissionStoreTest {
     }
 
     @Test
-    fun anUnknownWorkspaceFallsBackToTheBundleDefaults() {
-        val shipped = WorkspaceToolPermissions(hardwareBeeperAudio = true)
+    fun anUnknownWorkspaceFallsBackToTheBundleDefault() {
+        val shipped = WorkspaceToolPermissions(backgroundAlertsPush = true)
         assertEquals(shipped, freshStore().load("never_saved", shipped))
     }
 
     @Test
-    fun savingEverythingOffIsNotTheSameAsNeverSaving() {
-        // The distinction matters: "never saved" must keep the bundle's defaults, "saved off"
-        // must keep the operator's decision even though every flag is false.
-        freshStore().save("chama_ledger", WorkspaceToolPermissions())
-        val shipped = WorkspaceToolPermissions(hardwareBeeperAudio = true, clipboardAccess = true)
+    fun savingAlertsOffIsNotTheSameAsNeverSaving() {
+        // The distinction matters: "never saved" must keep the bundle's default, "saved off"
+        // must keep the operator's decision even though the flag is false.
+        freshStore().save("chama_ledger", WorkspaceToolPermissions(backgroundAlertsPush = false))
+        val shipped = WorkspaceToolPermissions(backgroundAlertsPush = true)
 
         assertEquals(WorkspaceToolPermissions(), freshStore().load("chama_ledger", shipped))
         assertEquals(shipped, freshStore().load("other", shipped))
     }
 
     @Test
-    fun forgettingRestoresTheBundleDefaults() {
+    fun forgettingRestoresTheBundleDefault() {
         val store = freshStore()
-        store.save("kinyozi_management", WorkspaceToolPermissions(hapticVibration = true))
+        store.save("kinyozi_management", WorkspaceToolPermissions(backgroundAlertsPush = true))
         assertTrue("kinyozi_management" in store.savedWorkspaceIds())
 
         store.forget("kinyozi_management")
 
         assertFalse("kinyozi_management" in freshStore().savedWorkspaceIds())
         assertEquals(
-            WorkspaceToolPermissions(hardwareBeeperAudio = true),
-            freshStore().load("kinyozi_management", WorkspaceToolPermissions(hardwareBeeperAudio = true)),
+            WorkspaceToolPermissions(backgroundAlertsPush = true),
+            freshStore().load("kinyozi_management", WorkspaceToolPermissions(backgroundAlertsPush = true)),
         )
     }
 
     @Test
     fun savedWorkspaceIdsListsEveryRowThatWasWritten() {
-        freshStore().save("owner_pos", WorkspaceToolPermissions(cameraBarcodeScanner = true))
-        freshStore().save("motorbike", WorkspaceToolPermissions(realtimeEngineWsSse = true))
+        freshStore().save("owner_pos", WorkspaceToolPermissions(backgroundAlertsPush = true))
+        freshStore().save("motorbike", WorkspaceToolPermissions(backgroundAlertsPush = false))
 
         val ids = freshStore().savedWorkspaceIds()
         assertTrue("owner_pos" in ids)

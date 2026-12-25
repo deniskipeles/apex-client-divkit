@@ -4,15 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /**
- * Persists each workspace's Workspace Settings switches.
+ * Persists each workspace's `Background Alerts & Push` switch.
  *
- * The switches were held in `SduiEngineUiState` only, so every restart reset them to the bundle's
- * defaults and a workspace with Beeper switched off beeped again after a cold launch. Background
- * callers (the FCM service, the realtime engine) also need to read them without a ViewModel, and
- * they must be readable before any workspace database opens — hence SharedPreferences.
- *
- * A workspace with no saved row falls back to the spec's own defaults: `load` cannot tell
- * "everything off" from "never saved" otherwise, and those mean different things.
+ * Background callers (the FCM service, the realtime engine) need to read it without a ViewModel,
+ * and they must be able to read it before any workspace database opens — hence SharedPreferences.
+ * A workspace with no saved row falls back to the bundle's own flag: `load` cannot tell
+ * "never saved" from "saved off" otherwise, and those mean different things.
  */
 class WorkspacePermissionStore(context: Context) {
 
@@ -23,14 +20,7 @@ class WorkspacePermissionStore(context: Context) {
         val key = keyFor(tenantId)
         if (!prefs.getBoolean("${key}_saved", false)) return fallback
         return WorkspaceToolPermissions(
-            hapticVibration = prefs.getBoolean("${key}_haptics", fallback.hapticVibration),
-            hardwareBeeperAudio = prefs.getBoolean("${key}_beeper", fallback.hardwareBeeperAudio),
-            cameraBarcodeScanner = prefs.getBoolean("${key}_scanner", fallback.cameraBarcodeScanner),
-            supervisorBiometricAuth = prefs.getBoolean("${key}_biometrics", fallback.supervisorBiometricAuth),
-            clipboardAccess = prefs.getBoolean("${key}_clipboard", fallback.clipboardAccess),
             backgroundAlertsPush = prefs.getBoolean("${key}_push", fallback.backgroundAlertsPush),
-            offlinePageCaching = prefs.getBoolean("${key}_offline_cache", fallback.offlinePageCaching),
-            realtimeEngineWsSse = prefs.getBoolean("${key}_realtime_ws", fallback.realtimeEngineWsSse),
         )
     }
 
@@ -38,14 +28,7 @@ class WorkspacePermissionStore(context: Context) {
         val key = keyFor(tenantId)
         prefs.edit()
             .putBoolean("${key}_saved", true)
-            .putBoolean("${key}_haptics", permissions.hapticVibration)
-            .putBoolean("${key}_beeper", permissions.hardwareBeeperAudio)
-            .putBoolean("${key}_scanner", permissions.cameraBarcodeScanner)
-            .putBoolean("${key}_biometrics", permissions.supervisorBiometricAuth)
-            .putBoolean("${key}_clipboard", permissions.clipboardAccess)
             .putBoolean("${key}_push", permissions.backgroundAlertsPush)
-            .putBoolean("${key}_offline_cache", permissions.offlinePageCaching)
-            .putBoolean("${key}_realtime_ws", permissions.realtimeEngineWsSse)
             .apply()
     }
 

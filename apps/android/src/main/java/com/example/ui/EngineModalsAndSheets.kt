@@ -555,7 +555,10 @@ fun ConnectNewWorkspaceBottomSheet(
 }
 
 /**
- * 3. Per-Tenant Workspace Settings Bottom Sheet — "Native Bridge Tools & Hardware Permissions" (Screenshots 6, 8, 9).
+ * 3. Per-Tenant Workspace Settings Bottom Sheet.
+ *
+ * One switch, not eight: the tools a workspace owns are declared by its bundle, so the only
+ * operator decision left is whether that workspace's alerts reach this device in the background.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -566,7 +569,9 @@ fun WorkspaceSettingsBottomSheet(
     onDismiss: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    var perms by remember(spec.tenantId, initialPermissions) { mutableStateOf(initialPermissions) }
+    var alertsEnabled by remember(spec.tenantId, initialPermissions) {
+        mutableStateOf(initialPermissions.backgroundAlertsPush)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -604,7 +609,7 @@ fun WorkspaceSettingsBottomSheet(
                         color = colorScheme.onSurface
                     )
                     Text(
-                        text = "Native Bridge Tools & Hardware Permissions",
+                        text = "Background alerts",
                         fontSize = 13.sp,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -612,98 +617,29 @@ fun WorkspaceSettingsBottomSheet(
             }
 
             Text(
-                text = "By default, all native bridged tools are turned off for security. Enable the specific capabilities needed for this Desktop Client-Server frontend terminal.",
+                text = "The workspace's tools come from its bundle. This switch decides whether " +
+                    "its alerts reach this device while the app is in the background.",
                 fontSize = 13.sp,
                 color = colorScheme.onSurfaceVariant
             )
 
             HorizontalDivider(color = colorScheme.outline.copy(alpha = 0.5f))
 
-            // 1. Haptic Vibration
-            PermissionToggleRow(
-                icon = Icons.Default.Vibration,
-                title = "Haptic Vibration",
-                description = "Allow webapp to trigger tick, click, and heavy confirmation vibration",
-                checked = perms.hapticVibration,
-                onCheckedChange = { perms = perms.copy(hapticVibration = it) },
-                testTag = "perm_toggle_haptics"
-            )
-
-            // 2. Hardware Beeper Audio
-            PermissionToggleRow(
-                icon = Icons.Default.VolumeUp,
-                title = "Hardware Beeper Audio",
-                description = "Allow webapp to emit audio tones via the tools://beeper capability",
-                checked = perms.hardwareBeeperAudio,
-                onCheckedChange = { perms = perms.copy(hardwareBeeperAudio = it) },
-                testTag = "perm_toggle_beeper"
-            )
-
-            // 3. Camera Barcode & QR Scanner
-            PermissionToggleRow(
-                icon = Icons.Default.QrCodeScanner,
-                title = "Camera Barcode & QR Scanner",
-                description = "Allow webapp to request CameraX + Google ML Kit 60 FPS scanning",
-                checked = perms.cameraBarcodeScanner,
-                onCheckedChange = { perms = perms.copy(cameraBarcodeScanner = it) },
-                testTag = "perm_toggle_scanner"
-            )
-
-            // 4. Supervisor Biometric Auth
-            PermissionToggleRow(
-                icon = Icons.Default.Fingerprint,
-                title = "Supervisor Biometric Auth",
-                description = "Allow webapp to request BiometricPrompt / supervisor authorization",
-                checked = perms.supervisorBiometricAuth,
-                onCheckedChange = { perms = perms.copy(supervisorBiometricAuth = it) },
-                testTag = "perm_toggle_biometrics"
-            )
-
-            // 5. Clipboard Access
-            PermissionToggleRow(
-                icon = Icons.Default.ContentPaste,
-                title = "Clipboard Access",
-                description = "Allow webapp to copy order receipts and data directly to system clipboard",
-                checked = perms.clipboardAccess,
-                onCheckedChange = { perms = perms.copy(clipboardAccess = it) },
-                testTag = "perm_toggle_clipboard"
-            )
-
-            // 6. Background Alerts & Push
             PermissionToggleRow(
                 icon = Icons.Default.Notifications,
                 title = "Background Alerts & Push",
-                description = "Allow webapp to log alerts into Room database and status bar",
-                checked = perms.backgroundAlertsPush,
-                onCheckedChange = { perms = perms.copy(backgroundAlertsPush = it) },
+                description = "Log alerts into the notification tray and the status bar, and " +
+                    "accept a silent wake-up poke from the gateway",
+                checked = alertsEnabled,
+                onCheckedChange = { alertsEnabled = it },
                 testTag = "perm_toggle_push"
-            )
-
-            // 7. Offline Page Caching
-            PermissionToggleRow(
-                icon = Icons.Default.CloudDownload,
-                title = "Offline Page Caching",
-                description = "Cache web pages and assets locally for offline resilience and fast loads",
-                checked = perms.offlinePageCaching,
-                onCheckedChange = { perms = perms.copy(offlinePageCaching = it) },
-                testTag = "perm_toggle_offline_cache"
-            )
-
-            // 8. Realtime Engine (WS / SSE)
-            PermissionToggleRow(
-                icon = Icons.Default.SwapHoriz,
-                title = "Realtime Engine (WS / SSE)",
-                description = "Allow webapp to stream live channels & signals via the shared native engine",
-                checked = perms.realtimeEngineWsSse,
-                onCheckedChange = { perms = perms.copy(realtimeEngineWsSse = it) },
-                testTag = "perm_toggle_realtime_ws"
             )
 
             Spacer(Modifier.height(6.dp))
 
             Button(
                 onClick = {
-                    onSave(perms)
+                    onSave(WorkspaceToolPermissions(backgroundAlertsPush = alertsEnabled))
                     onDismiss()
                 },
                 shape = RoundedCornerShape(14.dp),

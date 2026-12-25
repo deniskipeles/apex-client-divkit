@@ -4,9 +4,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import com.example.enginehost.TenantWorkspaceSpec
-import com.example.enginehost.WorkspaceToolPermissions
 import com.example.ui.ConnectedTenantGridCard
 import com.example.ui.ConnectedTenantListCard
 import com.example.ui.ToolsStatusPill
@@ -44,34 +45,28 @@ class TenantLauncherCardUiTest {
             subtitle = "DivKit demo",
             accentHex = "#38BDF8",
             mode = EngineConfig.Mode.HYBRID,
-            capabilities = emptySet(),
+            // The pill counts what the bundle declares, not an operator switch.
+            capabilities = setOf("scanner", "printer", "haptics"),
             isBuiltInDemo = false,
             tunnelUrl = tunnel,
             versionLabel = version
         )
 
-    private val threeTools = WorkspaceToolPermissions(
-        hapticVibration = true,
-        cameraBarcodeScanner = true,
-        clipboardAccess = true
-    )
-
     private fun renderGrid(
         spec: TenantWorkspaceSpec,
-        permissions: WorkspaceToolPermissions = threeTools,
         unreadCount: Int = 0,
-        onClick: () -> Unit = {}
+        onClick: () -> Unit = {},
+        onDeleteWorkspace: () -> Unit = {}
     ) {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 ConnectedTenantGridCard(
                     spec = spec,
-                    permissions = permissions,
                     versionLabel = spec.versionLabel,
                     unreadCount = unreadCount,
                     onClick = onClick,
                     onOpenWorkspaceSettings = {},
-                    onDisconnectWorkspace = {}
+                    onDeleteWorkspace = onDeleteWorkspace
                 )
             }
         }
@@ -122,6 +117,17 @@ class TenantLauncherCardUiTest {
     }
 
     @Test
+    fun `the card menu names Delete Workspace and only asks for a confirmation`() {
+        var deletes = 0
+        renderGrid(spec("owner_pos", "APEX Owner"), onDeleteWorkspace = { deletes++ })
+
+        composeRule.onNodeWithTag("tenant_grid_card_owner_pos").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Delete Workspace").assertIsDisplayed().performClick()
+
+        assertEquals("the card hands the delete to the screen's dialog", 1, deletes)
+    }
+
+    @Test
     fun `tools off renders as a pill instead of an empty bar`() {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) { ToolsStatusPill(activeTools = 0) }
@@ -136,12 +142,11 @@ class TenantLauncherCardUiTest {
             MyApplicationTheme(darkTheme = false) {
                 ConnectedTenantListCard(
                     spec = spec("owner_pos", "APEX Owner"),
-                    permissions = threeTools,
                     versionLabel = spec("owner_pos", "APEX Owner").versionLabel,
                     unreadCount = 0,
                     onClick = {},
                     onOpenWorkspaceSettings = {},
-                    onDisconnectWorkspace = {}
+                    onDeleteWorkspace = {}
                 )
             }
         }

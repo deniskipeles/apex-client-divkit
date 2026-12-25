@@ -21,7 +21,6 @@ import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,9 +29,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The Workspace Settings switches were decorative: `tools://` reached
- * `NativeToolsSuite.execute` without a check, so switching Beeper off still beeped, and
- * `div-action://terminal.tool.invoke` had no workspace gate at all.
+ * Workspace Settings has one switch, so the router must enforce exactly that one: alerts off
+ * blocks the push family (and tells the card why), while every other capability runs because the
+ * operator has no switch to reach it with.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -88,75 +87,50 @@ class WorkspacePermissionEnforcementTest {
     }
 
     @Test
-    fun aDisabledSwitchStopsTheToolBeforeItRuns() = runBlocking {
+    fun alertsOffStopsPushBeforeItRuns() = runBlocking {
         val outcome = router(WorkspaceToolPermissions()).handle(
-            "tools://clipboard/copy",
-            buildJsonObject { put("text", "refund-approved") },
+            "tools://push/send",
+            buildJsonObject { put("title", "Order ready") },
         )
 
         assertTrue("denied call reported $outcome", outcome is EngineRouter.ActionOutcome.Error)
-        assertNull("the clipboard was written despite the switch", clipboardText().takeUnless { it.isNullOrEmpty() })
         assertTrue(
             "the card is never told why: ${EngineStateBridge.state.value["user.engine_error"]}",
             (EngineStateBridge.state.value["user.engine_error"] as? engine.state.DivVariableValue.Str)
-                ?.value?.contains("Clipboard Access") == true,
+                ?.value?.contains("Background Alerts & Push") == true,
         )
     }
 
     @Test
     fun theDenialReachesTheStatusReadoutACardBinds() = runBlocking {
         // A silent gate is indistinguishable from a broken card, so the tool's own
-        // `defaultOutputMapping` is applied to the denial: beeper maps `status`.
-        router(WorkspaceToolPermissions()).handle("tools://beeper/beep", JsonObject(emptyMap()))
+        // `defaultOutputMapping` is applied to the denial: push maps `status`.
+        router(WorkspaceToolPermissions()).handle("tools://push/send", JsonObject(emptyMap()))
 
         assertEquals(
             engine.state.DivVariableValue.Str("DENIED"),
-            EngineStateBridge.state.value["user.beeper_status"],
+            EngineStateBridge.state.value["user.push_status"],
         )
     }
 
     @Test
-    fun anEnabledSwitchLetsTheSameCallThrough() = runBlocking {
-        val outcome = router(WorkspaceToolPermissions(clipboardAccess = true)).handle(
-            "tools://clipboard/copy",
-            buildJsonObject { put("text", "refund-approved") },
+    fun alertsOnLetsTheSameCallThrough() = runBlocking {
+        val outcome = router(WorkspaceToolPermissions(backgroundAlertsPush = true)).handle(
+            "tools://push/send",
+            buildJsonObject { put("title", "Order ready") },
         )
 
         assertTrue("allowed call reported $outcome", outcome is EngineRouter.ActionOutcome.Handled)
-        assertEquals("refund-approved", clipboardText())
-    }
-
-    @Test
-    fun anAliasCannotBypassTheSwitchItShares() = runBlocking {
-        // `tone` and `beeper` are one tool; the switch governs both.
-        val outcome = router(WorkspaceToolPermissions(hapticVibration = true)).handle(
-            "tools://tone/play",
-            JsonObject(emptyMap()),
-        )
-
-        assertTrue("the alias bypassed the Beeper switch: $outcome", outcome is EngineRouter.ActionOutcome.Error)
-    }
-
-    @Test
-    fun implicitFeedbackStaysSilentWithoutBreakingTheChain() = runBlocking {
-        // The viewfinder beeps and clicks on every scan. With Beeper off that must not raise
-        // `user.engine_error`, because the card's action chain stops on a non-empty error.
-        val outcome = router(WorkspaceToolPermissions()).handle(
-            "tools://beeper/beep?optional=true",
-            JsonObject(emptyMap()),
-        )
-
-        assertTrue("optional feedback reported $outcome", outcome is EngineRouter.ActionOutcome.Handled)
-        assertNull(
-            "a denied optional beep wrote an error: ${EngineStateBridge.state.value["user.engine_error"]}",
-            EngineStateBridge.state.value["user.engine_error"],
+        assertEquals(
+            engine.state.DivVariableValue.Str("LOGGED_TO_LEDGER"),
+            EngineStateBridge.state.value["user.push_status"],
         )
     }
 
     @Test
     fun theVersionedToolInvokePathIsGatedToo() = runBlocking {
         val outcome = router(WorkspaceToolPermissions()).handle(
-            "div-action://terminal.tool.invoke?tool=hardware.beeper@1&op=beep",
+            "div-action://terminal.tool.invoke?tool=network.push@1&op=send",
             JsonObject(emptyMap()),
         )
 
@@ -165,7 +139,20 @@ class WorkspacePermissionEnforcementTest {
     }
 
     @Test
-    fun ungatedToolsKeepWorkingWithEverySwitchOff() = runBlocking {
+    fun capabilitiesWithoutASwitchRunWithAlertsOff() = runBlocking {
+        // Removing the other seven switches left their tools ungated — a bundle that declares the
+        // clipboard may use it without an operator hunting for a toggle.
+        val outcome = router(WorkspaceToolPermissions(backgroundAlertsPush = false)).handle(
+            "tools://clipboard/copy",
+            buildJsonObject { put("text", "refund-approved") },
+        )
+
+        assertTrue("clipboard was still gated: $outcome", outcome is EngineRouter.ActionOutcome.Handled)
+        assertEquals("refund-approved", clipboardText())
+    }
+
+    @Test
+    fun ungatedToolsKeepWorkingWithAlertsOff() = runBlocking {
         val outcome = router(WorkspaceToolPermissions()).handle(
             "tools://codec/base64",
             buildJsonObject { put("text", "hello") },

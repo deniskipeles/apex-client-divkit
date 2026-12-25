@@ -53,9 +53,9 @@ val ABOUT_LINKS = listOf(
 /**
  * What this install is and where to find the project.
  *
- * Opened from the Hub wordmark and from `⋮ → About`, so both surfaces share one document. The
- * architecture is the ABI the APK carries rather than the device's preferred one — a 64-bit
- * phone running the 32-bit split reports `armeabi-v7a`.
+ * Opened from the Hub wordmark and from `⋮ → About & Support`, so both surfaces share one
+ * document. The architecture is the ABI the APK carries rather than the device's preferred one —
+ * a 64-bit phone running the 32-bit split reports `armeabi-v7a`.
  */
 @Composable
 fun AboutSheet(

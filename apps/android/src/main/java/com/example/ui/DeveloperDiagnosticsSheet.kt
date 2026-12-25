@@ -203,9 +203,9 @@ fun DeveloperDiagnosticsSheet(
                 .clickable(onClick = onOpenWorkspaceSettings)
         ) {
             Text(
-                text = "Native Android bridge (${permissions.activeCount}/8 tools active). Haptics, beeper, scanner, " +
-                    "biometrics, clipboard, push and realtime are off until you enable them in " +
-                    "Workspace Settings. Tap to open it.",
+                text = "Native Android bridge (${spec.capabilities.size} tools declared by the bundle, " +
+                    "alerts ${if (permissions.backgroundAlertsPush) "on" else "off"}). Tap to open " +
+                    "Workspace Settings.",
                 fontSize = 12.sp,
                 color = colorScheme.onSurface,
                 modifier = Modifier.padding(14.dp)

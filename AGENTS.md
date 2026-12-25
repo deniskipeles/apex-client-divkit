@@ -1456,13 +1456,16 @@ workspace, a folder and the feed push independently.
   the same rows as the Android `AboutSheet`: version, architecture, package, then the four links
   from `Engine.AboutLinks` (`AboutLinksTests` pins the URLs the Android `AboutSheetUiTest` pins).
 - `WorkspaceViewController`'s bar button is `ellipsis.circle` (`workspace_menu`) carrying
-  `WorkspaceMenu.make(devChannel:)` — Workspace Settings, Update workspace, Reset Workspace,
-  Workspace Files, Notifications, About, Return to Hub, and Developer diagnostics only when
+  `WorkspaceMenu.make(devChannel:)` — Workspace Settings, Update workspace, Reset Workspace
+  (behind a confirmation alert), Workspace Files, Notifications, About & Support, Return to Hub,
+  and Developer diagnostics only when
   `AppEnvironment.shared.isDevChannel` (`ApexChannel == dev`), matching `WorkspaceRepository.isDev()`.
-- **Workspace Settings is a real permission change.** `WorkspaceToolStore` persists the eight
-  `WorkspaceToolPermissions` flags per workspace in `UserDefaults`, `AppEnvironment.reload()`
-  applies them with `WorkspaceEntry.withTools`, and saving rebuilds the session so the router's
-  capability set is the one the switches show.
+- **Workspace Settings is the alerts switch.** `WorkspaceToolStore.toggles` lists the one row the
+  screen shows; it persists `WorkspaceToolPermissions` per workspace in `UserDefaults`,
+  `AppEnvironment.reload()` applies them with `WorkspaceEntry.withTools`, and saving rebuilds the
+  session so the router's capability set is the one the switch shows. `WorkspaceToolPermissions`
+  itself still carries the eight fields in `Sources/Engine` (the bundle's `tools` block feeds
+  them); only `backgroundAlertsPush` has a control on either platform.
 - **The workspace menu's Notifications is scoped to that workspace.** `NotificationsViewController`
   takes `workspaceId`/`workspaceTitle` and filters through `Engine.NotificationCenter.scoped`
   (nil = the Hub tab's whole feed), titles itself "<workspace> notifications", marks only that
@@ -1897,29 +1900,37 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ANDROID_HOME=$HOME/.apex-too
 
 ## Workspace tool permissions (`WorkspaceToolPermissions`)
 
-A workspace's Workspace Settings switches are capability changes, not preferences: each one
-removes a family of `tools://` ids from that workspace's runtime.
+Workspace Settings is one switch, `Background Alerts & Push`. The sheet used to list eight
+native-bridge toggles that gated the tools themselves; the operator surface is now the alerts
+decision only, and a workspace's tool inventory is whatever its bundle declares.
 
-- `WorkspacePermissionStore` persists the eight flags per workspace. It writes a `_saved`
-  marker, so "the operator switched everything off" is distinguishable from "never saved" —
-  without it a fresh install read as all-off and every gated tool was denied.
-- `WorkspacePermissionGate` maps every canonical tool id **and every alias** to a flag, mirroring
-  `NativeToolsSuite`'s alias table (a new alias that is missing here is an ungated hole; the
-  gate test asserts the mirror). Families with no switch — `db`, `fs`, `crypto`, `codec`,
-  `screen`, `net`, `storage`, `embedding`, `code-generate` — stay available, so no switch can
-  brick a workspace that only needs its data plane.
-- `EngineRouter` gates both `tools://…` and `div-action://terminal.tool.invoke`, before the
-  handler runs and before any host sink (camera, clipboard, biometrics) is reached.
-- A denial is not silence. It applies the tool's own `defaultOutputMapping` with
-  `status = DENIED` (so a card's readout says why), sets `user.engine_error`, and keeps the
-  `permission` flag name in the data. A silent gate is indistinguishable from a broken card.
-- `?optional=true` turns a denial into a silent `Handled`. That is what the viewfinder's implicit
-  beep and haptic use: a workspace with Beeper or Haptics off still scans, it just does not
-  click, and no error banner appears.
-- `WorkspaceProvisioner.toCapabilitiesSet` is the symmetric view of the same flags (a switch on
-  means the capability is listed), so a card's declared `tools` and the gate cannot disagree.
+- `WorkspaceToolPermissions` is a single `backgroundAlertsPush` flag; `toCapabilitiesSet` applies
+  it in both directions (alerts on lists `push`, off withdraws it) so a card cannot reach
+  `tools://push` on a workspace whose alerts are off.
+- `WorkspacePermissionStore` persists that flag per workspace in SharedPreferences. It writes a
+  `_saved` marker, so "the operator switched alerts off" is distinguishable from "never saved" —
+  without it a fresh install would read as off and the bundle's own default would be lost.
+- `WorkspacePermissionGate` maps only the push family (`push`, `alerts`, `network.push`,
+  `network.push@1`) to the switch and answers `null` — always allowed — for every other
+  capability. A tool the operator cannot switch off must still run: the camera sink, the
+  biometric prompt and the OS clipboard are the checks that remain, and a stale entry in this
+  table would silently disable a bundle's tool.
+- `EngineRouter` gates both `tools://…` and `div-action://terminal.tool.invoke` before the handler
+  runs. A denial is not silence: it applies the tool's own `defaultOutputMapping` with
+  `status = DENIED`, sets `user.engine_error`, and names the switch.
+- `?optional=true` turns a denial into a silent `Handled`, which is what the viewfinder's implicit
+  beep uses.
 - The store is hydrated at startup, re-read on `reloadWorkspacePackages`, saved before a
-  workspace re-renders, and forgotten when a workspace is disconnected.
+  workspace re-renders, and forgotten when a workspace is deleted.
+- The bundle's `workspace.json` still carries all eight `tools` flags. Only
+  `backgroundAlertsPush` seeds a switch; `WorkspaceProvisioner.toSpec` ignores the rest, and the
+  `WorkspaceToolPermissions` fields for them no longer exist.
+
+`⋮ → Delete Workspace` (launcher: long-press a card) and `⋮ → Reset Workspace` are destructive,
+so both go through `ui/ConfirmActionDialog`: the action runs on the confirm button, never on the
+menu tap. `Delete Workspace` removes the device's copy (update folder, dev import, saved
+settings) and remembers the id as disconnected; `Reset Workspace` deletes the tenant database and
+re-provisions the bundle's baseline.
 
 ## Push: registration, realtime stream, FCM wake-up
 

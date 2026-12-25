@@ -11,48 +11,25 @@ import engine.db.WorkspaceDatabase
 import com.example.enginehost.demo.DemoCollectionRepository
 import kotlinx.serialization.json.*
 
+/**
+ * The one Workspace Settings switch: whether this workspace delivers background alerts.
+ *
+ * The sheet used to list eight native-bridge switches that gated the tools themselves, which
+ * meant a workspace could look wired and stay silent until an operator found the right toggle.
+ * Capabilities now come from the bundle, so the operator's only choice is whether alerts arrive:
+ * the gateway honours it by muting the workspace key, and [engine.push.RealtimeEngine] re-checks
+ * it before an event reaches the inbox.
+ */
 data class WorkspaceToolPermissions(
-    val hapticVibration: Boolean = false,
-    val hardwareBeeperAudio: Boolean = false,
-    val cameraBarcodeScanner: Boolean = false,
-    val supervisorBiometricAuth: Boolean = false,
-    val clipboardAccess: Boolean = false,
-    val backgroundAlertsPush: Boolean = false,
-    val offlinePageCaching: Boolean = false,
-    val realtimeEngineWsSse: Boolean = false
+    val backgroundAlertsPush: Boolean = false
 ) {
-    val activeCount: Int
-        get() = listOf(
-            hapticVibration,
-            hardwareBeeperAudio,
-            cameraBarcodeScanner,
-            supervisorBiometricAuth,
-            clipboardAccess,
-            backgroundAlertsPush,
-            offlinePageCaching,
-            realtimeEngineWsSse
-        ).count { it }
-
     /**
-     * The bundle's capabilities with the eight switches applied in both directions.
-     *
-     * Switching a capability *on* used to add it and switching it off left it in place, so
-     * `hardware://haptics` kept working after the operator disabled it. Applying the same rule
-     * twice is now a no-op, which is what lets a reload re-hydrate stored switches safely.
+     * The bundle's capabilities with the alerts switch applied in both directions: turning alerts
+     * off withdraws the `push` capability, so a card cannot reach `tools://push` either.
      */
     fun toCapabilitiesSet(baseCapabilities: Set<String> = emptySet()): Set<String> = buildSet {
         addAll(baseCapabilities)
-        fun apply(capability: String, enabled: Boolean) {
-            if (enabled) add(capability) else remove(capability)
-        }
-        apply("scanner", cameraBarcodeScanner)
-        apply("haptics", hapticVibration)
-        apply("beeper", hardwareBeeperAudio)
-        apply("biometrics", supervisorBiometricAuth)
-        apply("clipboard", clipboardAccess)
-        apply("push", backgroundAlertsPush)
-        apply("offline_cache", offlinePageCaching)
-        apply("realtime_ws", realtimeEngineWsSse)
+        if (backgroundAlertsPush) add("push") else remove("push")
     }
 }
 
@@ -190,15 +167,10 @@ object WorkspaceProvisioner {
             workspaceKey = DeviceIdentity.workspaceKey(id).orEmpty(),
             versionLabel = versionLabel,
             unreadCount = unread,
+            // Only the alerts flag still maps to a switch; the bundle's other `tools` flags are
+            // data no operator surface reads.
             defaultTools = WorkspaceToolPermissions(
-                hapticVibration = flag("hapticVibration"),
-                hardwareBeeperAudio = flag("hardwareBeeperAudio"),
-                cameraBarcodeScanner = flag("cameraBarcodeScanner"),
-                supervisorBiometricAuth = flag("supervisorBiometricAuth"),
-                clipboardAccess = flag("clipboardAccess"),
-                backgroundAlertsPush = flag("backgroundAlertsPush"),
-                offlinePageCaching = flag("offlinePageCaching"),
-                realtimeEngineWsSse = flag("realtimeEngineWsSse")
+                backgroundAlertsPush = flag("backgroundAlertsPush")
             ),
             demoRoot = "demo/$id",
             toolCardOrder = cardNames,

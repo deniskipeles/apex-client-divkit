@@ -36,9 +36,9 @@ import java.util.concurrent.ConcurrentHashMap
  * carries `x-device-id`, which is what ApexKit's `watch-conn-open` hook reads to mark the
  * install online; that presence flag is what decides realtime delivery versus the offline queue.
  *
- * Nothing is delivered for a workspace whose Workspace Settings switches are off: the engine
- * only subscribes when `realtimeEngineWsSse` is on, and each event is re-checked against the
- * live switches before it reaches the inbox.
+ * Subscribing is not the operator's choice any more — the channel opens for every workspace that
+ * has a key — but delivery still is: each event is checked against the workspace's
+ * `Background Alerts & Push` switch before it reaches the inbox.
  */
 class RealtimeEngine(
     private val appIdProvider: () -> String?,
@@ -55,15 +55,16 @@ class RealtimeEngine(
     val activeChannels: Set<String> get() = subscriptions.keys
 
     /**
-     * Subscribes every workspace whose Realtime switch is on and stops the ones that are not.
+     * Subscribes every workspace that has a key and stops the ones that no longer do.
      *
-     * Called on resume and after a workspace is opened or its switches change; the diff means a
-     * switch flipped off closes exactly that channel.
+     * Called on resume and after a workspace is opened or removed; the diff means a workspace
+     * that went away closes exactly that channel. Whether an event is *delivered* is decided per
+     * event in [handle], against the alerts switch.
      */
     fun sync(workspaces: List<Pair<String, String>>) {
         val appId = appIdProvider() ?: return stop()
         val wanted = workspaces
-            .filter { (tenantId, key) -> key.isNotBlank() && permissions(tenantId).realtimeEngineWsSse }
+            .filter { (_, key) -> key.isNotBlank() }
             .associate { (tenantId, key) -> key to tenantId }
 
         subscriptions.keys.filter { it !in wanted }.forEach { channel ->

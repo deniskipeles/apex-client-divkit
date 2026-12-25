@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import com.example.enginehost.SduiEngineUiState
 import com.example.enginehost.SduiEngineViewModel
 import com.example.enginehost.TenantWorkspaceSpec
-import com.example.enginehost.WorkspaceToolPermissions
 
 /**
  * Home Page Multi-Tenant Launcher (Defaults to 2-Column Grid View, toggleable to 1-Column List View).
@@ -36,7 +35,7 @@ import com.example.enginehost.WorkspaceToolPermissions
  * - Search bar ("Search terminals, registers, URLs...")
  * - Connected tenant cards with notification badge, cached schema version badge and tools status
  *   pill ("6 tools" vs "Tools off")
- * - Context menu (Workspace Settings, Open Terminal, Disconnect Workspace) opened by
+ * - Context menu (Workspace Settings, Open Terminal, Delete Workspace) opened by
  *   **long-pressing** a tenant card (the former 3-dot overflow button was removed)
  * - Floating `+` FAB to open Connect New Workspace bottom sheet.
  */
@@ -49,6 +48,7 @@ fun TenantLauncherScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var settingsTargetTenant by remember { mutableStateOf<TenantWorkspaceSpec?>(null) }
+    var deleteTargetTenant by remember { mutableStateOf<TenantWorkspaceSpec?>(null) }
 
     val filteredWorkspaces = remember(uiState.workspaces, uiState.searchQuery) {
         val q = uiState.searchQuery.trim().lowercase()
@@ -144,27 +144,23 @@ fun TenantLauncherScreen(
                         items = filteredWorkspaces,
                         key = { it.tenantId }
                     ) { spec ->
-                        val perms = uiState.tenantToolsMap[spec.tenantId] ?: spec.defaultTools
-
                         if (uiState.isGridView) {
                             ConnectedTenantGridCard(
                                 spec = spec,
-                                permissions = perms,
                                 versionLabel = spec.versionLabel,
                                 unreadCount = uiState.unreadFor(spec.tenantId, spec.unreadCount),
                                 onClick = { viewModel.openTenantWorkspace(spec) },
                                 onOpenWorkspaceSettings = { settingsTargetTenant = spec },
-                                onDisconnectWorkspace = { viewModel.disconnectWorkspace(spec.tenantId) }
+                                onDeleteWorkspace = { deleteTargetTenant = spec }
                             )
                         } else {
                             ConnectedTenantListCard(
                                 spec = spec,
-                                permissions = perms,
                                 versionLabel = spec.versionLabel,
                                 unreadCount = uiState.unreadFor(spec.tenantId, spec.unreadCount),
                                 onClick = { viewModel.openTenantWorkspace(spec) },
                                 onOpenWorkspaceSettings = { settingsTargetTenant = spec },
-                                onDisconnectWorkspace = { viewModel.disconnectWorkspace(spec.tenantId) }
+                                onDeleteWorkspace = { deleteTargetTenant = spec }
                             )
                         }
                     }
@@ -197,6 +193,22 @@ fun TenantLauncherScreen(
         ConnectNewWorkspaceBottomSheet(
             viewModel = viewModel,
             onDismiss = { onShowConnectWorkspaceSheetChange(false) }
+        )
+    }
+
+    deleteTargetTenant?.let { target ->
+        ConfirmActionDialog(
+            title = "Delete workspace?",
+            message = "\"${target.displayName}\" will be removed from this device, together with " +
+                "its downloaded copy, cached data and saved settings. You can install it again " +
+                "from its bundle.",
+            confirmLabel = "Delete workspace",
+            testTag = "delete_workspace_dialog",
+            onConfirm = {
+                deleteTargetTenant = null
+                viewModel.disconnectWorkspace(target.tenantId)
+            },
+            onDismiss = { deleteTargetTenant = null }
         )
     }
 
@@ -276,16 +288,17 @@ private fun EmptyLauncherState(
 @Composable
 internal fun ConnectedTenantGridCard(
     spec: TenantWorkspaceSpec,
-    permissions: WorkspaceToolPermissions,
     versionLabel: String,
     unreadCount: Int,
     onClick: () -> Unit,
     onOpenWorkspaceSettings: () -> Unit,
-    onDisconnectWorkspace: () -> Unit
+    onDeleteWorkspace: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var showCardMenu by remember { mutableStateOf(false) }
-    val activeTools = permissions.activeCount
+    // The workspace's tool inventory is the bundle's, not a set of operator switches: the pill
+    // counts what the bundle declares, so it no longer reads "Tools off" for a wired workspace.
+    val activeTools = spec.capabilities.size
     val accent = remember(spec.accentHex) { parseAccentColor(spec.accentHex) }
 
     Surface(
@@ -378,9 +391,9 @@ internal fun ConnectedTenantGridCard(
                         showCardMenu = false
                         onClick()
                     },
-                    onDisconnectWorkspace = {
+                    onDeleteWorkspace = {
                         showCardMenu = false
-                        onDisconnectWorkspace()
+                        onDeleteWorkspace()
                     }
                 )
             }
@@ -436,16 +449,17 @@ private fun VersionPill(badge: String) {
 @Composable
 internal fun ConnectedTenantListCard(
     spec: TenantWorkspaceSpec,
-    permissions: WorkspaceToolPermissions,
     versionLabel: String,
     unreadCount: Int,
     onClick: () -> Unit,
     onOpenWorkspaceSettings: () -> Unit,
-    onDisconnectWorkspace: () -> Unit
+    onDeleteWorkspace: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
     var showCardMenu by remember { mutableStateOf(false) }
-    val activeTools = permissions.activeCount
+    // The workspace's tool inventory is the bundle's, not a set of operator switches: the pill
+    // counts what the bundle declares, so it no longer reads "Tools off" for a wired workspace.
+    val activeTools = spec.capabilities.size
     val accent = remember(spec.accentHex) { parseAccentColor(spec.accentHex) }
 
     Surface(
@@ -520,9 +534,9 @@ internal fun ConnectedTenantListCard(
                         showCardMenu = false
                         onClick()
                     },
-                    onDisconnectWorkspace = {
+                    onDeleteWorkspace = {
                         showCardMenu = false
-                        onDisconnectWorkspace()
+                        onDeleteWorkspace()
                     }
                 )
             }
@@ -564,7 +578,7 @@ internal fun ToolsStatusPill(activeTools: Int) {
  * 3-Dot Popup Menu on each Tenant Card (Screenshot 10):
  * - Workspace Settings
  * - Open Terminal
- * - Disconnect Workspace
+ * - Delete Workspace (behind a confirmation dialog)
  */
 @Composable
 private fun TenantCardOverflowMenu(
@@ -572,7 +586,7 @@ private fun TenantCardOverflowMenu(
     onDismiss: () -> Unit,
     onWorkspaceSettings: () -> Unit,
     onOpenTerminal: () -> Unit,
-    onDisconnectWorkspace: () -> Unit
+    onDeleteWorkspace: () -> Unit
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -592,7 +606,7 @@ private fun TenantCardOverflowMenu(
         DropdownMenuItem(
             text = {
                 Text(
-                    text = "Disconnect Workspace",
+                    text = "Delete Workspace",
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Medium
                 )
@@ -604,7 +618,7 @@ private fun TenantCardOverflowMenu(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            onClick = onDisconnectWorkspace
+            onClick = onDeleteWorkspace
         )
     }
 }

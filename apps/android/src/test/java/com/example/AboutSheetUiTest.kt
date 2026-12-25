@@ -21,8 +21,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * One sheet, two entry points: the Hub wordmark and `⋮ → About`. It reports the installed
- * build's version and ABI, and every community link is a real ACTION_VIEW intent.
+ * One sheet, two entry points: the Hub wordmark and `⋮ → About & Support`. It reports the
+ * installed build's version and ABI, and every community link is a real ACTION_VIEW intent.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])

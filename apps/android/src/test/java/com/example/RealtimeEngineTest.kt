@@ -85,10 +85,10 @@ class RealtimeEngineTest {
     }
 
     @Test
-    fun aWorkspaceWithoutTheRealtimeSwitchIsNeverSubscribed() {
-        val engine = engineWith(alerts = true, realtime = false, received = mutableListOf())
+    fun aWorkspaceWithoutAKeyIsNeverSubscribed() {
+        val engine = engineWith(alerts = true, received = mutableListOf())
 
-        engine.sync(listOf("owner_pos" to "wskey_one"))
+        engine.sync(listOf("owner_pos" to ""))
 
         assertEquals(emptySet<String>(), engine.activeChannels)
         engine.shutdown()
@@ -98,7 +98,7 @@ class RealtimeEngineTest {
     fun aStreamedEventReachesTheInboxOnlyWithBackgroundAlertsOn() = runBlocking {
         startServer()
         val received = mutableListOf<PushAlert>()
-        val engine = engineWith(alerts = true, realtime = true, received = received)
+        val engine = engineWith(alerts = true, received = received)
 
         engine.sync(listOf("owner_pos" to "wskey_one"))
         val arrived = withTimeoutOrNull(10_000) {
@@ -116,7 +116,7 @@ class RealtimeEngineTest {
     fun backgroundAlertsOffDropsTheEventEvenWhileSubscribed() = runBlocking {
         startServer()
         val received = mutableListOf<PushAlert>()
-        val engine = engineWith(alerts = false, realtime = true, received = received)
+        val engine = engineWith(alerts = false, received = received)
 
         engine.sync(listOf("owner_pos" to "wskey_one"))
         delay(2_000)
@@ -127,13 +127,9 @@ class RealtimeEngineTest {
 
     private fun engineWith(
         alerts: Boolean,
-        realtime: Boolean,
         received: MutableList<PushAlert>,
     ): RealtimeEngine {
-        val permissions = WorkspaceToolPermissions(
-            backgroundAlertsPush = alerts,
-            realtimeEngineWsSse = realtime,
-        )
+        val permissions = WorkspaceToolPermissions(backgroundAlertsPush = alerts)
         return RealtimeEngine(
             appIdProvider = { "app_test" },
             permissions = { permissions },

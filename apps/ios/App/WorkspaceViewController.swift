@@ -327,7 +327,7 @@ final class WorkspaceViewController: UIViewController {
                 ),
                 animated: true
             )
-        case .reset: resetWorkspace()
+        case .reset: confirmResetWorkspace()
         case .files: openFiles()
         case .notifications:
             // Scoped to the open workspace: this is that workspace's feed, not the Hub's.
@@ -363,6 +363,23 @@ final class WorkspaceViewController: UIViewController {
         guard let updated = AppEnvironment.shared.session(for: entry) else { return }
         adopt(updated)
         toast("Tools updated for \(entry.title)")
+    }
+
+    /// Reset drops the workspace's database, so it asks first — the same rule Android's
+    /// `Reset Workspace` follows with `ConfirmActionDialog`.
+    private func confirmResetWorkspace() {
+        let alert = UIAlertController(
+            title: "Reset workspace?",
+            message: "\"\(session.entry.title)\" will be cleared: its local database, records and "
+                + "offline cache are deleted and the bundle's baseline schema is restored. "
+                + "This cannot be undone.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Reset workspace", style: .destructive) { [weak self] _ in
+            self?.resetWorkspace()
+        })
+        present(alert, animated: true)
     }
 
     /// Clears the cached card state and re-imports the schema, the same recovery the Android

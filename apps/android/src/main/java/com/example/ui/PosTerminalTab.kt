@@ -116,6 +116,7 @@ fun PosTerminalTab(
     // Remains open unless the active workspace screen is clicked or the Exit button is clicked.
     var isAppBarExpanded by remember(uiState.activeWorkspace.tenantId) { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }
     var activeOverlay by remember { mutableStateOf(ActiveHostOverlay.NONE) }
     val scope = rememberCoroutineScope()
 
@@ -458,7 +459,7 @@ fun PosTerminalTab(
                                         leadingIcon = { Icon(Icons.Default.CleaningServices, contentDescription = null) },
                                         onClick = {
                                             showOverflowMenu = false
-                                            viewModel.clearActiveWorkspace()
+                                            showResetConfirm = true
                                         }
                                     )
                                     HorizontalDivider()
@@ -530,7 +531,7 @@ fun PosTerminalTab(
                                         }
                                     )
                                     DropdownMenuItem(
-                                        text = { Text("About", fontWeight = FontWeight.Medium) },
+                                        text = { Text("About & Support", fontWeight = FontWeight.Medium) },
                                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                                         onClick = {
                                             showOverflowMenu = false
@@ -562,7 +563,23 @@ fun PosTerminalTab(
         }
     }
 
-    // Per-Tenant Workspace Settings Bottom Sheet (8 Native Bridge Tools & Hardware Permissions)
+    if (showResetConfirm) {
+        ConfirmActionDialog(
+            title = "Reset workspace?",
+            message = "\"${spec.displayName}\" will be cleared: its local database, records and " +
+                "offline cache are deleted and the bundle's baseline schema is restored. " +
+                "This cannot be undone.",
+            confirmLabel = "Reset workspace",
+            testTag = "reset_workspace_dialog",
+            onConfirm = {
+                showResetConfirm = false
+                viewModel.clearActiveWorkspace()
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
+
+    // Per-Tenant Workspace Settings Bottom Sheet
     if (activeOverlay == ActiveHostOverlay.WORKSPACE_SETTINGS) {
         WorkspaceSettingsBottomSheet(
             spec = spec,
@@ -607,7 +624,7 @@ fun PosTerminalTab(
                                 "Share workspace (${spec.tenantId})"
                             ActiveHostOverlay.WORKSPACE_BACKUP ->
                                 "Backup & restore (${spec.tenantId})"
-                            ActiveHostOverlay.ABOUT -> "About ApexClient"
+                            ActiveHostOverlay.ABOUT -> "About & Support"
                             else -> ""
                         },
                         fontWeight = FontWeight.Bold,

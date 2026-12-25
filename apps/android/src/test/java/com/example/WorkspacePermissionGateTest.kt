@@ -11,95 +11,63 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A Workspace Settings switch is only worth anything if every name the engine accepts for a
- * capability resolves to it. `tools://tone/play` and `tools://beeper/beep` are the same tool, and
- * an alias the gate does not know is a switch the operator can walk around.
+ * Workspace Settings keeps one switch, so the gate must name exactly the push family and let
+ * every other capability through. A tool the operator cannot switch off must still be reachable:
+ * `NativeToolsSuite` gates the rest itself, through the camera sink, the biometric prompt and the
+ * OS clipboard, and a stale entry here would silently disable a bundle's tool.
  */
 class WorkspacePermissionGateTest {
 
-    /** Capabilities with no switch: local compute and on-device ML, which touch no hardware. */
-    private val ungated = setOf(
-        "files", "crypto", "net", "print", "codec", "code-generate", "screen",
-        "image-manipulation", "embedding", "MobileNetV4-small",
-    )
-
     @Test
-    fun everyRegisteredToolIsGatedOrDeliberatelyNot() {
-        val uncovered = NativeToolsSuite.registeredSchemas
+    fun everyRegisteredToolExceptPushIsUngated() {
+        val gated = NativeToolsSuite.registeredSchemas
             .map { it.toolId }
-            .filter { WorkspacePermissionGate.flagFor(it) == null && it !in ungated }
-        assertEquals("a new tool must either name a switch or join the ungated list", emptyList<String>(), uncovered)
+            .filter { WorkspacePermissionGate.flagFor(it) != null }
+
+        assertEquals("only push has a Workspace Settings switch", listOf("push"), gated)
     }
 
     @Test
-    fun aliasesResolveToTheSwitchTheyShareWithTheirCanonicalId() {
-        val expectations = mapOf(
-            "beeper" to PermissionFlag.BEEPER,
-            "tone" to PermissionFlag.BEEPER,
-            "audio" to PermissionFlag.BEEPER,
-            "device.beeper@1" to PermissionFlag.BEEPER,
-            "hardware.beeper@1" to PermissionFlag.BEEPER,
-            "haptics" to PermissionFlag.HAPTICS,
-            "vibrate" to PermissionFlag.HAPTICS,
-            "device.haptics@1" to PermissionFlag.HAPTICS,
-            "scan" to PermissionFlag.SCANNER,
-            "scanner" to PermissionFlag.SCANNER,
-            "qr" to PermissionFlag.SCANNER,
-            "ocr" to PermissionFlag.SCANNER,
-            "vision.scan_code@1" to PermissionFlag.SCANNER,
-            "clipboard" to PermissionFlag.CLIPBOARD,
-            "biometrics" to PermissionFlag.BIOMETRICS,
-            "auth.biometrics@1" to PermissionFlag.BIOMETRICS,
-            "push" to PermissionFlag.PUSH,
-            "alerts" to PermissionFlag.PUSH,
-            "network.push@1" to PermissionFlag.PUSH,
-            "offline-cache" to PermissionFlag.OFFLINE_CACHE,
-            "cache" to PermissionFlag.OFFLINE_CACHE,
-            "storage.offline_cache@1" to PermissionFlag.OFFLINE_CACHE,
-            "realtime" to PermissionFlag.REALTIME,
-            "realtime-ws" to PermissionFlag.REALTIME,
-            "network.realtime@1" to PermissionFlag.REALTIME,
-            "sse" to PermissionFlag.REALTIME,
-            "socket" to PermissionFlag.REALTIME,
-        )
-        val wrong = expectations.filter { (id, expected) -> WorkspacePermissionGate.flagFor(id) != expected }
-        assertEquals("aliases that do not reach their switch", emptyMap<String, PermissionFlag>(), wrong)
+    fun pushAliasesResolveToTheOneSwitch() {
+        val expectations = listOf("push", "alerts", "network.push", "network.push@1")
+        val wrong = expectations.filter { WorkspacePermissionGate.flagFor(it) != PermissionFlag.PUSH }
+        assertEquals("push aliases that do not reach the switch", emptyList<String>(), wrong)
         // Case and padding come from cards and URLs, never from the sheet.
-        assertEquals(PermissionFlag.BEEPER, WorkspacePermissionGate.flagFor("  TONE "))
+        assertEquals(PermissionFlag.PUSH, WorkspacePermissionGate.flagFor("  PUSH "))
+        assertNull(WorkspacePermissionGate.flagFor("beeper"))
+        assertNull(WorkspacePermissionGate.flagFor("haptics"))
         assertNull(WorkspacePermissionGate.flagFor("files"))
     }
 
     @Test
-    fun allOffDeniesEveryGatedFamilyAndUngatedToolsStayAllowed() {
-        val off = WorkspaceToolPermissions()
-        val gated = listOf("beeper", "haptics", "scan", "biometrics", "clipboard", "push", "offline-cache", "realtime")
-        assertTrue(gated.filter { WorkspacePermissionGate.allows(off, it) }.isEmpty())
-        assertTrue(ungated.all { WorkspacePermissionGate.allows(off, it) })
+    fun removingTheOtherSwitchesLeftTheirToolsAllowed() {
+        val off = WorkspaceToolPermissions(backgroundAlertsPush = false)
+        assertFalse(WorkspacePermissionGate.allows(off, "push"))
+        listOf("beeper", "haptics", "scan", "biometrics", "clipboard", "offline-cache", "realtime", "crypto")
+            .forEach { assertTrue("$it must no longer be gated", WorkspacePermissionGate.allows(off, it)) }
     }
 
     @Test
-    fun eachSwitchOnlyGovernsItsOwnFamily() {
-        val beeperOnly = WorkspaceToolPermissions(hardwareBeeperAudio = true)
-        assertTrue(WorkspacePermissionGate.allows(beeperOnly, "beeper"))
-        assertFalse(WorkspacePermissionGate.allows(beeperOnly, "haptics"))
-        assertFalse(WorkspacePermissionGate.allows(beeperOnly, "clipboard"))
+    fun enabledAlertsAllowPush() {
+        val on = WorkspaceToolPermissions(backgroundAlertsPush = true)
+        assertTrue(WorkspacePermissionGate.allows(on, "push"))
+        assertTrue(WorkspacePermissionGate.allows(on, "network.push@1"))
     }
 
     @Test
-    fun capabilitiesFollowTheSwitchesInBothDirections() {
-        // Turning a switch on used to add its capability and turning it off left it behind, so
-        // `hardware://haptics` kept working after the operator disabled it.
-        val on = WorkspaceToolPermissions(hapticVibration = true, hardwareBeeperAudio = true)
-        val withCapabilities = on.toCapabilitiesSet(setOf("nfc"))
-        assertTrue("haptics" in withCapabilities)
-        assertTrue("beeper" in withCapabilities)
-        assertTrue("a capability with no switch must survive", "nfc" in withCapabilities)
+    fun capabilitiesFollowTheAlertsSwitchInBothDirections() {
+        // Turning alerts off must withdraw the capability too, or a card could still reach
+        // `tools://push` on a workspace whose alerts the operator switched off.
+        val on = WorkspaceToolPermissions(backgroundAlertsPush = true)
+        val withCapabilities = on.toCapabilitiesSet(setOf("scanner", "nfc"))
+        assertTrue("push" in withCapabilities)
+        assertTrue("a capability with no switch must survive", "scanner" in withCapabilities)
+        assertTrue("nfc" in withCapabilities)
 
         val off = WorkspaceToolPermissions()
         val stripped = off.toCapabilitiesSet(withCapabilities)
-        assertFalse("haptics" in stripped)
-        assertFalse("beeper" in stripped)
-        assertTrue("nfc" in stripped)
+        assertFalse("push" in stripped)
+        assertTrue("scanner" in stripped)
         assertEquals("re-applying must be stable", stripped, off.toCapabilitiesSet(stripped))
     }
 }

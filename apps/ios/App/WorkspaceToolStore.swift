@@ -9,17 +9,11 @@ enum WorkspaceToolStore {
 
     private static let prefix = "apex.workspace.tools."
 
-    /// The eight toggles, in the order the settings screen lists them. Mirrors the Android
-    /// `WorkspaceSettingsBottomSheet` rows.
+    /// The one toggle the settings screen lists. Mirrors the Android
+    /// `WorkspaceSettingsBottomSheet`: the workspace's tools come from its bundle, and the only
+    /// operator choice left is whether its alerts arrive in the background.
     static let toggles: [(key: String, title: String, detail: String)] = [
-        ("hapticVibration", "Haptic vibration", "Vibrate on scans, taps and payment confirmations."),
-        ("hardwareBeeperAudio", "Beeper & audio", "Drive the terminal's speaker and beeper."),
-        ("cameraBarcodeScanner", "Camera barcode scanner", "Scan items with the rear camera."),
-        ("supervisorBiometricAuth", "Supervisor biometrics", "Authorise refunds and voids with Face ID."),
-        ("clipboardAccess", "Clipboard", "Read and write the system clipboard."),
-        ("backgroundAlertsPush", "Background alerts", "Deliver push and background notifications."),
-        ("offlinePageCaching", "Offline page cache", "Keep pages available without a network."),
-        ("realtimeEngineWsSse", "Realtime engine", "Open WebSocket and SSE channels.")
+        ("backgroundAlertsPush", "Background alerts", "Deliver push and background notifications.")
     ]
 
     static func flags(_ permissions: WorkspaceToolPermissions) -> [String: Bool] {

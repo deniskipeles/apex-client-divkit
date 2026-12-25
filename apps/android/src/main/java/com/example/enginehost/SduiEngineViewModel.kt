@@ -1297,13 +1297,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
         val perms = _uiState.value.tenantToolsMap[spec.tenantId] ?: spec.defaultTools
         return when (capability) {
             "scanner" -> {
-                if (!perms.cameraBarcodeScanner) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Camera Barcode & QR Scanner' in Workspace Settings")
-                    )
-                    return false
-                }
                 // Real scan: open the viewfinder and decode whatever the operator points at.
                 // A random product is never invented — an unrecognised code is reported as such.
                 val outcome = engine.tools.NativeToolsSuite.execute(
@@ -1399,13 +1392,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 false
             }
             "beeper" -> {
-                if (!perms.hardwareBeeperAudio) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Hardware Beeper Audio' in Workspace Settings")
-                    )
-                    return false
-                }
                 engine.tools.NativeToolsSuite.execute("tools://beeper/ring", kotlinx.serialization.json.JsonObject(emptyMap()))
                 EngineStateBridge.pushUpdate(
                     "user.last_hardware_event",
@@ -1414,13 +1400,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 true
             }
             "haptics" -> {
-                if (!perms.hapticVibration) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Haptic Vibration' in Workspace Settings")
-                    )
-                    return false
-                }
                 engine.tools.NativeToolsSuite.execute("tools://haptics/click", kotlinx.serialization.json.JsonObject(emptyMap()))
                 EngineStateBridge.pushUpdate(
                     "user.last_hardware_event",
@@ -1429,13 +1408,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 true
             }
             "biometrics" -> {
-                if (!perms.supervisorBiometricAuth) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Supervisor Biometric Auth' in Workspace Settings")
-                    )
-                    return false
-                }
                 // Route through the real gate so the OS prompt actually runs and a denial is
                 // reported as a denial. Asserting success here approved every supervisor action.
                 val outcome = engine.tools.NativeToolsSuite.execute(
@@ -1463,13 +1435,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 authenticated
             }
             "clipboard" -> {
-                if (!perms.clipboardAccess) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Clipboard Access' in Workspace Settings")
-                    )
-                    return false
-                }
                 EngineStateBridge.pushUpdate(
                     "user.last_hardware_event",
                     DivVariableValue.Str("CLIPBOARD OK: Data synchronized with system clipboard")
@@ -1491,13 +1456,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 true
             }
             "offline_cache" -> {
-                if (!perms.offlinePageCaching) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Offline Page Caching' in Workspace Settings")
-                    )
-                    return false
-                }
                 EngineStateBridge.pushUpdate(
                     "user.last_hardware_event",
                     DivVariableValue.Str("OFFLINE CACHE OK: 4 schema versions cached for LAN")
@@ -1505,13 +1463,6 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 true
             }
             "realtime_ws" -> {
-                if (!perms.realtimeEngineWsSse) {
-                    EngineStateBridge.pushUpdate(
-                        "user.last_hardware_event",
-                        DivVariableValue.Str("DENIED: Enable 'Realtime Engine (WS / SSE)' in Workspace Settings")
-                    )
-                    return false
-                }
                 EngineStateBridge.pushUpdate(
                     "user.last_hardware_event",
                     DivVariableValue.Str("REALTIME ENGINE OK: Live kitchen WebSocket channel connected")
@@ -1707,7 +1658,11 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 workspaces = updatedList,
                 activeWorkspace = if (state.activeWorkspace.tenantId == tenantId) updatedSpec else state.activeWorkspace,
                 tenantToolsMap = updatedMap,
-                statusBannerMessage = "Saved ${permissions.activeCount} active bridge tools for ${updatedSpec.displayName}"
+                statusBannerMessage = if (permissions.backgroundAlertsPush) {
+                    "Background alerts enabled for ${updatedSpec.displayName}"
+                } else {
+                    "Background alerts off for ${updatedSpec.displayName}"
+                }
             )
         }
         if (_uiState.value.activeWorkspace.tenantId == tenantId) {
@@ -1839,7 +1794,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             publicClientId = DeviceIdentity.clientId(cleanId).orEmpty(),
             workspaceKey = DeviceIdentity.workspaceKey(cleanId).orEmpty(),
             unreadCount = 0,
-            defaultTools = WorkspaceToolPermissions(), // Tools off by default for security
+            defaultTools = WorkspaceToolPermissions(), // Alerts off until the operator opts in
             defaultProducts = listOf(
                 SeedProduct("Signature Espresso", "CSP-01", 4.50, 100, "Coffee", "#0284C7"),
                 SeedProduct("Avocado Sourdough", "CSP-02", 11.00, 45, "Bakery", "#4F46E5"),
@@ -1886,9 +1841,7 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             capabilities = capabilities,
             tunnelUrl = "https://$cleanId.trycloudflare.com",
             publicClientId = "pk_live_${UUID.randomUUID().toString().replace("-", "").take(20)}",
-            defaultTools = WorkspaceToolPermissions(
-                cameraBarcodeScanner = "scanner" in capabilities
-            ),
+            defaultTools = WorkspaceToolPermissions(),
             defaultProducts = listOf(
                 SeedProduct("Signature Espresso", "CSP-01", 4.50, 100, "Coffee", "#DB2777"),
                 SeedProduct("Avocado Sourdough", "CSP-02", 11.00, 45, "Bakery", "#9333EA"),

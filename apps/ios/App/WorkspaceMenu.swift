@@ -46,7 +46,9 @@ enum WorkspaceMenu {
         let notifications = UIAction(title: "Notifications", image: UIImage(systemName: "bell")) { _ in
             handler(.notifications)
         }
-        let about = UIAction(title: "About", image: UIImage(systemName: "info.circle")) { _ in handler(.about) }
+        let about = UIAction(title: "About & Support", image: UIImage(systemName: "info.circle")) { _ in
+            handler(.about)
+        }
         let exit = UIAction(
             title: "Return to Hub",
             image: UIImage(systemName: "rectangle.portrait.and.arrow.right")

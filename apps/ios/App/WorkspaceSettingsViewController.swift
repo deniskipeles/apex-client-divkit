@@ -1,10 +1,10 @@
 import UIKit
 import Engine
 
-/// The workspace's native-bridge permissions, one switch per capability family.
+/// The workspace's one operator switch: whether its background alerts arrive.
 ///
-/// Saving rebuilds the session from an entry carrying the new set, so a disabled tool stops
-/// answering immediately instead of on the next launch. Mirrors the Android
+/// Saving rebuilds the session from an entry carrying the new set, so a switch flipped off stops
+/// the alerts immediately instead of on the next launch. Mirrors the Android
 /// `WorkspaceSettingsBottomSheet`.
 final class WorkspaceSettingsViewController: UITableViewController {
 
@@ -61,12 +61,12 @@ final class WorkspaceSettingsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        section == 0 ? nil : "Native bridge tools"
+        section == 0 ? nil : "Background alerts"
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         guard section == 0 else { return nil }
-        return "Native bridged tools are off unless this workspace asks for them. Enabling one lets its cards call that capability."
+        return "The workspace's tools come from its bundle. This switch decides whether its alerts reach this device while the app is in the background."
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -74,7 +74,9 @@ final class WorkspaceSettingsViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "toggle", for: indexPath)
             var content = UIListContentConfiguration.subtitleCell()
             content.text = "\(workspaceTitle)"
-            content.secondaryText = "\(flags.values.filter { $0 }.count) of \(WorkspaceToolStore.toggles.count) tools enabled"
+            content.secondaryText = flags["backgroundAlertsPush"] == true
+                ? "Background alerts on"
+                : "Background alerts off"
             cell.contentConfiguration = content
             cell.selectionStyle = .none
             return cell
