@@ -231,6 +231,30 @@ jobs:
           echo "Keystore type: ${KEYSTORE_TYPE:-unknown}."
           echo "Decoded the release keystore to $KEYSTORE (alias $ALIAS)."
 
+      # Firebase config for the silent push poke. `GOOGLE_SERVICES_JSON_AS_BASE64` is the
+      # google-services.json file base64-encoded. The file is gitignored and the Gradle plugin
+      # runs with `missingGoogleServicesStrategy = WARN`, so an absent secret still builds a
+      # terminal that registers and drains on resume — it just cannot be woken by a poke.
+      - name: Decode google-services.json
+        working-directory: apps/android
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON_AS_BASE64 }}
+        run: |
+          if [ -z "${GOOGLE_SERVICES_JSON:-}" ]; then
+            echo "::warning::GOOGLE_SERVICES_JSON_AS_BASE64 is not set; this APK has no Firebase configuration, so the gateway cannot poke it awake (it still drains on resume)."
+            exit 0
+          fi
+          # A pasted secret can carry line breaks or a `data:` prefix; strip both before decoding.
+          printf '%s' "$GOOGLE_SERVICES_JSON" \
+            | tr -d '\r\n' \
+            | sed 's/^data:[^,]*,//' \
+            | base64 --decode > google-services.json
+          if [ ! -s google-services.json ]; then
+            echo "::error::The decoded google-services.json is empty; GOOGLE_SERVICES_JSON_AS_BASE64 is not valid base64."
+            exit 1
+          fi
+          python3 -c "import json; json.load(open('google-services.json')); print('google-services.json decoded and valid')"
+
       - name: Compile and Package Release APKs
         working-directory: apps/android
         run: |

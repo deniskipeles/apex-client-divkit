@@ -86,7 +86,13 @@ function applyDimension(size: SizeSpec | undefined, axis: 'width' | 'height', st
   if (!size) return
   if (size.type === 'fixed') style[axis] = `${size.value}px`
   else if (size.type === 'match_parent') style[axis] = '100%'
-  else if (size.type === 'wrap_content') style[axis] = 'fit-content'
+  else if (size.type === 'wrap_content') {
+    style[axis] = 'fit-content'
+    // DivKit measures `wrap_content` under the parent's AT_MOST constraint, so a modal panel
+    // stops at the scrim and its gallery scrolls. `fit-content` alone never clamps, so the
+    // panel would run past the device frame; a percentage max resolves against the scrim.
+    if (axis === 'height') style.maxHeight = '100%'
+  }
   else if (size.type === 'weighted') {
     style.flexGrow = size.weight
     style.flexBasis = 0
@@ -132,7 +138,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
           ? { display: 'flex', flexDirection: horizontal ? 'row' : 'column' }
           : node.kind === 'gallery'
             ? node.layout === 'vertical'
-              ? { display: 'flex', flexDirection: 'column', overflowY: 'auto' }
+              ? { display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0 }
               : { display: 'flex', flexDirection: 'row', overflowX: 'auto' }
             : {}
       // DivKit `content_alignment_*`: the main axis maps to `justifyContent`,

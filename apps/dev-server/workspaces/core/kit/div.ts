@@ -216,12 +216,14 @@ export const separator = (marginTop = space(2), marginBottom = space(2)): DivNod
   } as any)
 
 /**
- * A modal panel that cannot be clipped.
+ * A modal panel that wraps its content but cannot be clipped.
  *
- * Every card modal is a full-screen scrim with a centred panel. A `wrap_content` panel has
- * nothing to scroll, so a form taller than the screen (or than a large font scale allows)
- * rendered only its top half. This bounds the panel to the scrim's content box and puts the
- * items in a vertical gallery, which DivKit scrolls:
+ * Every card modal is a full-screen scrim with a centred panel, and the panel is what has to
+ * scroll: a `match_parent` panel fills the scrim, so a short form leaves a band of empty
+ * background under it. `wrap_content` on both the panel and its gallery is the shape that
+ * satisfies both halves — DivKit measures a `wrap_content` box under the parent's AT_MOST
+ * height, so a short form wraps to its content and a form taller than the scrim stops at the
+ * scrim and scrolls inside the gallery (`ModalPanelSizingTest` pins both).
  *
  *   items: [scrollPanel({ background: [solid('#FFFFFF')], items: [...] })]
  */
@@ -229,9 +231,9 @@ export const scrollPanel = (props: Record<string, unknown> & { items?: DivNode[]
   const { items = [], ...rest } = props
   return new DivContainer({
     ...rest,
-    height: matchParent(),
+    height: wrapContent(),
     items: [
-      new DivGallery({ orientation: 'vertical', width: matchParent(), height: weighted(1), items }),
+      new DivGallery({ orientation: 'vertical', width: matchParent(), height: wrapContent(), items }),
     ],
   } as any)
 }

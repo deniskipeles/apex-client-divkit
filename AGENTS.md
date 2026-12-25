@@ -1208,6 +1208,17 @@ app state instead of authoring defaults:
   `tests/workspaces.test.ts` fails on a scrim whose panel is not bounded or whose body is not
   that gallery. DivKit has no `max_height`, so the choice is "bounded and scrolling" or "clipped".
 
+- **A card modal panel wraps; only its gallery scrolls.** `scrollPanel()` in
+  `workspaces/core/kit/div.ts` emits `wrap_content` on both the panel and its vertical gallery.
+  DivKit measures a `wrap_content` box under the parent's AT_MOST height, so a short form wraps
+  to its content and a form taller than the scrim stops at the scrim and scrolls inside the
+  gallery. `match_parent` on either one fixes the overflow and adds a band of empty panel under
+  every short form; `ModalPanelSizingTest` pins both halves on a real `Div2View`. The browser
+  preview mirrors the measurement with `fit-content` + `max-height: 100%` (`applyDimension`) and
+  `min-height: 0` on a vertical gallery, because `fit-content` alone never clamps. The iOS host
+  draws galleries as a plain stack and has no scroller, so a modal taller than the screen still
+  clips there.
+
 ### A workspace is its own app
 
 A card owns its screen. The engine edits the **envelope** only — `DivDocument` fills in

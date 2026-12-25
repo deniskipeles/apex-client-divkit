@@ -275,18 +275,18 @@ describe('DivKit-evaluated expressions only use DivKit functions', () => {
  * clipped "New Walk-in" sheet. `scrollPanel()` bounds the panel and puts the items in a vertical
  * gallery; this pins the shape so a new modal cannot regress it.
  */
-describe('modal panels are bounded and scroll', () => {
+describe('modal panels wrap but cannot be clipped', () => {
   const SCRIM = '#990F172A'
   const heightType = (node: Record<string, unknown> | undefined): string | null => {
     const height = node?.height as { type?: string; weight?: number } | undefined
     return height?.type ?? null
   }
-  const fills = (node: Record<string, unknown> | undefined): boolean => {
-    const height = node?.height as { type?: string; weight?: number } | undefined
-    return height?.type === 'weighted' || (height?.type === 'match_parent' && (height?.weight ?? 0) > 0)
-  }
 
-  it('bounds the panel and makes its body a vertical gallery', () => {
+  // The panel and its gallery both wrap: `match_parent` on either one fills the scrim, which
+  // leaves a band of empty panel under a short form. DivKit measures a `wrap_content` box under
+  // the scrim's AT_MOST height, so a long form still stops at the scrim and scrolls in the
+  // gallery (`ModalPanelSizingTest` pins that on a real Div2View).
+  it('wraps the panel and makes its body a vertical gallery', () => {
     const offenders: string[] = []
     for (const slug of slugs) {
       for (const { path, document } of cardsOf(slug)) {
@@ -295,8 +295,8 @@ describe('modal panels are bounded and scroll', () => {
           if (!scrim) return
           const where = path.replace(ROOT, '')
           const panel = (node.items as Record<string, unknown>[] | undefined)?.[0]
-          if (heightType(panel) !== 'match_parent') {
-            offenders.push(`${where}: the scrim's panel is not bounded to the screen`)
+          if (heightType(panel) !== 'wrap_content') {
+            offenders.push(`${where}: the scrim's panel does not wrap its content`)
             return
           }
           const body = (panel?.items as Record<string, unknown>[] | undefined)?.[0]
@@ -304,7 +304,9 @@ describe('modal panels are bounded and scroll', () => {
             offenders.push(`${where}: the panel body is not a vertical gallery`)
             return
           }
-          if (!fills(body)) offenders.push(`${where}: the gallery body does not fill the panel`)
+          if (heightType(body) !== 'wrap_content') {
+            offenders.push(`${where}: the gallery body does not wrap its rows`)
+          }
         })
       }
     }

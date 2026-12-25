@@ -6247,14 +6247,13 @@
                               }
                             },
                             "height": {
-                              "type": "match_parent"
+                              "type": "wrap_content"
                             },
                             "items": [
                               {
                                 "type": "gallery",
                                 "height": {
-                                  "type": "match_parent",
-                                  "weight": 1
+                                  "type": "wrap_content"
                                 },
                                 "items": [
                                   {
@@ -9561,14 +9560,13 @@
                               }
                             },
                             "height": {
-                              "type": "match_parent"
+                              "type": "wrap_content"
                             },
                             "items": [
                               {
                                 "type": "gallery",
                                 "height": {
-                                  "type": "match_parent",
-                                  "weight": 1
+                                  "type": "wrap_content"
                                 },
                                 "items": [
                                   {
@@ -14437,14 +14435,13 @@
                               }
                             },
                             "height": {
-                              "type": "match_parent"
+                              "type": "wrap_content"
                             },
                             "items": [
                               {
                                 "type": "gallery",
                                 "height": {
-                                  "type": "match_parent",
-                                  "weight": 1
+                                  "type": "wrap_content"
                                 },
                                 "items": [
                                   {
@@ -17256,14 +17253,13 @@
                               }
                             },
                             "height": {
-                              "type": "match_parent"
+                              "type": "wrap_content"
                             },
                             "items": [
                               {
                                 "type": "gallery",
                                 "height": {
-                                  "type": "match_parent",
-                                  "weight": 1
+                                  "type": "wrap_content"
                                 },
                                 "items": [
                                   {
@@ -27520,14 +27516,13 @@
                 }
               },
               "height": {
-                "type": "match_parent"
+                "type": "wrap_content"
               },
               "items": [
                 {
                   "type": "gallery",
                   "height": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "wrap_content"
                   },
                   "items": [
                     {
@@ -30831,14 +30826,13 @@
                 }
               },
               "height": {
-                "type": "match_parent"
+                "type": "wrap_content"
               },
               "items": [
                 {
                   "type": "gallery",
                   "height": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "wrap_content"
                   },
                   "items": [
                     {
@@ -35704,14 +35698,13 @@
                 }
               },
               "height": {
-                "type": "match_parent"
+                "type": "wrap_content"
               },
               "items": [
                 {
                   "type": "gallery",
                   "height": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "wrap_content"
                   },
                   "items": [
                     {
@@ -38520,14 +38513,13 @@
                 }
               },
               "height": {
-                "type": "match_parent"
+                "type": "wrap_content"
               },
               "items": [
                 {
                   "type": "gallery",
                   "height": {
-                    "type": "match_parent",
-                    "weight": 1
+                    "type": "wrap_content"
                   },
                   "items": [
                     {
