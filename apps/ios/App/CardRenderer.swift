@@ -34,6 +34,8 @@ final class CardContainerView: UIView {
     }
 
     var axis: NSLayoutConstraint.Axis = .vertical
+    /// `orientation: overlap` is a ZStack: every child covers the box instead of following it.
+    var overlap = false
     var spacing: CGFloat = 0
     var horizontalAlignment = "start"
     var verticalAlignment = "start"
@@ -87,18 +89,71 @@ final class CardContainerView: UIView {
         _ = arrange(width: bounds.width, height: bounds.height, apply: true)
     }
 
+    /// `orientation: overlap`: children stack, each sized to the box and placed by the alignment.
+    private func arrangeOverlap(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
+        let contentWidth = max(0, width - padding.left - padding.right)
+        let contentHeight = height.map { max(0, $0 - padding.top - padding.bottom) }
+        var sizes: [CGSize] = []
+        var usedHeight: CGFloat = 0
+        for child in children {
+            let childWidth: CGFloat
+            switch child.width {
+            case let .fixed(value): childWidth = min(value, contentWidth)
+            case .matchParent, .wrapContent: childWidth = contentWidth
+            }
+            let intrinsic = child.view.sizeThatFits(
+                CGSize(width: childWidth, height: .greatestFiniteMagnitude)
+            ).height
+            let childHeight = child.height.fixed ?? contentHeight ?? intrinsic
+            sizes.append(CGSize(width: childWidth, height: childHeight))
+            usedHeight = max(usedHeight, childHeight)
+        }
+        if apply {
+            for (index, child) in children.enumerated() {
+                let size = sizes[index]
+                let x: CGFloat
+                switch horizontalAlignment {
+                case "center": x = padding.left + (contentWidth - size.width) / 2
+                case "end": x = padding.left + contentWidth - size.width
+                default: x = padding.left
+                }
+                let y: CGFloat
+                switch verticalAlignment {
+                case "center": y = padding.top + (usedHeight - size.height) / 2
+                case "end", "bottom": y = padding.top + usedHeight - size.height
+                default: y = padding.top
+                }
+                child.view.frame = CGRect(x: x, y: y, width: size.width, height: size.height)
+            }
+        }
+        return CGSize(
+            width: contentWidth + padding.left + padding.right,
+            height: usedHeight + padding.top + padding.bottom
+        )
+    }
+
     /// Measures (and, when `apply`, positions) every child; returns the used size.
     @discardableResult
     private func arrange(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
         let contentWidth = max(0, width - padding.left - padding.right)
         let contentHeight = height.map { max(0, $0 - padding.top - padding.bottom) }
+        if overlap { return arrangeOverlap(width: width, height: height, apply: apply) }
         let spacingTotal = spacing * CGFloat(max(0, children.count - 1))
 
         if axis == .vertical {
             var heights = children.map { child -> CGFloat in
                 switch child.height {
                 case let .fixed(value): return value
-                case .matchParent: return 0
+                case .matchParent:
+                    // A card lives in an unbounded scroll view, so a `match_parent` child has no
+                    // height to fill and must answer its content instead. Zero collapsed the
+                    // owner page's catalog, which then drew its rows outside the box and left the
+                    // footer sitting above them.
+                    guard contentHeight == nil else { return 0 }
+                    let childWidth = child.width.fixed ?? contentWidth
+                    return child.view.sizeThatFits(
+                        CGSize(width: childWidth, height: .greatestFiniteMagnitude)
+                    ).height
                 case .wrapContent:
                     let childWidth = child.width.fixed ?? contentWidth
                     return child.view.sizeThatFits(CGSize(width: childWidth, height: CGFloat.greatestFiniteMagnitude)).height
@@ -267,6 +322,7 @@ final class CardRenderer: NSObject {
     private func container(_ node: JsonValue) -> UIView {
         let box = CardContainerView()
         box.axis = node["orientation"]?.stringOrNull == "horizontal" ? .horizontal : .vertical
+        box.overlap = node["orientation"]?.stringOrNull == "overlap"
         box.spacing = CGFloat(node["item_spacing"]?.doubleOrNull ?? 0)
         box.horizontalAlignment = node["content_alignment_horizontal"]?.stringOrNull ?? "start"
         box.verticalAlignment = node["content_alignment_vertical"]?.stringOrNull ?? "start"
