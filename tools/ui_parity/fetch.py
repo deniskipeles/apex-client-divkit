@@ -262,7 +262,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         run_id=args.run,
         dump=dump,
         only=args.only,
-        use_baseline=not args.capture_android,
+        # Saving a baseline means copying real Android frames, never the previous baseline.
+        use_baseline=not (args.capture_android or args.save_baseline),
     )
     if args.save_baseline:
         saved = save_baseline(dump)
