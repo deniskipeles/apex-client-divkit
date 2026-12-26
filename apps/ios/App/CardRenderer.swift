@@ -314,9 +314,49 @@ final class CardRenderer: NSObject {
             return state(node)
         case "separator", "delimiter":
             return separator(node)
+        case "custom":
+            return customNode(node)
         default:
             return placeholder(node)
         }
+    }
+
+    /// The `DivCustom` blocks the host implements. Card JSON reaches the device as `custom`
+    /// nodes, so a block that is not listed fell to the placeholder and left a gap where the
+    /// card expected a control — the POS page's search field was that gap.
+    private func customNode(_ node: JsonValue) -> UIView? {
+        let props = node["custom_props"] ?? .object([])
+        switch node["custom_type"]?.stringOrNull {
+        case "search_input":
+            return searchInput(props, node)
+        default:
+            return placeholder(node)
+        }
+    }
+
+    /// `search_input` writes every keystroke to its variable and runs `on_search` on return.
+    private func searchInput(_ props: JsonValue, _ node: JsonValue) -> UIView {
+        let field = UITextField()
+        field.placeholder = DivExpression.resolve(props["placeholder"]?.stringOrNull ?? "", variables: variables)
+        field.text = DivExpression.resolve(
+            props["variable"]?.stringOrNull.flatMap { variables[$0] } ?? "",
+            variables: variables
+        )
+        field.textColor = cardColor(props["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
+        field.font = UIFont.systemFont(ofSize: CGFloat(props["font_size"]?.doubleOrNull ?? 15))
+        field.borderStyle = .roundedRect
+        field.returnKeyType = .search
+        field.clearButtonMode = .whileEditing
+        if let variable = props["variable"]?.stringOrNull {
+            field.accessibilityIdentifier = variable
+            field.addTarget(self, action: #selector(inputChanged(_:)), for: .editingChanged)
+        }
+        if let search = props["on_search"] {
+            let submitter = SearchSubmit.target(for: self, actions: search)
+            searchSubmitter = submitter
+            field.addTarget(submitter, action: #selector(SearchSubmit.fire), for: .editingDidEndOnExit)
+        }
+        return decorate(field, node)
     }
 
     private func container(_ node: JsonValue) -> UIView {
@@ -372,10 +412,23 @@ final class CardRenderer: NSObject {
             view.contentMode = .scaleAspectFit
             return decorate(view, node)
         }
-        // A remote image is fetched by the host's loader; until it lands the card shows its
-        // label so the row keeps its height.
+        let resolved = DivExpression.resolve(reference, variables: variables)
+        if let url = URL(string: resolved), url.scheme == "http" || url.scheme == "https" || url.scheme == "file" {
+            let view = UIImageView()
+            view.contentMode = .scaleAspectFill
+            view.clipsToBounds = true
+            view.backgroundColor = cardColor(
+                node["placeholder_color"]?.stringOrNull,
+                fallback: Palette.canvasOnSurfaceVariant.withAlphaComponent(0.2)
+            )
+            CardImageLoader.shared.load(url) { [weak view] image in
+                guard let view, let image else { return }
+                view.image = image
+            }
+            view.accessibilityIdentifier = "card_image"
+            return decorate(view, node)
+        }
         let label = UILabel()
-        label.text = reference.hasPrefix("http") ? "🖼" : ""
         label.textAlignment = .center
         return decorate(label, node)
     }
@@ -433,6 +486,9 @@ final class CardRenderer: NSObject {
         line.explicitHeight = 1
         return decorate(line, node)
     }
+
+    /// Kept alive for the field's `editingDidEndOnExit` target.
+    private var searchSubmitter: SearchSubmit?
 
     private func placeholder(_ node: JsonValue) -> UIView {
         let label = UILabel()
@@ -511,6 +567,12 @@ final class CardRenderer: NSObject {
         for action in gesture.actions { dispatch(action) }
     }
 
+    /// Runs a block's `on_search`-style actions: `{actions: […]}`, a bare array, or one action.
+    func perform(_ value: JsonValue) {
+        let list = value["actions"]?.arrayValue ?? value.arrayValue ?? [value]
+        for action in list where action.objectPairs != nil { dispatch(action) }
+    }
+
     private func dispatch(_ action: JsonValue) {
         if let typed = action["typed"], typed.objectPairs != nil {
             if typed["type"]?.stringOrNull == "set_variable",
@@ -572,4 +634,45 @@ final class CardRenderer: NSObject {
 /// Carries the node's action list to the tap handler.
 private final class CardTapGesture: UITapGestureRecognizer {
     var actions: [JsonValue] = []
+}
+
+
+/// Fires a `search_input`'s `on_search` actions when the keyboard's return key is pressed.
+private final class SearchSubmit: NSObject {
+    private let actions: JsonValue
+    private let renderer: CardRenderer
+
+    private init(actions: JsonValue, renderer: CardRenderer) {
+        self.actions = actions
+        self.renderer = renderer
+    }
+
+    static func target(for renderer: CardRenderer, actions: JsonValue) -> SearchSubmit {
+        SearchSubmit(actions: actions, renderer: renderer)
+    }
+
+    @objc func fire() {
+        renderer.perform(actions)
+    }
+}
+
+/// Card images come from the workspace's media URLs; one cache keeps a scrolled row instant.
+final class CardImageLoader {
+    static let shared = CardImageLoader()
+    private let cache = NSCache<NSURL, UIImage>()
+
+    func load(_ url: URL, completion: @escaping (UIImage?) -> Void) {
+        if let cached = cache.object(forKey: url as NSURL) {
+            completion(cached)
+            return
+        }
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let data, let image = UIImage(data: data) else {
+                DispatchQueue.main.async { completion(nil) }
+                return
+            }
+            self?.cache.setObject(image, forKey: url as NSURL)
+            DispatchQueue.main.async { completion(image) }
+        }.resume()
+    }
 }

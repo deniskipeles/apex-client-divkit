@@ -175,8 +175,16 @@ final class WorkspaceViewController: UIViewController {
         scrollBottom?.constant = -(48 + 12)
         for tab in items {
             let button = UIButton(type: .system)
-            button.setTitle(tab.label, for: .normal)
-            button.titleLabel?.font = Palette.font(12, tab.id == pageId ? .semibold : .regular)
+            var config = UIButton.Configuration.plain()
+            var title = AttributedString(tab.label)
+            title.font = Palette.font(12, tab.id == pageId ? .semibold : .regular)
+            config.attributedTitle = title
+            if !tab.icon.isEmpty {
+                config.image = IconSymbols.image(for: tab.icon, pointSize: 15)
+                config.imagePadding = 5
+            }
+            config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
+            button.configuration = config
             button.tintColor = tab.id == pageId ? Palette.primary : Palette.canvasOnSurfaceVariant
             button.accessibilityIdentifier = "workspace_tab_\(tab.id)"
             button.tag = items.firstIndex(of: tab) ?? 0
