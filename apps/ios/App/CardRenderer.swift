@@ -404,16 +404,15 @@ final class CardRenderer: NSObject {
     }
 
     private func imageNode(_ node: JsonValue) -> UIView {
-        let reference = node["image_url"]?.stringOrNull ?? ""
+        let reference = DivExpression.resolve(
+            node["image_url"]?.stringOrNull ?? "",
+            variables: variables
+        )
         let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
-        if let image = IconSymbols.image(for: reference, pointSize: pointSize) {
-            let view = UIImageView(image: image)
-            view.tintColor = cardColor(node["tint_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
-            view.contentMode = .scaleAspectFit
-            return decorate(view, node)
-        }
-        let resolved = DivExpression.resolve(reference, variables: variables)
-        if let url = URL(string: resolved), url.scheme == "http" || url.scheme == "https" || url.scheme == "file" {
+        // The URL is checked first: `IconSymbols` answers a neutral dot for any name it cannot
+        // resolve, so asking it first turned every remote photo into a grey circle.
+        if let url = URL(string: reference),
+           url.scheme == "http" || url.scheme == "https" || url.scheme == "file" {
             let view = UIImageView()
             view.contentMode = .scaleAspectFill
             view.clipsToBounds = true
@@ -428,9 +427,13 @@ final class CardRenderer: NSObject {
             view.accessibilityIdentifier = "card_image"
             return decorate(view, node)
         }
-        let label = UILabel()
-        label.textAlignment = .center
-        return decorate(label, node)
+        if let image = IconSymbols.image(for: reference, pointSize: pointSize) {
+            let view = UIImageView(image: image)
+            view.tintColor = cardColor(node["tint_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
+            view.contentMode = .scaleAspectFit
+            return decorate(view, node)
+        }
+        return decorate(UIView(), node)
     }
 
     private func inputNode(_ node: JsonValue) -> UIView {
@@ -640,7 +643,7 @@ private final class CardTapGesture: UITapGestureRecognizer {
 /// Fires a `search_input`'s `on_search` actions when the keyboard's return key is pressed.
 private final class SearchSubmit: NSObject {
     private let actions: JsonValue
-    private let renderer: CardRenderer
+    private weak var renderer: CardRenderer?
 
     private init(actions: JsonValue, renderer: CardRenderer) {
         self.actions = actions
@@ -652,7 +655,7 @@ private final class SearchSubmit: NSObject {
     }
 
     @objc func fire() {
-        renderer.perform(actions)
+        renderer?.perform(actions)
     }
 }
 

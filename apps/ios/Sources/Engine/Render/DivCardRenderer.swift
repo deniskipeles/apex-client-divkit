@@ -366,6 +366,9 @@ public final class DivCardRenderer {
                 return nil
             case "camera_viewfinder", "viewfinder":
                 return viewfinder(node, props)
+            // The host draws these itself, so the block travels through untouched.
+            case "search_input", "date_input":
+                return node
             case "sdui_chart", "chart", "bar_chart", "line_chart", "area_chart", "donut_chart", "pie_chart", "bar", "line", "area", "donut", "pie":
                 return chart(node, props, state)
             default:

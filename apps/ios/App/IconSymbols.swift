@@ -23,6 +23,12 @@ enum IconSymbols {
         "trending_up": "chart.line.uptrend.xyaxis",
         "inventory": "shippingbox.fill",
         "inventory_2": "shippingbox",
+        // The catalog's canonical names, which is what a resolved reference reports.
+        "pos": "cart.fill",
+        "stock": "shippingbox.fill",
+        "sales": "chart.bar.doc.horizontal",
+        "customer": "person.crop.circle.fill",
+        "storefront": "storefront.fill",
         "category": "square.grid.2x2.fill",
         "add": "plus.circle.fill",
         "remove": "minus.circle.fill",
