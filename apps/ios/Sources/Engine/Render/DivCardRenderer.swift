@@ -414,6 +414,11 @@ public final class DivCardRenderer {
     }
 
     private func button(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
+        // A button with an icon or a subtitle is the Compose block's layout: glyph, then the
+        // label over its subtitle. Emitted as a plain text node, both were dropped.
+        if props["icon"] != nil || props["subtitle"] != nil {
+            return richButton(node, props)
+        }
         var out = basePairs(node)
         out.append(("type", .string("text")))
         if let text = props["text"] { out.append(("text", text)) }
@@ -443,6 +448,75 @@ public final class DivCardRenderer {
             out = out.filter { $0.0 != "border" }
             out.append(("border", .object(border)))
         }
+        return .object(out)
+    }
+
+    /// The Compose `button` block with a glyph and/or a subtitle: a centred row of icon + labels,
+    /// keeping the block's background, border, paddings and action on the outer container.
+    private func richButton(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
+        let textColor = props["text_color"]?.stringOrNull ?? "#FFFFFF"
+        let fontSize = props["font_size"]?.intOrNull ?? 14
+        let weight = props["font_weight"]?.stringOrNull ?? "bold"
+        var labels: [JsonValue] = [
+            .object([
+                ("type", .string("text")),
+                ("text", props["text"] ?? .string("")),
+                ("font_size", .int(fontSize)),
+                ("font_weight", .string(weight)),
+                ("text_color", .string(textColor)),
+                ("max_lines", .int(1))
+            ])
+        ]
+        if let subtitle = props["subtitle"]?.stringOrNull, !subtitle.isEmpty {
+            labels.append(.object([
+                ("type", .string("text")),
+                ("text", .string(subtitle)),
+                ("font_size", .int(max(11, fontSize - 3))),
+                ("text_color", .string(textColor)),
+                ("max_lines", .int(2))
+            ]))
+        }
+        var row: [JsonValue] = []
+        if let icon = props["icon"]?.stringOrNull, !icon.isEmpty {
+            row.append(.object([
+                ("type", .string("image")),
+                ("image_url", .string(icon)),
+                ("width", .object([("type", .string("fixed")), ("value", .int(20))])),
+                ("height", .object([("type", .string("fixed")), ("value", .int(20))])),
+                ("tint_color", .string(textColor)),
+                ("margins", .object([("right", .int(10))]))
+            ]))
+        }
+        row.append(.object([
+            ("type", .string("container")),
+            ("orientation", .string("vertical")),
+            ("width", .object([("type", .string("match_parent"))])),
+            ("items", .array(labels))
+        ]))
+        var out = basePairs(node)
+        out.append(("type", .string("container")))
+        out.append(("orientation", .string("horizontal")))
+        out.append(("content_alignment_vertical", .string("center")))
+        out.append(("content_alignment_horizontal", .string("center")))
+        if props["paddings"] == nil, node["paddings"] == nil {
+            out.append(("paddings", .object([
+                ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
+            ])))
+        }
+        if node["min_height"] == nil { out.append(("min_height", .int(48))) }
+        if let background = props["background_color"]?.stringOrNull, !background.isEmpty {
+            out.append(("background", .array([.object([
+                ("type", .string("solid")),
+                ("color", .string(background))
+            ])])))
+        }
+        if let radius = props["corner_radius"]?.intOrNull {
+            var border = (node["border"]?.objectPairs ?? []).filter { $0.0 != "corner_radius" }
+            border.append(("corner_radius", .int(radius)))
+            out = out.filter { $0.0 != "border" }
+            out.append(("border", .object(border)))
+        }
+        out.append(("items", .array(row)))
         return .object(out)
     }
 

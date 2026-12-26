@@ -371,8 +371,8 @@ final class CardRenderer: NSObject {
             box.children.append(
                 CardContainerView.Child(
                     view: child,
-                    width: dimension(item["width"]),
-                    height: dimension(item["height"]),
+                    width: childDimension(item["width"], item["margins"], horizontal: true),
+                    height: childDimension(item["height"], item["margins"], horizontal: false),
                     weight: CGFloat(item["width"]?["weight"]?.doubleOrNull ?? 1)
                 )
             )
@@ -380,6 +380,19 @@ final class CardRenderer: NSObject {
         // The wrapper `decorate` builds carries the node's background, paddings, border and
         // actions; returning the bare box dropped all four.
         return decorate(box, node)
+    }
+
+    /// A fixed child is laid out as its content plus its margins, the way DivKit's own box does;
+    /// sizing it to the bare content dropped the gap between a row's photo and its labels.
+    private func childDimension(_ value: JsonValue?, _ margins: JsonValue?, horizontal: Bool) -> CardContainerView.Dimension {
+        let base = dimension(value)
+        guard case let .fixed(content) = base else { return base }
+        let start = horizontal ? "left" : "top"
+        let end = horizontal ? "right" : "bottom"
+        let total = content
+            + CGFloat(margins?[start]?.doubleOrNull ?? 0)
+            + CGFloat(margins?[end]?.doubleOrNull ?? 0)
+        return .fixed(total)
     }
 
     private func textNode(_ node: JsonValue) -> UIView {
@@ -423,6 +436,9 @@ final class CardRenderer: NSObject {
             CardImageLoader.shared.load(url) { [weak view] image in
                 guard let view, let image else { return }
                 view.image = image
+            }
+            if let radius = node["border"]?["corner_radius"]?.doubleOrNull, radius > 0 {
+                view.layer.cornerRadius = CGFloat(radius)
             }
             view.accessibilityIdentifier = "card_image"
             return decorate(view, node)
