@@ -57,12 +57,13 @@ final class WorkspaceViewController: UIViewController {
         // view with the canvas put a dark band above a light-authored card, which read as the
         // host being in dark mode beside Android's light one.
         view.backgroundColor = Palette.background
-        scroll.backgroundColor = Palette.canvas
         title = session.entry.title
         navigationItem.largeTitleDisplayMode = .never
 
         scroll.alwaysBounceVertical = true
-        scroll.backgroundColor = .clear
+        // The canvas, not `.clear`: a card's transparent regions fall through to the workspace
+        // canvas on Android, so they must not fall through to the light shell here.
+        scroll.backgroundColor = Palette.canvas
         scroll.accessibilityIdentifier = "workspace_card"
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
