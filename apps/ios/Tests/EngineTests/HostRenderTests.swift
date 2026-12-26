@@ -309,7 +309,10 @@ final class HostRenderTests: XCTestCase {
         var buttons = 0
         for row in Self.containers(in: document) where row["orientation"]?.stringOrNull == "horizontal" {
             let items = row["items"]?.arrayValue ?? []
-            guard items.contains(where: { $0["type"]?.stringOrNull == "image" }) else { continue }
+            // Only the button's glyph is tinted; a product photo in a list row is not, so this
+            // picks the block's own rows out of the card's ordinary containers.
+            guard items.contains(where: { $0["type"]?.stringOrNull == "image" && $0["tint_color"] != nil })
+            else { continue }
             guard let column = items.first(where: {
                 $0["type"]?.stringOrNull == "container" && $0["orientation"]?.stringOrNull == "vertical"
             }) else { continue }
