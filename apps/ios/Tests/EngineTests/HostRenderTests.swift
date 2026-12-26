@@ -301,29 +301,31 @@ final class HostRenderTests: XCTestCase {
             "left"
         )
 
-        // The hub's icon buttons author no alignment; the rendered row must centre, and its
-        // labels column must wrap — a `match_parent` column pinned the label to the left edge.
+        // Both the hub's six buttons and the tool catalog's list rows carry a tinted glyph. The
+        // rows the card authored `left` (the catalog) keep the start alignment; the buttons that
+        // authored none centre. Either way the labels column must wrap, not fill the row.
         let session = try session(for: "acme-pos")
         try awaitProvision(session)
         let document = session.render().document
-        var buttons = 0
+        var centered = 0
+        var startAligned = 0
         for row in Self.containers(in: document) where row["orientation"]?.stringOrNull == "horizontal" {
             let items = row["items"]?.arrayValue ?? []
-            // Only the button's glyph is tinted; a product photo in a list row is not, so this
-            // picks the block's own rows out of the card's ordinary containers.
             guard items.contains(where: { $0["type"]?.stringOrNull == "image" && $0["tint_color"] != nil })
             else { continue }
             guard let column = items.first(where: {
                 $0["type"]?.stringOrNull == "container" && $0["orientation"]?.stringOrNull == "vertical"
             }) else { continue }
-            buttons += 1
-            XCTAssertEqual(row["content_alignment_horizontal"]?.stringOrNull, "center")
             XCTAssertEqual(column["width"]?["type"]?.stringOrNull, "wrap_content")
+            let alignment = row["content_alignment_horizontal"]?.stringOrNull
+            let expectedLabelAlignment = alignment == "start" ? "left" : "center"
             for label in column["items"]?.arrayValue ?? [] {
-                XCTAssertEqual(label["text_alignment_horizontal"]?.stringOrNull, "center")
+                XCTAssertEqual(label["text_alignment_horizontal"]?.stringOrNull, expectedLabelAlignment)
             }
+            if alignment == "center" { centered += 1 } else { startAligned += 1 }
         }
-        XCTAssertGreaterThan(buttons, 0, "acme-pos rendered no icon button to check")
+        XCTAssertGreaterThan(centered, 0, "no hub icon button centred its glyph and label")
+        XCTAssertGreaterThan(startAligned, 0, "the catalog's authored left alignment was lost")
     }
 
     /// Every container node in a document, depth-first.
