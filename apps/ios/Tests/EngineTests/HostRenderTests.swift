@@ -266,9 +266,9 @@ final class HostRenderTests: XCTestCase {
     /// its amounts on one run and `KES` alone on the next.
     func testRowSubstitutionPrefersTheLongestFieldName() {
         let row: [String: JsonValue] = [
-            ("total", .double(12.4)),
-            ("total_display", .string("12.40")),
-            ("order_id", .string("1"))
+            "total": .double(12.4),
+            "total_display": .string("12.40"),
+            "order_id": .string("1")
         ]
         XCTAssertEqual(
             RowSubstitution.substitute("KES @{item.total_display}", row: row),
