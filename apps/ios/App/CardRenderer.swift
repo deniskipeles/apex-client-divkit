@@ -47,7 +47,9 @@ final class CardContainerView: UIView {
     }
 
     private func syncSubviews() {
+        // The inset backdrop is ours, not a child: dropping it here lost every pill's colour.
         let keep = Set(children.map { ObjectIdentifier($0.view) })
+            .union([ObjectIdentifier(backdrop)])
         for subview in subviews where !keep.contains(ObjectIdentifier(subview)) {
             subview.removeFromSuperview()
         }
@@ -62,19 +64,54 @@ final class CardContainerView: UIView {
     var explicitHeight: CGFloat?
 
     var background: UIColor? {
-        didSet { backgroundColor = background }
+        didSet { paintBackground() }
     }
 
     var cornerRadius: CGFloat = 0 {
-        didSet { layer.cornerRadius = cornerRadius; layer.masksToBounds = cornerRadius > 0 }
+        didSet { paintBackground() }
     }
 
     var borderColor: UIColor? {
-        didSet { layer.borderColor = borderColor?.cgColor }
+        didSet { paintBackground() }
     }
 
     var borderWidth: CGFloat = 0 {
-        didSet { layer.borderWidth = borderWidth }
+        didSet { paintBackground() }
+    }
+
+    /// The margin area the node's background must not paint. A padded node hands the gap to its
+    /// parent, so a pill with `margins.left: 8` keeps a symmetric interior: folding the margin
+    /// into the padding painted it as an 8pt wider left edge, which read as an off-centre label.
+    var backgroundInset: UIEdgeInsets = .zero {
+        didSet { paintBackground(); setNeedsLayout() }
+    }
+
+    private let backdrop = UIView()
+
+    /// Paints colour, radius and stroke on the view, or on an inset backdrop when the node
+    /// carries margins so the gap stays outside the pill.
+    private func paintBackground() {
+        guard backgroundInset != .zero else {
+            backdrop.removeFromSuperview()
+            backgroundColor = background
+            layer.cornerRadius = cornerRadius
+            layer.masksToBounds = cornerRadius > 0
+            layer.borderColor = borderColor?.cgColor
+            layer.borderWidth = borderWidth
+            return
+        }
+        if backdrop.superview == nil {
+            backdrop.isUserInteractionEnabled = false
+            insertSubview(backdrop, at: 0)
+        }
+        backgroundColor = .clear
+        layer.cornerRadius = 0
+        layer.borderWidth = 0
+        backdrop.backgroundColor = background
+        backdrop.layer.cornerRadius = cornerRadius
+        backdrop.layer.masksToBounds = cornerRadius > 0
+        backdrop.layer.borderColor = borderColor?.cgColor
+        backdrop.layer.borderWidth = borderWidth
     }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
@@ -85,6 +122,9 @@ final class CardContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if backgroundInset != .zero {
+            backdrop.frame = bounds.inset(by: backgroundInset)
+        }
         guard explicitHeight == nil else { return }
         _ = arrange(width: bounds.width, height: bounds.height, apply: true)
     }
@@ -563,6 +603,14 @@ final class CardRenderer: NSObject {
             left: CGFloat(paddings?["left"]?.doubleOrNull ?? 0) + CGFloat(margins?["left"]?.doubleOrNull ?? 0),
             bottom: CGFloat(paddings?["bottom"]?.doubleOrNull ?? 0) + CGFloat(margins?["bottom"]?.doubleOrNull ?? 0),
             right: CGFloat(paddings?["right"]?.doubleOrNull ?? 0) + CGFloat(margins?["right"]?.doubleOrNull ?? 0)
+        )
+        // The margin reserves the gap; the background paints inside it so a pill's own edge
+        // keeps the authored paddings on both sides.
+        box.backgroundInset = UIEdgeInsets(
+            top: CGFloat(margins?["top"]?.doubleOrNull ?? 0),
+            left: CGFloat(margins?["left"]?.doubleOrNull ?? 0),
+            bottom: CGFloat(margins?["bottom"]?.doubleOrNull ?? 0),
+            right: CGFloat(margins?["right"]?.doubleOrNull ?? 0)
         )
         let height = dimension(node["height"])
         if let minHeight = node["min_height"]?.doubleOrNull { box.minHeight = CGFloat(minHeight) }
