@@ -80,8 +80,19 @@ final class WorkspaceViewController: UIViewController {
 
         // The workspace's own tabs are a bottom bar, not a control over the card: the card owns
         // the viewport and Android draws this bar under it (`sdui_nav`'s tab bar). A segmented
-        // control pinned over the top covered the card's own header.
-        tabsBar.backgroundColor = Palette.canvasSurface
+        // control pinned over the top covered the card's own header. The palette is Android's
+        // default for a card that authors no `tab_*` chrome: a light bar over the card's surface.
+        tabsBar.backgroundColor = Palette.canvasOnSurface
+        let divider = UIView()
+        divider.backgroundColor = UIColor(rgb: 0xE2E8F0)
+        divider.translatesAutoresizingMaskIntoConstraints = false
+        tabsBar.addSubview(divider)
+        NSLayoutConstraint.activate([
+            divider.leadingAnchor.constraint(equalTo: tabsBar.leadingAnchor),
+            divider.trailingAnchor.constraint(equalTo: tabsBar.trailingAnchor),
+            divider.topAnchor.constraint(equalTo: tabsBar.topAnchor),
+            divider.heightAnchor.constraint(equalToConstant: 0.5)
+        ])
         tabsBar.isHidden = true
         tabsBar.translatesAutoresizingMaskIntoConstraints = false
         tabsStack.axis = .horizontal
@@ -174,19 +185,14 @@ final class WorkspaceViewController: UIViewController {
         // The card scrolls above the bar, so the last row is never hidden behind it.
         scrollBottom?.constant = -(48 + 12)
         for tab in items {
-            let button = UIButton(type: .system)
-            var config = UIButton.Configuration.plain()
-            var title = AttributedString(tab.label)
-            title.font = Palette.font(12, tab.id == pageId ? .semibold : .regular)
-            config.attributedTitle = title
-            if !tab.icon.isEmpty {
-                config.image = IconSymbols.image(for: tab.icon, pointSize: 15)
-                config.imagePadding = 5
-            }
-            config.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
-            button.configuration = config
-            button.tintColor = tab.id == pageId ? Palette.primary : Palette.canvasOnSurfaceVariant
+            let button = WorkspaceTabButton(
+                label: tab.label,
+                symbol: tab.icon.isEmpty ? nil : IconSymbols.image(for: tab.icon, pointSize: 18),
+                active: tab.id == pageId
+            )
             button.accessibilityIdentifier = "workspace_tab_\(tab.id)"
+            button.isAccessibilityElement = true
+            button.accessibilityLabel = tab.label
             button.tag = items.firstIndex(of: tab) ?? 0
             button.addTarget(self, action: #selector(tabTapped(_:)), for: .touchUpInside)
             tabsStack.addArrangedSubview(button)
@@ -375,7 +381,7 @@ final class WorkspaceViewController: UIViewController {
         render()
     }
 
-    @objc private func tabTapped(_ sender: UIButton) {
+    @objc private func tabTapped(_ sender: UIControl) {
         let index = sender.tag
         guard session.renderer.tabs.indices.contains(index) else { return }
         let tab = session.renderer.tabs[index]
@@ -697,5 +703,64 @@ final class SheetViewController: UIViewController {
         if WorkspaceVariableScope.isValid(name) {
             session.state.pushUpdate(name: name, value: .str(value))
         }
+    }
+}
+
+/// One entry of the workspace's bottom bar: the icon over its label, with the pill Android draws
+/// behind the active tab's icon.
+final class WorkspaceTabButton: UIControl {
+    private let pill = UIView()
+    private let icon = UIImageView()
+    private let label = UILabel()
+    private var isActive = false
+
+    init(label text: String, symbol: UIImage?, active: Bool) {
+        super.init(frame: .zero)
+        isActive = active
+        pill.layer.cornerRadius = 12
+        pill.backgroundColor = UIColor(rgb: 0xE2E8F0)
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(pill)
+
+        icon.image = symbol?.withRenderingMode(.alwaysTemplate)
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(icon)
+
+        label.text = text
+        label.font = Palette.font(11, active ? .semibold : .regular)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.8
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+
+        NSLayoutConstraint.activate([
+            icon.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            icon.centerXAnchor.constraint(equalTo: centerXAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 22),
+            icon.heightAnchor.constraint(equalToConstant: 22),
+            pill.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
+            pill.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
+            pill.widthAnchor.constraint(equalToConstant: 40),
+            pill.heightAnchor.constraint(equalToConstant: 24),
+            label.topAnchor.constraint(equalTo: icon.bottomAnchor, constant: 1),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2)
+        ])
+        applyColors()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { alpha = isHighlighted ? 0.6 : 1 }
+    }
+
+    private func applyColors() {
+        pill.isHidden = !isActive
+        icon.tintColor = isActive ? Palette.primary : Palette.canvasOnSurfaceVariant
+        label.textColor = isActive ? UIColor(rgb: 0x0F172A) : Palette.canvasOnSurfaceVariant
     }
 }
