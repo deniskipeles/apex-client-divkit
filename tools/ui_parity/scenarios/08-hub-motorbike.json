@@ -1,0 +1,38 @@
+{
+  "name": "parity-hub-motorbike",
+  "package": "io.apexkit.client.terminal",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 8,
+      "clear_data": true
+    },
+    {
+      "action": "scroll_to",
+      "contains": "BODA BODA",
+      "max_swipes": 12,
+      "settle": 8
+    },
+    {
+      "action": "tap",
+      "contains": "BODA BODA",
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "08-hub-motorbike"
+    },
+    {
+      "action": "swipe",
+      "direction": "up",
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "09-hub-motorbike-scrolled"
+    }
+  ]
+}

@@ -284,6 +284,57 @@ final class HostRenderTests: XCTestCase {
         )
     }
 
+    /// A `button` follows the Compose block: the glyph and the label are centred together, and a
+    /// card that asks for `left` keeps the start alignment (the tool catalog's list rows).
+    func testButtonsCentreTheirContents() throws {
+        XCTAssertEqual(DivCardRenderer.ButtonLayout.textAlignment(.object([])), "center")
+        XCTAssertEqual(
+            DivCardRenderer.ButtonLayout.textAlignment(.object([
+                ("text_alignment_horizontal", .string("left"))
+            ])),
+            "left"
+        )
+        XCTAssertEqual(
+            DivCardRenderer.ButtonLayout.textAlignment(.object([
+                ("text_alignment_horizontal", .string("start"))
+            ])),
+            "left"
+        )
+
+        // The hub's icon buttons author no alignment; the rendered row must centre, and its
+        // labels column must wrap — a `match_parent` column pinned the label to the left edge.
+        let session = try session(for: "acme-pos")
+        try awaitProvision(session)
+        let document = session.render().document
+        var buttons = 0
+        for row in Self.containers(in: document) where row["orientation"]?.stringOrNull == "horizontal" {
+            let items = row["items"]?.arrayValue ?? []
+            guard items.contains(where: { $0["type"]?.stringOrNull == "image" }) else { continue }
+            guard let column = items.first(where: {
+                $0["type"]?.stringOrNull == "container" && $0["orientation"]?.stringOrNull == "vertical"
+            }) else { continue }
+            buttons += 1
+            XCTAssertEqual(row["content_alignment_horizontal"]?.stringOrNull, "center")
+            XCTAssertEqual(column["width"]?["type"]?.stringOrNull, "wrap_content")
+            for label in column["items"]?.arrayValue ?? [] {
+                XCTAssertEqual(label["text_alignment_horizontal"]?.stringOrNull, "center")
+            }
+        }
+        XCTAssertGreaterThan(buttons, 0, "acme-pos rendered no icon button to check")
+    }
+
+    /// Every container node in a document, depth-first.
+    private static func containers(in node: JsonValue) -> [JsonValue] {
+        var out: [JsonValue] = []
+        if let pairs = node.objectPairs {
+            if node["type"]?.stringOrNull == "container" { out.append(node) }
+            for (_, value) in pairs { out.append(contentsOf: containers(in: value)) }
+        } else if let array = node.arrayValue {
+            for value in array { out.append(contentsOf: containers(in: value)) }
+        }
+        return out
+    }
+
     private static let nonNodeKeys: Set<String> = [
         "variables", "width", "height", "background", "border", "margins", "paddings",
         "action", "actions", "typed", "payload", "options", "select", "filter", "output",

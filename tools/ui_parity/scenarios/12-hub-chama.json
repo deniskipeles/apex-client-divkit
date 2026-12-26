@@ -1,0 +1,38 @@
+{
+  "name": "parity-hub-chama",
+  "package": "io.apexkit.client.terminal",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 8,
+      "clear_data": true
+    },
+    {
+      "action": "scroll_to",
+      "contains": "Chama Ledger",
+      "max_swipes": 12,
+      "settle": 8
+    },
+    {
+      "action": "tap",
+      "contains": "Chama Ledger",
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "12-hub-chama"
+    },
+    {
+      "action": "swipe",
+      "direction": "up",
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "13-hub-chama-scrolled"
+    }
+  ]
+}

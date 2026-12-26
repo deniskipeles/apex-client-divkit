@@ -1,0 +1,38 @@
+{
+  "name": "parity-hub-kinyozi",
+  "package": "io.apexkit.client.terminal",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 8,
+      "clear_data": true
+    },
+    {
+      "action": "scroll_to",
+      "contains": "Kinyozi Manager",
+      "max_swipes": 12,
+      "settle": 8
+    },
+    {
+      "action": "tap",
+      "contains": "Kinyozi Manager",
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "14-hub-kinyozi"
+    },
+    {
+      "action": "swipe",
+      "direction": "up",
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "15-hub-kinyozi-scrolled"
+    }
+  ]
+}

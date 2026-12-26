@@ -32,7 +32,7 @@ from . import fetch as fetch_mod
 
 SIDES = ("ios", "android")
 SIDE_TITLES = {"ios": "iOS", "android": "Android (reference)"}
-WEBP_QUALITY = 82
+WEBP_QUALITY = 80
 
 
 def natural_key(text: str):
@@ -110,6 +110,8 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
 
                     with Image.open(source) as image:
                         image.load()
+                        # Pillow writes the 80%-quality WebP the gallery ships; `method=6` is
+                        # its slowest search, which is worth it for a handful of frames.
                         image.save(target, "WEBP", quality=WEBP_QUALITY, method=6)
                 except Exception as error:  # noqa: BLE001 - a missing encoder must not 500
                     print(f"[ui-parity] {source} stays PNG: {error}", flush=True)

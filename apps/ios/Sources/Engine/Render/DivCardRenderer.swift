@@ -413,6 +413,19 @@ public final class DivCardRenderer {
         return transform(body, state)
     }
 
+    /// The Compose `button` block's alignment rule, in one place: `TextAlign.Center` and
+    /// `Arrangement.Center` unless the card authors `text_alignment_horizontal: left|start`.
+    enum ButtonLayout {
+        static func alignStart(_ props: JsonValue) -> Bool {
+            let authored = props["text_alignment_horizontal"]?.stringOrNull?.lowercased() ?? "center"
+            return authored == "left" || authored == "start"
+        }
+
+        static func textAlignment(_ props: JsonValue) -> String {
+            alignStart(props) ? "left" : "center"
+        }
+    }
+
     private func button(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
         // A button with an icon or a subtitle is the Compose block's layout: glyph, then the
         // label over its subtitle. Emitted as a plain text node, both were dropped.
@@ -436,6 +449,12 @@ public final class DivCardRenderer {
         for key in ["font_size", "font_weight", "text_color", "text_alignment_horizontal", "max_lines", "line_height"] {
             if let value = props[key] { out.append((key, value)) }
         }
+        // The Compose block draws its label with `TextAlign.Center` and two lines; a DivKit text
+        // node defaults to left-aligned and unbounded, so a bare button read left-aligned.
+        if props["text_alignment_horizontal"] == nil {
+            out.append(("text_alignment_horizontal", .string(ButtonLayout.textAlignment(props))))
+        }
+        if props["max_lines"] == nil { out.append(("max_lines", .int(2))) }
         if let background = props["background_color"]?.stringOrNull, !background.isEmpty {
             out.append(("background", .array([.object([
                 ("type", .string("solid")),
@@ -457,6 +476,10 @@ public final class DivCardRenderer {
         let textColor = props["text_color"]?.stringOrNull ?? "#FFFFFF"
         let fontSize = props["font_size"]?.intOrNull ?? 14
         let weight = props["font_weight"]?.stringOrNull ?? "bold"
+        // The Compose block lays the glyph and its labels out with `Arrangement.Center` unless
+        // the card asks for a start alignment, and centres the labels inside their column.
+        let alignStart = ButtonLayout.alignStart(props)
+        let textAlign = ButtonLayout.textAlignment(props)
         var labels: [JsonValue] = [
             .object([
                 ("type", .string("text")),
@@ -464,6 +487,7 @@ public final class DivCardRenderer {
                 ("font_size", .int(fontSize)),
                 ("font_weight", .string(weight)),
                 ("text_color", .string(textColor)),
+                ("text_alignment_horizontal", .string(textAlign)),
                 ("max_lines", .int(1))
             ])
         ]
@@ -473,6 +497,7 @@ public final class DivCardRenderer {
                 ("text", .string(subtitle)),
                 ("font_size", .int(max(11, fontSize - 3))),
                 ("text_color", .string(textColor)),
+                ("text_alignment_horizontal", .string(textAlign)),
                 ("max_lines", .int(2))
             ]))
         }
@@ -481,23 +506,26 @@ public final class DivCardRenderer {
             row.append(.object([
                 ("type", .string("image")),
                 ("image_url", .string(icon)),
-                ("width", .object([("type", .string("fixed")), ("value", .int(20))])),
-                ("height", .object([("type", .string("fixed")), ("value", .int(20))])),
+                ("width", .object([("type", .string("fixed")), ("value", .int(18))])),
+                ("height", .object([("type", .string("fixed")), ("value", .int(18))])),
                 ("tint_color", .string(textColor)),
-                ("margins", .object([("right", .int(10))]))
+                ("margins", .object([("right", .int(8))]))
             ]))
         }
+        // `wrap_content`, not `match_parent`: a column that filled the row drew its label at the
+        // left edge, so the centred arrangement had nothing left to centre.
         row.append(.object([
             ("type", .string("container")),
             ("orientation", .string("vertical")),
-            ("width", .object([("type", .string("match_parent"))])),
+            ("width", .object([("type", .string("wrap_content"))])),
+            ("content_alignment_horizontal", .string(alignStart ? "start" : "center")),
             ("items", .array(labels))
         ]))
         var out = basePairs(node)
         out.append(("type", .string("container")))
         out.append(("orientation", .string("horizontal")))
         out.append(("content_alignment_vertical", .string("center")))
-        out.append(("content_alignment_horizontal", .string("center")))
+        out.append(("content_alignment_horizontal", .string(alignStart ? "start" : "center")))
         if props["paddings"] == nil, node["paddings"] == nil {
             out.append(("paddings", .object([
                 ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
