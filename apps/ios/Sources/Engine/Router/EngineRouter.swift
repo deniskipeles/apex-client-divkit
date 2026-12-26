@@ -263,16 +263,16 @@ public final class EngineRouter {
 
     private func emitResult(_ result: OpResult, payload: JsonValue) {
         let output = payload["output"]?.asDictionary
+        NSLog(
+            "ApexClient result: %@ -> %@",
+            result.shape,
+            (output?.keys.sorted() ?? []).joined(separator: ",")
+        )
         switch result {
         case let .rows(rows):
             let jsonArrayStr = JsonValue.array(rows.map { row in
                 .object(row.keys.sorted().map { ($0, row[$0]!) })
             }).serialized
-            NSLog(
-                "ApexClient rows: %d mapped %@",
-                rows.count,
-                (output?.keys.sorted() ?? []).joined(separator: ",")
-            )
 
             if let listVar = payload["json_list_var"]?.contentOrNull {
                 requireVar(listVar)
