@@ -204,18 +204,26 @@ final class CardContainerView: UIView {
         }
 
         // Horizontal row: fixed and intrinsic children keep their width, `match_parent`
-        // children share the leftover by weight.
-        var widths = children.map { child -> CGFloat in
+        // children share the leftover by weight. A wrapping child is measured against the space
+        // its later siblings will need, the way Compose measures a Row: measuring it against the
+        // whole row instead let a title run underneath the chip beside it.
+        let rowFixed = children.reduce(CGFloat(0)) { $0 + ($1.width.fixed ?? 0) }
+        let ideals = children.map { child -> CGFloat in
+            guard child.width == .wrapContent else { return 0 }
+            return child.view.sizeThatFits(
+                CGSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+            ).width
+        }
+        var widths = children.enumerated().map { index, child -> CGFloat in
             switch child.width {
             case let .fixed(value): return value
             case .matchParent: return 0
             case .wrapContent:
-                return min(
-                    child.view.sizeThatFits(
-                        CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
-                    ).width,
-                    contentWidth
-                )
+                let laterReserved = children.indices
+                    .filter { $0 > index && children[$0].width == .wrapContent }
+                    .reduce(CGFloat(0)) { $0 + ideals[$1] }
+                let available = max(0, contentWidth - spacingTotal - rowFixed - laterReserved)
+                return min(ideals[index], available)
             }
         }
         let flexible = children.indices.filter { children[$0].width == .matchParent }
