@@ -168,13 +168,31 @@ final class CardContainerView: UIView {
             let used = heights.reduce(0, +) + spacingTotal
 
             if apply {
-                var y = padding.top
-                for (index, child) in children.enumerated() {
-                    let childWidth: CGFloat
+                // A `wrap_content` child keeps its own width, the way Compose measures one:
+                // stretching it to the column made `content_alignment_horizontal` a no-op, so a
+                // centred pill's label sat at its left padding instead of the middle. A short
+                // label is also placed by its own alignment, not by the column's.
+                let widths = children.map { child -> CGFloat in
                     switch child.width {
-                    case let .fixed(value): childWidth = value
-                    case .matchParent, .wrapContent: childWidth = contentWidth
+                    case let .fixed(value): return value
+                    case .matchParent: return contentWidth
+                    case .wrapContent:
+                        let intrinsic = child.view.sizeThatFits(
+                            CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
+                        ).width
+                        return min(intrinsic, contentWidth)
                     }
+                }
+                var y = padding.top
+                if let contentHeight, contentHeight > used {
+                    switch verticalAlignment {
+                    case "center": y += (contentHeight - used) / 2
+                    case "end", "bottom": y += contentHeight - used
+                    default: break
+                    }
+                }
+                for (index, child) in children.enumerated() {
+                    let childWidth = widths[index]
                     let x: CGFloat
                     switch horizontalAlignment {
                     case "center": x = padding.left + (contentWidth - childWidth) / 2
