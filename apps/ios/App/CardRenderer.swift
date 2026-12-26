@@ -626,10 +626,15 @@ final class CardRenderer: NSObject {
         let height = dimension(node["height"])
         if let minHeight = node["min_height"]?.doubleOrNull { box.minHeight = CGFloat(minHeight) }
         // The wrapper takes the node's own width: a `match_parent` here made every label in a
-        // horizontal row claim the full row and pushed its sibling off screen.
+        // horizontal row claim the full row and pushed its sibling off screen. A `custom` block
+        // is the exception — Compose lays every block out at the width it is given, so a button
+        // that authors no width fills its column on Android; shrinking it here drew the hub's
+        // primary actions and the catalog rows as narrow pills beside a wide Android button.
+        let authoredWidth = dimension(node["width"])
+        let fills = node["type"]?.stringOrNull == "custom" && node["width"] == nil
         box.children = [.init(
             view: content,
-            width: dimension(node["width"]),
+            width: fills ? .matchParent : authoredWidth,
             height: height == .wrapContent && box.minHeight == 0 ? .wrapContent : .matchParent,
             weight: 1
         )]
