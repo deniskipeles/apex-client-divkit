@@ -96,6 +96,41 @@ final class HostRenderTests: XCTestCase {
 
     /// The hub splices the bundle's tool catalogue into the flagged container, so every tool card
     /// is reachable from the landing screen (Android's `DemoCardRepository.hubCard` does the same).
+    /// The catalog panel is built at render time, so it never passes through the bundle
+    /// normaliser: it must ship DivKit's expanded dialect (`background` + row margins) or DivKit
+    /// paints no panel while the rows keep their own colour.
+    /// The tab bar's chrome is card data. It used to be painted from the shell palette, so the
+    /// motorbike hub's white bar with green tabs rendered in the launcher's lavender.
+    func testNavStyleComesFromTheCard() throws {
+        let session = try session(for: "motorbike")
+        let style = session.renderer.tabStyle
+        XCTAssertEqual(style.background, "#FFFFFF")
+        XCTAssertEqual(style.active, "#059669")
+        XCTAssertEqual(style.inactive, "#64748B")
+        XCTAssertEqual(style.indicator, "#ECFDF5")
+        XCTAssertEqual(style.labelSize, 11)
+    }
+
+    func testCatalogPanelUsesTheExpandedDialect() throws {
+        let session = try session(for: "acme-pos")
+        let document = session.render().document
+        guard let panel = Self.containers(in: document).first(where: { container in
+            (container["items"]?.arrayValue ?? []).contains {
+                $0["custom_type"]?.stringOrNull == "button"
+            }
+        }) else {
+            return XCTFail("the hub has no catalog container")
+        }
+        XCTAssertNil(panel["background_color"])
+        XCTAssertNil(panel["item_spacing"])
+        XCTAssertEqual(panel["background"]?.arrayValue?.first?["color"]?.stringOrNull, "#FFFFFF")
+        let items = panel["items"]?.arrayValue ?? []
+        XCTAssertGreaterThan(items.count, 2)
+        for item in items.dropFirst() {
+            XCTAssertEqual(item["margins"]?["top"]?.intOrNull, 12, "row has no 12pt gap")
+        }
+    }
+
     func testHubSplicesTheToolCatalog() throws {
         for slug in Self.slugs {
             let session = try session(for: slug)

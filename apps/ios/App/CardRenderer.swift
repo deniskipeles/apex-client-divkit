@@ -311,7 +311,18 @@ final class CardContainerView: UIView {
         let used = heights.max() ?? 0
 
         if apply {
+            // A row narrower than the space it has is still placed by its own alignment:
+            // the motorbike hub's Record Trip/Log Expense pills and the acme tiles centre
+            // their glyph-and-label group, which Compose does with `horizontalArrangement`.
+            let group = widths.reduce(0, +) + spacingTotal
             var x = padding.left
+            if group < contentWidth {
+                switch horizontalAlignment {
+                case "center": x += (contentWidth - group) / 2
+                case "end": x += contentWidth - group
+                default: break
+                }
+            }
             for (index, child) in children.enumerated() {
                 let y: CGFloat
                 switch verticalAlignment {

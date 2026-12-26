@@ -190,11 +190,26 @@ final class WorkspaceViewController: UIViewController {
         tabsBar.isHidden = false
         // The card scrolls above the bar, so the last row is never hidden behind it.
         scrollBottom?.constant = -(48 + 12)
+        // The bar's chrome is card data (`sdui_nav` custom_props), never the shell palette: a
+        // workspace that authored a white bar with green tabs rendered in the launcher's lavender.
+        let style = session.renderer.tabStyle
+        let tabVariables = session.variableSnapshot().merging(cardVariables) { _, new in new }
+        let resolved = { (value: String, fallback: UIColor) -> UIColor in
+            UIColor.fromCard(DivExpression.resolve(value, variables: tabVariables), fallback: fallback)
+        }
+        tabsBar.backgroundColor = resolved(style.background, Palette.canvasOnSurface)
+        let active = resolved(style.active, Palette.primary)
+        let inactive = resolved(style.inactive, Palette.canvasOnSurfaceVariant)
+        let indicator = resolved(style.indicator, UIColor(rgb: 0xE2E8F0))
         for tab in items {
             let button = WorkspaceTabButton(
                 label: tab.label,
                 symbol: tab.icon.isEmpty ? nil : IconSymbols.image(for: tab.icon, pointSize: 18),
-                active: tab.id == pageId
+                active: tab.id == pageId,
+                activeColor: active,
+                inactiveColor: inactive,
+                indicatorColor: indicator,
+                labelSize: style.labelSize > 0 ? CGFloat(style.labelSize) : 11
             )
             button.accessibilityIdentifier = "workspace_tab_\(tab.id)"
             button.isAccessibilityElement = true
@@ -720,11 +735,24 @@ final class WorkspaceTabButton: UIControl {
     private let label = UILabel()
     private var isActive = false
 
-    init(label text: String, symbol: UIImage?, active: Bool) {
+    private let activeColor: UIColor
+    private let inactiveColor: UIColor
+
+    init(
+        label text: String,
+        symbol: UIImage?,
+        active: Bool,
+        activeColor: UIColor,
+        inactiveColor: UIColor,
+        indicatorColor: UIColor,
+        labelSize: CGFloat
+    ) {
+        self.activeColor = activeColor
+        self.inactiveColor = inactiveColor
         super.init(frame: .zero)
         isActive = active
         pill.layer.cornerRadius = 12
-        pill.backgroundColor = UIColor(rgb: 0xE2E8F0)
+        pill.backgroundColor = indicatorColor
         pill.translatesAutoresizingMaskIntoConstraints = false
         addSubview(pill)
 
@@ -734,7 +762,7 @@ final class WorkspaceTabButton: UIControl {
         addSubview(icon)
 
         label.text = text
-        label.font = Palette.font(11, active ? .semibold : .regular)
+        label.font = Palette.font(labelSize, active ? .semibold : .regular)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.8
@@ -766,7 +794,7 @@ final class WorkspaceTabButton: UIControl {
 
     private func applyColors() {
         pill.isHidden = !isActive
-        icon.tintColor = isActive ? Palette.primary : Palette.canvasOnSurfaceVariant
-        label.textColor = isActive ? UIColor(rgb: 0x0F172A) : Palette.canvasOnSurfaceVariant
+        icon.tintColor = isActive ? activeColor : inactiveColor
+        label.textColor = isActive ? activeColor : inactiveColor
     }
 }

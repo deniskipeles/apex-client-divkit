@@ -282,9 +282,17 @@ object DemoCardRepository {
         return buildJsonObject {
             put("type", "container")
             put("orientation", "vertical")
-            put("item_spacing", 12)
-            put("background_color", "#FFFFFF")
-            put("corner_radius", 16)
+            // DivKit 33 knows no `background_color`, `corner_radius` or `item_spacing`
+            // shorthand. A container built here never passes through the bundle normaliser, so
+            // it must ship the expanded form the shipped cards use: without it DivKit drops the
+            // panel while the Compose blocks still paint their own rows, and the header ends up
+            // as dark text on the dark canvas.
+            putJsonArray("background") {
+                addJsonObject {
+                    put("type", "solid")
+                    put("color", "#FFFFFF")
+                }
+            }
             putJsonObject("paddings") {
                 put("left", 20); put("right", 20); put("top", 20); put("bottom", 20)
             }
@@ -308,6 +316,7 @@ object DemoCardRepository {
                     put("text", catalog["subtitle"]?.jsonPrimitive?.contentOrNull ?: "")
                     put("font_size", 13)
                     put("text_color", "#6B7280")
+                    putJsonObject("margins") { put("top", 12) }
                 }
                 entries.forEach { entryEl ->
                     val entry = entryEl.jsonObject
@@ -318,6 +327,7 @@ object DemoCardRepository {
                         put("type", "custom")
                         put("custom_type", "button")
                         put("id", "nav_$file")
+                        putJsonObject("margins") { put("top", 12) }
                         putJsonObject("paddings") {
                             put("left", 16); put("right", 16); put("top", 14); put("bottom", 14)
                         }

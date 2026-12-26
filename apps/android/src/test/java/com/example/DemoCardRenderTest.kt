@@ -117,6 +117,43 @@ class DemoCardRenderTest {
         return count
     }
 
+    /**
+     * The catalog panel is built at runtime, so it never passes through the bundle normaliser.
+     * DivKit 33 has no `background_color` / `item_spacing` shorthand: a container that ships
+     * them renders as dark canvas with dark header text while its Compose rows still paint.
+     */
+    @Test
+    fun catalogPanelUsesTheExpandedDivKitDialect() {
+        val hub = DemoCardRepository.hubCard(spec)
+        assertTrue("no hub card built from the bundle", hub != null)
+        var panel: JsonObject? = null
+        fun walk(node: JsonElement) {
+            if (node is JsonObject) {
+                val items = (node["items"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
+                if (items.any { it["custom_type"]?.jsonPrimitive?.contentOrNull == "button" }) panel = node
+                node.values.forEach(::walk)
+            } else if (node is JsonArray) {
+                node.forEach(::walk)
+            }
+        }
+        walk(hub!!)
+
+        val container = panel ?: error("the hub has no catalog container")
+        assertEquals(null, container["background_color"])
+        assertEquals(null, container["item_spacing"])
+        val solid = container["background"]?.jsonArray?.first()?.jsonObject
+        assertEquals("#FFFFFF", solid?.get("color")?.jsonPrimitive?.contentOrNull)
+        val items = container["items"]!!.jsonArray
+        assertTrue("catalog has no rows", items.size > 2)
+        for (item in items.drop(1)) {
+            assertEquals(
+                "row has no 12pt gap: DivKit drops `item_spacing`",
+                12,
+                (item as JsonObject)["margins"]?.jsonObject?.get("top")?.jsonPrimitive?.contentOrNull?.toInt()
+            )
+        }
+    }
+
     @Test
     fun everyToolCardRendersThroughDivKit() {
         val cards = DemoCardRepository.toolCards(spec)

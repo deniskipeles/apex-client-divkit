@@ -24,6 +24,32 @@ public struct WorkspaceTab: Sendable, Equatable {
     }
 }
 
+/// The `sdui_nav` tab bar's chrome, which is card data: `custom_props` on the nav block carries
+/// `background_color`, `tab_active_color`, `tab_inactive_color`, `tab_indicator_color` and
+/// `tab_label_size`. The values are raw card strings (they may be `@{…}`), so the host resolves
+/// and parses them the way it does every other colour prop.
+public struct WorkspaceTabStyle: Sendable, Equatable {
+    public var background: String
+    public var active: String
+    public var inactive: String
+    public var indicator: String
+    public var labelSize: Double
+
+    public init(
+        background: String = "",
+        active: String = "",
+        inactive: String = "",
+        indicator: String = "",
+        labelSize: Double = 0
+    ) {
+        self.background = background
+        self.active = active
+        self.inactive = inactive
+        self.indicator = indicator
+        self.labelSize = labelSize
+    }
+}
+
 /// A `bottom_sheet` block lifted out of the page. The host presents it while `isVisible`.
 public struct WorkspaceSheet: Sendable, Equatable {
     public let id: String
@@ -88,6 +114,7 @@ public final class DivCardRenderer {
     public let workspaceId: String
     public let pages: [WorkspacePage]
     public let tabs: [WorkspaceTab]
+    public let tabStyle: WorkspaceTabStyle
     public let initialPage: String
     public let declaredVariables: [String: String]
 
@@ -99,6 +126,7 @@ public final class DivCardRenderer {
         let extracted = DivCardRenderer.extractPages(hub: bundle.hub)
         pages = extracted.pages
         tabs = extracted.tabs
+        tabStyle = extracted.style
         initialPage = extracted.initial
         declaredVariables = DivCardRenderer.declaredVariables(hub: bundle.hub)
         hubTimers = bundle.hub["card"]?["timers"]
@@ -153,7 +181,8 @@ public final class DivCardRenderer {
                 ("type", .string("text")),
                 ("text", catalog["subtitle"] ?? .string("")),
                 ("font_size", .int(13)),
-                ("text_color", .string("#6B7280"))
+                ("text_color", .string("#6B7280")),
+                ("margins", .object([("top", .int(12))]))
             ])
         ]
         for entry in entries {
@@ -172,6 +201,7 @@ public final class DivCardRenderer {
                 ("type", .string("custom")),
                 ("custom_type", .string("button")),
                 ("id", .string("nav_\(file)")),
+                ("margins", .object([("top", .int(12))])),
                 ("paddings", .object([
                     ("left", .int(16)), ("right", .int(16)),
                     ("top", .int(14)), ("bottom", .int(14))
@@ -187,12 +217,16 @@ public final class DivCardRenderer {
                 ("custom_props", .object(props))
             ]))
         }
+        // DivKit 33 has no `background_color`, `corner_radius` or `item_spacing` shorthand, and
+        // this container is built at render time so it never passes through the bundle
+        // normaliser. Ship the expanded form the shipped cards use, exactly like Android's
+        // `DemoCardRepository.catalogContainer`.
         return .object([
             ("type", .string("container")),
             ("orientation", .string("vertical")),
-            ("item_spacing", .int(12)),
-            ("background_color", .string("#FFFFFF")),
-            ("corner_radius", .int(16)),
+            ("background", .array([
+                .object([("type", .string("solid")), ("color", .string("#FFFFFF"))])
+            ])),
             ("paddings", .object([
                 ("left", .int(20)), ("right", .int(20)),
                 ("top", .int(20)), ("bottom", .int(20))
@@ -249,17 +283,19 @@ public final class DivCardRenderer {
 
     // MARK: - Page extraction
 
-    private static func extractPages(hub: JsonValue) -> (pages: [WorkspacePage], tabs: [WorkspaceTab], initial: String) {
+    private static func extractPages(
+        hub: JsonValue
+    ) -> (pages: [WorkspacePage], tabs: [WorkspaceTab], initial: String, style: WorkspaceTabStyle) {
         let firstStateDiv = hub["card"]?["states"]?.arrayValue?.first?["div"]
         guard let div = firstStateDiv else {
-            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
+            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub", WorkspaceTabStyle())
         }
         // The bundle nests the nav inside the page container (`div.items[0]`), and a page wrapper
         // is not the nav itself. Looking only at `div` made every bundle look like one page called
         // "hub", so a workspace with `owner_pos` / `owner_inventory` / `owner_sales` rendered a
         // single page and its own tabs never appeared.
         guard let nav = findNav(div) else {
-            return ([WorkspacePage(id: "hub", body: div)], [], "hub")
+            return ([WorkspacePage(id: "hub", body: div)], [], "hub", WorkspaceTabStyle())
         }
         let props = nav["custom_props"] ?? .object([])
         // A sheet is a sibling of the nav in the page container (`items[1]`), not part of a page
@@ -284,10 +320,17 @@ public final class DivCardRenderer {
         let initial = props["initial"]?.stringOrNull
             ?? pages.first?.id
             ?? "hub"
+        let style = WorkspaceTabStyle(
+            background: props["background_color"]?.stringOrNull ?? "",
+            active: props["tab_active_color"]?.stringOrNull ?? "",
+            inactive: props["tab_inactive_color"]?.stringOrNull ?? "",
+            indicator: props["tab_indicator_color"]?.stringOrNull ?? "",
+            labelSize: props["tab_label_size"]?.doubleOrNull ?? 0
+        )
         if pages.isEmpty {
-            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
+            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub", style)
         }
-        return (pages, tabs, initial)
+        return (pages, tabs, initial, style)
     }
 
     /// A page card with the page container's non-nav children (sheets) appended.
