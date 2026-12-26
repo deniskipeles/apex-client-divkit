@@ -216,7 +216,9 @@ def fetch(
     for side in SIDES:
         if only and side != only:
             continue
-        if side == "android":
+        # The committed baseline is the default Android reference; `--capture-android` downloads
+        # the run's own frames instead, which is the only way a new scenario's frames arrive.
+        if side == "android" and use_baseline:
             continue
         try:
             result = fetch_side(side, branch=branch, run_id=run_id, dump=dump)
