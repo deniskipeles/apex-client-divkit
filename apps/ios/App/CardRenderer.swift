@@ -272,17 +272,24 @@ final class CardContainerView: UIView {
                 CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
             ).width
         }
-        var widths = children.enumerated().map { index, child -> CGFloat in
+        var widths = children.map { child -> CGFloat in
             switch child.width {
             case let .fixed(value): return value
-            case .matchParent: return 0
-            case .wrapContent:
-                let laterReserved = children.indices
-                    .filter { $0 > index && children[$0].width == .wrapContent }
-                    .reduce(CGFloat(0)) { $0 + ideals[$1] }
-                let available = max(0, contentWidth - spacingTotal - rowFixed - laterReserved)
-                return min(ideals[index], available)
+            case .matchParent, .wrapContent: return 0
             }
+        }
+        // Wrapping children are measured in order against a running budget, the way a Compose
+        // Row measures them. Judging each one only against the space its *later* siblings want
+        // let a title and the chip beside it each take the whole row, so the row grew past the
+        // card and the hub's title ran under `Mode: HYBRID`.
+        var remaining = max(0, contentWidth - spacingTotal - rowFixed)
+        for index in children.indices where children[index].width == .wrapContent {
+            let laterReserved = children.indices
+                .filter { $0 > index && children[$0].width == .wrapContent }
+                .reduce(CGFloat(0)) { $0 + ideals[$1] }
+            let width = min(ideals[index], max(0, remaining - laterReserved))
+            widths[index] = width
+            remaining -= width
         }
         let flexible = children.indices.filter { children[$0].width == .matchParent }
         if !flexible.isEmpty {
