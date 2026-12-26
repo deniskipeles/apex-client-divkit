@@ -8,6 +8,7 @@ import {
   expression,
   matchParent,
   weighted,
+  wrapContent,
 } from '@divkitframework/jsonbuilder'
 import { navPush } from '../../../core/kit/actions.ts'
 import { container, headerBar, icon, kpiCard, listBlock, refreshAllActionSet, setVar, statusBadge } from './shared.ts'
@@ -87,6 +88,9 @@ const recentTxRow = container({
   ],
 })
 
+// The label is `wrap_content`, which is what makes `content_alignment_horizontal: center`
+// mean anything: DivKit aligns what is left over after the children are measured, and a text
+// node that fills the row leaves none, so the shortcut's glyph and label sat at the left edge.
 const quickShortcut = (label: string, iconName: string, actions: any[]) =>
   container({
     orientation: 'horizontal',
@@ -99,7 +103,14 @@ const quickShortcut = (label: string, iconName: string, actions: any[]) =>
     actions,
     items: [
       icon(iconName, '#064E3B', 16, { right: 6 }),
-      new DivText({ text: label, font_size: 12, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
+      new DivText({
+        text: label,
+        font_size: 12,
+        font_weight: 'bold',
+        text_color: '#0F172A',
+        max_lines: 1,
+        width: wrapContent(),
+      }),
     ],
   })
 

@@ -525,7 +525,10 @@
                   "font_weight": "bold",
                   "max_lines": 1,
                   "text": "Reports & CSV",
-                  "text_color": "#0F172A"
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
                 }
               ],
               "orientation": "horizontal",
@@ -1670,7 +1673,10 @@
                   "font_weight": "bold",
                   "max_lines": 1,
                   "text": "Refresh Ledger",
-                  "text_color": "#0F172A"
+                  "text_color": "#0F172A",
+                  "width": {
+                    "type": "wrap_content"
+                  }
                 }
               ],
               "orientation": "horizontal",

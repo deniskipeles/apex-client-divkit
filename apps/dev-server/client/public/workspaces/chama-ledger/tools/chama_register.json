@@ -2702,7 +2702,10 @@
                       "font_size": 12,
                       "font_weight": "bold",
                       "text": "@{chama.contrib_photo == '' ? 'Attach Proof / Receipt Photo' : 'Photo Attached ✓'}",
-                      "text_color": "#2563EB"
+                      "text_color": "#2563EB",
+                      "width": {
+                        "type": "wrap_content"
+                      }
                     }
                   ],
                   "margins": {

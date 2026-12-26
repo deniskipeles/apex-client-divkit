@@ -10,6 +10,7 @@ import {
   expression,
   matchParent,
   weighted,
+  wrapContent,
 } from '@divkitframework/jsonbuilder'
 import {
   auditAction,
@@ -303,6 +304,7 @@ const contribModalLayer = container({
               font_size: 12,
               font_weight: 'bold',
               text_color: '#2563EB',
+              width: wrapContent(),
             }),
           ],
         }),

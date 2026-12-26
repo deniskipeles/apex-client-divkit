@@ -10,6 +10,7 @@ import {
   expression,
   matchParent,
   weighted,
+  wrapContent,
 } from '@divkitframework/jsonbuilder'
 import { transactionsListQuery, transactionsSearchQuery } from '../queries.ts'
 import {
@@ -296,6 +297,7 @@ const addTxModalLayer = container({
               font_size: 12,
               font_weight: 'bold',
               text_color: '#2563EB',
+              width: wrapContent(),
             }),
           ],
         }),

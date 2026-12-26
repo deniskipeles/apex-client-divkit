@@ -2373,7 +2373,10 @@
                                   "font_weight": "bold",
                                   "max_lines": 1,
                                   "text": "Reports & CSV",
-                                  "text_color": "#0F172A"
+                                  "text_color": "#0F172A",
+                                  "width": {
+                                    "type": "wrap_content"
+                                  }
                                 }
                               ],
                               "orientation": "horizontal",
@@ -3518,7 +3521,10 @@
                                   "font_weight": "bold",
                                   "max_lines": 1,
                                   "text": "Refresh Ledger",
-                                  "text_color": "#0F172A"
+                                  "text_color": "#0F172A",
+                                  "width": {
+                                    "type": "wrap_content"
+                                  }
                                 }
                               ],
                               "orientation": "horizontal",
@@ -9710,7 +9716,10 @@
                                       "font_size": 12,
                                       "font_weight": "bold",
                                       "text": "@{chama.contrib_photo == '' ? 'Attach Proof / Receipt Photo' : 'Photo Attached ✓'}",
-                                      "text_color": "#2563EB"
+                                      "text_color": "#2563EB",
+                                      "width": {
+                                        "type": "wrap_content"
+                                      }
                                     }
                                   ],
                                   "margins": {
@@ -20469,7 +20478,10 @@
                                       "font_size": 12,
                                       "font_weight": "bold",
                                       "text": "@{chama.new_tx_photo == '' ? 'Attach Proof Photo' : 'Photo Attached ✓'}",
-                                      "text_color": "#2563EB"
+                                      "text_color": "#2563EB",
+                                      "width": {
+                                        "type": "wrap_content"
+                                      }
                                     }
                                   ],
                                   "margins": {

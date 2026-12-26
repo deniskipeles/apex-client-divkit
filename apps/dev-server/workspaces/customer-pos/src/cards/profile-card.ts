@@ -13,6 +13,7 @@ import {
   expression,
   matchParent,
   weighted,
+  wrapContent,
 } from '@divkitframework/jsonbuilder'
 import { bottomSheet } from '../../../core/kit/custom.ts'
 import { container, formInput, headerBar, icon, refreshProfileAction, setVar } from './shared.ts'
@@ -293,7 +294,7 @@ const mainProfileLayer = container({
               actions: openEditActions,
               items: [
                 icon('edit', '#0F172A', 16, { right: 6 }),
-                new DivText({ text: 'Edit Profile', font_size: 13, font_weight: 'bold', text_color: '#0F172A' }),
+                new DivText({ text: 'Edit Profile', font_size: 13, font_weight: 'bold', text_color: '#0F172A', width: wrapContent() }),
               ],
             }),
             container({
@@ -307,7 +308,7 @@ const mainProfileLayer = container({
               actions: shareProfileActions,
               items: [
                 icon('qr', '#FFFFFF', 18, { right: 6 }),
-                new DivText({ text: 'Share Profile (QR)', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF' }),
+                new DivText({ text: 'Share Profile (QR)', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', width: wrapContent() }),
               ],
             }),
           ],

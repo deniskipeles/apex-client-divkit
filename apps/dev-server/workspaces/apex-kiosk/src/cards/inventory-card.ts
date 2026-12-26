@@ -10,6 +10,7 @@ import {
   expression,
   matchParent,
   weighted,
+  wrapContent,
 } from '@divkitframework/jsonbuilder'
 import {
   inventoryByStock,
@@ -442,7 +443,7 @@ const addItemModalLayer = container({
               ],
               items: [
                 new DivImage({ image_url: 'icons://native/photo', tint_color: '#2563EB', width: { type: 'fixed', value: 20 }, height: { type: 'fixed', value: 20 }, margins: { right: 8 } }),
-                new DivText({ text: 'Choose Image', font_size: 13, font_weight: 'bold', text_color: '#2563EB' }),
+                new DivText({ text: 'Choose Image', font_size: 13, font_weight: 'bold', text_color: '#2563EB', width: wrapContent() }),
               ],
             }),
           ],

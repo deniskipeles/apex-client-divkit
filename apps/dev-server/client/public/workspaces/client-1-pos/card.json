@@ -8423,7 +8423,10 @@
                                               "font_size": 13,
                                               "font_weight": "bold",
                                               "text": "Choose Image",
-                                              "text_color": "#2563EB"
+                                              "text_color": "#2563EB",
+                                              "width": {
+                                                "type": "wrap_content"
+                                              }
                                             }
                                           ],
                                           "orientation": "horizontal",

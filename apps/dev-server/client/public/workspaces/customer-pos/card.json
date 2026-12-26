@@ -4618,7 +4618,10 @@
                                       "font_size": 13,
                                       "font_weight": "bold",
                                       "text": "Edit Profile",
-                                      "text_color": "#0F172A"
+                                      "text_color": "#0F172A",
+                                      "width": {
+                                        "type": "wrap_content"
+                                      }
                                     }
                                   ],
                                   "margins": {
@@ -4977,7 +4980,10 @@
                                       "font_size": 13,
                                       "font_weight": "bold",
                                       "text": "Share Profile (QR)",
-                                      "text_color": "#FFFFFF"
+                                      "text_color": "#FFFFFF",
+                                      "width": {
+                                        "type": "wrap_content"
+                                      }
                                     }
                                   ],
                                   "orientation": "horizontal",
