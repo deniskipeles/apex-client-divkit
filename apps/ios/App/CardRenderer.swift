@@ -211,7 +211,7 @@ final class CardContainerView: UIView {
         let ideals = children.map { child -> CGFloat in
             guard child.width == .wrapContent else { return 0 }
             return child.view.sizeThatFits(
-                CGSize(width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
+                CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
             ).width
         }
         var widths = children.enumerated().map { index, child -> CGFloat in

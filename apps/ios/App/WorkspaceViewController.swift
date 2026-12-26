@@ -270,7 +270,11 @@ final class WorkspaceViewController: UIViewController {
         guard let body else { return }
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         guard width > 0 else { return }
-        let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let measured = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        // A card fills its viewport, as it does on Android: sized to its content alone, the page
+        // surface stopped at the last row and the root's dark background showed below it.
+        let viewport = max(0, scroll.bounds.height - cardHeaderHeight)
+        let height = max(measured, viewport)
         cardHeader.frame = CGRect(x: 0, y: 0, width: width, height: cardHeaderHeight)
         body.frame = CGRect(x: 0, y: cardHeaderHeight, width: width, height: height)
         scroll.contentSize = CGSize(width: width, height: height + cardHeaderHeight)

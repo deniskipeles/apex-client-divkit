@@ -55,6 +55,7 @@ enum IconSymbols {
         "numbers": "number.square.fill",
         "palette": "paintpalette.fill",
         "phone": "iphone",
+        "printer": "printer.fill",
         "public": "globe",
         "query_stats": "chart.line.uptrend.xyaxis",
         "receipt_short": "doc.text.fill",
