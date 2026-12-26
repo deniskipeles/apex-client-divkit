@@ -261,6 +261,29 @@ final class HostRenderTests: XCTestCase {
         return out
     }
 
+    /// `item.total` is a prefix of `item.total_display`, and the row template is substituted
+    /// field by field; whichever name a dictionary yielded first won, so the receipt list drew
+    /// its amounts on one run and `KES` alone on the next.
+    func testRowSubstitutionPrefersTheLongestFieldName() {
+        let row: [String: JsonValue] = [
+            ("total", .double(12.4)),
+            ("total_display", .string("12.40")),
+            ("order_id", .string("1"))
+        ]
+        XCTAssertEqual(
+            RowSubstitution.substitute("KES @{item.total_display}", row: row),
+            "KES @{'12.40'}"
+        )
+        XCTAssertEqual(
+            RowSubstitution.substitute("KES @{item.total}", row: row),
+            "KES @{12.4}"
+        )
+        XCTAssertEqual(
+            RowSubstitution.substitute("Order #@{item.order_id}", row: row),
+            "Order #@{'1'}"
+        )
+    }
+
     private static let nonNodeKeys: Set<String> = [
         "variables", "width", "height", "background", "border", "margins", "paddings",
         "action", "actions", "typed", "payload", "options", "select", "filter", "output",

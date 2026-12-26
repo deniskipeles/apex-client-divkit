@@ -781,13 +781,34 @@ enum RowSubstitution {
             return row[String(text[fieldRange])]?.contentOrNull ?? ""
         }
 
+        // Token-wise, not field-wise: `item.total` is a prefix of `item.total_display`, and a
+        // dictionary-order replacement turned the display string into `12.4_display`, which the
+        // evaluator read as nothing. Which field won depended on the row's hash order, so the
+        // same card drew its amounts on one run and dropped them on the next.
         var out = text
-        for (field, value) in row {
+        for (field, value) in row.sorted(by: { $0.key.count > $1.key.count }) {
             let literal = expressionLiteral(value)
             for token in ["item.\(field)", "item['\(field)']", "item[\"\(field)\"]"] {
-                out = out.replacingOccurrences(of: token, with: literal)
+                out = RowSubstitution.replace(token, in: out, with: literal)
             }
         }
+        return out
+    }
+
+    /// Replaces `token` only where the name after it ends — never inside a longer one.
+    private static func replace(_ token: String, in text: String, with literal: String) -> String {
+        guard !token.isEmpty else { return text }
+        var out = ""
+        var index = text.startIndex
+        while let range = text.range(of: token, range: index..<text.endIndex) {
+            out += text[index..<range.lowerBound]
+            let after = range.upperBound
+            let endsName = after == text.endIndex
+                || !(text[after].isLetter || text[after].isNumber || text[after] == "_")
+            out += endsName ? literal : String(text[range])
+            index = after
+        }
+        out += text[index...]
         return out
     }
 
