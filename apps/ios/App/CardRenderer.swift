@@ -342,17 +342,22 @@ final class CardRenderer: NSObject {
         }
     }
 
-    /// `search_input` writes every keystroke to its variable and runs `on_search` on return.
+    /// `search_input` writes every keystroke to its variable and runs `on_search` — after
+    /// `debounce_ms` of quiet, and on return — the way the Android block does. Firing only on
+    /// return left a typed filter inert until the keyboard's Search key was pressed.
     private func searchInput(_ props: JsonValue, _ node: JsonValue) -> UIView {
-        let field = UITextField()
-        field.placeholder = DivExpression.resolve(props["placeholder"]?.stringOrNull ?? "", variables: variables)
+        let field = SearchField()
+        let placeholder = DivExpression.resolve(props["placeholder"]?.stringOrNull ?? "", variables: variables)
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: UIColor(rgb: 0x94A3B8)]
+        )
         field.text = DivExpression.resolve(
             props["variable"]?.stringOrNull.flatMap { variables[$0] } ?? "",
             variables: variables
         )
-        field.textColor = cardColor(props["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
+        field.textColor = cardColor(props["text_color"]?.stringOrNull, fallback: UIColor(rgb: 0x0F172A))
         field.font = UIFont.systemFont(ofSize: CGFloat(props["font_size"]?.doubleOrNull ?? 15))
-        field.borderStyle = .roundedRect
         field.returnKeyType = .search
         field.clearButtonMode = .whileEditing
         if let variable = props["variable"]?.stringOrNull {
@@ -363,6 +368,8 @@ final class CardRenderer: NSObject {
             let submitter = SearchSubmit.target(for: self, actions: search)
             searchSubmitter = submitter
             field.addTarget(submitter, action: #selector(SearchSubmit.fire), for: .editingDidEndOnExit)
+            field.addTarget(submitter, action: #selector(SearchSubmit.schedule), for: .editingChanged)
+            submitter.debounce = Double(props["debounce_ms"]?.doubleOrNull ?? 0) / 1000
         }
         return decorate(field, node)
     }
@@ -664,6 +671,48 @@ private final class CardTapGesture: UITapGestureRecognizer {
 }
 
 
+/// Android's `search_input` block: a 44 dp white box, a hairline border, a magnifier and an
+/// inset text area. The system `roundedRect` field was a grey box the card did not author.
+final class SearchField: UITextField {
+    private static let inset = UIEdgeInsets(top: 0, left: 34, bottom: 0, right: 10)
+    private let glass = UIImageView()
+
+    init() {
+        super.init(frame: .zero)
+        borderStyle = .none
+        backgroundColor = .white
+        layer.cornerRadius = 10
+        layer.borderWidth = 1
+        layer.borderColor = UIColor(rgb: 0xE2E8F0).cgColor
+        glass.image = IconSymbols.image(for: "search", pointSize: 16)?.withRenderingMode(.alwaysTemplate)
+        glass.tintColor = UIColor(rgb: 0x94A3B8)
+        glass.contentMode = .scaleAspectFit
+        addSubview(glass)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: 44)
+    }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        var out = super.sizeThatFits(size)
+        out.height = 44
+        return out
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        glass.frame = CGRect(x: 12, y: (bounds.height - 18) / 2, width: 18, height: 18)
+    }
+
+    override func textRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: SearchField.inset) }
+    override func editingRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: SearchField.inset) }
+    override func placeholderRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: SearchField.inset) }
+}
+
 /// Fires a `search_input`'s `on_search` actions when the keyboard's return key is pressed.
 private final class SearchSubmit: NSObject {
     private let actions: JsonValue
@@ -678,7 +727,20 @@ private final class SearchSubmit: NSObject {
         SearchSubmit(actions: actions, renderer: renderer)
     }
 
+    /// `debounce_ms`: the Android block searches once the typing pauses, not on every keystroke.
+    var debounce: TimeInterval = 0
+    private var pending: DispatchWorkItem?
+
+    @objc func schedule() {
+        pending?.cancel()
+        guard debounce > 0 else { return }
+        let item = DispatchWorkItem { [weak self] in self?.fire() }
+        pending = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + debounce, execute: item)
+    }
+
     @objc func fire() {
+        pending?.cancel()
         renderer?.perform(actions)
     }
 }
