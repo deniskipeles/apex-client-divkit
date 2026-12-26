@@ -109,6 +109,11 @@ public struct DivCardRenderResult: Sendable {
 /// between, list rows are expanded from their `data_var`, buttons become tappable text nodes,
 /// sheets are lifted to the host, and charts become text bars. Nothing here is workspace
 /// specific, so any bundle renders.
+/// `{"type":"match_parent"}` shared by the transforms that mirror a Compose block's fill width.
+extension JsonValue {
+    static let matchParentSize: JsonValue = .object([("type", .string("match_parent"))])
+}
+
 public final class DivCardRenderer {
     public let bundle: WorkspaceBundle
     public let workspaceId: String
@@ -485,6 +490,10 @@ public final class DivCardRenderer {
                 ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
             ])))
         }
+        // The Compose block is laid out at the width its column gives it, so a button that
+        // authors no width fills its parent. A wrap_content node drew the hub's primary actions
+        // as narrow pills beside Android's full-width buttons.
+        if node["width"] == nil { out.append(("width", JsonValue.matchParentSize)) }
         if node["min_height"] == nil { out.append(("min_height", .int(48))) }
         if props["text_color"] == nil { out.append(("text_color", .string("#FFFFFF"))) }
         if props["font_size"] == nil { out.append(("font_size", .int(14))) }
@@ -569,6 +578,7 @@ public final class DivCardRenderer {
         out.append(("orientation", .string("horizontal")))
         out.append(("content_alignment_vertical", .string("center")))
         out.append(("content_alignment_horizontal", .string(alignStart ? "start" : "center")))
+        if node["width"] == nil { out.append(("width", JsonValue.matchParentSize)) }
         if props["paddings"] == nil, node["paddings"] == nil {
             out.append(("paddings", .object([
                 ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
