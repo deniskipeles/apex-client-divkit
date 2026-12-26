@@ -198,9 +198,12 @@ final class WorkspaceViewController: UIViewController {
             UIColor.fromCard(DivExpression.resolve(value, variables: tabVariables), fallback: fallback)
         }
         tabsBar.backgroundColor = resolved(style.background, Palette.canvasOnSurface)
-        let active = resolved(style.active, Palette.primary)
-        let inactive = resolved(style.inactive, Palette.canvasOnSurfaceVariant)
-        let indicator = resolved(style.indicator, UIColor(rgb: 0xE2E8F0))
+        // With no card chrome the bar takes the shell's Material roles, which is what Android's
+        // `sdui_nav` default does: onSurface ink on a surfaceVariant pill. Defaulting the active
+        // tab to `primary` painted the customer and chama bars blue where Android is near-black.
+        let active = resolved(style.active, Palette.onSurface)
+        let inactive = resolved(style.inactive, Palette.onSurfaceVariant)
+        let indicator = resolved(style.indicator, Palette.surfaceVariant)
         for tab in items {
             let button = WorkspaceTabButton(
                 label: tab.label,
