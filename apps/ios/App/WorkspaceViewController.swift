@@ -253,8 +253,6 @@ final class WorkspaceViewController: UIViewController {
         view.setNeedsLayout()
         view.layoutIfNeeded()
         layoutCard()
-        var budget = 60
-        dumpBoxes(card, depth: 0, budget: &budget)
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         let measured = card.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         NSLog(
@@ -266,34 +264,6 @@ final class WorkspaceViewController: UIViewController {
             Int(body?.frame.width ?? 0),
             Int(body?.frame.height ?? 0)
         )
-    }
-
-    /// A card is a tree of `CardContainerView`s that lay themselves out; when a box draws its
-    /// children outside its own bounds there is nothing on screen but the rotation. This logs the
-    /// first boxes a render creates, with their frames, so a geometry bug is read from the log.
-    private func dumpBoxes(_ view: UIView, depth: Int, budget: inout Int) {
-        guard budget > 0, depth <= 6 else { return }
-        if let box = view as? CardContainerView {
-            budget -= 1
-            NSLog(
-                "ApexClient box %d: %.0fx%.0f at %.0f,%.0f axis=%d kids=%d pad=%.0f,%.0f,%.0f,%.0f min=%.0f",
-                depth,
-                box.frame.width,
-                box.frame.height,
-                box.frame.minX,
-                box.frame.minY,
-                box.axis == .vertical ? 0 : 1,
-                box.children.count,
-                box.padding.top,
-                box.padding.left,
-                box.padding.bottom,
-                box.padding.right,
-                box.minHeight
-            )
-        }
-        for subview in view.subviews {
-            dumpBoxes(subview, depth: depth + 1, budget: &budget)
-        }
     }
 
     private func layoutCard() {

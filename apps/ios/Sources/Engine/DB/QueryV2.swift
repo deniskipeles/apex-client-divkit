@@ -75,6 +75,9 @@ public enum QueryV2 {
         let engine: ApexKitDatabaseEngine
         var params: [JsonValue] = []
         private var ctes: [(name: String, sql: String)] = []
+        /// Aggregate aliases of the query being compiled, so a `select` entry that names one reads
+        /// the aggregate instead of a record field that does not exist.
+        private var aggregateRefs: [String: String] = [:]
 
         init(payload: JsonValue, engine: ApexKitDatabaseEngine) {
             self.payload = payload
@@ -145,7 +148,21 @@ public enum QueryV2 {
 
             var selects: [String] = []
             var selectedAliases = Set<String>()
+            let aggregates = query["aggregate"]?.objectPairs ?? []
+            let outerRefs = aggregateRefs
+            aggregateRefs = [:]
+            for (alias, aggregate) in aggregates {
+                aggregateRefs[alias] = aggregateSql(aggregate, scope)
+            }
             for (alias, expression) in query["select"]?.objectPairs ?? [] {
+                // `select: {total: {$fn: {args: ["total", 0]}}}` names an aggregate the query
+                // defines; emitting the field again made SQLite answer NULL for it and the
+                // aggregate arrived as a second column of the same name, so every total read 0.
+                if let aggregate = aggregateRefs[alias], expression.stringOrNull == alias {
+                    selects.append("\(aggregate) AS \(quote(alias))")
+                    selectedAliases.insert(alias)
+                    continue
+                }
                 selects.append("\(expr(expression, scope)) AS \(quote(alias))")
                 selectedAliases.insert(alias)
             }
@@ -161,8 +178,9 @@ public enum QueryV2 {
                     selectedAliases.insert(alias)
                 }
             }
-            for (alias, aggregate) in query["aggregate"]?.objectPairs ?? [] {
+            for (alias, aggregate) in aggregates where !selectedAliases.contains(alias) {
                 selects.append("\(aggregateSql(aggregate, scope)) AS \(quote(alias))")
+                selectedAliases.insert(alias)
             }
             if selects.isEmpty { selects.append("*") }
             sql += selects.joined(separator: ", ")
@@ -194,6 +212,7 @@ public enum QueryV2 {
             } else if query["single"]?.boolOrNull == true {
                 sql += " LIMIT 1"
             }
+            aggregateRefs = outerRefs
             return sql
         }
 
@@ -280,6 +299,7 @@ public enum QueryV2 {
         private func expr(_ value: JsonValue, _ scope: Scope) -> String {
             switch value {
             case let .string(text):
+                if let aggregate = aggregateRefs[text] { return "(\(aggregate))" }
                 return scope.column(text)
             case let .int(number):
                 return String(number)

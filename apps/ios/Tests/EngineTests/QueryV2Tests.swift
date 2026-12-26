@@ -144,6 +144,73 @@ final class QueryV2Tests: XCTestCase {
         XCTAssertEqual(row?["card_count"]?.intOrNull, 0)
     }
 
+    /// A grouped CTE whose `select` names its own aggregate, read through a `@values` bucket.
+    ///
+    /// The customer workspace's receipt totals are written this way: `select` carries
+    /// `{"total_spent": {"$fn": {"name": "coalesce", "args": ["total_spent", 0]}}}` where
+    /// `total_spent` is the aggregate, not a record field. Compiling that name as a field made
+    /// SQLite answer NULL, so every total and count read 0 while the rows were right there.
+    func testGroupedSelectThatNamesItsAggregate() throws {
+        for (index, method) in ["cash", "cash", "mpesa"].enumerated() {
+            _ = try engine.insertRecord("trips", data: .object([
+                ("route_label", .string("Trip \(index)")),
+                ("fare", .int(100)),
+                ("method", .string(method))
+            ]))
+        }
+        let payload: JsonValue = .object([
+            ("queries", .object([
+                ("buckets", .object([
+                    ("@values", .object([
+                        ("columns", .array([.string("method")])),
+                        ("rows", .array([.array([.string("cash")]), .array([.string("card")])]))
+                    ]))
+                ])),
+                ("totals", .object([
+                    ("collection", .string("trips")),
+                    ("select", .object([
+                        ("method", .string("method")),
+                        ("trip_count", .string("trip_count")),
+                        ("total_fare", .object([
+                            ("$fn", .object([
+                                ("name", .string("coalesce")),
+                                ("args", .array([.string("total_fare"), .int(0)]))
+                            ]))
+                        ]))
+                    ])),
+                    ("groupBy", .array([.object([("expr", .string("method")), ("as", .string("method"))])])),
+                    ("aggregate", .object([
+                        ("trip_count", .object([("$count", .string("id"))])),
+                        ("total_fare", .object([("$sum", .string("fare"))]))
+                    ]))
+                ]))
+            ])),
+            ("collection", .object([("@ref", .string("buckets"))])),
+            ("select", .object([
+                ("method", .string("method")),
+                ("trip_count", .object([
+                    ("$coalesce", .array([
+                        .object([
+                            ("@query", .object([
+                                ("collection", .object([("@ref", .string("totals"))])),
+                                ("field", .string("trip_count")),
+                                ("filter", .object([("method", .object([("$eq", .string("cash"))]))]))
+                            ]))
+                        ]),
+                        .int(0)
+                    ]))
+                ]))
+            ])),
+            ("orderBy", .array([.object([("method", .string("asc"))])]))
+        ])
+        let rows = try run(payload)
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.first?["method"]?.stringOrNull, "card")
+        XCTAssertEqual(rows.first?["trip_count"]?.intOrNull, 0)
+        XCTAssertEqual(rows.last?["method"]?.stringOrNull, "cash")
+        XCTAssertEqual(rows.last?["trip_count"]?.intOrNull, 2)
+    }
+
     func testUnionAllWithJoin() throws {
         let tripId = try engine.insertRecord("trips", data: .object([
             ("route_label", .string("Depot -> Market")),
