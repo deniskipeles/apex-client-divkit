@@ -263,6 +263,11 @@ public final class EngineRouter {
 
     private func emitResult(_ result: OpResult, payload: JsonValue) {
         let output = payload["output"]?.asDictionary
+        NSLog(
+            "ApexClient result: %@ -> %@",
+            result.shape,
+            (output?.keys.sorted() ?? []).joined(separator: ",")
+        )
         switch result {
         case let .rows(rows):
             let jsonArrayStr = JsonValue.array(rows.map { row in
@@ -323,6 +328,7 @@ public final class EngineRouter {
     }
 
     private func emitError(_ message: String, payload: JsonValue?) {
+        NSLog("ApexClient engine error: %@", message)
         state.pushUpdate(name: "user.engine_error", value: .str(message))
         if let v = payload?["error_variable"]?.contentOrNull, EngineRouter.matchesVarName(v) {
             state.pushUpdate(name: v, value: .str(message))

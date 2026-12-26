@@ -66,6 +66,7 @@ on:
       - 'apps/dev-server/scripts/**'
       - 'tools/ios_ui_debug/**'
       - 'tools/llm_rate_proxy.py'
+      - 'tools/ui_parity/**'
       - '.github/workflows/ios-ui-debug.yml'
       - 'pnpm-lock.yaml'
 
@@ -291,6 +292,8 @@ jobs:
       # side-by-side comparison against the Android build now, so the same parity scenarios the
       # Android job runs are executed here and each screen is captured under its label.
       - name: Capture the parity frames
+        # The frames are the artifact this job exists for, so a failed scenario must not skip them.
+        if: always()
         env:
           SIMULATOR_NAME: ${{ steps.simulator.outputs.name }}
           PYTHONPATH: ${{ github.workspace }}

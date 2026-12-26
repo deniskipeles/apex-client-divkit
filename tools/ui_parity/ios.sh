@@ -26,17 +26,25 @@ mkdir -p "$ARTIFACTS"
 
 export PYTHONPATH="${PYTHONPATH:-$PWD}"
 
-status=0
-for scenario in tools/ui_parity/scenarios/*.json; do
-  echo "::group::parity $scenario"
-  python3 -m tools.ios_ui_debug run "$scenario" \
+run_scenario() {
+  python3 -m tools.ios_ui_debug run "$1" \
     --app "$APP" \
     --device "$DEVICE" \
     --derived-data apps/ios/build/DerivedData \
     --artifacts "$ARTIFACTS" \
     --build-setting "APEX_CHANNEL=${APEX_CHANNEL:-dev}" \
-    --build-setting "APEX_APP_KEY=${APEX_APP_KEY:-}" \
-    || status=1
+    --build-setting "APEX_APP_KEY=${APEX_APP_KEY:-}"
+}
+
+status=0
+for scenario in tools/ui_parity/scenarios/*.json; do
+  echo "::group::parity $scenario"
+  if ! run_scenario "$scenario"; then
+    # The first launch after an install sometimes fails to attach the test bundle, which costs
+    # the whole capture; the second attempt on the warm simulator is the one that runs.
+    echo "::warning::retrying $scenario after a failed launch"
+    run_scenario "$scenario" || status=1
+  fi
   echo "::endgroup::"
 done
 

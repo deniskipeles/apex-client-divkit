@@ -34,6 +34,8 @@ final class CardContainerView: UIView {
     }
 
     var axis: NSLayoutConstraint.Axis = .vertical
+    /// `orientation: overlap` is a ZStack: every child covers the box instead of following it.
+    var overlap = false
     var spacing: CGFloat = 0
     var horizontalAlignment = "start"
     var verticalAlignment = "start"
@@ -45,7 +47,9 @@ final class CardContainerView: UIView {
     }
 
     private func syncSubviews() {
+        // The inset backdrop is ours, not a child: dropping it here lost every pill's colour.
         let keep = Set(children.map { ObjectIdentifier($0.view) })
+            .union([ObjectIdentifier(backdrop)])
         for subview in subviews where !keep.contains(ObjectIdentifier(subview)) {
             subview.removeFromSuperview()
         }
@@ -60,19 +64,54 @@ final class CardContainerView: UIView {
     var explicitHeight: CGFloat?
 
     var background: UIColor? {
-        didSet { backgroundColor = background }
+        didSet { paintBackground() }
     }
 
     var cornerRadius: CGFloat = 0 {
-        didSet { layer.cornerRadius = cornerRadius; layer.masksToBounds = cornerRadius > 0 }
+        didSet { paintBackground() }
     }
 
     var borderColor: UIColor? {
-        didSet { layer.borderColor = borderColor?.cgColor }
+        didSet { paintBackground() }
     }
 
     var borderWidth: CGFloat = 0 {
-        didSet { layer.borderWidth = borderWidth }
+        didSet { paintBackground() }
+    }
+
+    /// The margin area the node's background must not paint. A padded node hands the gap to its
+    /// parent, so a pill with `margins.left: 8` keeps a symmetric interior: folding the margin
+    /// into the padding painted it as an 8pt wider left edge, which read as an off-centre label.
+    var backgroundInset: UIEdgeInsets = .zero {
+        didSet { paintBackground(); setNeedsLayout() }
+    }
+
+    private let backdrop = UIView()
+
+    /// Paints colour, radius and stroke on the view, or on an inset backdrop when the node
+    /// carries margins so the gap stays outside the pill.
+    private func paintBackground() {
+        guard backgroundInset != .zero else {
+            backdrop.removeFromSuperview()
+            backgroundColor = background
+            layer.cornerRadius = cornerRadius
+            layer.masksToBounds = cornerRadius > 0
+            layer.borderColor = borderColor?.cgColor
+            layer.borderWidth = borderWidth
+            return
+        }
+        if backdrop.superview == nil {
+            backdrop.isUserInteractionEnabled = false
+            insertSubview(backdrop, at: 0)
+        }
+        backgroundColor = .clear
+        layer.cornerRadius = 0
+        layer.borderWidth = 0
+        backdrop.backgroundColor = background
+        backdrop.layer.cornerRadius = cornerRadius
+        backdrop.layer.masksToBounds = cornerRadius > 0
+        backdrop.layer.borderColor = borderColor?.cgColor
+        backdrop.layer.borderWidth = borderWidth
     }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
@@ -83,8 +122,54 @@ final class CardContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        if backgroundInset != .zero {
+            backdrop.frame = bounds.inset(by: backgroundInset)
+        }
         guard explicitHeight == nil else { return }
         _ = arrange(width: bounds.width, height: bounds.height, apply: true)
+    }
+
+    /// `orientation: overlap`: children stack, each sized to the box and placed by the alignment.
+    private func arrangeOverlap(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
+        let contentWidth = max(0, width - padding.left - padding.right)
+        let contentHeight = height.map { max(0, $0 - padding.top - padding.bottom) }
+        var sizes: [CGSize] = []
+        var usedHeight: CGFloat = 0
+        for child in children {
+            let childWidth: CGFloat
+            switch child.width {
+            case let .fixed(value): childWidth = min(value, contentWidth)
+            case .matchParent, .wrapContent: childWidth = contentWidth
+            }
+            let intrinsic = child.view.sizeThatFits(
+                CGSize(width: childWidth, height: .greatestFiniteMagnitude)
+            ).height
+            let childHeight = child.height.fixed ?? contentHeight ?? intrinsic
+            sizes.append(CGSize(width: childWidth, height: childHeight))
+            usedHeight = max(usedHeight, childHeight)
+        }
+        if apply {
+            for (index, child) in children.enumerated() {
+                let size = sizes[index]
+                let x: CGFloat
+                switch horizontalAlignment {
+                case "center": x = padding.left + (contentWidth - size.width) / 2
+                case "end": x = padding.left + contentWidth - size.width
+                default: x = padding.left
+                }
+                let y: CGFloat
+                switch verticalAlignment {
+                case "center": y = padding.top + (usedHeight - size.height) / 2
+                case "end", "bottom": y = padding.top + usedHeight - size.height
+                default: y = padding.top
+                }
+                child.view.frame = CGRect(x: x, y: y, width: size.width, height: size.height)
+            }
+        }
+        return CGSize(
+            width: contentWidth + padding.left + padding.right,
+            height: usedHeight + padding.top + padding.bottom
+        )
     }
 
     /// Measures (and, when `apply`, positions) every child; returns the used size.
@@ -92,13 +177,23 @@ final class CardContainerView: UIView {
     private func arrange(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
         let contentWidth = max(0, width - padding.left - padding.right)
         let contentHeight = height.map { max(0, $0 - padding.top - padding.bottom) }
+        if overlap { return arrangeOverlap(width: width, height: height, apply: apply) }
         let spacingTotal = spacing * CGFloat(max(0, children.count - 1))
 
         if axis == .vertical {
             var heights = children.map { child -> CGFloat in
                 switch child.height {
                 case let .fixed(value): return value
-                case .matchParent: return 0
+                case .matchParent:
+                    // A card lives in an unbounded scroll view, so a `match_parent` child has no
+                    // height to fill and must answer its content instead. Zero collapsed the
+                    // owner page's catalog, which then drew its rows outside the box and left the
+                    // footer sitting above them.
+                    guard contentHeight == nil else { return 0 }
+                    let childWidth = child.width.fixed ?? contentWidth
+                    return child.view.sizeThatFits(
+                        CGSize(width: childWidth, height: .greatestFiniteMagnitude)
+                    ).height
                 case .wrapContent:
                     let childWidth = child.width.fixed ?? contentWidth
                     return child.view.sizeThatFits(CGSize(width: childWidth, height: CGFloat.greatestFiniteMagnitude)).height
@@ -113,13 +208,31 @@ final class CardContainerView: UIView {
             let used = heights.reduce(0, +) + spacingTotal
 
             if apply {
-                var y = padding.top
-                for (index, child) in children.enumerated() {
-                    let childWidth: CGFloat
+                // A `wrap_content` child keeps its own width, the way Compose measures one:
+                // stretching it to the column made `content_alignment_horizontal` a no-op, so a
+                // centred pill's label sat at its left padding instead of the middle. A short
+                // label is also placed by its own alignment, not by the column's.
+                let widths = children.map { child -> CGFloat in
                     switch child.width {
-                    case let .fixed(value): childWidth = value
-                    case .matchParent, .wrapContent: childWidth = contentWidth
+                    case let .fixed(value): return value
+                    case .matchParent: return contentWidth
+                    case .wrapContent:
+                        let intrinsic = child.view.sizeThatFits(
+                            CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
+                        ).width
+                        return min(intrinsic, contentWidth)
                     }
+                }
+                var y = padding.top
+                if let contentHeight, contentHeight > used {
+                    switch verticalAlignment {
+                    case "center": y += (contentHeight - used) / 2
+                    case "end", "bottom": y += contentHeight - used
+                    default: break
+                    }
+                }
+                for (index, child) in children.enumerated() {
+                    let childWidth = widths[index]
                     let x: CGFloat
                     switch horizontalAlignment {
                     case "center": x = padding.left + (contentWidth - childWidth) / 2
@@ -149,19 +262,34 @@ final class CardContainerView: UIView {
         }
 
         // Horizontal row: fixed and intrinsic children keep their width, `match_parent`
-        // children share the leftover by weight.
+        // children share the leftover by weight. A wrapping child is measured against the space
+        // its later siblings will need, the way Compose measures a Row: measuring it against the
+        // whole row instead let a title run underneath the chip beside it.
+        let rowFixed = children.reduce(CGFloat(0)) { $0 + ($1.width.fixed ?? 0) }
+        let ideals = children.map { child -> CGFloat in
+            guard child.width == .wrapContent else { return 0 }
+            return child.view.sizeThatFits(
+                CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+            ).width
+        }
         var widths = children.map { child -> CGFloat in
             switch child.width {
             case let .fixed(value): return value
-            case .matchParent: return 0
-            case .wrapContent:
-                return min(
-                    child.view.sizeThatFits(
-                        CGSize(width: contentWidth, height: .greatestFiniteMagnitude)
-                    ).width,
-                    contentWidth
-                )
+            case .matchParent, .wrapContent: return 0
             }
+        }
+        // Wrapping children are measured in order against a running budget, the way a Compose
+        // Row measures them. Judging each one only against the space its *later* siblings want
+        // let a title and the chip beside it each take the whole row, so the row grew past the
+        // card and the hub's title ran under `Mode: HYBRID`.
+        var remaining = max(0, contentWidth - spacingTotal - rowFixed)
+        for index in children.indices where children[index].width == .wrapContent {
+            let laterReserved = children.indices
+                .filter { $0 > index && children[$0].width == .wrapContent }
+                .reduce(CGFloat(0)) { $0 + ideals[$1] }
+            let width = min(ideals[index], max(0, remaining - laterReserved))
+            widths[index] = width
+            remaining -= width
         }
         let flexible = children.indices.filter { children[$0].width == .matchParent }
         if !flexible.isEmpty {
@@ -190,7 +318,18 @@ final class CardContainerView: UIView {
         let used = heights.max() ?? 0
 
         if apply {
+            // A row narrower than the space it has is still placed by its own alignment:
+            // the motorbike hub's Record Trip/Log Expense pills and the acme tiles centre
+            // their glyph-and-label group, which Compose does with `horizontalArrangement`.
+            let group = widths.reduce(0, +) + spacingTotal
             var x = padding.left
+            if group < contentWidth {
+                switch horizontalAlignment {
+                case "center": x += (contentWidth - group) / 2
+                case "end": x += contentWidth - group
+                default: break
+                }
+            }
             for (index, child) in children.enumerated() {
                 let y: CGFloat
                 switch verticalAlignment {
@@ -259,14 +398,62 @@ final class CardRenderer: NSObject {
             return state(node)
         case "separator", "delimiter":
             return separator(node)
+        case "custom":
+            return customNode(node)
         default:
             return placeholder(node)
         }
     }
 
+    /// The `DivCustom` blocks the host implements. Card JSON reaches the device as `custom`
+    /// nodes, so a block that is not listed fell to the placeholder and left a gap where the
+    /// card expected a control — the POS page's search field was that gap.
+    private func customNode(_ node: JsonValue) -> UIView? {
+        let props = node["custom_props"] ?? .object([])
+        switch node["custom_type"]?.stringOrNull {
+        case "search_input":
+            return searchInput(props, node)
+        default:
+            return placeholder(node)
+        }
+    }
+
+    /// `search_input` writes every keystroke to its variable and runs `on_search` — after
+    /// `debounce_ms` of quiet, and on return — the way the Android block does. Firing only on
+    /// return left a typed filter inert until the keyboard's Search key was pressed.
+    private func searchInput(_ props: JsonValue, _ node: JsonValue) -> UIView {
+        let field = SearchField()
+        let placeholder = DivExpression.resolve(props["placeholder"]?.stringOrNull ?? "", variables: variables)
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: UIColor(rgb: 0x94A3B8)]
+        )
+        field.text = DivExpression.resolve(
+            props["variable"]?.stringOrNull.flatMap { variables[$0] } ?? "",
+            variables: variables
+        )
+        field.textColor = cardColor(props["text_color"]?.stringOrNull, fallback: UIColor(rgb: 0x0F172A))
+        field.font = UIFont.systemFont(ofSize: CGFloat(props["font_size"]?.doubleOrNull ?? 15))
+        field.returnKeyType = .search
+        field.clearButtonMode = .whileEditing
+        if let variable = props["variable"]?.stringOrNull {
+            field.accessibilityIdentifier = variable
+            field.addTarget(self, action: #selector(inputChanged(_:)), for: .editingChanged)
+        }
+        if let search = props["on_search"] {
+            let submitter = SearchSubmit.target(for: self, actions: search)
+            searchSubmitter = submitter
+            field.addTarget(submitter, action: #selector(SearchSubmit.fire), for: .editingDidEndOnExit)
+            field.addTarget(submitter, action: #selector(SearchSubmit.schedule), for: .editingChanged)
+            submitter.debounce = Double(props["debounce_ms"]?.doubleOrNull ?? 0) / 1000
+        }
+        return decorate(field, node)
+    }
+
     private func container(_ node: JsonValue) -> UIView {
         let box = CardContainerView()
         box.axis = node["orientation"]?.stringOrNull == "horizontal" ? .horizontal : .vertical
+        box.overlap = node["orientation"]?.stringOrNull == "overlap"
         box.spacing = CGFloat(node["item_spacing"]?.doubleOrNull ?? 0)
         box.horizontalAlignment = node["content_alignment_horizontal"]?.stringOrNull ?? "start"
         box.verticalAlignment = node["content_alignment_vertical"]?.stringOrNull ?? "start"
@@ -275,8 +462,8 @@ final class CardRenderer: NSObject {
             box.children.append(
                 CardContainerView.Child(
                     view: child,
-                    width: dimension(item["width"]),
-                    height: dimension(item["height"]),
+                    width: childDimension(item["width"], item["margins"], horizontal: true),
+                    height: childDimension(item["height"], item["margins"], horizontal: false),
                     weight: CGFloat(item["width"]?["weight"]?.doubleOrNull ?? 1)
                 )
             )
@@ -286,6 +473,19 @@ final class CardRenderer: NSObject {
         return decorate(box, node)
     }
 
+    /// A fixed child is laid out as its content plus its margins, the way DivKit's own box does;
+    /// sizing it to the bare content dropped the gap between a row's photo and its labels.
+    private func childDimension(_ value: JsonValue?, _ margins: JsonValue?, horizontal: Bool) -> CardContainerView.Dimension {
+        let base = dimension(value)
+        guard case let .fixed(content) = base else { return base }
+        let start = horizontal ? "left" : "top"
+        let end = horizontal ? "right" : "bottom"
+        let total = content
+            + CGFloat(margins?[start]?.doubleOrNull ?? 0)
+            + CGFloat(margins?[end]?.doubleOrNull ?? 0)
+        return .fixed(total)
+    }
+
     private func textNode(_ node: JsonValue) -> UIView {
         let label = UILabel()
         label.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
@@ -293,7 +493,7 @@ final class CardRenderer: NSObject {
             ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14),
             weight: fontWeight(node["font_weight"]?.stringOrNull)
         )
-        label.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
+        label.textColor = cardColor(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
         label.numberOfLines = node["max_lines"]?.intOrNull.map { Int($0) } ?? 0
         if label.numberOfLines == 1 {
             label.lineBreakMode = node["ellipsize"]?.stringOrNull == "end" ? .byTruncatingTail : .byWordWrapping
@@ -308,27 +508,46 @@ final class CardRenderer: NSObject {
     }
 
     private func imageNode(_ node: JsonValue) -> UIView {
-        let reference = node["image_url"]?.stringOrNull ?? ""
+        let reference = DivExpression.resolve(
+            node["image_url"]?.stringOrNull ?? "",
+            variables: variables
+        )
         let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
+        // The URL is checked first: `IconSymbols` answers a neutral dot for any name it cannot
+        // resolve, so asking it first turned every remote photo into a grey circle.
+        if let url = URL(string: reference),
+           url.scheme == "http" || url.scheme == "https" || url.scheme == "file" {
+            let view = UIImageView()
+            view.contentMode = .scaleAspectFill
+            view.clipsToBounds = true
+            view.backgroundColor = cardColor(
+                node["placeholder_color"]?.stringOrNull,
+                fallback: Palette.canvasOnSurfaceVariant.withAlphaComponent(0.2)
+            )
+            CardImageLoader.shared.load(url) { [weak view] image in
+                guard let view, let image else { return }
+                view.image = image
+            }
+            if let radius = node["border"]?["corner_radius"]?.doubleOrNull, radius > 0 {
+                view.layer.cornerRadius = CGFloat(radius)
+            }
+            view.accessibilityIdentifier = "card_image"
+            return decorate(view, node)
+        }
         if let image = IconSymbols.image(for: reference, pointSize: pointSize) {
             let view = UIImageView(image: image)
-            view.tintColor = UIColor.fromCard(node["tint_color"]?.stringOrNull, fallback: .label)
+            view.tintColor = cardColor(node["tint_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
             view.contentMode = .scaleAspectFit
             return decorate(view, node)
         }
-        // A remote image is fetched by the host's loader; until it lands the card shows its
-        // label so the row keeps its height.
-        let label = UILabel()
-        label.text = reference.hasPrefix("http") ? "🖼" : ""
-        label.textAlignment = .center
-        return decorate(label, node)
+        return decorate(UIView(), node)
     }
 
     private func inputNode(_ node: JsonValue) -> UIView {
         let field = UITextField()
         field.text = DivExpression.resolve(node["text"]?.stringOrNull ?? "", variables: variables)
         field.placeholder = DivExpression.resolve(node["hint_text"]?.stringOrNull ?? "", variables: variables)
-        field.textColor = UIColor.fromCard(node["text_color"]?.stringOrNull, fallback: .label)
+        field.textColor = cardColor(node["text_color"]?.stringOrNull, fallback: Palette.canvasOnSurface)
         field.font = UIFont.systemFont(ofSize: CGFloat(node["font_size"]?.doubleOrNull ?? 14))
         field.borderStyle = .roundedRect
         if let variable = node["text_variable"]?.stringOrNull {
@@ -373,16 +592,19 @@ final class CardRenderer: NSObject {
 
     private func separator(_ node: JsonValue) -> UIView {
         let line = CardContainerView()
-        line.background = UIColor.fromCard(node["color"]?.stringOrNull, fallback: .separator)
+        line.background = cardColor(node["color"]?.stringOrNull, fallback: Palette.canvasOutline)
         line.explicitHeight = 1
         return decorate(line, node)
     }
+
+    /// Kept alive for the field's `editingDidEndOnExit` target.
+    private var searchSubmitter: SearchSubmit?
 
     private func placeholder(_ node: JsonValue) -> UIView {
         let label = UILabel()
         label.text = "⟨\(node["type"]?.stringOrNull ?? "node")⟩"
         label.font = .systemFont(ofSize: 11)
-        label.textColor = .secondaryLabel
+        label.textColor = Palette.canvasOnSurfaceVariant
         return decorate(label, node)
     }
 
@@ -400,26 +622,49 @@ final class CardRenderer: NSObject {
             bottom: CGFloat(paddings?["bottom"]?.doubleOrNull ?? 0) + CGFloat(margins?["bottom"]?.doubleOrNull ?? 0),
             right: CGFloat(paddings?["right"]?.doubleOrNull ?? 0) + CGFloat(margins?["right"]?.doubleOrNull ?? 0)
         )
+        // The margin reserves the gap; the background paints inside it so a pill's own edge
+        // keeps the authored paddings on both sides.
+        box.backgroundInset = UIEdgeInsets(
+            top: CGFloat(margins?["top"]?.doubleOrNull ?? 0),
+            left: CGFloat(margins?["left"]?.doubleOrNull ?? 0),
+            bottom: CGFloat(margins?["bottom"]?.doubleOrNull ?? 0),
+            right: CGFloat(margins?["right"]?.doubleOrNull ?? 0)
+        )
         let height = dimension(node["height"])
         if let minHeight = node["min_height"]?.doubleOrNull { box.minHeight = CGFloat(minHeight) }
         // The wrapper takes the node's own width: a `match_parent` here made every label in a
-        // horizontal row claim the full row and pushed its sibling off screen.
+        // horizontal row claim the full row and pushed its sibling off screen. A `custom` block
+        // is the exception — Compose lays every block out at the width it is given, so a button
+        // that authors no width fills its column on Android; shrinking it here drew the hub's
+        // primary actions and the catalog rows as narrow pills beside a wide Android button.
+        let authoredWidth = dimension(node["width"])
+        let fills = node["type"]?.stringOrNull == "custom" && node["width"] == nil
         box.children = [.init(
             view: content,
-            width: dimension(node["width"]),
+            width: fills ? .matchParent : authoredWidth,
             height: height == .wrapContent && box.minHeight == 0 ? .wrapContent : .matchParent,
             weight: 1
         )]
-        box.background = UIColor.fromCard(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
+        box.background = cardColor(node["background_color"]?.stringOrNull ?? solidColor(node), fallback: .clear)
         if let radius = node["border"]?["corner_radius"]?.doubleOrNull {
             box.cornerRadius = CGFloat(radius)
         }
         if node["border"]?["stroke"] != nil || node["border"]?["has_stroke"]?.boolOrNull == true {
-            box.borderColor = UIColor.fromCard(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: .separator)
+            box.borderColor = cardColor(node["border"]?["stroke"]?["color"]?.stringOrNull, fallback: Palette.canvasOutline)
             box.borderWidth = 1
         }
         attachActions(box, node)
         return box
+    }
+
+    /// A colour prop: `@{…}` first, because the bundles choose colours from state
+    /// (`@{owner.pos_view == 'quick_items' ? '#FFFFFF' : '#475569'}`), then the hex.
+    ///
+    /// Parsing the unresolved expression answered the fallback, so every tab label, payment tile
+    /// and stock line inside a white row drew white on white — present, but invisible.
+    private func cardColor(_ value: String?, fallback: UIColor) -> UIColor {
+        guard let value, !value.isEmpty else { return fallback }
+        return UIColor.fromCard(DivExpression.resolve(value, variables: variables), fallback: fallback)
     }
 
     private func solidColor(_ node: JsonValue) -> String? {
@@ -443,6 +688,12 @@ final class CardRenderer: NSObject {
 
     @objc private func handleTap(_ gesture: CardTapGesture) {
         for action in gesture.actions { dispatch(action) }
+    }
+
+    /// Runs a block's `on_search`-style actions: `{actions: […]}`, a bare array, or one action.
+    func perform(_ value: JsonValue) {
+        let list = value["actions"]?.arrayValue ?? value.arrayValue ?? [value]
+        for action in list where action.objectPairs != nil { dispatch(action) }
     }
 
     private func dispatch(_ action: JsonValue) {
@@ -506,4 +757,100 @@ final class CardRenderer: NSObject {
 /// Carries the node's action list to the tap handler.
 private final class CardTapGesture: UITapGestureRecognizer {
     var actions: [JsonValue] = []
+}
+
+
+/// Android's `search_input` block: a 44 dp white box, a hairline border, a magnifier and an
+/// inset text area. The system `roundedRect` field was a grey box the card did not author.
+final class SearchField: UITextField {
+    private static let inset = UIEdgeInsets(top: 0, left: 34, bottom: 0, right: 10)
+    private let glass = UIImageView()
+
+    init() {
+        super.init(frame: .zero)
+        borderStyle = .none
+        backgroundColor = .white
+        layer.cornerRadius = 10
+        layer.borderWidth = 1
+        layer.borderColor = UIColor(rgb: 0xE2E8F0).cgColor
+        glass.image = IconSymbols.image(for: "search", pointSize: 16)?.withRenderingMode(.alwaysTemplate)
+        glass.tintColor = UIColor(rgb: 0x94A3B8)
+        glass.contentMode = .scaleAspectFit
+        addSubview(glass)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: 44)
+    }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        var out = super.sizeThatFits(size)
+        out.height = 44
+        return out
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        glass.frame = CGRect(x: 12, y: (bounds.height - 18) / 2, width: 18, height: 18)
+    }
+
+    override func textRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: SearchField.inset) }
+    override func editingRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: SearchField.inset) }
+    override func placeholderRect(forBounds bounds: CGRect) -> CGRect { bounds.inset(by: SearchField.inset) }
+}
+
+/// Fires a `search_input`'s `on_search` actions when the keyboard's return key is pressed.
+private final class SearchSubmit: NSObject {
+    private let actions: JsonValue
+    private weak var renderer: CardRenderer?
+
+    private init(actions: JsonValue, renderer: CardRenderer) {
+        self.actions = actions
+        self.renderer = renderer
+    }
+
+    static func target(for renderer: CardRenderer, actions: JsonValue) -> SearchSubmit {
+        SearchSubmit(actions: actions, renderer: renderer)
+    }
+
+    /// `debounce_ms`: the Android block searches once the typing pauses, not on every keystroke.
+    var debounce: TimeInterval = 0
+    private var pending: DispatchWorkItem?
+
+    @objc func schedule() {
+        pending?.cancel()
+        guard debounce > 0 else { return }
+        let item = DispatchWorkItem { [weak self] in self?.fire() }
+        pending = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + debounce, execute: item)
+    }
+
+    @objc func fire() {
+        pending?.cancel()
+        renderer?.perform(actions)
+    }
+}
+
+/// Card images come from the workspace's media URLs; one cache keeps a scrolled row instant.
+final class CardImageLoader {
+    static let shared = CardImageLoader()
+    private let cache = NSCache<NSURL, UIImage>()
+
+    func load(_ url: URL, completion: @escaping (UIImage?) -> Void) {
+        if let cached = cache.object(forKey: url as NSURL) {
+            completion(cached)
+            return
+        }
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            guard let data, let image = UIImage(data: data) else {
+                DispatchQueue.main.async { completion(nil) }
+                return
+            }
+            self?.cache.setObject(image, forKey: url as NSURL)
+            DispatchQueue.main.async { completion(image) }
+        }.resume()
+    }
 }

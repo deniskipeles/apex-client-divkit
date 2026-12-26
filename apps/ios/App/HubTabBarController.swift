@@ -55,10 +55,42 @@ final class HubTabBarController: UITabBarController {
         viewControllers = [hubNav, filesNav, notificationsNav]
         selectedIndex = 0
 
+        styleTabBar()
+
         if let feed = notificationsNav.viewControllers.first as? NotificationsViewController {
             feed.onUnreadChange = { [weak self] count in self?.updateBadge(count) }
             updateBadge(feed.unreadCount)
         }
+    }
+
+    /// The Material shell's bar: a surface fill, a hairline instead of the default blur, and the
+    /// primary tint for the selected item — the same chrome `NavigationBar` draws on Android.
+    private func styleTabBar() {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = Palette.surface
+        appearance.shadowColor = Palette.outlineVariant
+
+        let normal = UITabBarItemAppearance()
+        normal.normal.iconColor = Palette.onSurfaceVariant
+        normal.normal.titleTextAttributes = [
+            .font: Palette.font(11, .medium),
+            .foregroundColor: Palette.onSurfaceVariant
+        ]
+        normal.selected.iconColor = Palette.primary
+        normal.selected.titleTextAttributes = [
+            .font: Palette.font(11, .semibold),
+            .foregroundColor: Palette.primary
+        ]
+        appearance.stackedLayoutAppearance = normal
+        appearance.inlineLayoutAppearance = normal
+        appearance.compactInlineLayoutAppearance = normal
+
+        tabBar.standardAppearance = appearance
+        tabBar.scrollEdgeAppearance = appearance
+        tabBar.tintColor = Palette.primary
+        tabBar.unselectedItemTintColor = Palette.onSurfaceVariant
+        tabBar.accessibilityIdentifier = "hub_tab_bar"
     }
 
     private func updateBadge(_ count: Int) {

@@ -96,6 +96,41 @@ final class HostRenderTests: XCTestCase {
 
     /// The hub splices the bundle's tool catalogue into the flagged container, so every tool card
     /// is reachable from the landing screen (Android's `DemoCardRepository.hubCard` does the same).
+    /// The catalog panel is built at render time, so it never passes through the bundle
+    /// normaliser: it must ship DivKit's expanded dialect (`background` + row margins) or DivKit
+    /// paints no panel while the rows keep their own colour.
+    /// The tab bar's chrome is card data. It used to be painted from the shell palette, so the
+    /// motorbike hub's white bar with green tabs rendered in the launcher's lavender.
+    func testNavStyleComesFromTheCard() throws {
+        let session = try session(for: "motorbike")
+        let style = session.renderer.tabStyle
+        XCTAssertEqual(style.background, "#FFFFFF")
+        XCTAssertEqual(style.active, "#059669")
+        XCTAssertEqual(style.inactive, "#64748B")
+        XCTAssertEqual(style.indicator, "#ECFDF5")
+        XCTAssertEqual(style.labelSize, 11)
+    }
+
+    func testCatalogPanelUsesTheExpandedDialect() throws {
+        let session = try session(for: "acme-pos")
+        let document = session.render().document
+        guard let panel = Self.containers(in: document).first(where: { container in
+            (container["items"]?.arrayValue ?? []).contains {
+                $0["custom_type"]?.stringOrNull == "button"
+            }
+        }) else {
+            return XCTFail("the hub has no catalog container")
+        }
+        XCTAssertNil(panel["background_color"])
+        XCTAssertNil(panel["item_spacing"])
+        XCTAssertEqual(panel["background"]?.arrayValue?.first?["color"]?.stringOrNull, "#FFFFFF")
+        let items = panel["items"]?.arrayValue ?? []
+        XCTAssertGreaterThan(items.count, 2)
+        for item in items.dropFirst() {
+            XCTAssertEqual(item["margins"]?["top"]?.intOrNull, 12, "row has no 12pt gap")
+        }
+    }
+
     func testHubSplicesTheToolCatalog() throws {
         for slug in Self.slugs {
             let session = try session(for: slug)
@@ -257,6 +292,85 @@ final class HostRenderTests: XCTestCase {
         }
         for (key, child) in pairs where !nonNodeKeys.contains(key) {
             out.append(contentsOf: nodes(child))
+        }
+        return out
+    }
+
+    /// `item.total` is a prefix of `item.total_display`, and the row template is substituted
+    /// field by field; whichever name a dictionary yielded first won, so the receipt list drew
+    /// its amounts on one run and `KES` alone on the next.
+    func testRowSubstitutionPrefersTheLongestFieldName() {
+        let row: [String: JsonValue] = [
+            "total": .double(12.4),
+            "total_display": .string("12.40"),
+            "order_id": .string("1")
+        ]
+        XCTAssertEqual(
+            RowSubstitution.substitute("KES @{item.total_display}", row: row),
+            "KES @{'12.40'}"
+        )
+        XCTAssertEqual(
+            RowSubstitution.substitute("KES @{item.total}", row: row),
+            "KES @{12.4}"
+        )
+        XCTAssertEqual(
+            RowSubstitution.substitute("Order #@{item.order_id}", row: row),
+            "Order #@{'1'}"
+        )
+    }
+
+    /// A `button` follows the Compose block: the glyph and the label are centred together, and a
+    /// card that asks for `left` keeps the start alignment (the tool catalog's list rows).
+    func testButtonsCentreTheirContents() throws {
+        XCTAssertEqual(DivCardRenderer.ButtonLayout.textAlignment(.object([])), "center")
+        XCTAssertEqual(
+            DivCardRenderer.ButtonLayout.textAlignment(.object([
+                ("text_alignment_horizontal", .string("left"))
+            ])),
+            "left"
+        )
+        XCTAssertEqual(
+            DivCardRenderer.ButtonLayout.textAlignment(.object([
+                ("text_alignment_horizontal", .string("start"))
+            ])),
+            "left"
+        )
+
+        // Both the hub's six buttons and the tool catalog's list rows carry a tinted glyph. The
+        // rows the card authored `left` (the catalog) keep the start alignment; the buttons that
+        // authored none centre. Either way the labels column must wrap, not fill the row.
+        let session = try session(for: "acme-pos")
+        try awaitProvision(session)
+        let document = session.render().document
+        var centered = 0
+        var startAligned = 0
+        for row in Self.containers(in: document) where row["orientation"]?.stringOrNull == "horizontal" {
+            let items = row["items"]?.arrayValue ?? []
+            guard items.contains(where: { $0["type"]?.stringOrNull == "image" && $0["tint_color"] != nil })
+            else { continue }
+            guard let column = items.first(where: {
+                $0["type"]?.stringOrNull == "container" && $0["orientation"]?.stringOrNull == "vertical"
+            }) else { continue }
+            XCTAssertEqual(column["width"]?["type"]?.stringOrNull, "wrap_content")
+            let alignment = row["content_alignment_horizontal"]?.stringOrNull
+            let expectedLabelAlignment = alignment == "start" ? "left" : "center"
+            for label in column["items"]?.arrayValue ?? [] {
+                XCTAssertEqual(label["text_alignment_horizontal"]?.stringOrNull, expectedLabelAlignment)
+            }
+            if alignment == "center" { centered += 1 } else { startAligned += 1 }
+        }
+        XCTAssertGreaterThan(centered, 0, "no hub icon button centred its glyph and label")
+        XCTAssertGreaterThan(startAligned, 0, "the catalog's authored left alignment was lost")
+    }
+
+    /// Every container node in a document, depth-first.
+    private static func containers(in node: JsonValue) -> [JsonValue] {
+        var out: [JsonValue] = []
+        if let pairs = node.objectPairs {
+            if node["type"]?.stringOrNull == "container" { out.append(node) }
+            for (_, value) in pairs { out.append(contentsOf: containers(in: value)) }
+        } else if let array = node.arrayValue {
+            for value in array { out.append(contentsOf: containers(in: value)) }
         }
         return out
     }

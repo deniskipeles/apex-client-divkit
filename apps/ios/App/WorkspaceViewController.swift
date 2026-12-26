@@ -10,7 +10,18 @@ final class WorkspaceViewController: UIViewController {
     /// Replaced when Workspace Settings saves new tool permissions or an update is applied.
     private var session: WorkspaceSession
     private let scroll = UIScrollView()
-    private let tabs = UISegmentedControl(items: [])
+    /// A pushed tool card gets a host-owned "Back" row.
+    ///
+    /// Android wraps every pushed card under a Back button, and this host hides the navigation bar
+    /// the pill replaces, so without this row a tool card had no way out at all — the close button
+    /// existed on a bar nobody could see.
+    private let cardHeader = UIView()
+    private var cardHeaderHeight: CGFloat { pushedCard == nil ? 0 : 44 }
+    private let tabsBar = UIView()
+    private let tabsStack = UIStackView()
+    private var scrollBottom: NSLayoutConstraint?
+    private let pillButton = UIButton(type: .custom)
+    private let pillBar = UIView()
     private var pageId: String
     private var pushedCard: String?
     private var cardVariables: [String: String] = [:]
@@ -23,26 +34,45 @@ final class WorkspaceViewController: UIViewController {
         self.session = session
         self.pageId = session.renderer.initialPage
         super.init(nibName: nil, bundle: nil)
+        // A workspace is the whole screen: the Hub's Files/Notifications bar belongs to the
+        // launcher, not to a card (Android renders the workspace above its bottom nav).
+        hidesBottomBarWhenPushed = true
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // A workspace is its own app: the card owns the whole viewport and the chrome is the
+        // standout pill, exactly as `PosTerminalTab` renders it on Android. No nav bar, no host
+        // tab bar, no footer — a breadcrumb would be chrome the card did not author.
+        navigationController?.setNavigationBarHidden(true, animated: animated)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        // Android draws the card below the status bar on the shell's light window and keeps the
+        // dark canvas *behind the card* (`WorkspaceTheme.WorkspaceCanvas`). Filling the whole
+        // view with the canvas put a dark band above a light-authored card, which read as the
+        // host being in dark mode beside Android's light one.
+        view.backgroundColor = Palette.background
         title = session.entry.title
         navigationItem.largeTitleDisplayMode = .never
 
         scroll.alwaysBounceVertical = true
+        // The canvas, not `.clear`: a card's transparent regions fall through to the workspace
+        // canvas on Android, so they must not fall through to the light shell here.
+        scroll.backgroundColor = Palette.canvas
         scroll.accessibilityIdentifier = "workspace_card"
         scroll.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scroll)
+        scrollBottom = scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            scrollBottom!
         ])
 
         // A restore or a received workspace swapped the database behind this session, so the
@@ -54,15 +84,66 @@ final class WorkspaceViewController: UIViewController {
             object: nil
         )
 
-        tabs.accessibilityIdentifier = "workspace_tabs"
-        tabs.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
-        navigationItem.titleView = tabs
-        let menu = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: nil)
-        menu.accessibilityIdentifier = "workspace_menu"
-        menu.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) { [weak self] action in
+        // The workspace's own tabs are a bottom bar, not a control over the card: the card owns
+        // the viewport and Android draws this bar under it (`sdui_nav`'s tab bar). A segmented
+        // control pinned over the top covered the card's own header. The palette is Android's
+        // default for a card that authors no `tab_*` chrome: a light bar over the card's surface.
+        tabsBar.backgroundColor = Palette.canvasOnSurface
+        let divider = UIView()
+        divider.backgroundColor = UIColor(rgb: 0xE2E8F0)
+        divider.translatesAutoresizingMaskIntoConstraints = false
+        tabsBar.addSubview(divider)
+        NSLayoutConstraint.activate([
+            divider.leadingAnchor.constraint(equalTo: tabsBar.leadingAnchor),
+            divider.trailingAnchor.constraint(equalTo: tabsBar.trailingAnchor),
+            divider.topAnchor.constraint(equalTo: tabsBar.topAnchor),
+            divider.heightAnchor.constraint(equalToConstant: 0.5)
+        ])
+        tabsBar.isHidden = true
+        tabsBar.translatesAutoresizingMaskIntoConstraints = false
+        tabsStack.axis = .horizontal
+        tabsStack.distribution = .fillEqually
+        tabsStack.translatesAutoresizingMaskIntoConstraints = false
+        tabsBar.addSubview(tabsStack)
+        view.addSubview(tabsBar)
+        NSLayoutConstraint.activate([
+            tabsBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tabsBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tabsBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            tabsStack.topAnchor.constraint(equalTo: tabsBar.topAnchor, constant: 6),
+            tabsStack.leadingAnchor.constraint(equalTo: tabsBar.leadingAnchor, constant: 8),
+            tabsStack.trailingAnchor.constraint(equalTo: tabsBar.trailingAnchor, constant: -8),
+            tabsStack.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
+            tabsStack.heightAnchor.constraint(equalToConstant: 48)
+        ])
+
+        // The collapsed pill (`WorkspaceStandoutPill`): a 56×20 bar at 65 % inside a 48 pt target.
+        // Tapping it opens the workspace menu, which is what the Android app bar expands to.
+        pillBar.backgroundColor = UIColor(rgb: 0x64748B).withAlphaComponent(0.65)
+        pillBar.layer.cornerRadius = 10
+        pillBar.layer.borderWidth = 1
+        pillBar.layer.borderColor = UIColor(rgb: 0xCBD5E1).withAlphaComponent(0.65).cgColor
+        pillBar.isUserInteractionEnabled = false
+        pillBar.translatesAutoresizingMaskIntoConstraints = false
+        pillButton.translatesAutoresizingMaskIntoConstraints = false
+        pillButton.accessibilityIdentifier = "workspace_menu"
+        pillButton.accessibilityLabel = "Workspace menu"
+        pillButton.addSubview(pillBar)
+        pillButton.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) { [weak self] action in
             self?.handle(menuAction: action)
         }
-        navigationItem.rightBarButtonItem = menu
+        pillButton.showsMenuAsPrimaryAction = true
+        view.addSubview(pillButton)
+        NSLayoutConstraint.activate([
+            pillButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            pillButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            pillButton.widthAnchor.constraint(equalToConstant: 56),
+            pillButton.heightAnchor.constraint(equalToConstant: 44),
+            pillBar.centerXAnchor.constraint(equalTo: pillButton.centerXAnchor),
+            pillBar.topAnchor.constraint(equalTo: pillButton.topAnchor, constant: 2),
+            pillBar.widthAnchor.constraint(equalToConstant: 56),
+            pillBar.heightAnchor.constraint(equalToConstant: 20)
+        ])
 
         // The card comes from the bundle, so it draws before the database is touched: a slow or
         // failing schema import must not leave the screen blank.
@@ -100,20 +181,50 @@ final class WorkspaceViewController: UIViewController {
 
     private func reloadTabs() {
         let items = session.renderer.tabs
-        tabs.removeAllSegments()
+        tabsStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         guard !items.isEmpty else {
-            tabs.isHidden = true
+            tabsBar.isHidden = true
+            scrollBottom?.constant = 0
             return
         }
-        tabs.isHidden = false
-        for (index, tab) in items.enumerated() {
-            tabs.insertSegment(withTitle: tab.label, at: index, animated: false)
-            if tab.id == pageId { tabs.selectedSegmentIndex = index }
+        tabsBar.isHidden = false
+        // The card scrolls above the bar, so the last row is never hidden behind it.
+        scrollBottom?.constant = -(48 + 12)
+        // The bar's chrome is card data (`sdui_nav` custom_props), never the shell palette: a
+        // workspace that authored a white bar with green tabs rendered in the launcher's lavender.
+        let style = session.renderer.tabStyle
+        let tabVariables = session.variableSnapshot().merging(cardVariables) { _, new in new }
+        let resolved = { (value: String, fallback: UIColor) -> UIColor in
+            UIColor.fromCard(DivExpression.resolve(value, variables: tabVariables), fallback: fallback)
+        }
+        tabsBar.backgroundColor = resolved(style.background, Palette.canvasOnSurface)
+        let active = resolved(style.active, Palette.primary)
+        let inactive = resolved(style.inactive, Palette.canvasOnSurfaceVariant)
+        let indicator = resolved(style.indicator, UIColor(rgb: 0xE2E8F0))
+        for tab in items {
+            let button = WorkspaceTabButton(
+                label: tab.label,
+                symbol: tab.icon.isEmpty ? nil : IconSymbols.image(for: tab.icon, pointSize: 18),
+                active: tab.id == pageId,
+                activeColor: active,
+                inactiveColor: inactive,
+                indicatorColor: indicator,
+                labelSize: style.labelSize > 0 ? CGFloat(style.labelSize) : 11
+            )
+            button.accessibilityIdentifier = "workspace_tab_\(tab.id)"
+            button.isAccessibilityElement = true
+            button.accessibilityLabel = tab.label
+            button.tag = items.firstIndex(of: tab) ?? 0
+            button.addTarget(self, action: #selector(tabTapped(_:)), for: .touchUpInside)
+            tabsStack.addArrangedSubview(button)
         }
     }
 
     private func render() {
-        let variables = session.variableSnapshot().merging(cardVariables) { _, new in new }
+        // Card defaults first: a bundle shows its seeded title and counters before a tool runs.
+        let variables = session.renderer.defaultVariables
+            .merging(session.variableSnapshot()) { _, new in new }
+            .merging(cardVariables) { _, new in new }
         let renderer = CardRenderer(
             variables: variables,
             onAction: { [weak self] action in self?.dispatch(action) },
@@ -144,6 +255,22 @@ final class WorkspaceViewController: UIViewController {
 
         let div = document?["card"]?["states"]?.arrayValue?.first?["div"] ?? .object([])
         body?.removeFromSuperview()
+        cardHeader.removeFromSuperview()
+        if pushedCard != nil {
+            cardHeader.backgroundColor = Palette.canvasSurface
+            cardHeader.subviews.forEach { $0.removeFromSuperview() }
+            cardHeader.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: cardHeaderHeight)
+            let back = UIButton(type: .system)
+            back.setTitle("Back", for: .normal)
+            back.setImage(UIImage(systemName: "chevron.left"), for: .normal)
+            back.tintColor = Palette.primary
+            back.accessibilityIdentifier = "card_back"
+            back.frame = CGRect(x: 8, y: 0, width: 96, height: cardHeaderHeight)
+            back.contentHorizontalAlignment = .leading
+            back.addTarget(self, action: #selector(closePushedCard), for: .touchUpInside)
+            cardHeader.addSubview(back)
+            scroll.addSubview(cardHeader)
+        }
         let card = renderer.view(for: div)
         body = card
         scroll.addSubview(card)
@@ -170,9 +297,14 @@ final class WorkspaceViewController: UIViewController {
         guard let body else { return }
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         guard width > 0 else { return }
-        let height = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
-        body.frame = CGRect(x: 0, y: 0, width: width, height: height)
-        scroll.contentSize = CGSize(width: width, height: height)
+        let measured = body.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        // A card fills its viewport, as it does on Android: sized to its content alone, the page
+        // surface stopped at the last row and the root's dark background showed below it.
+        let viewport = max(0, scroll.bounds.height - cardHeaderHeight)
+        let height = max(measured, viewport)
+        cardHeader.frame = CGRect(x: 0, y: 0, width: width, height: cardHeaderHeight)
+        body.frame = CGRect(x: 0, y: cardHeaderHeight, width: width, height: height)
+        scroll.contentSize = CGSize(width: width, height: height + cardHeaderHeight)
     }
 
     // MARK: - Actions
@@ -270,8 +402,8 @@ final class WorkspaceViewController: UIViewController {
         render()
     }
 
-    @objc private func tabChanged() {
-        let index = tabs.selectedSegmentIndex
+    @objc private func tabTapped(_ sender: UIControl) {
+        let index = sender.tag
         guard session.renderer.tabs.indices.contains(index) else { return }
         let tab = session.renderer.tabs[index]
         pageId = tab.id
@@ -279,7 +411,10 @@ final class WorkspaceViewController: UIViewController {
         Task { [weak self] in
             guard let self else { return }
             await self.session.select(tab: tab)
-            await MainActor.run { self.render() }
+            await MainActor.run {
+                self.reloadTabs()
+                self.render()
+            }
         }
     }
 
@@ -589,5 +724,77 @@ final class SheetViewController: UIViewController {
         if WorkspaceVariableScope.isValid(name) {
             session.state.pushUpdate(name: name, value: .str(value))
         }
+    }
+}
+
+/// One entry of the workspace's bottom bar: the icon over its label, with the pill Android draws
+/// behind the active tab's icon.
+final class WorkspaceTabButton: UIControl {
+    private let pill = UIView()
+    private let icon = UIImageView()
+    private let label = UILabel()
+    private var isActive = false
+
+    private let activeColor: UIColor
+    private let inactiveColor: UIColor
+
+    init(
+        label text: String,
+        symbol: UIImage?,
+        active: Bool,
+        activeColor: UIColor,
+        inactiveColor: UIColor,
+        indicatorColor: UIColor,
+        labelSize: CGFloat
+    ) {
+        self.activeColor = activeColor
+        self.inactiveColor = inactiveColor
+        super.init(frame: .zero)
+        isActive = active
+        pill.layer.cornerRadius = 12
+        pill.backgroundColor = indicatorColor
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(pill)
+
+        icon.image = symbol?.withRenderingMode(.alwaysTemplate)
+        icon.contentMode = .scaleAspectFit
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(icon)
+
+        label.text = text
+        label.font = Palette.font(labelSize, active ? .semibold : .regular)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.8
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+
+        NSLayoutConstraint.activate([
+            icon.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            icon.centerXAnchor.constraint(equalTo: centerXAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 22),
+            icon.heightAnchor.constraint(equalToConstant: 22),
+            pill.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
+            pill.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
+            pill.widthAnchor.constraint(equalToConstant: 40),
+            pill.heightAnchor.constraint(equalToConstant: 24),
+            label.topAnchor.constraint(equalTo: icon.bottomAnchor, constant: 1),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2)
+        ])
+        applyColors()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isHighlighted: Bool {
+        didSet { alpha = isHighlighted ? 0.6 : 1 }
+    }
+
+    private func applyColors() {
+        pill.isHidden = !isActive
+        icon.tintColor = isActive ? activeColor : inactiveColor
+        label.textColor = isActive ? activeColor : inactiveColor
     }
 }

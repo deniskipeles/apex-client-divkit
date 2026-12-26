@@ -8,6 +8,7 @@ labelled `screenshot` step must export `step_NN.png` as `<label>.png`, only the 
 from __future__ import annotations
 
 import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -102,6 +103,33 @@ class PreviewTests(unittest.TestCase):
 
             self.assertEqual(client.get("/img/win/01-launcher.webp").status_code, 404)
             self.assertEqual(client.get("/img/ios/missing.webp").status_code, 404)
+
+    def test_a_relative_dump_path_still_serves_frames(self):
+        # Flask resolves a relative `send_file` path against the app's root_path, not the process
+        # working directory, so a relative --dump answered 500 for every frame while the page
+        # itself rendered. Run the check from inside the dump's parent to pin it.
+        with TemporaryDirectory() as tmp:
+            previous = os.getcwd()
+            os.chdir(tmp)
+            try:
+                _png(Path("dump") / "android" / "01-launcher.png")
+                _png(Path("dump") / "ios" / "01-launcher.png")
+                client = parity_preview.create_app(Path("dump")).test_client()
+                for side in ("ios", "android"):
+                    response = client.get(f"/img/{side}/01-launcher.webp")
+                    self.assertEqual(response.status_code, 200, side)
+                    self.assertTrue(response.data.startswith(b"RIFF"), side)
+            finally:
+                os.chdir(previous)
+
+    def test_selftest_passes_on_a_dump_and_fails_on_an_empty_one(self):
+        with TemporaryDirectory() as tmp:
+            dump = Path(tmp)
+            _png(dump / "android" / "01-launcher.png")
+            self.assertEqual(parity_preview.selftest(dump), 0)
+            empty = dump / "empty"
+            empty.mkdir()
+            self.assertEqual(parity_preview.selftest(empty), 1)
 
 
 if __name__ == "__main__":

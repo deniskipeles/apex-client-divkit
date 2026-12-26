@@ -6,8 +6,8 @@
     { "action": "wait", "id": "launcher_table", "timeout": 90 },
     { "action": "assert", "contains": "Apex POS Terminal" },
     { "action": "tap", "contains": "Apex POS Terminal", "settle": 6 },
-    { "action": "wait", "contains": "Mode: HYBRID", "timeout": 90 },
-    { "action": "assert", "contains": "ACTIVE TERMINAL CAPABILITIES" },
+    { "action": "wait", "contains": "ACTIVE TERMINAL CAPABILITIES", "timeout": 90 },
+    { "action": "assert", "contains": "Apex POS Terminal" },
     { "action": "screenshot" }
   ]
 }

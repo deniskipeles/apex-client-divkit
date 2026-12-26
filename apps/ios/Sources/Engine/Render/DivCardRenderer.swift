@@ -24,6 +24,32 @@ public struct WorkspaceTab: Sendable, Equatable {
     }
 }
 
+/// The `sdui_nav` tab bar's chrome, which is card data: `custom_props` on the nav block carries
+/// `background_color`, `tab_active_color`, `tab_inactive_color`, `tab_indicator_color` and
+/// `tab_label_size`. The values are raw card strings (they may be `@{…}`), so the host resolves
+/// and parses them the way it does every other colour prop.
+public struct WorkspaceTabStyle: Sendable, Equatable {
+    public var background: String
+    public var active: String
+    public var inactive: String
+    public var indicator: String
+    public var labelSize: Double
+
+    public init(
+        background: String = "",
+        active: String = "",
+        inactive: String = "",
+        indicator: String = "",
+        labelSize: Double = 0
+    ) {
+        self.background = background
+        self.active = active
+        self.inactive = inactive
+        self.indicator = indicator
+        self.labelSize = labelSize
+    }
+}
+
 /// A `bottom_sheet` block lifted out of the page. The host presents it while `isVisible`.
 public struct WorkspaceSheet: Sendable, Equatable {
     public let id: String
@@ -83,11 +109,17 @@ public struct DivCardRenderResult: Sendable {
 /// between, list rows are expanded from their `data_var`, buttons become tappable text nodes,
 /// sheets are lifted to the host, and charts become text bars. Nothing here is workspace
 /// specific, so any bundle renders.
+/// `{"type":"match_parent"}` shared by the transforms that mirror a Compose block's fill width.
+extension JsonValue {
+    static let matchParentSize: JsonValue = .object([("type", .string("match_parent"))])
+}
+
 public final class DivCardRenderer {
     public let bundle: WorkspaceBundle
     public let workspaceId: String
     public let pages: [WorkspacePage]
     public let tabs: [WorkspaceTab]
+    public let tabStyle: WorkspaceTabStyle
     public let initialPage: String
     public let declaredVariables: [String: String]
 
@@ -99,6 +131,7 @@ public final class DivCardRenderer {
         let extracted = DivCardRenderer.extractPages(hub: bundle.hub)
         pages = extracted.pages
         tabs = extracted.tabs
+        tabStyle = extracted.style
         initialPage = extracted.initial
         declaredVariables = DivCardRenderer.declaredVariables(hub: bundle.hub)
         hubTimers = bundle.hub["card"]?["timers"]
@@ -153,7 +186,8 @@ public final class DivCardRenderer {
                 ("type", .string("text")),
                 ("text", catalog["subtitle"] ?? .string("")),
                 ("font_size", .int(13)),
-                ("text_color", .string("#6B7280"))
+                ("text_color", .string("#6B7280")),
+                ("margins", .object([("top", .int(12))]))
             ])
         ]
         for entry in entries {
@@ -172,6 +206,7 @@ public final class DivCardRenderer {
                 ("type", .string("custom")),
                 ("custom_type", .string("button")),
                 ("id", .string("nav_\(file)")),
+                ("margins", .object([("top", .int(12))])),
                 ("paddings", .object([
                     ("left", .int(16)), ("right", .int(16)),
                     ("top", .int(14)), ("bottom", .int(14))
@@ -187,12 +222,16 @@ public final class DivCardRenderer {
                 ("custom_props", .object(props))
             ]))
         }
+        // DivKit 33 has no `background_color`, `corner_radius` or `item_spacing` shorthand, and
+        // this container is built at render time so it never passes through the bundle
+        // normaliser. Ship the expanded form the shipped cards use, exactly like Android's
+        // `DemoCardRepository.catalogContainer`.
         return .object([
             ("type", .string("container")),
             ("orientation", .string("vertical")),
-            ("item_spacing", .int(12)),
-            ("background_color", .string("#FFFFFF")),
-            ("corner_radius", .int(16)),
+            ("background", .array([
+                .object([("type", .string("solid")), ("color", .string("#FFFFFF"))])
+            ])),
             ("paddings", .object([
                 ("left", .int(20)), ("right", .int(20)),
                 ("top", .int(20)), ("bottom", .int(20))
@@ -249,18 +288,30 @@ public final class DivCardRenderer {
 
     // MARK: - Page extraction
 
-    private static func extractPages(hub: JsonValue) -> (pages: [WorkspacePage], tabs: [WorkspaceTab], initial: String) {
+    private static func extractPages(
+        hub: JsonValue
+    ) -> (pages: [WorkspacePage], tabs: [WorkspaceTab], initial: String, style: WorkspaceTabStyle) {
         let firstStateDiv = hub["card"]?["states"]?.arrayValue?.first?["div"]
         guard let div = firstStateDiv else {
-            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
+            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub", WorkspaceTabStyle())
         }
-        guard div["type"]?.stringOrNull == "custom", div["custom_type"]?.stringOrNull == "sdui_nav" else {
-            return ([WorkspacePage(id: "hub", body: div)], [], "hub")
+        // The bundle nests the nav inside the page container (`div.items[0]`), and a page wrapper
+        // is not the nav itself. Looking only at `div` made every bundle look like one page called
+        // "hub", so a workspace with `owner_pos` / `owner_inventory` / `owner_sales` rendered a
+        // single page and its own tabs never appeared.
+        guard let nav = findNav(div) else {
+            return ([WorkspacePage(id: "hub", body: div)], [], "hub", WorkspaceTabStyle())
         }
-        let props = div["custom_props"] ?? .object([])
+        let props = nav["custom_props"] ?? .object([])
+        // A sheet is a sibling of the nav in the page container (`items[1]`), not part of a page
+        // card, so a page body carries them too — otherwise `bottom_sheet` never rose to the host.
+        let siblings = (div["items"]?.arrayValue ?? []).filter {
+            let kind = $0["custom_type"]?.stringOrNull
+            return kind == "bottom_sheet" || kind == "form_modal"
+        }
         let pages = (props["cards"]?.arrayValue ?? []).compactMap { entry -> WorkspacePage? in
             guard let id = entry["id"]?.stringOrNull, let body = entry["div"] else { return nil }
-            return WorkspacePage(id: id, body: body)
+            return WorkspacePage(id: id, body: pageBody(body, siblings: siblings))
         }
         let tabs = (props["tabs"]?.arrayValue ?? []).compactMap { entry -> WorkspaceTab? in
             guard let id = entry["id"]?.stringOrNull else { return nil }
@@ -274,11 +325,55 @@ public final class DivCardRenderer {
         let initial = props["initial"]?.stringOrNull
             ?? pages.first?.id
             ?? "hub"
+        let style = WorkspaceTabStyle(
+            background: props["background_color"]?.stringOrNull ?? "",
+            active: props["tab_active_color"]?.stringOrNull ?? "",
+            inactive: props["tab_inactive_color"]?.stringOrNull ?? "",
+            indicator: props["tab_indicator_color"]?.stringOrNull ?? "",
+            labelSize: props["tab_label_size"]?.doubleOrNull ?? 0
+        )
         if pages.isEmpty {
-            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub")
+            return ([WorkspacePage(id: "hub", body: .object([]))], [], "hub", style)
         }
-        return (pages, tabs, initial)
+        return (pages, tabs, initial, style)
     }
+
+    /// A page card with the page container's non-nav children (sheets) appended.
+    private static func pageBody(_ body: JsonValue, siblings: [JsonValue]) -> JsonValue {
+        guard !siblings.isEmpty else { return body }
+        if body["type"]?.stringOrNull == "container" {
+            var pairs = body.objectPairs ?? []
+            if let index = pairs.firstIndex(where: { $0.0 == "items" }) {
+                pairs[index].1 = .array((pairs[index].1.arrayValue ?? []) + siblings)
+            } else {
+                pairs.append(("items", .array(siblings)))
+            }
+            return .object(pairs)
+        }
+        return .object([
+            ("type", .string("container")),
+            ("items", .array([body] + siblings))
+        ])
+    }
+
+    /// The `sdui_nav` block anywhere in the page tree, depth-first from the state's `div`.
+    private static func findNav(_ node: JsonValue, depth: Int = 0) -> JsonValue? {
+        if node["type"]?.stringOrNull == "custom", node["custom_type"]?.stringOrNull == "sdui_nav" {
+            return node
+        }
+        guard depth < 4 else { return nil }
+        for child in node["items"]?.arrayValue ?? [] {
+            if let found = findNav(child, depth: depth + 1) { return found }
+        }
+        return nil
+    }
+
+    /// The hub's authored variable defaults: what a card shows before any tool has run.
+    ///
+    /// The host evaluates the `@{…}` it draws itself, so it needs these values too — without them
+    /// the workspace title and every seeded counter rendered empty until a tool call overwrote
+    /// them, which read as a card that had not loaded.
+    public var defaultVariables: [String: String] { self.declaredVariables }
 
     private static func declaredVariables(hub: JsonValue) -> [String: String] {
         var out: [String: String] = [:]
@@ -319,6 +414,9 @@ public final class DivCardRenderer {
                 return nil
             case "camera_viewfinder", "viewfinder":
                 return viewfinder(node, props)
+            // The host draws these itself, so the block travels through untouched.
+            case "search_input", "date_input":
+                return node
             case "sdui_chart", "chart", "bar_chart", "line_chart", "area_chart", "donut_chart", "pie_chart", "bar", "line", "area", "donut", "pie":
                 return chart(node, props, state)
             default:
@@ -363,7 +461,25 @@ public final class DivCardRenderer {
         return transform(body, state)
     }
 
+    /// The Compose `button` block's alignment rule, in one place: `TextAlign.Center` and
+    /// `Arrangement.Center` unless the card authors `text_alignment_horizontal: left|start`.
+    enum ButtonLayout {
+        static func alignStart(_ props: JsonValue) -> Bool {
+            let authored = props["text_alignment_horizontal"]?.stringOrNull?.lowercased() ?? "center"
+            return authored == "left" || authored == "start"
+        }
+
+        static func textAlignment(_ props: JsonValue) -> String {
+            alignStart(props) ? "left" : "center"
+        }
+    }
+
     private func button(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
+        // A button with an icon or a subtitle is the Compose block's layout: glyph, then the
+        // label over its subtitle. Emitted as a plain text node, both were dropped.
+        if props["icon"] != nil || props["subtitle"] != nil {
+            return richButton(node, props)
+        }
         var out = basePairs(node)
         out.append(("type", .string("text")))
         if let text = props["text"] { out.append(("text", text)) }
@@ -374,6 +490,10 @@ public final class DivCardRenderer {
                 ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
             ])))
         }
+        // The Compose block is laid out at the width its column gives it, so a button that
+        // authors no width fills its parent. A wrap_content node drew the hub's primary actions
+        // as narrow pills beside Android's full-width buttons.
+        if node["width"] == nil { out.append(("width", JsonValue.matchParentSize)) }
         if node["min_height"] == nil { out.append(("min_height", .int(48))) }
         if props["text_color"] == nil { out.append(("text_color", .string("#FFFFFF"))) }
         if props["font_size"] == nil { out.append(("font_size", .int(14))) }
@@ -381,6 +501,12 @@ public final class DivCardRenderer {
         for key in ["font_size", "font_weight", "text_color", "text_alignment_horizontal", "max_lines", "line_height"] {
             if let value = props[key] { out.append((key, value)) }
         }
+        // The Compose block draws its label with `TextAlign.Center` and two lines; a DivKit text
+        // node defaults to left-aligned and unbounded, so a bare button read left-aligned.
+        if props["text_alignment_horizontal"] == nil {
+            out.append(("text_alignment_horizontal", .string(ButtonLayout.textAlignment(props))))
+        }
+        if props["max_lines"] == nil { out.append(("max_lines", .int(2))) }
         if let background = props["background_color"]?.stringOrNull, !background.isEmpty {
             out.append(("background", .array([.object([
                 ("type", .string("solid")),
@@ -393,6 +519,85 @@ public final class DivCardRenderer {
             out = out.filter { $0.0 != "border" }
             out.append(("border", .object(border)))
         }
+        return .object(out)
+    }
+
+    /// The Compose `button` block with a glyph and/or a subtitle: a centred row of icon + labels,
+    /// keeping the block's background, border, paddings and action on the outer container.
+    private func richButton(_ node: JsonValue, _ props: JsonValue) -> JsonValue {
+        let textColor = props["text_color"]?.stringOrNull ?? "#FFFFFF"
+        let fontSize = props["font_size"]?.intOrNull ?? 14
+        let weight = props["font_weight"]?.stringOrNull ?? "bold"
+        // The Compose block lays the glyph and its labels out with `Arrangement.Center` unless
+        // the card asks for a start alignment, and centres the labels inside their column.
+        let alignStart = ButtonLayout.alignStart(props)
+        let textAlign = ButtonLayout.textAlignment(props)
+        var labels: [JsonValue] = [
+            .object([
+                ("type", .string("text")),
+                ("text", props["text"] ?? .string("")),
+                ("font_size", .int(fontSize)),
+                ("font_weight", .string(weight)),
+                ("text_color", .string(textColor)),
+                ("text_alignment_horizontal", .string(textAlign)),
+                ("max_lines", .int(1))
+            ])
+        ]
+        if let subtitle = props["subtitle"]?.stringOrNull, !subtitle.isEmpty {
+            labels.append(.object([
+                ("type", .string("text")),
+                ("text", .string(subtitle)),
+                ("font_size", .int(max(11, fontSize - 3))),
+                ("text_color", .string(textColor)),
+                ("text_alignment_horizontal", .string(textAlign)),
+                ("max_lines", .int(2))
+            ]))
+        }
+        var row: [JsonValue] = []
+        if let icon = props["icon"]?.stringOrNull, !icon.isEmpty {
+            row.append(.object([
+                ("type", .string("image")),
+                ("image_url", .string(icon)),
+                ("width", .object([("type", .string("fixed")), ("value", .int(18))])),
+                ("height", .object([("type", .string("fixed")), ("value", .int(18))])),
+                ("tint_color", .string(textColor)),
+                ("margins", .object([("right", .int(8))]))
+            ]))
+        }
+        // `wrap_content`, not `match_parent`: a column that filled the row drew its label at the
+        // left edge, so the centred arrangement had nothing left to centre.
+        row.append(.object([
+            ("type", .string("container")),
+            ("orientation", .string("vertical")),
+            ("width", .object([("type", .string("wrap_content"))])),
+            ("content_alignment_horizontal", .string(alignStart ? "start" : "center")),
+            ("items", .array(labels))
+        ]))
+        var out = basePairs(node)
+        out.append(("type", .string("container")))
+        out.append(("orientation", .string("horizontal")))
+        out.append(("content_alignment_vertical", .string("center")))
+        out.append(("content_alignment_horizontal", .string(alignStart ? "start" : "center")))
+        if node["width"] == nil { out.append(("width", JsonValue.matchParentSize)) }
+        if props["paddings"] == nil, node["paddings"] == nil {
+            out.append(("paddings", .object([
+                ("left", .int(14)), ("right", .int(14)), ("top", .int(10)), ("bottom", .int(10))
+            ])))
+        }
+        if node["min_height"] == nil { out.append(("min_height", .int(48))) }
+        if let background = props["background_color"]?.stringOrNull, !background.isEmpty {
+            out.append(("background", .array([.object([
+                ("type", .string("solid")),
+                ("color", .string(background))
+            ])])))
+        }
+        if let radius = props["corner_radius"]?.intOrNull {
+            var border = (node["border"]?.objectPairs ?? []).filter { $0.0 != "corner_radius" }
+            border.append(("corner_radius", .int(radius)))
+            out = out.filter { $0.0 != "border" }
+            out.append(("border", .object(border)))
+        }
+        out.append(("items", .array(row)))
         return .object(out)
     }
 
@@ -657,13 +862,34 @@ enum RowSubstitution {
             return row[String(text[fieldRange])]?.contentOrNull ?? ""
         }
 
+        // Token-wise, not field-wise: `item.total` is a prefix of `item.total_display`, and a
+        // dictionary-order replacement turned the display string into `12.4_display`, which the
+        // evaluator read as nothing. Which field won depended on the row's hash order, so the
+        // same card drew its amounts on one run and dropped them on the next.
         var out = text
-        for (field, value) in row {
+        for (field, value) in row.sorted(by: { $0.key.count > $1.key.count }) {
             let literal = expressionLiteral(value)
             for token in ["item.\(field)", "item['\(field)']", "item[\"\(field)\"]"] {
-                out = out.replacingOccurrences(of: token, with: literal)
+                out = RowSubstitution.replace(token, in: out, with: literal)
             }
         }
+        return out
+    }
+
+    /// Replaces `token` only where the name after it ends — never inside a longer one.
+    private static func replace(_ token: String, in text: String, with literal: String) -> String {
+        guard !token.isEmpty else { return text }
+        var out = ""
+        var index = text.startIndex
+        while let range = text.range(of: token, range: index..<text.endIndex) {
+            out += text[index..<range.lowerBound]
+            let after = range.upperBound
+            let endsName = after == text.endIndex
+                || !(text[after].isLetter || text[after].isNumber || text[after] == "_")
+            out += endsName ? literal : String(text[range])
+            index = after
+        }
+        out += text[index...]
         return out
     }
 

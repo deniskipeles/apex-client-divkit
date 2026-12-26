@@ -1,0 +1,38 @@
+{
+  "name": "parity-hub-client1",
+  "package": "io.apexkit.client.terminal",
+  "app": "io.apexkit.client.terminal",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 8,
+      "clear_data": true
+    },
+    {
+      "action": "scroll_to",
+      "contains": "Client 1 POS",
+      "max_swipes": 12,
+      "settle": 8
+    },
+    {
+      "action": "tap",
+      "contains": "Client 1 POS",
+      "scroll": true,
+      "max_swipes": 8,
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "10-hub-client1"
+    },
+    {
+      "action": "swipe",
+      "direction": "up",
+      "settle": 8
+    },
+    {
+      "action": "screenshot",
+      "label": "11-hub-client1-scrolled"
+    }
+  ]
+}

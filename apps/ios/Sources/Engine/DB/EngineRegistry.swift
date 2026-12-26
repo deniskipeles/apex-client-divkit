@@ -9,6 +9,20 @@ public enum OpResult: Sendable {
     case count(Int64)
     case schemaImported(Int)
     case empty
+
+    /// The case and its size, for the host's log: a seed query that answers the wrong shape is
+    /// otherwise indistinguishable from one that never ran.
+    var shape: String {
+        switch self {
+        case let .rows(rows): return "rows(\(rows.count))"
+        case let .row(row): return "row(\(row?.keys.count ?? 0))"
+        case let .scalar(value): return "scalar(\(value.serialized.prefix(40)))"
+        case .rowId: return "rowId"
+        case let .count(count): return "count(\(count))"
+        case let .schemaImported(count): return "schema(\(count))"
+        case .empty: return "empty"
+        }
+    }
 }
 
 /// Routes `local-db://op/<name>` operations to the ApexKit engine. Mirrors

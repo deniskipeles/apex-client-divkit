@@ -138,7 +138,7 @@ final class ScenarioRunner: XCTestCase {
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 2)
             return "relaunched"
         case "tap":
-            let node = try require(step)
+            let node = try tapTarget(step)
             try tap(node)
             Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
             return "tapped \(node.summary)"
@@ -202,13 +202,7 @@ final class ScenarioRunner: XCTestCase {
             Thread.sleep(forTimeInterval: seconds)
             return "slept \(seconds)s"
         case "back":
-            let bar = app.navigationBars.firstMatch
-            if bar.exists, bar.buttons.firstMatch.exists {
-                bar.buttons.firstMatch.tap()
-            } else {
-                app.navigationBars.buttons.element(boundBy: 0).tap()
-            }
-            Thread.sleep(forTimeInterval: step.json["settle"] as? TimeInterval ?? 0.6)
+            try goBack(step)
             return "went back"
         default:
             throw RunnerError("unknown action '\(step.action)'")
@@ -262,6 +256,79 @@ final class ScenarioRunner: XCTestCase {
         return nodes
     }
 
+    /// The node to tap, scrolled clear of the tab bar and the floating button first.
+    ///
+    /// A snapshot lists rows that are scrolled under the bottom bar, and their recorded frame sits
+    /// behind it, so tapping the frame hit the tab bar and the tap silently did nothing (the
+    /// launcher stayed put and the "hub" frame was a screenshot of the launcher).
+    private func tapTarget(_ step: Step) throws -> Node {
+        let attempts = step.json["max_swipes"] as? Int ?? 8
+        let screen = app.frame
+        for attempt in 0...attempts {
+            let nodes = snapshot()
+            if let node = firstMatch(step, in: nodes), isTappable(node, in: screen) {
+                return node
+            }
+            if attempt == attempts { break }
+            app.swipeUp()
+            // A swipe during deceleration is read as a scroll stop, not a scroll, so the loop
+            // burned its attempts and gave up on a card one flick away.
+            Thread.sleep(forTimeInterval: 1.0)
+        }
+        throw RunnerError("could not scroll \(selector(step)) clear of the bottom bar; visible:\n\(visibleSummary(snapshot()))")
+    }
+
+    private func isTappable(_ node: Node, in screen: CGRect) -> Bool {
+        let center = CGPoint(x: node.frame.midX, y: node.frame.midY)
+        guard screen.contains(center) else { return false }
+        // A control in the bottom strip *is* the chrome (a tab bar item, the floating action
+        // button), so tap it where it is. A row or label recorded there is covered by that chrome
+        // and has to scroll clear first. Node types print lower-cased (`button`, `tabbar`), and a
+        // tab item can be an `other`, so the identifier decides too.
+        let bottomChrome = node.type == "button" || node.type == "tabbar"
+            || node.identifier.hasPrefix("nav_")
+            || node.identifier.hasPrefix("hub_tab_")
+            || node.identifier.hasPrefix("workspace_tab_")
+        if bottomChrome { return true }
+        return center.y < screen.maxY - 130
+    }
+
+    /// Back has to work where there is no navigation bar to tap.
+    ///
+    /// The workspace host hides the bar (Android draws a pill instead), so a pushed card's back
+    /// control is the card's own button; a nav-bar tap on that screen threw "No matches found for
+    /// Descendants matching type NavigationBar" and failed the whole scenario.
+    private func goBack(_ step: Step) throws {
+        let settle = step.json["settle"] as? TimeInterval ?? 0.6
+        let bar = app.navigationBars.firstMatch
+        if bar.exists, bar.buttons.firstMatch.exists, bar.buttons.firstMatch.isHittable {
+            bar.buttons.firstMatch.tap()
+        } else if let cardBack = backControl() {
+            cardBack.tap()
+        } else if let leading = snapshot().first(where: { $0.frame.minX < 80 && $0.frame.minY < 140 && $0.frame.minY > 40 }).map({ $0.frame }) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+                .withOffset(CGVector(dx: leading.midX, dy: leading.midY))
+                .tap()
+        } else {
+            // The interactive pop gesture is the last resort; it needs no button at all.
+            app.swipeRight()
+        }
+        Thread.sleep(forTimeInterval: settle)
+    }
+
+    /// The card's own Back row, by identifier or by label.
+    private func backControl() -> XCUIElement? {
+        for identifier in ["card_back", "workspace_back", "tool_back"] {
+            let element = app.descendants(matching: .any)[identifier]
+            if element.exists, element.isHittable { return element }
+        }
+        let labelled = app.buttons.matching(NSPredicate(format: "label ==[c] 'Back'"))
+        for index in 0..<labelled.count where labelled.element(boundBy: index).isHittable {
+            return labelled.element(boundBy: index)
+        }
+        return nil
+    }
+
     private func tap(_ node: Node) throws {
         let center = CGPoint(x: node.frame.midX, y: node.frame.midY)
         guard app.frame.contains(center) else {
@@ -311,18 +378,26 @@ final class ScenarioRunner: XCTestCase {
         return node
     }
 
+    /// Scrolls until the node is on screen — down the list first, then back up.
+    ///
+    /// A scenario that opens the last workspace leaves the list at the bottom, so a later step
+    /// looking for the second one swiped up (further down) for its whole budget and failed with
+    /// the card sitting just above the fold.
     private func scrollTo(_ step: Step) throws -> Node {
         let attempts = step.json["max_swipes"] as? Int ?? 10
         let screen = app.frame
-        for attempt in 0...attempts {
-            let nodes = snapshot()
-            if let node = firstMatch(step, in: nodes),
-               screen.contains(CGPoint(x: node.frame.midX, y: node.frame.midY)) {
-                return node
+        for direction in ["up", "down"] {
+            for attempt in 0...attempts {
+                let nodes = snapshot()
+                if let node = firstMatch(step, in: nodes),
+                   screen.contains(CGPoint(x: node.frame.midX, y: node.frame.midY)) {
+                    return node
+                }
+                if attempt == attempts { break }
+                if direction == "up" { app.swipeUp() } else { app.swipeDown() }
+                // A swipe during deceleration is read as a scroll stop, so each one waits.
+                Thread.sleep(forTimeInterval: 1.0)
             }
-            if attempt == attempts { break }
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.3)
         }
         throw RunnerError("could not scroll to \(selector(step)); visible:\n\(visibleSummary(snapshot()))")
     }

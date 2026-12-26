@@ -82,11 +82,21 @@ def resolve_device(name: Optional[str] = None, udid: Optional[str] = None) -> De
     raise SimctlError("no iOS simulators are installed; install a runtime with `xcodebuild -downloadPlatform iOS`")
 
 
+def set_appearance(device: Device, appearance: str = "light") -> None:
+    """Pin the simulator's light/dark appearance.
+
+    The parity gallery compares an iOS frame with an Android one, so a simulator left in dark
+    mode would photograph a different shell than the emulator's light one.
+    """
+    _run("ui", device.udid, "appearance", appearance, check=False)
+
+
 def boot(device: Device) -> Device:
     if not device.booted:
         _run("boot", device.udid, check=False)
         _run("bootstatus", device.udid, "-b")
         device.state = "Booted"
+    set_appearance(device, "light")
     return device
 
 
