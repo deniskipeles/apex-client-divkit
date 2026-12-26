@@ -52,7 +52,12 @@ final class WorkspaceViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = Palette.canvas
+        // Android draws the card below the status bar on the shell's light window and keeps the
+        // dark canvas *behind the card* (`WorkspaceTheme.WorkspaceCanvas`). Filling the whole
+        // view with the canvas put a dark band above a light-authored card, which read as the
+        // host being in dark mode beside Android's light one.
+        view.backgroundColor = Palette.background
+        scroll.backgroundColor = Palette.canvas
         title = session.entry.title
         navigationItem.largeTitleDisplayMode = .never
 

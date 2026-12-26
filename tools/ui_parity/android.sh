@@ -20,6 +20,9 @@ rm -rf "$ARTIFACTS"
 mkdir -p "$ARTIFACTS"
 
 adb wait-for-device
+# Light theme on both sides: the comparison is only apples-to-apples when neither capture
+# inherits the device's dark appearance.
+adb shell cmd uimode night no || true
 adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
