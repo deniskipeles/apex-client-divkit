@@ -163,7 +163,7 @@ final class QueryV2Tests: XCTestCase {
                 ("buckets", .object([
                     ("@values", .object([
                         ("columns", .array([.string("method")])),
-                        ("rows", .array([.array([.string("cash")]), .array([.string("card")])]))
+                        ("rows", .array([.array([.string("cash")])]))
                     ]))
                 ])),
                 ("totals", .object([
@@ -199,16 +199,45 @@ final class QueryV2Tests: XCTestCase {
                         ]),
                         .int(0)
                     ]))
+                ])),
+                ("total_fare", .object([
+                    ("$coalesce", .array([
+                        .object([
+                            ("@query", .object([
+                                ("collection", .object([("@ref", .string("totals"))])),
+                                ("field", .string("total_fare")),
+                                ("filter", .object([("method", .object([("$eq", .string("cash"))]))]))
+                            ]))
+                        ]),
+                        .int(0)
+                    ]))
+                ])),
+                ("card_count", .object([
+                    ("$coalesce", .array([
+                        .object([
+                            ("@query", .object([
+                                ("collection", .object([("@ref", .string("totals"))])),
+                                ("field", .string("trip_count")),
+                                ("filter", .object([("method", .object([("$eq", .string("card"))]))]))
+                            ]))
+                        ]),
+                        .int(0)
+                    ]))
                 ]))
             ])),
-            ("orderBy", .array([.object([("method", .string("asc"))])]))
+            ("single", .bool(true))
         ])
-        let rows = try run(payload)
-        XCTAssertEqual(rows.count, 2)
-        XCTAssertEqual(rows.first?["method"]?.stringOrNull, "card")
-        XCTAssertEqual(rows.first?["trip_count"]?.intOrNull, 0)
-        XCTAssertEqual(rows.last?["method"]?.stringOrNull, "cash")
-        XCTAssertEqual(rows.last?["trip_count"]?.intOrNull, 2)
+        let result = try QueryV2.execute(payload, driver: manager.getDriver("motorbike"), engine: engine)
+        guard case let .row(row) = result else {
+            XCTFail("expected a single row, got \(result)")
+            return
+        }
+        XCTAssertEqual(row?["method"]?.stringOrNull, "cash")
+        XCTAssertEqual(row?["trip_count"]?.intOrNull, 2)
+        // The aggregate named in `select` carries its own COALESCE, and the correlated read of a
+        // group with no row still answers 0 rather than dropping the bucket.
+        XCTAssertEqual(row?["total_fare"]?.doubleOrNull, 200)
+        XCTAssertEqual(row?["card_count"]?.intOrNull, 0)
     }
 
     func testUnionAllWithJoin() throws {

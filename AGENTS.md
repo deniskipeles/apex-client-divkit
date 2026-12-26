@@ -1313,6 +1313,13 @@ migrated.
 - **`$nin` against `@ref` is `NOT EXISTS`**, never `NOT IN` (a NULL in the set would drop
   every row). `window` cannot share a statement with `GROUP BY`, so a window over a raw
   collection is refused.
+- **A `select` entry may name the query's own aggregate.** `select: {"total_spent": {"$fn":
+  {"name": "coalesce", "args": ["total_spent", 0]}}}` refers to the `SUM` the same query
+  declares in `aggregate`, and a compiler that treats the name as a record field emits
+  `json_extract(data,'$.total_spent')` — NULL — beside a second column of the same name, so
+  the outer query reads 0 while the rows are right there. Both compilers resolve an aggregate
+  alias in a select expression and never emit the alias twice
+  (`QueryV2Tests.testGroupedSelectThatNamesItsAggregate`).
 - **`@apex/query`** (`packages/query`) builds both documents: `defineCollection`/`field` emits
   the collection JSON (engine types only: `string`, `number`, `boolean`, `date`, `select`,
   `json` — `enum` → `select`, `array` → `json`), and `query()` emits the v2 document with
