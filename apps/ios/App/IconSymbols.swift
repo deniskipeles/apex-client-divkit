@@ -78,7 +78,6 @@ enum IconSymbols {
         "edit": "pencil",
         "search": "magnifyingglass",
         "filter": "line.3.horizontal.decrease.circle",
-        "scan": "barcode.viewfinder",
         "qr": "qrcode.viewfinder",
         "camera": "camera.fill",
         "print": "printer.fill",
