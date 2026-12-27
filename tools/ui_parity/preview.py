@@ -313,13 +313,23 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "12000")))
     parser.add_argument("--dump", default=str(fetch_mod.DEFAULT_DUMP))
+    parser.add_argument(
+        "--baseline",
+        action="store_true",
+        help="serve the frames committed under tools/ui_parity/baseline instead of a fetched dump",
+    )
     parser.add_argument("--refresh", action="store_true", help="fetch the newest artifacts before serving")
     parser.add_argument("--watch", action="store_true", help="re-fetch every --interval seconds")
     parser.add_argument("--interval", type=float, default=120.0)
     parser.add_argument("--selftest", action="store_true", help="check every frame loads, then exit")
     args = parser.parse_args(argv)
 
-    dump = Path(args.dump)
+    # The committed frames make the gallery work on a fresh clone: no workflow artifact, no
+    # network, both sides already on disk.
+    dump = Path(args.dump) if not args.baseline else Path(__file__).resolve().parent / "baseline"
+    if args.baseline and (args.refresh or args.watch):
+        print("[ui-parity] --baseline serves the committed frames; ignoring --refresh/--watch", flush=True)
+        args.refresh = args.watch = False
     if args.selftest:
         return selftest(dump)
     if args.refresh:

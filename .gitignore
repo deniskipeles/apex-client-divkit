@@ -88,3 +88,4 @@ google-services.json
 
 # UI parity dumps and the WebP cache (tools/ui_parity)
 .agent_tmp/
+tools/ui_parity/baseline/.webp/

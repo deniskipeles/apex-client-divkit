@@ -156,12 +156,17 @@ def save_baseline(dump: Path) -> list[str]:
     (BASELINE / "README.md").write_text(
         "\n".join(
             [
-                "# Android reference frames",
+                "# Parity frames",
                 "",
-                "One PNG per parity label, captured from `android-ui-debug.yml` and committed so the",
-                "iOS loop compares against a fixed reference instead of rebuilding an APK every push.",
+                "`android/` is the reference: one PNG per parity label, captured from",
+                "`android-ui-debug.yml` and committed so the iOS loop compares against a fixed",
+                "reference instead of rebuilding an APK every push.",
                 "",
                 "Refresh with `python3 -m tools.ui_parity.fetch --capture-android --save-baseline`.",
+                "",
+                "`ios/` is the last `ios-ui-debug.yml` capture of the same labels, committed so",
+                "`python3 -m tools.ui_parity.preview --baseline` renders both sides on a fresh clone.",
+                "It is a snapshot, not a reference: a new iOS run replaces it.",
                 "",
                 "| frame | scenario |",
                 "| --- | --- |",

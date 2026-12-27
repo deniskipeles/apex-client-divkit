@@ -156,11 +156,13 @@ class Adb:
         return pid or None
 
     # ---------------------------------------------------------------- UI dumps
-    def dump_ui(self, remote: str = "/sdcard/window_dump.xml", retries: int = 6) -> str:
+    def dump_ui(self, remote: str = "/sdcard/window_dump.xml", retries: int = 12) -> str:
         """Dump and return the UIAutomator XML.
 
         ``uiautomator dump`` intermittently fails with "null root node" while a screen
-        is animating. Retrying is cheaper and more reliable than a fixed sleep.
+        is animating, and on a software-emulated device (no KVM) the bridge needs longer
+        than a hardware one before it can answer at all. Retrying with a growing backoff
+        is cheaper and more reliable than a fixed sleep.
         """
         last = ""
         for attempt in range(retries):
@@ -168,7 +170,7 @@ class Adb:
             last = out
             if "dumped to" in out:
                 return self.run("exec-out", "cat", remote, binary=True).decode("utf-8", "replace")
-            time.sleep(0.4 * (attempt + 1))
+            time.sleep(min(1.5 * (attempt + 1), 8.0))
         raise AdbError(f"uiautomator dump failed after {retries} attempts: {last}")
 
     # --------------------------------------------------------------- gestures

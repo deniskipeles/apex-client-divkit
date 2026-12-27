@@ -7,6 +7,7 @@ A scenario is a list of steps. Selectors are matched against ``text`` and
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -44,6 +45,7 @@ class ScenarioRunner:
     poll_interval: float = 0.5
     default_timeout: float = 15.0
     settle: float = 0.7
+    settle_scale: float = 1.0
     results: list[StepResult] = field(default_factory=list)
     _last_xml: str = ""
     _artifacts: Optional[Path] = None
@@ -168,7 +170,7 @@ class ScenarioRunner:
             self.adb.swipe(x, int(height * 0.2), x, int(height * 0.2 + distance))
         else:
             raise ScenarioFailure(f"unknown swipe direction: {direction}")
-        time.sleep(self.settle)
+        time.sleep(self.settle * self.settle_scale)
 
     def _scroll_to(self, step: dict[str, Any], max_swipes: Optional[int] = None) -> UiNode:
         attempts = max_swipes if max_swipes is not None else int(step.get("max_swipes", 12))
@@ -190,8 +192,12 @@ class ScenarioRunner:
     def _tap_node(self, node: UiNode, step: dict[str, Any]) -> str:
         x, y = node.center
         self.adb.tap(x, y)
-        time.sleep(float(step.get("settle", self.settle)))
+        self._pause(step, self.settle)
         return f"tapped ({x},{y}) {node}"
+
+    def _pause(self, step: dict[str, Any], default: float) -> None:
+        """Sleep the step's settle time, scaled for a slow (software-emulated) device."""
+        time.sleep(float(step.get("settle", default)) * self.settle_scale)
 
     def _wait_for(self, step: dict[str, Any], present: bool = True) -> str:
         timeout = float(step.get("timeout", self.default_timeout))
@@ -242,7 +248,7 @@ class ScenarioRunner:
             if step.get("restart"):
                 self.adb.force_stop(self.package)
             out = self.adb.start(self.package, step.get("activity"))
-            time.sleep(float(step.get("settle", 2.0)))
+            self._pause(step, 2.0)
             return out.strip()
         if action == "clear_logcat":
             self.adb.clear_logcat()
@@ -263,7 +269,7 @@ class ScenarioRunner:
             return self.adb.shell(*str(step["command"]).split())
         if action in ("tap_xy", "tap_coordinates"):
             self.adb.tap(int(step["x"]), int(step["y"]))
-            time.sleep(float(step.get("settle", self.settle)))
+            self._pause(step, self.settle)
             return f"tapped ({step['x']},{step['y']})"
         if action == "tap":
             if step.get("scroll", True) and not step.get("no_scroll", False):
@@ -321,7 +327,7 @@ class ScenarioRunner:
             return "swiped"
         if action == "back":
             self.adb.keyevent(4)
-            time.sleep(float(step.get("settle", self.settle)))
+            self._pause(step, self.settle)
             return "back"
         if action == "input_text":
             if any(k in step for k in ("text_selector", "id", "desc")):
@@ -331,7 +337,7 @@ class ScenarioRunner:
                     raise ScenarioFailure(f"input field not found: {selector}")
                 self._tap_node(node, step)
             self.adb.input_text(str(step.get("value", step.get("text", ""))))
-            time.sleep(float(step.get("settle", self.settle)))
+            self._pause(step, self.settle)
             return "text entered"
         if action == "assert_no_crash":
             return self._assert_no_crash(step)
@@ -380,7 +386,17 @@ def run_scenario_file(
         adb.install(str(apk_path))
     if clear_logcat:
         adb.clear_logcat()
-    runner = ScenarioRunner(adb=adb, scenario=scenario, artifacts_root=Path(artifacts_root))
+    scale = float(os.environ.get("APEX_UI_TIMEOUT_SCALE", "1") or 1)
+    settle_scale = float(os.environ.get("APEX_UI_SETTLE_SCALE", "1") or 1)
+    runner = ScenarioRunner(
+        adb=adb,
+        scenario=scenario,
+        artifacts_root=Path(artifacts_root),
+        poll_interval=0.5 * scale,
+        default_timeout=15.0 * scale,
+        settle=0.7 * scale,
+        settle_scale=settle_scale,
+    )
     return runner.run()
 
 

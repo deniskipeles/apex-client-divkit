@@ -310,6 +310,14 @@ side (`--selftest` proves every listed frame is served).
   a blank card and reads as a layout bug.
 - `tools/ui_parity/preview.py --selftest` is the check that the gallery serves the frames a run
   produced; it is cheap and catches the relative-path regression that made every image a 500.
+  `--baseline` serves the committed frames instead of a fetched dump, so the gallery works on a
+  fresh clone with no artifact download.
+- **A software-emulated device needs longer than CI.** With no `/dev/kvm` the emulator runs under
+  TCG, where a tap repaints in 30-60 s and `uiautomator dump` answers "null root node" for several
+  seconds at a time. `tools.android_ui_debug` reads `APEX_UI_TIMEOUT_SCALE` (dump retries, `wait`
+  timeouts, polling) and `APEX_UI_SETTLE_SCALE` (every `settle`), so the committed scenarios run
+  unchanged: `APEX_UI_TIMEOUT_SCALE=8 APEX_UI_SETTLE_SCALE=4 python3 -m tools.android_ui_debug run
+  tools/ui_parity/scenarios/02-hub-apex-pos.json --apk …`.
 
 ## Workspace packages (dev / prod channels)
 
