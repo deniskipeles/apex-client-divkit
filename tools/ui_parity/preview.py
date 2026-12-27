@@ -26,7 +26,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Optional
 
-from flask import Flask, abort, jsonify, render_template_string, request, send_file
+from flask import Flask, Response, abort, render_template_string, request, send_file
 
 from . import fetch as fetch_mod
 
@@ -55,6 +55,67 @@ def frame_digest(path: Path) -> str:
     import hashlib
 
     return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+_TAG_CACHE: dict[tuple[str, int, int], str] = {}
+_TAG_LOCK = threading.Lock()
+
+
+def content_tag(path: Path) -> str:
+    """A hash of the bytes served, so a frame re-encoded to the same pixels keeps its tag.
+
+    Flask's own `send_file` tag mixes in the mtime, which changes on every fetch — the browser
+    then refetches a frame whose bytes never moved. Memoised on (path, mtime_ns, size) so the
+    hash is computed once per write.
+    """
+    stat = path.stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    with _TAG_LOCK:
+        tag = _TAG_CACHE.get(key)
+    if tag is None:
+        tag = frame_digest(path)
+        with _TAG_LOCK:
+            _TAG_CACHE[key] = tag
+    return tag
+
+
+def if_none_match(tag: str) -> bool:
+    header = request.headers.get("If-None-Match", "")
+    if not header:
+        return False
+    candidates = {part.strip().removeprefix("W/").strip('"') for part in header.split(",")}
+    return "*" in candidates or tag in candidates
+
+
+def revalidated(payload: bytes, mimetype: str, tag: Optional[str] = None) -> Response:
+    """`payload` with a content ETag, answering `If-None-Match` with an empty 304.
+
+    `no-cache` keeps the frame in the browser but forces the revalidation, so `Fetch newest runs`
+    costs a round trip per frame and no bytes for the ones that did not change.
+    """
+    tag = tag or frame_digest_bytes(payload)
+    headers = {"ETag": f'"{tag}"', "Cache-Control": "no-cache"}
+    if if_none_match(tag):
+        return Response(status=304, headers=headers)
+    return Response(payload, mimetype=mimetype, headers=headers)
+
+
+def frame_digest_bytes(payload: bytes) -> str:
+    import hashlib
+
+    return hashlib.md5(payload).hexdigest()
+
+
+def serve_with_tag(path: Path, mimetype: str) -> Response:
+    tag = content_tag(path)
+    headers = {"ETag": f'"{tag}"', "Cache-Control": "no-cache"}
+    if if_none_match(tag):
+        return Response(status=304, headers=headers)
+    # `etag=False`: the tag above is the content hash, not Flask's mtime-based one.
+    response = send_file(path, mimetype=mimetype, etag=False, conditional=False, max_age=0)
+    response.headers["ETag"] = f'"{tag}"'
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 def repeated_frames(pairs: dict[str, dict[str, Path]]) -> dict[str, str]:
@@ -122,7 +183,7 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
     def index():
         pairs = labels_in(dump)
         meta = meta_of(dump)
-        return render_template_string(
+        page = render_template_string(
             PAGE,
             pairs=pairs,
             meta=meta,
@@ -131,13 +192,14 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
             repeats=repeated_frames(pairs),
             only=request.args.get("only", ""),
         )
+        return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
 
     @app.get("/img/<side>/<label>.webp")
     def image(side: str, label: str):
         if side not in SIDES:
             abort(404)
         path, mimetype = webp_for(side, label)
-        return send_file(path, mimetype=mimetype, max_age=0)
+        return serve_with_tag(path, mimetype)
 
     @app.get("/raw/<side>/<label>.png")
     def raw(side: str, label: str):
@@ -146,11 +208,15 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
         path = dump / side / f"{label}.png"
         if not path.is_file():
             abort(404)
-        return send_file(path.resolve(), mimetype="image/png", max_age=0)
+        return serve_with_tag(path.resolve(), "image/png")
 
     @app.get("/meta.json")
     def meta_json():
-        return jsonify({"meta": meta_of(dump), "labels": sorted(labels_in(dump), key=natural_key)})
+        payload = json.dumps(
+            {"meta": meta_of(dump), "labels": sorted(labels_in(dump), key=natural_key)},
+            indent=2,
+        ).encode("utf-8")
+        return revalidated(payload, "application/json")
 
     @app.route("/refresh", methods=["GET", "POST"])
     def refresh():
@@ -163,7 +229,7 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
         )
         if request.method == "GET" and request.args.get("json") == "0":
             return index()
-        return jsonify(result)
+        return revalidated(json.dumps(result, indent=2).encode("utf-8"), "application/json")
 
     return app
 
@@ -301,11 +367,42 @@ def selftest(dump: Optional[Path] = None) -> int:
             if response.status_code != 200 or not served:
                 failures.append(f"{side}/{label}: {response.status_code} {len(body)}B")
 
+    failures.extend(_selftest_caching(client, pairs))
+
     if failures:
         print("[ui-parity] selftest FAILED: " + ", ".join(failures), flush=True)
         return 1
     print(f"[ui-parity] selftest OK: {len(pairs)} labels served", flush=True)
     return 0
+
+
+def _selftest_caching(client, pairs: dict[str, dict[str, Path]]) -> list[str]:
+    """Every route revalidates on a content hash, so a refresh costs no bytes for old frames."""
+    failures: list[str] = []
+    label, sides = next(iter(pairs.items()))
+    side = next(iter(sides))
+    for path in (f"/img/{side}/{label}.webp", f"/raw/{side}/{label}.png", "/", "/meta.json"):
+        first = client.get(path)
+        tag = first.headers.get("ETag", "")
+        if not tag:
+            failures.append(f"{path}: no ETag")
+            continue
+        if "no-cache" not in first.headers.get("Cache-Control", ""):
+            failures.append(f"{path}: Cache-Control {first.headers.get('Cache-Control')!r}")
+        again = client.get(path, headers={"If-None-Match": tag})
+        if again.status_code != 304 or again.data:
+            failures.append(f"{path}: If-None-Match -> {again.status_code} {len(again.data)}B")
+
+    # The tag must be a hash of the bytes, not of the file's mtime: re-saving a frame with
+    # identical content (which a fetch does) must not invalidate every browser cache entry.
+    source = sides[side]
+    before = client.get(f"/raw/{side}/{label}.png").headers.get("ETag")
+    original = source.read_bytes()
+    source.write_bytes(original)
+    after = client.get(f"/raw/{side}/{label}.png").headers.get("ETag")
+    if before != after:
+        failures.append(f"/raw/{side}/{label}.png: ETag moved with the mtime ({before} -> {after})")
+    return failures
 
 
 def main(argv: Optional[list[str]] = None) -> int:

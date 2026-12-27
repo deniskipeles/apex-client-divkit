@@ -312,6 +312,12 @@ side (`--selftest` proves every listed frame is served).
   produced; it is cheap and catches the relative-path regression that made every image a 500.
   `--baseline` serves the committed frames instead of a fetched dump, so the gallery works on a
   fresh clone with no artifact download.
+- **Every route revalidates on a content hash.** `ETag` is the md5 of the bytes served (memoised
+  on path + mtime + size), `Cache-Control: no-cache`, and `If-None-Match` answers an empty `304`
+  for `/`, `/img`, `/raw`, `/meta.json` and `/refresh`. Flask's own `send_file` tag mixes in the
+  mtime, so a re-fetch that rewrote identical frames invalidated every cached image and the
+  gallery re-downloaded megabytes per refresh; the selftest re-saves a frame and fails when the
+  tag moves.
 - **A software-emulated device needs longer than CI.** With no `/dev/kvm` the emulator runs under
   TCG, where a tap repaints in 30-60 s and `uiautomator dump` answers "null root node" for several
   seconds at a time. `tools.android_ui_debug` reads `APEX_UI_TIMEOUT_SCALE` (dump retries, `wait`
