@@ -134,3 +134,238 @@ class PreviewTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DebugSurfaceTests(unittest.TestCase):
+    """The live debug page is the evidence a reviewer checks, so it must keep what was posted."""
+
+    def _app(self, tmp: str):
+        return parity_preview.create_app(Path(tmp))
+
+    def test_a_posted_step_keeps_its_screenshot_and_verdict(self):
+        import base64
+        import io as _io
+
+        from PIL import Image
+
+        with TemporaryDirectory() as tmp:
+            client = self._app(tmp).test_client()
+            buffer = _io.BytesIO()
+            Image.new("RGB", (6, 12), (10, 20, 30)).save(buffer, "PNG")
+
+            posted = client.post(
+                "/api/debug/step",
+                json={
+                    "workspace": "owner_pos",
+                    "action": "tap +5 Restock on Blueberry Muffin",
+                    "target": "owner_inventory",
+                    "effect": "stock 8 -> 85",
+                    "verdict": "bad",
+                    "note": "number concatenated onto text",
+                    "shot": base64.b64encode(buffer.getvalue()).decode(),
+                },
+            )
+            self.assertEqual(posted.status_code, 201, posted.data)
+            entry = posted.get_json()
+            self.assertEqual(entry["index"], 1)
+            self.assertEqual(entry["verdict"], "bad")
+            self.assertTrue(entry["shot"].endswith(".png"))
+
+            shot = client.get(f"/debug/shot/{entry['shot'][:-4]}.png")
+            self.assertEqual(shot.status_code, 200)
+            self.assertEqual(shot.mimetype, "image/png")
+
+            page = client.get("/debug")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn(b"owner_pos", page.data)
+            self.assertIn(b"stock 8 -&gt; 85", page.data)
+            self.assertIn(b"number concatenated onto text", page.data)
+
+            api = client.get("/api/debug").get_json()
+            self.assertEqual(api["count"], 1)
+            self.assertEqual(api["steps"][0]["workspace"], "owner_pos")
+
+            # Newest first, and a second step does not overwrite the first frame.
+            client.post("/api/debug/step", json={"workspace": "motorbike", "action": "open", "verdict": "ok"})
+            self.assertEqual([s["workspace"] for s in client.get("/api/debug").get_json()["steps"]], ["owner_pos", "motorbike"])
+
+            cleared = client.post("/api/debug/clear")
+            self.assertEqual(cleared.status_code, 200)
+            self.assertEqual(client.get("/api/debug").get_json()["count"], 0)
+
+    def test_a_shot_name_cannot_walk_out_of_the_debug_folder(self):
+        with TemporaryDirectory() as tmp:
+            client = self._app(tmp).test_client()
+            self.assertEqual(client.get("/debug/shot/..%2f..%2fetc%2fpasswd.png").status_code, 404)
+            self.assertEqual(client.get("/debug/shot/001-owner_pos.png").status_code, 404)
+
+    def test_a_step_without_a_body_is_a_400_not_a_crash(self):
+        with TemporaryDirectory() as tmp:
+            client = self._app(tmp).test_client()
+            self.assertEqual(client.post("/api/debug/step", data="nope").status_code, 400)
+
+    def test_a_prompt_is_written_as_json_beside_the_screenshots(self):
+        with TemporaryDirectory() as tmp:
+            dump = Path(tmp)
+            client = self._app(tmp).test_client()
+            client.post("/api/debug/step", json={"workspace": "acme_pos", "action": "tap Refresh"})
+
+            saved = client.post(
+                "/api/debug/prompt",
+                data={"prompt": "  Apex POS: Refresh leaves Orders at 0; it must show the row count\n"},
+                follow_redirects=False,
+            )
+            self.assertEqual(saved.status_code, 302, saved.data)
+            self.assertEqual(saved.headers["Location"], "/debug")
+
+            prompt = json.loads((dump / "debug" / "prompt-001.json").read_text(encoding="utf-8"))
+            self.assertEqual(prompt["index"], 1)
+            self.assertEqual(prompt["prompt"], "Apex POS: Refresh leaves Orders at 0; it must show the row count")
+            self.assertEqual(prompt["steps"], 1)
+            self.assertTrue(prompt["at"].endswith("Z"))
+
+            # The file sits in the folder the step screenshots land in, not a side folder.
+            self.assertEqual((dump / "debug" / "prompt-001.json").parent, (dump / "debug" / "log.json").parent)
+
+            page = client.get("/debug")
+            self.assertIn(b"prompt-001.json", page.data)
+            self.assertIn(b"Refresh leaves Orders at 0", page.data)
+
+            listed = client.get("/api/debug/prompts").get_json()
+            self.assertEqual(listed["count"], 1)
+            self.assertEqual(listed["prompts"][0]["file"], "prompt-001.json")
+
+            # A second prompt takes the next number and never overwrites the first.
+            client.post("/api/debug/prompt", json={"prompt": "motorbike: the footer overlaps the list"})
+            self.assertEqual(
+                [p.name for p in sorted((dump / "debug").glob("prompt-*.json"))],
+                ["prompt-001.json", "prompt-002.json"],
+            )
+
+    def test_an_empty_prompt_is_refused(self):
+        with TemporaryDirectory() as tmp:
+            dump = Path(tmp)
+            client = self._app(tmp).test_client()
+            self.assertEqual(client.post("/api/debug/prompt", json={"prompt": "   "}).status_code, 400)
+            self.assertEqual(list((dump / "debug").glob("prompt-*.json")), [])
+
+    def test_the_debug_page_does_not_refresh_itself(self):
+        """Polling made the page scroll back to the top mid-review; it reloads on demand now."""
+        with TemporaryDirectory() as tmp:
+            page = self._app(tmp).test_client().get("/debug").data.decode()
+            self.assertNotIn("http-equiv", page)
+            self.assertNotIn("refreshes every", page)
+
+
+class _RecordingAdb:
+    """Stands in for the adb shell: records what the page fired and what the screen became.
+
+    The live page's whole contract is "the point the browser sent is the point the device got,
+    and the frame served afterwards is the one the action produced". No emulator exists in CI,
+    so the device is this recorder; every other layer under test is the real one.
+    """
+
+    def __init__(self):
+        self.calls: list[tuple] = []
+        self.frame = b"\x89PNG\r\n\x1a\nbefore"
+        self.size = (1080, 2340)
+
+    def ensure_device(self):
+        return None
+
+    def run(self, *args, binary=False, **_):
+        self.calls.append(tuple(args))
+        return self.frame if binary else ""
+
+    def tap(self, x, y):
+        self.calls.append(("tap", int(x), int(y)))
+        self.frame = f"\x89PNG\r\n\x1a\nafter tap {int(x)},{int(y)}".encode()
+
+    def swipe(self, x1, y1, x2, y2, duration_ms=300):
+        self.calls.append(("swipe", int(x1), int(y1), int(x2), int(y2), int(duration_ms)))
+        self.frame = f"\x89PNG\r\n\x1a\nafter swipe {int(x2)},{int(y2)}".encode()
+
+    def keyevent(self, key):
+        self.calls.append(("keyevent", str(key)))
+        self.frame = f"\x89PNG\r\n\x1a\nafter key {key}".encode()
+
+    def input_text(self, text):
+        self.calls.append(("text", text))
+
+    def screen_size(self):
+        return self.size
+
+
+class LiveDeviceTests(unittest.TestCase):
+    def _client(self):
+        from tools.ui_parity.live import LiveDevice
+
+        self.device = LiveDevice(settle=0)
+        self.device._adb = _RecordingAdb()
+        with TemporaryDirectory() as tmp:
+            return parity_preview.create_app(Path(tmp), device=self.device).test_client()
+
+    def test_the_page_scales_the_frame_to_the_device(self):
+        client = self._client()
+        page = client.get("/live")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"1080", page.data)
+        self.assertIn(b"2340", page.data)
+        # The scaling factor is what makes a browser click a device point, so the page must
+        # carry both the device size and the click/scroll modes.
+        self.assertIn(b"DEVICE = { w: 1080, h: 2340 }", page.data)
+        self.assertIn(b"mode-click", page.data)
+        self.assertIn(b"mode-scroll", page.data)
+        # The prompt form stays for the case where the frame and the device are out of sync.
+        self.assertIn(b'action="/api/debug/prompt"', page.data)
+
+    def test_a_click_fires_a_tap_and_returns_the_frame_after_it(self):
+        client = self._client()
+        first = client.get("/live/shot.png").data
+        self.assertIn(b"before", first)
+
+        fired = client.post("/api/live/tap", json={"x": 540, "y": 1200})
+        self.assertEqual(fired.status_code, 200, fired.data)
+        body = fired.get_json()
+        self.assertTrue(body["ok"])
+        self.assertEqual((body["width"], body["height"]), (1080, 2340))
+        self.assertIn("t=", body["shot"])
+
+        self.assertIn(("tap", 540, 1200), self.device._adb.calls)
+        after = client.get("/live/shot.png").data
+        self.assertIn(b"after tap 540,1200", after)
+        self.assertNotEqual(first, after)
+
+    def test_a_drag_fires_a_swipe_between_the_two_points(self):
+        client = self._client()
+        fired = client.post(
+            "/api/live/swipe",
+            json={"x": 540, "y": 1800, "x2": 540, "y2": 600, "duration_ms": 320},
+        )
+        self.assertEqual(fired.status_code, 200, fired.data)
+        self.assertIn(("swipe", 540, 1800, 540, 600, 320), self.device._adb.calls)
+        self.assertIn(b"after swipe 540,600", client.get("/live/shot.png").data)
+
+    def test_refresh_recaptures_without_touching_the_device(self):
+        client = self._client()
+        self.device._adb.frame = b"\x89PNG\r\n\x1a\nmoved on its own"
+        client.post("/api/live/capture", json={})
+        self.assertEqual(
+            [call for call in self.device._adb.calls if call[0] not in ("exec-out",)], []
+        )
+        self.assertIn(b"moved on its own", client.get("/live/shot.png").data)
+
+    def test_back_presses_the_device_back_key(self):
+        client = self._client()
+        self.assertEqual(client.post("/api/live/back", json={}).status_code, 200)
+        self.assertIn(("keyevent", "4"), self.device._adb.calls)
+
+    def test_an_unknown_action_is_a_400_and_an_adb_failure_is_a_502(self):
+        client = self._client()
+        self.assertEqual(client.post("/api/live/teleport", json={}).status_code, 400)
+
+        client.post("/api/live/back", json={})
+        self.device._adb.tap = lambda x, y: (_ for _ in ()).throw(RuntimeError("device offline"))
+        failed = client.post("/api/live/tap", json={"x": 1, "y": 2})
+        self.assertEqual(failed.status_code, 502)
+        self.assertIn("device offline", failed.get_json()["error"])

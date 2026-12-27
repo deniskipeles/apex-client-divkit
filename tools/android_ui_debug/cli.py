@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -77,6 +78,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             artifacts_root=args.artifacts,
             connect=args.connect,
             clear_logcat=not args.keep_logs,
+            debug_url=args.debug_url,
         )
     except (AdbError, ScenarioFailure) as exc:
         print(f"FAILED: {exc}", file=sys.stderr)
@@ -121,6 +123,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--connect", help="adb connect host:port first")
     run.add_argument("--artifacts", default="artifacts", help="artifact directory")
     run.add_argument("--keep-logs", action="store_true", help="do not clear logcat before running")
+    run.add_argument(
+        "--debug-url",
+        default=os.environ.get("APEX_UI_DEBUG_URL"),
+        help="preview server base URL; each step and its frame is posted to /api/debug/step",
+    )
     run.set_defaults(func=_cmd_run)
     return parser
 

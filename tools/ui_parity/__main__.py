@@ -26,8 +26,6 @@ def main(argv: list[str] | None = None) -> int:
     preview.add_argument("--port", type=int, default=12000)
     preview.add_argument("--dump", default=".agent_tmp/ui_parity")
     preview.add_argument("--refresh", action="store_true")
-    preview.add_argument("--watch", action="store_true")
-    preview.add_argument("--interval", type=float, default=120.0)
 
     fetch = sub.add_parser("fetch", help="download the newest artifacts")
     fetch.add_argument("--branch", default="main")
@@ -59,8 +57,6 @@ def main(argv: list[str] | None = None) -> int:
             "--port", str(args.port),
             "--dump", args.dump,
             *(["--refresh"] if args.refresh else []),
-            *(["--watch"] if args.watch else []),
-            "--interval", str(args.interval),
         ])
 
     parser.print_help()

@@ -6,10 +6,13 @@ A scenario is a list of steps. Selectors are matched against ``text`` and
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,6 +45,8 @@ class ScenarioRunner:
     adb: Adb
     scenario: dict[str, Any]
     artifacts_root: Optional[Path] = None
+    # Where the parity preview server listens, so a reviewer watches the session live.
+    debug_url: Optional[str] = None
     poll_interval: float = 0.5
     default_timeout: float = 15.0
     settle: float = 0.7
@@ -78,11 +83,52 @@ class ScenarioRunner:
                     ) from exc
                 finally:
                     result.finished = _now()
+                    self._report_step(step, result)
         finally:
             self._write_report(started)
         return self._artifacts or Path(".")
 
     # --------------------------------------------------------------- internals
+    def _report_step(self, step: dict[str, Any], result: StepResult) -> None:
+        """Posts the step (and a fresh frame) to the preview server's live debug log.
+
+        A run is the evidence, so it is streamed instead of summarised afterwards: the reviewer
+        sees the same tap, the same screen and the same verdict the harness saw. Posting is
+        best effort — a preview server that is down must never fail a scenario.
+        """
+        if not self.debug_url:
+            return
+        payload: dict[str, Any] = {
+            "workspace": self.scenario.get("workspace") or self.scenario.get("name"),
+            "action": result.action,
+            "target": str(step.get("text") or step.get("id") or step.get("label") or step.get("message") or ""),
+            "effect": result.detail[:400],
+            "verdict": "ok" if result.status == "ok" else "bad",
+            "note": str(step.get("note") or ""),
+            "shot": self._frame_base64(),
+        }
+        try:
+            body = json.dumps(payload).encode("utf-8")
+            request = urllib.request.Request(
+                f"{self.debug_url.rstrip('/')}/api/debug/step",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            urllib.request.urlopen(request, timeout=15).read()
+        except (urllib.error.URLError, OSError, ValueError) as error:  # noqa: BLE001
+            print(f"[android-ui-debug] preview step not posted: {error}", flush=True)
+
+    def _frame_base64(self) -> str:
+        if not self._artifacts:
+            return ""
+        shot = self._artifacts / "_step.png"
+        try:
+            self.adb.screencap(shot)
+            return base64.b64encode(shot.read_bytes()).decode("ascii")
+        except (OSError, AdbError):
+            return ""
+
     def _prepare_artifacts(self) -> None:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         name = re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(self.scenario.get("name", "scenario")))
@@ -371,6 +417,7 @@ def run_scenario_file(
     artifacts_root: str | Path = "artifacts",
     connect: Optional[str] = None,
     clear_logcat: bool = True,
+    debug_url: Optional[str] = None,
 ) -> Path:
     adb = Adb(serial=serial, adb_path=adb_path)
     if connect:
@@ -396,6 +443,7 @@ def run_scenario_file(
         default_timeout=15.0 * scale,
         settle=0.7 * scale,
         settle_scale=settle_scale,
+        debug_url=debug_url or scenario.get("debug") or os.environ.get("APEX_UI_DEBUG_URL"),
     )
     return runner.run()
 

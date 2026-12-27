@@ -1726,6 +1726,15 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
 
 ## Testing conventions
 
+- **Drive the device from the browser, not from a guess.** `tools/ui_parity/preview.py`
+  serves `/live`: the current screen scaled to the page, with Click (tap at that point) and
+  Scroll (drag) armed on it, plus Back/Refresh/type. Each action posts device-space
+  coordinates to `POST /api/live/<action>`, `tools/ui_parity/live.py` fires it over adb and
+  captures the screen the action left behind, so the frame on the page is the frame on the
+  device. `POST /api/debug/prompt` (the same page) writes `debug/prompt-<nnn>.json` beside the
+  step screenshots for verdicts a frame cannot carry. There is no polling: every page loads on
+  demand. A `uiautomator` dump can contain several stacked windows, so a "screen did not
+  change" verdict from a dump is not evidence — the captured frame is.
 - **Text-only APK debugging.** Use `tools/android_ui_debug` and
   `docs/testing/android-apk-debugging.md`. The harness drives the real APK through
   `adb` + `uiautomator dump`, parses the XML tree, taps bounds centers, polls async

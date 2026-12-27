@@ -6,15 +6,29 @@ Android reference on the right, both served as WebP so a phone-width retina PNG 
 `<dump>/.webp/` and are rebuilt when the source is newer.
 
     python3 -m tools.ui_parity.preview --port 12000           # serve the last fetch
-    python3 -m tools.ui_parity.preview --port 12000 --watch   # also poll GitHub every 2 min
 
 Open `/` for the gallery, `/meta.json` for what the last fetch saw, `GET /refresh` to pull the
 newest artifacts from GitHub Actions without restarting the server.
+
+`/live` is the device itself: the current screen scaled to the browser, with click and scroll
+armed on it. A press posts its device-space point to `POST /api/live/tap` (or `/swipe`), the
+server fires it at the device and captures the screen the action left behind, so what the page
+shows is never a guess about what the handset is displaying.
+
+`/debug` is the live device log: every interaction a debugging run performs — the workspace it
+opened, the control it touched, what the screen did, and the verdict — posted by the harness to
+`POST /api/debug/step` with the screenshot inline, so a reviewer watches the session instead of
+reading a claim about it.
+
+`POST /api/debug/prompt` (the form on `/debug`) writes the reviewer's verdict to
+`debug/prompt-<nnn>.json` beside the step screenshots, so a defect the reviewer spots is read as
+data next to the frame it is about instead of a prose message.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import os
@@ -26,9 +40,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Optional
 
-from flask import Flask, Response, abort, render_template_string, request, send_file
+from flask import Flask, Response, abort, redirect, render_template_string, request, send_file, url_for
 
 from . import fetch as fetch_mod
+from .live import LiveDevice
 
 SIDES = ("ios", "android")
 SIDE_TITLES = {"ios": "iOS", "android": "Android (reference)"}
@@ -147,7 +162,97 @@ def meta_of(dump: Path) -> dict:
         return {}
 
 
-def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
+DEBUG_MAX_STEPS = 400
+
+
+def debug_dir(dump: Path) -> Path:
+    """Where a debugging run's steps and screenshots live, beside the parity frames."""
+    folder = dump / "debug"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def debug_log(dump: Path) -> list[dict]:
+    """The recorded steps, oldest first. A half-written file reads as empty, never a 500."""
+    try:
+        payload = json.loads((debug_dir(dump) / "log.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return payload if isinstance(payload, list) else []
+
+
+def record_step(dump: Path, step: dict) -> dict:
+    """Appends one interaction. The screenshot arrives base64 and is written beside the log."""
+    log = debug_log(dump)
+    index = len(log) + 1
+    slug = re.sub(r"[^a-z0-9]+", "-", str(step.get("workspace") or step.get("action") or "step").lower()).strip("-")
+    shot = step.pop("shot", None)
+    name = None
+    if isinstance(shot, str) and shot:
+        try:
+            raw = base64.b64decode(shot.split(",", 1)[-1], validate=False)
+        except (ValueError, TypeError):
+            raw = b""
+        if raw:
+            name = f"{index:03d}-{slug or 'step'}.png"
+            (debug_dir(dump) / name).write_bytes(raw)
+    entry = {
+        "index": index,
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        **{key: step.get(key) for key in ("workspace", "action", "target", "effect", "verdict", "note") if step.get(key) is not None},
+    }
+    if name:
+        entry["shot"] = name
+    log.append(entry)
+    write_debug_log(dump, log)
+    return entry
+
+
+def write_debug_log(dump: Path, log: list[dict]) -> None:
+    """Writes through a temp file so a reader never sees a truncated log."""
+    target = debug_dir(dump) / "log.json"
+    temp = target.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(log[-DEBUG_MAX_STEPS:], indent=2), encoding="utf-8")
+    temp.replace(target)
+
+
+PROMPT_MAX_CHARS = 4000
+
+
+def prompts_for(dump: Path) -> list[dict]:
+    """Reviewer prompts, oldest first, read from the JSON files beside the step screenshots."""
+    entries: list[dict] = []
+    for path in sorted(debug_dir(dump).glob("prompt-*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(payload, dict):
+            entries.append({**payload, "file": path.name})
+    return entries
+
+
+def record_prompt(dump: Path, text: str) -> dict:
+    """Writes one prompt to `debug/prompt-<nnn>.json` so it lands next to the frame it judges."""
+    prompt = " ".join(text.split()).strip()[:PROMPT_MAX_CHARS]
+    if not prompt:
+        raise ValueError("a prompt cannot be empty")
+    existing = prompts_for(dump)
+    index = len(existing) + 1
+    entry = {
+        "index": index,
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "prompt": prompt,
+        "steps": len(debug_log(dump)),
+    }
+    target = debug_dir(dump) / f"prompt-{index:03d}.json"
+    temp = target.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(entry, indent=2), encoding="utf-8")
+    temp.replace(target)
+    return {**entry, "file": target.name}
+
+
+def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None) -> Flask:
     app = Flask(__name__)
     # Absolute: Flask resolves a relative path in `send_file` against the app's root_path
     # (`tools/ui_parity`), not the process working directory, so a relative `--dump` served a
@@ -157,6 +262,7 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
     cache = dump / ".webp"
     cache.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
+    live = device if device is not None else LiveDevice()
 
     def webp_for(side: str, label: str) -> tuple[Path, str]:
         """The cached WebP for a frame, or the PNG when it cannot be converted."""
@@ -217,6 +323,101 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP) -> Flask:
             indent=2,
         ).encode("utf-8")
         return revalidated(payload, "application/json")
+
+    @app.get("/debug")
+    def debug_page():
+        steps = list(reversed(debug_log(dump)))
+        page = render_template_string(
+            DEBUG_PAGE,
+            steps=steps,
+            total=len(steps),
+            prompts=list(reversed(prompts_for(dump))),
+            search=request.args.get("q", ""),
+            prompt_error=request.args.get("prompt_error", ""),
+        )
+        return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
+
+    @app.get("/api/debug")
+    def debug_json():
+        payload = json.dumps({"count": len(debug_log(dump)), "steps": debug_log(dump)}, indent=2).encode("utf-8")
+        return revalidated(payload, "application/json")
+
+    @app.post("/api/debug/step")
+    def debug_step():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return Response(json.dumps({"error": "send a JSON object"}), status=400, mimetype="application/json")
+        entry = record_step(dump, dict(body))
+        return Response(json.dumps(entry, indent=2).encode("utf-8"), status=201, mimetype="application/json")
+
+    @app.get("/live")
+    def live_page():
+        try:
+            state = live.state()
+        except Exception as error:  # noqa: BLE001 - a missing device is a page, not a 500
+            return revalidated(
+                render_template_string(LIVE_ERROR_PAGE, error=str(error)).encode("utf-8"),
+                "text/html; charset=utf-8",
+            )
+        page = render_template_string(LIVE_PAGE, state=state)
+        return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
+
+    @app.get("/live/shot.png")
+    def live_shot():
+        try:
+            payload, _ = live.shot()
+        except Exception as error:  # noqa: BLE001
+            abort(503, description=str(error))
+        return revalidated(payload, "image/png")
+
+    @app.post("/api/live/<action>")
+    def live_action(action: str):
+        body = request.get_json(silent=True) or {}
+        if not isinstance(body, dict):
+            return Response(json.dumps({"error": "send a JSON object"}), status=400, mimetype="application/json")
+        try:
+            result = live.act(action, **body)
+        except ValueError as error:
+            return Response(json.dumps({"error": str(error)}), status=400, mimetype="application/json")
+        except Exception as error:  # noqa: BLE001 - the page shows the adb failure verbatim
+            return Response(json.dumps({"error": str(error)}), status=502, mimetype="application/json")
+        result["shot"] = f"/live/shot.png?t={int(time.time() * 1000)}"
+        return Response(json.dumps(result).encode("utf-8"), mimetype="application/json")
+
+    @app.post("/api/debug/prompt")
+    def debug_prompt():
+        """The `/debug` form: one prompt in, one `prompt-<nnn>.json` beside the screenshots out."""
+        text = request.form.get("prompt") or (request.get_json(silent=True) or {}).get("prompt") or ""
+        try:
+            entry = record_prompt(dump, str(text))
+        except ValueError as error:
+            if request.is_json:
+                return Response(json.dumps({"error": str(error)}), status=400, mimetype="application/json")
+            return redirect(url_for("debug_page", prompt_error=str(error)))
+        if request.is_json:
+            return Response(json.dumps(entry, indent=2), status=201, mimetype="application/json")
+        return redirect(url_for("debug_page"))
+
+    @app.get("/api/debug/prompts")
+    def debug_prompts_json():
+        payload = json.dumps({"count": len(prompts_for(dump)), "prompts": prompts_for(dump)}, indent=2)
+        return revalidated(payload.encode("utf-8"), "application/json")
+
+    @app.post("/api/debug/clear")
+    def debug_clear():
+        write_debug_log(dump, [])
+        for stale in debug_dir(dump).glob("*.png"):
+            stale.unlink()
+        return Response(b"{}", status=200, mimetype="application/json")
+
+    @app.get("/debug/shot/<name>.png")
+    def debug_shot(name: str):
+        if not re.fullmatch(r"[0-9]{3}-[a-z0-9-]+", name):
+            abort(404)
+        path = debug_dir(dump) / f"{name}.png"
+        if not path.is_file():
+            abort(404)
+        return serve_with_tag(path.resolve(), "image/png")
 
     @app.route("/refresh", methods=["GET", "POST"])
     def refresh():
@@ -285,6 +486,8 @@ PAGE = """<!doctype html>
     {% endif %}
   </div>
   <div class="spacer"></div>
+  <a class="button" href="/debug">Live device debug</a>
+  <a class="button" href="/live">Live device</a>
   <a class="button" href="/refresh?json=0">Fetch newest runs</a>
   <a class="button" href="/meta.json">meta.json</a>
 </header>
@@ -327,6 +530,313 @@ PAGE = """<!doctype html>
 </html>
 """
 
+
+
+DEBUG_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live device debug</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#232a37; --ink:#e8ecf4; --dim:#8d97a8; --accent:#7c9cff; --ok:#3ddc84; --bad:#ff6b6b; --warn:#ffb454; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:rgba(11,13,18,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--edge); padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:15px; font-weight:600; margin:0; }
+  .meta { color:var(--dim); font-size:12px; }
+  .spacer { flex:1; }
+  a.button { background:var(--panel); border:1px solid var(--edge); color:var(--ink); border-radius:8px; padding:6px 12px; font-size:12px; text-decoration:none; }
+  a.button:hover { border-color:var(--accent); }
+  main { padding:16px 20px 60px; display:flex; flex-direction:column; gap:14px; }
+  .step { display:grid; grid-template-columns:220px 1fr; gap:16px; border:1px solid var(--edge); border-radius:12px; background:var(--panel); overflow:hidden; }
+  .step img { width:100%; display:block; background:#000; border-right:1px solid var(--edge); }
+  .noshot { background:#0e1218; color:var(--warn); font-size:12px; display:flex; align-items:center; justify-content:center; min-height:120px; border-right:1px solid var(--edge); }
+  .body { padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+  .row { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .tag { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; background:#0e1218; border:1px solid var(--edge); border-radius:6px; padding:1px 7px; }
+  .ws { color:var(--accent); font-weight:600; }
+  .action { font-weight:600; }
+  .effect { color:var(--dim); }
+  .verdict { font-weight:700; font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+  .verdict.ok { color:var(--ok); } .verdict.bad { color:var(--bad); } .verdict.warn { color:var(--warn); } .verdict.info { color:var(--dim); }
+  .note { color:var(--ink); font-size:13px; }
+  .empty { border:1px dashed var(--edge); border-radius:12px; padding:28px; text-align:center; color:var(--dim); }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+  form.prompt { display:flex; flex-direction:column; gap:8px; border:1px solid var(--edge); border-radius:12px; background:var(--panel); padding:14px; }
+  form.prompt label { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  form.prompt textarea { background:#0e1218; color:var(--ink); border:1px solid var(--edge); border-radius:10px; padding:10px 12px; font:13px/1.5 inherit; resize:vertical; min-height:88px; }
+  form.prompt textarea:focus { outline:none; border-color:var(--accent); }
+  form.prompt button { align-self:flex-start; background:var(--accent); color:#0b0d12; border:0; border-radius:8px; padding:8px 16px; font-size:13px; font-weight:700; cursor:pointer; }
+  .prompt-list { display:flex; flex-direction:column; gap:8px; }
+  .prompt-item { border:1px solid var(--edge); border-radius:10px; background:var(--panel); padding:10px 12px; display:flex; flex-direction:column; gap:4px; }
+  .prompt-item .text { color:var(--ink); white-space:pre-wrap; }
+  .error { color:var(--bad); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live device debug</h1>
+  <div class="meta"><b>{{ total }}</b> step(s) recorded · newest first · <b>{{ prompts|length }}</b> prompt(s)</div>
+  <div class="spacer"></div>
+  <a class="button" href="/debug">Reload</a>
+  <a class="button" href="/api/debug">api/debug</a>
+  <a class="button" href="/api/debug/prompts">api/debug/prompts</a>
+  <a class="button" href="/live">Live device</a>
+  <a class="button" href="/">Parity gallery</a>
+</header>
+<main>
+<form class="prompt" method="post" action="/api/debug/prompt">
+  <label for="prompt">Prompt — what is wrong, and what should happen instead</label>
+  <textarea id="prompt" name="prompt" maxlength="4000" required
+    placeholder="e.g. Apex POS: tapping Refresh leaves Orders at 0 — it must show the row count"></textarea>
+  <button type="submit">Save prompt</button>
+  {% if prompt_error %}<div class="error">{{ prompt_error }}</div>{% endif %}
+  <div class="meta">Written to <code>debug/prompt-&lt;nnn&gt;.json</code> next to the screenshots.</div>
+</form>
+{% if prompts %}
+<section class="prompt-list">
+  {% for prompt in prompts %}
+    <div class="prompt-item">
+      <div class="row">
+        <span class="tag">prompt-{{ '%03d' % prompt.index }}</span>
+        <span class="tag">{{ prompt.at }}</span>
+        <span class="tag">{{ prompt.file }}</span>
+        {% if prompt.steps is defined %}<span class="tag">{{ prompt.steps }} step(s) at write time</span>{% endif %}
+      </div>
+      <div class="text">{{ prompt.prompt }}</div>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% if not steps %}
+  <div class="empty">
+    No interaction recorded yet. The harness posts each step to <code>POST /api/debug/step</code>
+    with <code>{workspace, action, target, effect, verdict, note, shot}</code>.
+  </div>
+{% endif %}
+{% for step in steps %}
+  <section class="step">
+    {% if step.shot %}
+      <a href="/debug/shot/{{ step.shot[:-4] }}.png"><img loading="lazy" src="/debug/shot/{{ step.shot[:-4] }}.png" alt="{{ step.workspace }} {{ step.action }}"></a>
+    {% else %}
+      <div class="noshot">no screenshot</div>
+    {% endif %}
+    <div class="body">
+      <div class="row">
+        <span class="tag">#{{ step.index }}</span>
+        <span class="tag">{{ step.at }}</span>
+        {% if step.workspace %}<span class="ws">{{ step.workspace }}</span>{% endif %}
+        <span class="verdict {{ step.verdict or 'info' }}">{{ step.verdict or 'info' }}</span>
+      </div>
+      <div class="row">
+        <span class="action">{{ step.action or '(step)' }}</span>
+        {% if step.target %}<span class="tag">{{ step.target }}</span>{% endif %}
+      </div>
+      {% if step.effect %}<div class="effect">{{ step.effect }}</div>{% endif %}
+      {% if step.note %}<div class="note">{{ step.note }}</div>{% endif %}
+    </div>
+  </section>
+{% endfor %}
+</main>
+</body>
+</html>
+"""
+
+
+
+LIVE_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live device</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#232a37; --ink:#e8ecf4; --dim:#8d97a8; --accent:#7c9cff; --ok:#3ddc84; --bad:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:rgba(11,13,18,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--edge); padding:10px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:15px; font-weight:600; margin:0; }
+  .meta { color:var(--dim); font-size:12px; }
+  .spacer { flex:1; }
+  a.button, button.act { background:var(--panel); border:1px solid var(--edge); color:var(--ink); border-radius:8px; padding:6px 12px; font-size:12px; text-decoration:none; cursor:pointer; font-family:inherit; }
+  a.button:hover, button.act:hover { border-color:var(--accent); }
+  button.act.on { background:var(--accent); border-color:var(--accent); color:#0b0d12; font-weight:700; }
+  main { padding:12px 16px 40px; display:flex; flex-direction:column; gap:12px; align-items:flex-start; }
+  #stage { position:relative; border:1px solid var(--edge); border-radius:10px; overflow:hidden; background:#000; touch-action:none; }
+  #shot { display:block; max-width:min(100%, 460px); max-height:calc(100vh - 220px); width:auto; height:auto; cursor:crosshair; }
+  #ticks { position:absolute; inset:0; pointer-events:none; }
+  .tick { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border:2px solid var(--ok); border-radius:50%; opacity:0; }
+  .tick.show { animation:fade 1.6s ease-out; }
+  @keyframes fade { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(1.9); } }
+  form.prompt { width:min(100%, 460px); display:flex; flex-direction:column; gap:8px; border:1px solid var(--edge); border-radius:12px; background:var(--panel); padding:12px 14px; }
+  form.prompt label { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  form.prompt textarea, form.prompt input[type=text] { background:#0e1218; color:var(--ink); border:1px solid var(--edge); border-radius:8px; padding:8px 10px; font:13px/1.5 inherit; width:100%; }
+  form.prompt textarea { resize:vertical; min-height:64px; }
+  form.prompt button { align-self:flex-start; background:var(--accent); color:#0b0d12; border:0; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .status { color:var(--dim); font-size:12px; min-height:18px; }
+  .status.bad { color:var(--bad); }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live device</h1>
+  <div class="meta"><b>{{ state.width }}×{{ state.height }}</b> · captured {{ state.at }} · {{ state.bytes }} B</div>
+  <div class="spacer"></div>
+  <button class="act on" id="mode-click" type="button">Click</button>
+  <button class="act" id="mode-scroll" type="button">Scroll</button>
+  <button class="act" id="back" type="button">Back</button>
+  <button class="act" id="refresh" type="button">Refresh</button>
+  <a class="button" href="/">Parity gallery</a>
+  <a class="button" href="/debug">Debug log</a>
+</header>
+<main>
+  <div id="stage">
+    <img id="shot" src="/live/shot.png" alt="current device screen" draggable="false">
+    <div id="ticks"></div>
+  </div>
+  <div class="status" id="status">Click on the screen to tap the device at that point; switch to Scroll to drag.</div>
+
+  <form class="prompt" method="post" action="/api/debug/prompt">
+    <label for="prompt">Prompt — used when the frame and the device disagree</label>
+    <textarea id="prompt" name="prompt" maxlength="4000" placeholder="e.g. after tapping Sales the table is empty — it should list the last orders"></textarea>
+    <div class="row">
+      <input type="text" id="typebox" placeholder="text to type into the focused field">
+      <button type="button" id="send-text">Type</button>
+    </div>
+    <div class="row">
+      <button type="submit">Save prompt</button>
+      <span class="meta">writes <code>debug/prompt-&lt;nnn&gt;.json</code> next to the screenshots</span>
+    </div>
+  </form>
+</main>
+<script>
+const shot = document.getElementById("shot");
+const stage = document.getElementById("stage");
+const ticks = document.getElementById("ticks");
+const status = document.getElementById("status");
+const DEVICE = { w: {{ state.width }}, h: {{ state.height }} };
+let mode = "click";
+let dragging = null;
+
+function setMode(next) {
+  mode = next;
+  document.getElementById("mode-click").classList.toggle("on", next === "click");
+  document.getElementById("mode-scroll").classList.toggle("on", next === "scroll");
+  stage.style.cursor = next === "click" ? "crosshair" : "grab";
+  status.className = "status";
+  status.textContent = next === "click"
+    ? "Click on the screen to tap the device at that point."
+    : "Drag on the screen to scroll the device (press, move, release).";
+}
+
+function point(event) {
+  const rect = shot.getBoundingClientRect();
+  // The frame is scaled to the page, so the point has to be mapped back to device pixels —
+  // the coordinates adb takes are the device's, not the browser's.
+  const x = Math.round((event.clientX - rect.left) * DEVICE.w / rect.width);
+  const y = Math.round((event.clientY - rect.top) * DEVICE.h / rect.height);
+  return { x: Math.max(0, Math.min(DEVICE.w - 1, x)), y: Math.max(0, Math.min(DEVICE.h - 1, y)) };
+}
+
+function mark(event) {
+  const rect = shot.getBoundingClientRect();
+  const dot = document.createElement("div");
+  dot.className = "tick";
+  dot.style.left = (event.clientX - rect.left) + "px";
+  dot.style.top = (event.clientY - rect.top) + "px";
+  ticks.appendChild(dot);
+  requestAnimationFrame(() => dot.classList.add("show"));
+  setTimeout(() => dot.remove(), 1800);
+}
+
+async function act(action, body) {
+  status.className = "status";
+  status.textContent = action + " …";
+  try {
+    const response = await fetch("/api/live/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || response.statusText);
+    status.textContent = action + " → " + data.width + "×" + data.height + " at " + data.at;
+    shot.src = data.shot;
+    return data;
+  } catch (error) {
+    status.className = "status bad";
+    status.textContent = action + " failed: " + error.message;
+    return null;
+  }
+}
+
+shot.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  const start = point(event);
+  if (mode === "click") {
+    mark(event);
+    act("tap", start);
+    return;
+  }
+  dragging = { start: start, rect: shot.getBoundingClientRect() };
+  stage.style.cursor = "grabbing";
+});
+
+shot.addEventListener("pointermove", (event) => {
+  if (!dragging) return;
+  status.textContent = "scroll from " + dragging.start.x + "," + dragging.start.y + " to " + point(event).x + "," + point(event).y;
+});
+
+shot.addEventListener("pointerup", (event) => {
+  if (!dragging) return;
+  const end = point(event);
+  const from = dragging.start;
+  dragging = null;
+  stage.style.cursor = "grab";
+  if (Math.abs(end.y - from.y) < 12 && Math.abs(end.x - from.x) < 12) {
+    act("tap", end);
+    return;
+  }
+  act("swipe", { x: from.x, y: from.y, x2: end.x, y2: end.y, duration_ms: 320 });
+});
+
+document.getElementById("mode-click").onclick = () => setMode("click");
+document.getElementById("mode-scroll").onclick = () => setMode("scroll");
+document.getElementById("back").onclick = () => act("back", {});
+document.getElementById("refresh").onclick = () => act("capture", {});
+document.getElementById("send-text").onclick = () => {
+  const box = document.getElementById("typebox");
+  if (!box.value) return;
+  act("text", { text: box.value });
+};
+setMode("click");
+</script>
+</body>
+</html>
+"""
+
+LIVE_ERROR_PAGE = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Live device</title>
+<style>
+  :root { color-scheme:dark; }
+  body { margin:0; background:#0b0d12; color:#e8ecf4; font:14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding:32px; }
+  h1 { font-size:16px; }
+  pre { background:#141821; border:1px solid #232a37; border-radius:10px; padding:14px; white-space:pre-wrap; color:#ff9b9b; }
+  a { color:#7c9cff; }
+</style></head>
+<body>
+<h1>No device to drive</h1>
+<pre>{{ error }}</pre>
+<p>The live page talks to an attached Android device over adb. Start one
+(<code>adb start-server</code>, an emulator, or a phone with USB debugging) and reload.
+The rest of the preview works without it: <a href="/">parity gallery</a>.</p>
+</body>
+</html>
+"""
 
 def selftest(dump: Optional[Path] = None) -> int:
     """Prove the gallery serves every frame it lists.
@@ -416,17 +926,15 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="serve the frames committed under tools/ui_parity/baseline instead of a fetched dump",
     )
     parser.add_argument("--refresh", action="store_true", help="fetch the newest artifacts before serving")
-    parser.add_argument("--watch", action="store_true", help="re-fetch every --interval seconds")
-    parser.add_argument("--interval", type=float, default=120.0)
     parser.add_argument("--selftest", action="store_true", help="check every frame loads, then exit")
     args = parser.parse_args(argv)
 
     # The committed frames make the gallery work on a fresh clone: no workflow artifact, no
     # network, both sides already on disk.
     dump = Path(args.dump) if not args.baseline else Path(__file__).resolve().parent / "baseline"
-    if args.baseline and (args.refresh or args.watch):
-        print("[ui-parity] --baseline serves the committed frames; ignoring --refresh/--watch", flush=True)
-        args.refresh = args.watch = False
+    if args.baseline and args.refresh:
+        print("[ui-parity] --baseline serves the committed frames; ignoring --refresh", flush=True)
+        args.refresh = False
     if args.selftest:
         return selftest(dump)
     if args.refresh:
@@ -434,17 +942,6 @@ def main(argv: Optional[list[str]] = None) -> int:
             fetch_mod.fetch(branch="main", dump=dump)
         except Exception as exc:  # noqa: BLE001 - serve whatever is already on disk
             print(f"[ui-parity] refresh failed: {exc}", flush=True)
-
-    if args.watch:
-        def loop() -> None:
-            while True:
-                time.sleep(args.interval)
-                try:
-                    fetch_mod.fetch(branch="main", dump=dump)
-                except Exception as exc:  # noqa: BLE001
-                    print(f"[ui-parity] watch refresh failed: {exc}", flush=True)
-
-        threading.Thread(target=loop, daemon=True).start()
 
     app = create_app(dump)
     print(f"[ui-parity] serving {dump} on http://{args.host}:{args.port}", flush=True)
