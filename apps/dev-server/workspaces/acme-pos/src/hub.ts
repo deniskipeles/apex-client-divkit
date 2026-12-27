@@ -516,6 +516,111 @@ const hubCard: any = {
         "type": "string",
         "value": "",
       },
+      {
+        "name": "user.date_picked",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_picked_label",
+        "type": "string",
+        "value": "No day picked",
+      },
+      {
+        "name": "user.date_weekday_label",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_time_picked",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_time_label",
+        "type": "string",
+        "value": "No time picked",
+      },
+      {
+        "name": "user.date_dt_picked",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_dt_label",
+        "type": "string",
+        "value": "No timestamp picked",
+      },
+      {
+        "name": "user.date_today",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_plus7",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_diff",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_relation",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_parse_status",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_date",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_iso",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_epoch_ms",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_year",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_month",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_day",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_day_of_week",
+        "type": "string",
+        "value": "",
+      },
+      {
+        "name": "user.date_status",
+        "type": "string",
+        "value": "idle",
+      },
+      {
+        "name": "user.date_error",
+        "type": "string",
+        "value": "",
+      },
     ],
     "states": [
       {

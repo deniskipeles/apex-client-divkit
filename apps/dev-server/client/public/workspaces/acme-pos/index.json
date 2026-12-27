@@ -85,7 +85,8 @@
         "catalog_list",
         "hourly_chart",
         "sdui_chart",
-        "sheet_showcase"
+        "sheet_showcase",
+        "dates"
       ]
     }
   },
@@ -580,6 +581,111 @@
         },
         {
           "name": "user.supervisor_auth_method",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_picked",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_picked_label",
+          "type": "string",
+          "value": "No day picked"
+        },
+        {
+          "name": "user.date_weekday_label",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_time_picked",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_time_label",
+          "type": "string",
+          "value": "No time picked"
+        },
+        {
+          "name": "user.date_dt_picked",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_dt_label",
+          "type": "string",
+          "value": "No timestamp picked"
+        },
+        {
+          "name": "user.date_today",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_plus7",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_diff",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_relation",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_parse_status",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_date",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_iso",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_epoch_ms",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_year",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_month",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_day",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_day_of_week",
+          "type": "string",
+          "value": ""
+        },
+        {
+          "name": "user.date_status",
+          "type": "string",
+          "value": "idle"
+        },
+        {
+          "name": "user.date_error",
           "type": "string",
           "value": ""
         }
@@ -1132,6 +1238,12 @@
         "label": "Revenue by SKU",
         "icon": "bar_chart",
         "accent_color": "#F43F5E"
+      },
+      {
+        "file": "dates",
+        "label": "Date Testing",
+        "icon": "calendar",
+        "accent_color": "#0EA5E9"
       },
       {
         "file": "sheet_showcase",
@@ -7943,6 +8055,687 @@
           }
         ]
       }
+    },
+    "dates": {
+      "type": "container",
+      "background": [
+        {
+          "type": "solid",
+          "color": "#0B2A3A"
+        }
+      ],
+      "border": {
+        "corner_radius": 12,
+        "stroke": {
+          "color": "#0EA5E9",
+          "width": 1
+        },
+        "border": {
+          "corner_radius": 12
+        }
+      },
+      "items": [
+        {
+          "type": "text",
+          "font_size": 11,
+          "font_weight": "bold",
+          "text": "📅 DATE PLANE (date://now|parse|format|add|diff|compare|pick)",
+          "text_color": "#7DD3FC"
+        },
+        {
+          "type": "text",
+          "font_size": 11,
+          "text": "Pick a day, a time and a full timestamp, then run the arithmetic below. Every output is published as user.date_*.",
+          "text_color": "#94A3B8"
+        },
+        {
+          "type": "text",
+          "font_size": 10,
+          "font_weight": "bold",
+          "margins": {
+            "top": 10,
+            "bottom": 4
+          },
+          "text": "DAY",
+          "text_color": "#38BDF8"
+        },
+        {
+          "type": "custom",
+          "id": "date_pick_day",
+          "width": {
+            "type": "match_parent"
+          },
+          "custom_type": "date_input",
+          "custom_props": {
+            "variable": "user.date_picked",
+            "mode": "date",
+            "format": "yyyy-MM-dd",
+            "placeholder": "Pick a day",
+            "on_change": {
+              "actions": [
+                {
+                  "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=user.date_picked_label"
+                },
+                {
+                  "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=EEEE&out=user.date_weekday_label"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Picked",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_picked_label}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Weekday",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_weekday_label}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "ISO",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_picked}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "text",
+          "font_size": 10,
+          "font_weight": "bold",
+          "margins": {
+            "top": 10,
+            "bottom": 4
+          },
+          "text": "TIME",
+          "text_color": "#38BDF8"
+        },
+        {
+          "type": "custom",
+          "id": "date_pick_time",
+          "width": {
+            "type": "match_parent"
+          },
+          "custom_type": "date_input",
+          "custom_props": {
+            "variable": "user.date_time_picked",
+            "mode": "time",
+            "format": "HH:mm",
+            "placeholder": "Pick a time",
+            "on_change": {
+              "actions": [
+                {
+                  "url": "date://format?value=@{user.date_time_picked}&input_format=HH%3Amm&format=HH%3Amm&out=user.date_time_label"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Time",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_time_label}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "text",
+          "font_size": 10,
+          "font_weight": "bold",
+          "margins": {
+            "top": 10,
+            "bottom": 4
+          },
+          "text": "DATE + TIME (clamped 2026-01-01 .. 2026-12-31)",
+          "text_color": "#38BDF8"
+        },
+        {
+          "type": "custom",
+          "id": "date_pick_dt",
+          "width": {
+            "type": "match_parent"
+          },
+          "custom_type": "date_input",
+          "custom_props": {
+            "variable": "user.date_dt_picked",
+            "mode": "datetime",
+            "format": "yyyy-MM-dd HH:mm",
+            "placeholder": "Pick a timestamp",
+            "min_date": "2026-01-01",
+            "max_date": "2026-12-31",
+            "on_change": {
+              "actions": [
+                {
+                  "url": "date://format?value=@{user.date_dt_picked}&input_format=yyyy-MM-dd%20HH%3Amm&format=dd%20MMM%20yyyy%20'at'%20HH%3Amm&out=user.date_dt_label"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Stamp",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_dt_label}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "text",
+          "font_size": 10,
+          "font_weight": "bold",
+          "margins": {
+            "top": 12,
+            "bottom": 4
+          },
+          "text": "ARITHMETIC",
+          "text_color": "#38BDF8"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "weight": 1,
+              "id": "date_btn_today",
+              "action": {
+                "log_id": "date_btn_today",
+                "url": "date://now?format=yyyy-MM-dd&out=user.date_today"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Today",
+                "background_color": "#0284C7",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "custom",
+              "weight": 1,
+              "id": "date_btn_plus7",
+              "action": {
+                "log_id": "date_btn_plus7",
+                "url": "date://add?value=@{user.date_today}&input_format=yyyy-MM-dd&days=7&format=dd MMM yyyy&out=user.date_plus7"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "+7 days",
+                "background_color": "#0369A1",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "weight": 1,
+              "id": "date_btn_diff",
+              "action": {
+                "log_id": "date_btn_diff",
+                "url": "date://diff?from=@{user.date_picked}&to=@{user.date_today}&unit=days&out=user.date_diff"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Days since",
+                "background_color": "#0F766E",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "custom",
+              "weight": 1,
+              "id": "date_btn_compare",
+              "action": {
+                "log_id": "date_btn_compare",
+                "url": "date://compare?a=@{user.date_picked}&b=@{user.date_today}&out=user.date_relation"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Compare",
+                "background_color": "#155E75",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
+              }
+            }
+          ],
+          "margins": {
+            "top": 8
+          },
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "custom",
+              "weight": 1,
+              "id": "date_btn_bad",
+              "action": {
+                "log_id": "date_btn_bad",
+                "url": "date://parse?value=not-a-date&out=user.date_parse_status"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Bad input",
+                "background_color": "#B91C1C",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              }
+            },
+            {
+              "type": "custom",
+              "weight": 1,
+              "id": "date_btn_epoch",
+              "action": {
+                "log_id": "date_btn_epoch",
+                "url": "date://now?out=user.date_today"
+              },
+              "custom_type": "button",
+              "custom_props": {
+                "text": "Epoch ms",
+                "background_color": "#1D4ED8",
+                "text_color": "#FFFFFF",
+                "corner_radius": 8
+              },
+              "width": {
+                "type": "match_parent",
+                "weight": 1
+              },
+              "margins": {
+                "left": 8
+              }
+            }
+          ],
+          "margins": {
+            "top": 8
+          },
+          "orientation": "horizontal"
+        },
+        {
+          "type": "text",
+          "font_size": 10,
+          "font_weight": "bold",
+          "margins": {
+            "top": 12,
+            "bottom": 4
+          },
+          "text": "OUTPUTS",
+          "text_color": "#38BDF8"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Today",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_today}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "+7 days",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_plus7}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Days since",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_diff}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Relation",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_relation}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Bad parse",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_parse_status}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Error",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_error}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Epoch ms",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_epoch_ms}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Day of week",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_day_of_week}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Status",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_status}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 12,
+        "right": 12,
+        "top": 10,
+        "bottom": 10
+      }
     }
   },
   "order": [
@@ -7969,6 +8762,7 @@
     "catalog_list",
     "hourly_chart",
     "sdui_chart",
-    "sheet_showcase"
+    "sheet_showcase",
+    "dates"
   ]
 }

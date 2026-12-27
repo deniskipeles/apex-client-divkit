@@ -185,6 +185,12 @@ const catalog: ToolCatalog = {
       "accent_color": "#F43F5E"
     },
     {
+      "file": "dates",
+      "label": "Date Testing",
+      "icon": "calendar",
+      "accent_color": "#0EA5E9"
+    },
+    {
       "file": "sheet_showcase",
       "label": "Sheet showcase",
       "icon": "dashboard",
@@ -217,7 +223,8 @@ const order = [
   "catalog_list",
   "hourly_chart",
   "sdui_chart",
-  "sheet_showcase"
+  "sheet_showcase",
+  "dates"
 ]
 
 export const acmePos: WorkspaceDefinition = {

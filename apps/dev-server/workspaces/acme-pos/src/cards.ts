@@ -23,6 +23,7 @@ import { catalogListCard } from './cards/catalogList.ts'
 import { hourlyChartCard } from './cards/hourlyChart.ts'
 import { sduiChartCard } from './cards/sduiChart.ts'
 import { sheetShowcaseCard } from './cards/sheetShowcase.ts'
+import { datesCard } from './cards/dates.ts'
 
 export const cards: Record<string, DivNode> = {
   "local_db": localDbCard,
@@ -49,4 +50,5 @@ export const cards: Record<string, DivNode> = {
   "hourly_chart": hourlyChartCard,
   "sdui_chart": sduiChartCard,
   "sheet_showcase": sheetShowcaseCard,
+  "dates": datesCard,
 }

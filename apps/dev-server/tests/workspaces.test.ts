@@ -93,6 +93,13 @@ describe('search and date fields use the custom blocks', () => {
     }
   })
 
+/** The kit's default pattern per mode; a card may override it, but then it owns the label too. */
+const DATE_INPUT_FORMATS: Record<string, string> = {
+  date: 'yyyy-MM-dd',
+  time: 'HH:mm',
+  datetime: 'yyyy-MM-dd HH:mm',
+}
+
   it('binds every date entry to a date_input that publishes a readable label', () => {
     for (const slug of slugs) {
       const nodes = nodesOf(slug)
@@ -106,8 +113,9 @@ describe('search and date fields use the custom blocks', () => {
       for (const { path, node } of nodes) {
         if (node.custom_type !== 'date_input') continue
         const props = node.custom_props as Record<string, unknown>
-        expect(props.mode, `${path}: mode`).toBe('date')
-        expect(props.format, `${path}: format`).toBe('yyyy-MM-dd')
+        const mode = String(props.mode ?? 'date')
+        expect(DATE_INPUT_FORMATS[mode], `${path}: mode`).toBeDefined()
+        expect(props.format, `${path}: format`).toBe(DATE_INPUT_FORMATS[mode])
         const actions = (props.on_change as { actions?: { url?: string }[] } | undefined)?.actions ?? []
         expect(
           actions.some((action) => String(action.url ?? '').startsWith('date://format')),

@@ -70,7 +70,8 @@
       "catalog_list",
       "hourly_chart",
       "sdui_chart",
-      "sheet_showcase"
+      "sheet_showcase",
+      "dates"
     ]
   }
 }

@@ -141,6 +141,12 @@
       "accent_color": "#F43F5E"
     },
     {
+      "file": "dates",
+      "label": "Date Testing",
+      "icon": "calendar",
+      "accent_color": "#0EA5E9"
+    },
+    {
       "file": "sheet_showcase",
       "label": "Sheet showcase",
       "icon": "dashboard",
