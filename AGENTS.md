@@ -824,9 +824,14 @@ The receiver runs the same licence check the packaged path uses, **before** anyt
   on `ON_RESUME`, so returning from Wi-Fi/Location settings starts the transfer without a
   manual Recheck.
 - `com/example/ui/WorkspaceReceiveSheet` joins/downloads/verifies/installs and offers
-  **Open workspace** only after `Granted`. `WorkspaceShareSheet` is send-only and shows the QR
-  as soon as the server is reachable; receiving is entered from the workspace QR scanner
-  buttons, not from a second tab inside Share workspace.
+  **Open workspace** only after `Granted`. `WorkspaceShareSheet` has two tabs: **Share** (the
+  transfer, which starts on open and shows its QR as soon as the server is reachable) and
+  **Workspace key** (`share_tab_key`). The key tab is the public `wskey_…` from
+  `TenantWorkspaceSpec.workspaceKey` — never the APXW bundle key — drawn as a QR
+  (`share_key_qr`), as selectable monospace text (`share_key_text`) with a copy icon
+  (`share_key_copy`), and as a PNG the **Download QR image** button writes to
+  `Downloads/ApexClient/` through `PublicDownloadHost`. Receiving is still entered from the
+  workspace QR scanner buttons, not from a second tab inside Share workspace.
 - **Bottom sheets** take the default insets (`contentWindowInsets = { BottomSheetDefaults.windowInsets }`)
   and call `SyncSheetDialogBars(surfaceColor)` instead of adding `navigationBarsPadding()` /
   `imePadding()` inside the content. Compose adds those insets through the sheet's window; adding
@@ -1403,6 +1408,12 @@ with per-notification actions. Wired through four files:
    where it renders inside the host bottom sheet with `showHeader = false` to avoid a duplicate
    title. The launcher has **no** top-bar bell: `NotificationTrayOverlay` (the dropdown) is only
    used where a bell exists, and the launcher's `scaffold` no longer composes it.
+   **Inside a workspace the sheet is scoped to it:** `PosTerminalTab` passes
+   `workspaceId = spec.tenantId`, so `scopeNotifications(...)` filters the feed, the header
+   counts only that workspace, mark-all-read calls `markWorkspaceNotificationsRead`, and the
+   per-workspace chip row is dropped because there is nothing to switch between (the chips stay
+   on the Hub tab, where `workspaceId == nil`). iOS does the same through
+   `NotificationCenter.scoped` in `NotificationsViewController`.
 4. `com/example/enginehost/SduiEngineViewModel.kt` — state (`notifications`,
    `expandedNotificationGroups`, `notificationShowRead`, ...) + actions. All mutations funnel
    through `mutateNotifications { ... }`, so unread counts, group ordering and the top-bar
@@ -1505,7 +1516,7 @@ window controller: **Hub** (`LauncherViewController`, unchanged identifiers), **
 workspace, a folder and the feed push independently.
 
 - The Hub wordmark is a `UIButton` (`launcher_about_button`) that presents `AboutViewController`,
-  the same rows as the Android `AboutSheet`: version, architecture, package, then the four links
+  the same rows as the Android `AboutSheet`: version, architecture, package, then the six links
   from `Engine.AboutLinks` (`AboutLinksTests` pins the URLs the Android `AboutSheetUiTest` pins).
 - `WorkspaceViewController`'s bar button is `ellipsis.circle` (`workspace_menu`) carrying
   `WorkspaceMenu.make(devChannel:)` — Workspace Settings, Update workspace, Reset Workspace
@@ -1544,8 +1555,9 @@ workspace, a folder and the feed push independently.
 `ui/AboutSheet.kt` is one document with two entry points: the `ApexClient` wordmark in the Hub
 top bar (`launcher_about_button`) and `⋮ → About` in the workspace app bar. It reports the
 version (`BuildConfig.VERSION_NAME` + code), the **architecture the installed APK carries** and
-the package, then four outbound links (Discord, the two WhatsApp destinations, the website) that
-open with `ACTION_VIEW`.
+the package, then six outbound links (Discord, the two WhatsApp destinations, the Facebook page,
+the Facebook group, the website) that open with `ACTION_VIEW`. `ABOUT_LINKS` is the one list both
+entry points read, and `AboutLinksTests` (iOS) pins the same URLs `AboutSheetUiTest` asserts.
 
 - `engine/app/AppInfo.architecture` resolves the ABI from evidence, in order: the extracted
   `nativeLibraryDir` leaf (`…/lib/arm64`), then a `config.<abi>` split, then
