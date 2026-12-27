@@ -6110,13 +6110,13 @@
                                   "font_weight": "bold",
                                   "max_lines": 1,
                                   "text": "Refresh Queue",
+                                  "text_alignment_horizontal": "center",
                                   "text_color": "#111827"
                                 }
                               ],
                               "margins": {
                                 "top": 14
                               },
-                              "orientation": "horizontal",
                               "width": {
                                 "type": "match_parent"
                               }

@@ -535,7 +535,6 @@ export const queueCard = divCard({}, {
                   }),
                   listBlock('kinyozi.queue_json', queueRow, 10, 'Nobody is waiting — add a walk-in to start'),
                   container({
-                    orientation: 'horizontal',
                     width: matchParent(),
                     height: { type: 'fixed', value: 40 },
                     margins: { top: 14 },
@@ -548,7 +547,14 @@ export const queueCard = divCard({}, {
                       ...refreshAllActionSet('queue_refresh'),
                     ],
                     items: [
-                      new DivText({ text: 'Refresh Queue', font_size: 12, font_weight: 'bold', text_color: palette.ink, max_lines: 1 }),
+                      new DivText({
+                        text: 'Refresh Queue',
+                        font_size: 12,
+                        font_weight: 'bold',
+                        text_color: palette.ink,
+                        text_alignment_horizontal: 'center',
+                        max_lines: 1,
+                      }),
                     ],
                   }),
                 ],
