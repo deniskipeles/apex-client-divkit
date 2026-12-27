@@ -177,7 +177,9 @@ final class WorkspaceGridCell: UICollectionViewCell {
             : "🌍 \(entry.terminal)"
         subtitleLabel.font = Palette.font(12, entry.origin == "builtin" ? .semibold : .regular)
 
-        let tools = entry.tools.activeCount
+        // Count the capabilities the router gates on, which is what Android's pill shows; the
+        // eight tool flags do not include `printer`/`db`, so counting them disagreed by one.
+        let tools = entry.capabilities.count
         toolsPill.text = tools > 0 ? "\(tools) tools" : "Tools off"
         toolsPill.font = Palette.font(11, tools > 0 ? .bold : .medium)
         toolsPill.textColor = tools > 0 ? Palette.onPrimaryContainer : Palette.onSurfaceVariant
