@@ -458,4 +458,14 @@ describe('local-db:// owner-pos v2 queries', () => {
     // grand total spans, so the stock value stays on the v1 `fn: 'sum'` projection.
     expect(isV2Query(inventoryStockValue)).toBe(false)
   })
+
+  it('sums a raw SQL projection over the whole collection', async () => {
+    const result = await run(ownerDb(), 'local-db://op/db.query', {
+      ...inventoryStockValue,
+      output: { stock_value: 'owner.inv_total_value' },
+    })
+
+    expect(result.status).toBe('ok')
+    expect(Number(result.updates['owner.inv_total_value'])).toBeCloseTo(255.2, 2)
+  })
 })

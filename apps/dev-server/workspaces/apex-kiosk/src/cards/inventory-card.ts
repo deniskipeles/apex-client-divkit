@@ -192,7 +192,7 @@ const inventoryRowCard = container({
                 {
                   log_id: 'inv_inc_stock',
                   url: 'local-db://op/db.update',
-                  payload: { collection: 'inventory', id: '@{item.id}', data: { stock: '@{item.stock + 1}' } },
+                  payload: { collection: 'inventory', id: '@{item.id}', data: { stock: '@{toInteger(item.stock) + 1}' } },
                 },
                 ...refreshAllInventoryActions('inv_inc'),
               ],
@@ -216,7 +216,7 @@ const inventoryRowCard = container({
           paddings: { left: 10, right: 10, top: 5, bottom: 5 },
           margins: { right: 6 },
           actions: [
-            { log_id: 'inv_restock_5', url: 'local-db://op/db.update', payload: { collection: 'inventory', id: '@{item.id}', data: { stock: '@{item.stock + 5}' } } },
+            { log_id: 'inv_restock_5', url: 'local-db://op/db.update', payload: { collection: 'inventory', id: '@{item.id}', data: { stock: '@{toInteger(item.stock) + 5}' } } },
             setVar('inv_restock_status', 'owner.inv_status', expression("@{'Restocked +5 ' + item.name}")),
             ...refreshAllInventoryActions('inv_restock'),
           ],
@@ -279,9 +279,9 @@ const mainInventoryLayer = container({
           width: matchParent(),
           margins: { bottom: 12 },
           items: [
-            kpiCard('SKUS SHOWN', expression('@{toInteger(owner.inventory_count)} items')),
+            kpiCard('SKUS SHOWN', expression('@{toInteger(owner.inventory_count)} @{toInteger(owner.inventory_count) == 1 ? \'item\' : \'items\'}')),
             container({ width: { type: 'fixed', value: 10 } }),
-            kpiCard('NEEDS RESTOCK', expression('@{toInteger(owner.inv_low_count)} alerts'), '#DC2626', '#DC2626', '#FECACA'),
+            kpiCard('NEEDS RESTOCK', expression('@{toInteger(owner.inv_low_count)} @{toInteger(owner.inv_low_count) == 1 ? \'alert\' : \'alerts\'}'), '#DC2626', '#DC2626', '#FECACA'),
           ],
         }),
         container({

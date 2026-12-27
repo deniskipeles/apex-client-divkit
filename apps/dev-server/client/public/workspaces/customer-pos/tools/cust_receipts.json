@@ -1251,7 +1251,7 @@
                             "top": 3
                           },
                           "max_lines": 1,
-                          "text": "@{item.shop_name} • @{toInteger(item.item_count + 0.0)} item(s) • @{item.payment_method}",
+                          "text": "@{item.shop_name} • @{toInteger(item.item_count + 0.0)} @{toInteger(item.item_count + 0.0) == 1 ? 'item' : 'items'} • @{item.payment_method}",
                           "text_color": "#64748B"
                         },
                         {
@@ -1644,7 +1644,7 @@
                       "margins": {
                         "top": 2
                       },
-                      "text": "@{cust.rx_shop_name} • @{toInteger(cust.rx_item_count + 0.0)} item(s) • @{cust.rx_payment_method}",
+                      "text": "@{cust.rx_shop_name} • @{toInteger(cust.rx_item_count + 0.0)} @{toInteger(cust.rx_item_count + 0.0) == 1 ? 'item' : 'items'} • @{cust.rx_payment_method}",
                       "text_color": "#64748B"
                     },
                     {

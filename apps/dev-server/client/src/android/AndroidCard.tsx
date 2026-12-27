@@ -269,14 +269,18 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             style={{
               width: '100%',
               borderRadius: 10,
-              border: `1px solid ${color(isDark ? '#334155' : '#E6E8EF')}`,
-              background: color(nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
-              color: color(isDark ? '#F8FAFC' : '#111319'),
+              border: `1px solid ${color(node.borderColor ?? (isDark ? '#334155' : '#E6E8EF'))}`,
+              background: color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
+              color: color(node.textColor ?? (isDark ? '#F8FAFC' : '#111319')),
               padding: '10px 12px',
               fontSize: 14,
             }}
           />
-          {!value ? <span style={{ fontSize: 11, opacity: 0.55 }}>{node.placeholder}</span> : null}
+          {!value ? (
+            <span style={{ fontSize: 11, opacity: 0.55, color: node.placeholderColor ? color(node.placeholderColor) : undefined }}>
+              {node.placeholder}
+            </span>
+          ) : null}
         </label>
       )
     }
@@ -309,8 +313,8 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             style={{
               width: '100%',
               borderRadius: 10,
-              border: `1px solid ${color(isDark ? '#334155' : '#E6E8EF')}`,
-              background: color(nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
+              border: `1px solid ${color(node.borderColor ?? (isDark ? '#334155' : '#E6E8EF'))}`,
+              background: color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
               color: color(isDark ? '#F8FAFC' : '#111319'),
               padding: '10px 12px 10px 30px',
               fontSize: 14,

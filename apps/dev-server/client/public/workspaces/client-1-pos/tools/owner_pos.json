@@ -2555,7 +2555,7 @@
                       "type": "text",
                       "font_size": 12,
                       "max_lines": 1,
-                      "text": "@{toInteger(owner.cart_items) + ' item(s) • ' + owner.pay_method}",
+                      "text": "@{toInteger(owner.cart_items)} @{toInteger(owner.cart_items) == 1 ? 'item' : 'items'} • @{owner.pay_method}",
                       "text_color": "#64748B",
                       "width": {
                         "type": "match_parent",

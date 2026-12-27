@@ -562,6 +562,11 @@ const hubCard: any = {
         "value": "",
       },
       {
+        "name": "user.date_tomorrow",
+        "type": "string",
+        "value": "",
+      },
+      {
         "name": "user.date_diff",
         "type": "string",
         "value": "",

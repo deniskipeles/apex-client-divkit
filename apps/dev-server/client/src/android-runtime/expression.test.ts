@@ -30,6 +30,12 @@ describe('expression parser (DivKitExpression.kt port)', () => {
     expect(evaluateExpression("'10' > 9", vars(), {})).toBe(true)
   })
 
+  it('binds a ternary to one branch of a concatenation', () => {
+    const one = "toInteger(owner.cart_items) == 1 ? 'item • ' + owner.pay_method : 'items • ' + owner.pay_method"
+    expect(evaluateExpression(one, vars({ 'owner.cart_items': 2, 'owner.pay_method': 'M-Pesa' }), {})).toBe('items • M-Pesa')
+    expect(evaluateExpression(one, vars({ 'owner.cart_items': 1, 'owner.pay_method': 'Cash' }), {})).toBe('item • Cash')
+  })
+
   it('treats "0" and "false" as falsy, and empty strings as falsy', () => {
     expect(evaluateExpression("user.flag ? 'y' : 'n'", vars({ 'user.flag': '0' }), {})).toBe('n')
     expect(evaluateExpression("user.flag ? 'y' : 'n'", vars({ 'user.flag': 'false' }), {})).toBe('n')

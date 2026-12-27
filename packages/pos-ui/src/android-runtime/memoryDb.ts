@@ -508,13 +508,26 @@ export class WorkspaceMemoryDb {
     const select = options.select
     if (!select || select.length === 0) return page
 
+    // A select entry with `fn` is a SQL aggregate (`SUM(json_extract(data,'$.price') * ...)`),
+    // so the statement has no GROUP BY and collapses the whole filtered set into one row.
+    if (select.some((entry) => typeof entry !== 'string' && Boolean(entry.fn))) {
+      const out: QueryRow = {}
+      for (const entry of select) {
+        const name = typeof entry === 'string' ? entry : entry.as ?? entry.expr ?? entry.field ?? 'value'
+        out[name] = typeof entry === 'string' ? null : aggregateSelect(entry, filtered)
+      }
+      return [out]
+    }
+
     return page.map((row) => {
       const out: QueryRow = {}
       for (const entry of select) {
         if (typeof entry === 'string') {
           out[entry] = row[entry] ?? null
+        } else if (entry.expr) {
+          out[entry.as ?? entry.expr] = evaluateRow(sqlRowExpr(entry.expr), row)
         } else {
-          out[entry.as ?? entry.field ?? entry.expr ?? '*'] = row[entry.field ?? ''] ?? null
+          out[entry.as ?? entry.field ?? '*'] = row[entry.field ?? ''] ?? null
         }
       }
       return out
@@ -979,6 +992,33 @@ function parseChunk(chunk: string): ParsedChunk | null {
   if (!Number.isInteger(index) || !Number.isInteger(total)) return null
   if (index < 1 || total < 1 || index > total || text.length === 0) return null
   return { index, total, text }
+}
+
+/** `json_extract(records.data, '$.price')` → `price`, so the whitelisted grammar reads it. */
+export function sqlRowExpr(expr: string): string {
+  return expr
+    .replace(/json_extract\(\s*(?:records\.)?data\s*,\s*'\$\.([A-Za-z0-9_]+)'\s*\)/gi, '$1')
+    .replace(/\s+/g, '')
+}
+
+function aggregateSelect(
+  entry: { field?: string; expr?: string; fn?: string },
+  rows: QueryRow[],
+): unknown {
+  const fn = (entry.fn ?? 'count').toLowerCase()
+  const inner = sqlRowExpr(entry.expr ?? entry.field ?? '')
+  if (fn === 'count') return rows.length
+  if (fn === 'sum') return evaluateAggregate(`sum(${inner})`, rows)
+  if (fn === 'avg') {
+    const total = rows.reduce((sum, row) => sum + (asNumber(evaluateRow(inner, row)) ?? 0), 0)
+    return rows.length === 0 ? 0 : total / rows.length
+  }
+  if (fn === 'min' || fn === 'max') {
+    const values = rows.map((row) => asNumber(evaluateRow(inner, row)) ?? 0)
+    if (values.length === 0) return 0
+    return fn === 'min' ? Math.min(...values) : Math.max(...values)
+  }
+  throw new Error(`Unsupported aggregate function: ${entry.fn}`)
 }
 
 /** Whitelisted aggregate grammar: `count()`, `sum(f)`, `sum(a * b)`, `round2(expr)`. */

@@ -3672,7 +3672,7 @@
                                             "type": "text",
                                             "font_size": 12,
                                             "max_lines": 1,
-                                            "text": "@{toInteger(owner.cart_items) + ' item(s) • ' + owner.pay_method}",
+                                            "text": "@{toInteger(owner.cart_items)} @{toInteger(owner.cart_items) == 1 ? 'item' : 'items'} • @{owner.pay_method}",
                                             "text_color": "#64748B",
                                             "width": {
                                               "type": "match_parent",
@@ -6672,7 +6672,7 @@
                                             "margins": {
                                               "top": 2
                                             },
-                                            "text": "@{toInteger(owner.inventory_count)} items",
+                                            "text": "@{toInteger(owner.inventory_count)} @{toInteger(owner.inventory_count) == 1 ? 'item' : 'items'}",
                                             "text_color": "#0F172A"
                                           }
                                         ],
@@ -6728,7 +6728,7 @@
                                             "margins": {
                                               "top": 2
                                             },
-                                            "text": "@{toInteger(owner.inv_low_count)} alerts",
+                                            "text": "@{toInteger(owner.inv_low_count)} @{toInteger(owner.inv_low_count) == 1 ? 'alert' : 'alerts'}",
                                             "text_color": "#DC2626"
                                           }
                                         ],
@@ -7624,7 +7624,7 @@
                                                           "collection": "inventory",
                                                           "id": "@{item.id}",
                                                           "data": {
-                                                            "stock": "@{item.stock + 1}"
+                                                            "stock": "@{toInteger(item.stock) + 1}"
                                                           }
                                                         }
                                                       },
@@ -7808,7 +7808,7 @@
                                                       "collection": "inventory",
                                                       "id": "@{item.id}",
                                                       "data": {
-                                                        "stock": "@{item.stock + 5}"
+                                                        "stock": "@{toInteger(item.stock) + 5}"
                                                       }
                                                     }
                                                   },
@@ -9863,7 +9863,7 @@
                                                   "top": 3
                                                 },
                                                 "max_lines": 1,
-                                                "text": "@{toInteger(item.item_count)} item(s) • @{item.payment_method} • @{item.created_at}",
+                                                "text": "@{toInteger(item.item_count)} @{toInteger(item.item_count) == 1 ? 'item' : 'items'} • @{item.payment_method} • @{item.created_at}",
                                                 "text_color": "#64748B"
                                               }
                                             ],
@@ -15780,7 +15780,7 @@
                           "type": "text",
                           "font_size": 12,
                           "max_lines": 1,
-                          "text": "@{toInteger(owner.cart_items) + ' item(s) • ' + owner.pay_method}",
+                          "text": "@{toInteger(owner.cart_items)} @{toInteger(owner.cart_items) == 1 ? 'item' : 'items'} • @{owner.pay_method}",
                           "text_color": "#64748B",
                           "width": {
                             "type": "match_parent",
@@ -18777,7 +18777,7 @@
                           "margins": {
                             "top": 2
                           },
-                          "text": "@{toInteger(owner.inventory_count)} items",
+                          "text": "@{toInteger(owner.inventory_count)} @{toInteger(owner.inventory_count) == 1 ? 'item' : 'items'}",
                           "text_color": "#0F172A"
                         }
                       ],
@@ -18833,7 +18833,7 @@
                           "margins": {
                             "top": 2
                           },
-                          "text": "@{toInteger(owner.inv_low_count)} alerts",
+                          "text": "@{toInteger(owner.inv_low_count)} @{toInteger(owner.inv_low_count) == 1 ? 'alert' : 'alerts'}",
                           "text_color": "#DC2626"
                         }
                       ],
@@ -19729,7 +19729,7 @@
                                         "collection": "inventory",
                                         "id": "@{item.id}",
                                         "data": {
-                                          "stock": "@{item.stock + 1}"
+                                          "stock": "@{toInteger(item.stock) + 1}"
                                         }
                                       }
                                     },
@@ -19913,7 +19913,7 @@
                                     "collection": "inventory",
                                     "id": "@{item.id}",
                                     "data": {
-                                      "stock": "@{item.stock + 5}"
+                                      "stock": "@{toInteger(item.stock) + 5}"
                                     }
                                   }
                                 },
@@ -21965,7 +21965,7 @@
                                 "top": 3
                               },
                               "max_lines": 1,
-                              "text": "@{toInteger(item.item_count)} item(s) • @{item.payment_method} • @{item.created_at}",
+                              "text": "@{toInteger(item.item_count)} @{toInteger(item.item_count) == 1 ? 'item' : 'items'} • @{item.payment_method} • @{item.created_at}",
                               "text_color": "#64748B"
                             }
                           ],

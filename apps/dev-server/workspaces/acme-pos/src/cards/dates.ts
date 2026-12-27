@@ -69,6 +69,7 @@ export const datesCard: DivNode = new DivContainer({
       id: 'date_pick_day',
       placeholder: 'Pick a day',
       width: { type: 'match_parent' } as any,
+      style: { textColor: '#E0F2FE', placeholderColor: '#7DD3FC', backgroundColor: '#082F49', borderColor: '#0EA5E9' },
       on_change: [
         dateAction('format', {
           value: '@{user.date_picked}',
@@ -101,6 +102,7 @@ export const datesCard: DivNode = new DivContainer({
       mode: 'time',
       placeholder: 'Pick a time',
       width: { type: 'match_parent' } as any,
+      style: { textColor: '#E0F2FE', placeholderColor: '#7DD3FC', backgroundColor: '#082F49', borderColor: '#0EA5E9' },
       on_change: dateAction('format', {
         value: '@{user.date_time_picked}',
         input_format: 'HH:mm',
@@ -125,6 +127,7 @@ export const datesCard: DivNode = new DivContainer({
       maxDate: '2026-12-31',
       placeholder: 'Pick a timestamp',
       width: { type: 'match_parent' } as any,
+      style: { textColor: '#E0F2FE', placeholderColor: '#7DD3FC', backgroundColor: '#082F49', borderColor: '#0EA5E9' },
       on_change: dateAction('format', {
         value: '@{user.date_dt_picked}',
         input_format: 'yyyy-MM-dd HH:mm',
@@ -185,9 +188,9 @@ export const datesCard: DivNode = new DivContainer({
           '#B91C1C',
         ),
         button(
-          'date_btn_epoch',
-          'Epoch ms',
-          'date://now?out=user.date_today',
+          'date_btn_tomorrow',
+          'Tomorrow',
+          'date://add?value=@{user.date_today}&input_format=yyyy-MM-dd&days=1&format=dd MMM yyyy&out=user.date_tomorrow',
           '#1D4ED8',
         ),
       ],
@@ -202,6 +205,7 @@ export const datesCard: DivNode = new DivContainer({
     } as any),
     readout('Today', '@{user.date_today}'),
     readout('+7 days', '@{user.date_plus7}'),
+    readout('Tomorrow', '@{user.date_tomorrow}'),
     readout('Days since', '@{user.date_diff}'),
     readout('Relation', '@{user.date_relation}'),
     readout('Bad parse', '@{user.date_parse_status}'),

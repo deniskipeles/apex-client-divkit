@@ -195,6 +195,13 @@ export interface DateInputOptions {
   on_change?: DivAction | DivAction[]
   id?: string
   width?: DivNode
+  /** Colours the native field, so a dark card does not get a white slab. */
+  style?: {
+    textColor?: string
+    placeholderColor?: string
+    backgroundColor?: string
+    borderColor?: string
+  }
 }
 
 /** Native date/time field bound to a variable (`date://pick` on Android). */
@@ -211,6 +218,10 @@ export const dateInput = (opts: DateInputOptions): DivNode => {
   if (opts.minDate !== undefined) props.min_date = opts.minDate
   if (opts.maxDate !== undefined) props.max_date = opts.maxDate
   if (opts.on_change) props.on_change = actionList(opts.on_change)
+  if (opts.style?.textColor) props.text_color = opts.style.textColor
+  if (opts.style?.placeholderColor) props.placeholder_color = opts.style.placeholderColor
+  if (opts.style?.backgroundColor) props.background_color = opts.style.backgroundColor
+  if (opts.style?.borderColor) props.border_color = opts.style.borderColor
   const node: DivNode = { type: 'custom', custom_type: 'date_input', custom_props: props }
   if (opts.id) node.id = opts.id
   if (opts.width) node.width = opts.width

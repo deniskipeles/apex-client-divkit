@@ -173,7 +173,7 @@ const saleRowCard = container({
       margins: { right: 8 },
       items: [
         new DivText({ text: expression("@{item.receipt_no != '' ? item.receipt_no : 'Order #' + item.id}"), font_size: 13, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
-        new DivText({ text: expression('@{toInteger(item.item_count)} item(s) • @{item.payment_method} • @{item.created_at}'), font_size: 11, text_color: '#64748B', margins: { top: 3 }, max_lines: 1 }),
+        new DivText({ text: expression('@{toInteger(item.item_count)} @{toInteger(item.item_count) == 1 ? \'item\' : \'items\'} • @{item.payment_method} • @{item.created_at}'), font_size: 11, text_color: '#64748B', margins: { top: 3 }, max_lines: 1 }),
       ],
     }),
     container({

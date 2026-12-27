@@ -835,7 +835,7 @@ const handoffModalLayer = container({
           margins: { bottom: 12 },
           items: [
             new DivText({
-              text: expression("@{toInteger(owner.cart_items) + ' item(s) • ' + owner.pay_method}"),
+              text: expression("@{toInteger(owner.cart_items)} @{toInteger(owner.cart_items) == 1 ? 'item' : 'items'} • @{owner.pay_method}"),
               font_size: 12,
               text_color: '#64748B',
               width: weighted(1),

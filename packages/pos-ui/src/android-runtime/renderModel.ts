@@ -150,6 +150,11 @@ export interface DateInputNode extends NodeBase {
   minDate?: string
   maxDate?: string
   onChange: RenderAction[]
+  /** Authored colours; the block falls back to the card surface when a card sets none. */
+  textColor?: string
+  placeholderColor?: string
+  backgroundColor?: string
+  borderColor?: string
 }
 
 export interface SearchInputNode extends NodeBase {
@@ -158,6 +163,10 @@ export interface SearchInputNode extends NodeBase {
   placeholder: string
   debounceMs: number
   onSearch: RenderAction[]
+  textColor?: string
+  placeholderColor?: string
+  backgroundColor?: string
+  borderColor?: string
   onClear: RenderAction[]
 }
 
@@ -316,6 +325,7 @@ function dateInputProps(node: Record<string, unknown>, row: RowContext) {
     minDate: str(props.min_date) ?? undefined,
     maxDate: str(props.max_date) ?? undefined,
     onChange: actionsFrom(props.on_change ?? props.onChange, row),
+    ...inputColors(props),
   }
 }
 
@@ -327,6 +337,16 @@ function searchInputProps(node: Record<string, unknown>, row: RowContext) {
     debounceMs: Math.max(0, toNumber(props.debounce_ms ?? props.debounceMs) || 0),
     onSearch: actionsFrom(props.on_search ?? props.onSearch, row),
     onClear: actionsFrom(props.on_clear ?? props.onClear, row),
+    ...inputColors(props),
+  }
+}
+
+function inputColors(props: Record<string, unknown>) {
+  return {
+    textColor: str(props.text_color) ?? undefined,
+    placeholderColor: str(props.placeholder_color) ?? undefined,
+    backgroundColor: str(props.background_color) ?? undefined,
+    borderColor: str(props.border_color) ?? undefined,
   }
 }
 

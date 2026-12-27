@@ -233,7 +233,7 @@ const receiptRowCard = container({
         }),
         new DivText({
           text: expression(
-            '@{item.shop_name} • @{toInteger(item.item_count + 0.0)} item(s) • @{item.payment_method}',
+            '@{item.shop_name} • @{toInteger(item.item_count + 0.0)} @{toInteger(item.item_count + 0.0) == 1 ? \'item\' : \'items\'} • @{item.payment_method}',
           ),
           font_size: 11,
           text_color: '#64748B',
@@ -519,7 +519,7 @@ const scanModalLayer = container({
             }),
             new DivText({
               text: expression(
-                '@{cust.rx_shop_name} • @{toInteger(cust.rx_item_count + 0.0)} item(s) • @{cust.rx_payment_method}',
+                '@{cust.rx_shop_name} • @{toInteger(cust.rx_item_count + 0.0)} @{toInteger(cust.rx_item_count + 0.0) == 1 ? \'item\' : \'items\'} • @{cust.rx_payment_method}',
               ),
               font_size: 12,
               text_color: '#64748B',

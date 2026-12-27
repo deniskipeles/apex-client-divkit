@@ -630,6 +630,11 @@
           "value": ""
         },
         {
+          "name": "user.date_tomorrow",
+          "type": "string",
+          "value": ""
+        },
+        {
           "name": "user.date_diff",
           "type": "string",
           "value": ""
@@ -8120,7 +8125,11 @@
                   "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=EEEE&out=user.date_weekday_label"
                 }
               ]
-            }
+            },
+            "text_color": "#E0F2FE",
+            "placeholder_color": "#7DD3FC",
+            "background_color": "#082F49",
+            "border_color": "#0EA5E9"
           }
         },
         {
@@ -8230,7 +8239,11 @@
                   "url": "date://format?value=@{user.date_time_picked}&input_format=HH%3Amm&format=HH%3Amm&out=user.date_time_label"
                 }
               ]
-            }
+            },
+            "text_color": "#E0F2FE",
+            "placeholder_color": "#7DD3FC",
+            "background_color": "#082F49",
+            "border_color": "#0EA5E9"
           }
         },
         {
@@ -8290,7 +8303,11 @@
                   "url": "date://format?value=@{user.date_dt_picked}&input_format=yyyy-MM-dd%20HH%3Amm&format=dd%20MMM%20yyyy%20'at'%20HH%3Amm&out=user.date_dt_label"
                 }
               ]
-            }
+            },
+            "text_color": "#E0F2FE",
+            "placeholder_color": "#7DD3FC",
+            "background_color": "#082F49",
+            "border_color": "#0EA5E9"
           }
         },
         {
@@ -8457,14 +8474,14 @@
             {
               "type": "custom",
               "weight": 1,
-              "id": "date_btn_epoch",
+              "id": "date_btn_tomorrow",
               "action": {
-                "log_id": "date_btn_epoch",
-                "url": "date://now?out=user.date_today"
+                "log_id": "date_btn_tomorrow",
+                "url": "date://add?value=@{user.date_today}&input_format=yyyy-MM-dd&days=1&format=dd MMM yyyy&out=user.date_tomorrow"
               },
               "custom_type": "button",
               "custom_props": {
-                "text": "Epoch ms",
+                "text": "Tomorrow",
                 "background_color": "#1D4ED8",
                 "text_color": "#FFFFFF",
                 "corner_radius": 8
@@ -8538,6 +8555,32 @@
               "font_size": 11,
               "font_weight": "bold",
               "text": "@{user.date_plus7}",
+              "text_color": "#E0F2FE",
+              "margins": {
+                "left": 6
+              }
+            }
+          ],
+          "orientation": "horizontal"
+        },
+        {
+          "type": "container",
+          "items": [
+            {
+              "type": "text",
+              "font_size": 11,
+              "text": "Tomorrow",
+              "text_color": "#64748B",
+              "width": {
+                "type": "wrap_content"
+              }
+            },
+            {
+              "type": "text",
+              "font_family": "monospace",
+              "font_size": 11,
+              "font_weight": "bold",
+              "text": "@{user.date_tomorrow}",
               "text_color": "#E0F2FE",
               "margins": {
                 "left": 6
