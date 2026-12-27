@@ -369,3 +369,180 @@ class LiveDeviceTests(unittest.TestCase):
         failed = client.post("/api/live/tap", json={"x": 1, "y": 2})
         self.assertEqual(failed.status_code, 502)
         self.assertIn("device offline", failed.get_json()["error"])
+
+
+def _tiny_png(width: int, height: int, marker: bytes = b"") -> bytes:
+    import struct
+    import zlib
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    chunk = struct.pack(">I", len(ihdr)) + b"IHDR" + ihdr + struct.pack(">I", zlib.crc32(b"IHDR" + ihdr))
+    return b"\x89PNG\r\n\x1a\n" + chunk + marker
+
+
+class _StubPortal:
+    """A real HTTP server speaking the droidrun/ios-portal contract used by the live page.
+
+    The adapter's job is a wire format — a tap arrives as an NSCoder rect in *points* while the
+    screenshot is in *pixels* — so it is tested over sockets against this, not against a mocked
+    `_request`: a wrong unit or a wrong field name has to fail here.
+    """
+
+    def __init__(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        self.posts: list[tuple[str, dict]] = []
+        self.gets: list[str] = []
+        self.frame = _tiny_png(1290, 2796, b"before")
+        self.bounds = {"width": 430, "height": 932}
+        self.fail: Optional[tuple[int, str]] = None
+        stub = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                return
+
+            def _send(self, code, body, content_type="application/json"):
+                self.send_response(code)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                stub.gets.append(self.path)
+                if stub.fail is not None:
+                    self._send(stub.fail[0], stub.fail[1].encode())
+                elif self.path == "/state":
+                    self._send(
+                        200,
+                        json.dumps(
+                            {"a11y_tree": "", "phone_state": {}, "device_context": {"screen_bounds": stub.bounds}}
+                        ).encode(),
+                    )
+                elif self.path == "/vision/screenshot":
+                    self._send(200, stub.frame, "image/png")
+                else:
+                    self._send(404, b"{}")
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                stub.posts.append((self.path, body))
+                if stub.fail is not None:
+                    self._send(stub.fail[0], stub.fail[1].encode())
+                    return
+                if self.path == "/gestures/tap":
+                    stub.frame = _tiny_png(1290, 2796, f"after tap {body['rect']}".encode())
+                self._send(200, b'{"message":"ok"}')
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class PortalDeviceTests(unittest.TestCase):
+    """The iOS half of the live page: a simulator driven over the portal's HTTP contract."""
+
+    def setUp(self):
+        self.portal = _StubPortal()
+        self.addCleanup(self.portal.close)
+        from tools.ui_parity.live import PortalDevice
+
+        self.device = PortalDevice(self.portal.url, settle=0)
+        with TemporaryDirectory() as tmp:
+            self.client = parity_preview.create_app(Path(tmp), device=self.device).test_client()
+
+    def test_the_page_reports_the_frame_in_pixels_so_a_click_maps_to_the_frame(self):
+        state = self.client.get("/live").status_code
+        self.assertEqual(state, 200)
+        page = self.client.get("/live")
+        # The image is 1290x2796 (3x) while the simulator's bounds are 430x932 points; the page
+        # must scale against the image, which is what the reviewer sees.
+        self.assertIn(b"DEVICE = { w: 1290, h: 2796 }", page.data)
+
+    def test_a_click_posts_the_point_in_simulator_points_not_pixels(self):
+        fired = self.client.post("/api/live/tap", json={"x": 645, "y": 1398})
+        self.assertEqual(fired.status_code, 200, fired.data)
+        path, body = self.portal.posts[-1]
+        self.assertEqual(path, "/gestures/tap")
+        # 645/3 and 1398/3: posting pixels would tap at three times the intended spot.
+        self.assertEqual(body["rect"], "{{215.0, 466.0}, {0, 0}}")
+        self.assertIn(b"after tap", self.client.get("/live/shot.png").data)
+
+    def test_a_drag_posts_a_swipe_between_two_point_coordinates(self):
+        fired = self.client.post(
+            "/api/live/swipe", json={"x": 645, "y": 2400, "x2": 645, "y2": 600, "duration_ms": 320}
+        )
+        self.assertEqual(fired.status_code, 200, fired.data)
+        path, body = self.portal.posts[-1]
+        self.assertEqual(path, "/gestures/swipe")
+        self.assertEqual((body["x1"], body["y1"]), (215.0, 800.0))
+        self.assertEqual((body["x2"], body["y2"]), (215.0, 200.0))
+        self.assertEqual(body["durationMs"], 320)
+
+    def test_back_uses_the_portals_navigation_route(self):
+        self.assertEqual(self.client.post("/api/live/back", json={}).status_code, 200)
+        self.assertEqual(self.portal.posts[-1], ("/gestures/back", {}))
+
+    def test_typing_goes_through_the_portals_input_route(self):
+        self.assertEqual(self.client.post("/api/live/text", json={"text": "12.50"}).status_code, 200)
+        self.assertEqual(self.portal.posts[-1], ("/inputs/type", {"text": "12.50", "clear": False}))
+
+    def test_a_portal_that_fails_is_reported_on_the_page(self):
+        self.portal.fail = (500, "simulator went away")
+        failed = self.client.post("/api/live/tap", json={"x": 10, "y": 10})
+        self.assertEqual(failed.status_code, 502)
+        self.assertIn("simulator went away", failed.get_json()["error"])
+        self.assertEqual(self.client.get("/live/shot.png").status_code, 503)
+
+    def test_a_capture_does_not_touch_the_device(self):
+        self.client.get("/live")
+        posts_before = len(self.portal.posts)
+        self.client.post("/api/live/capture", json={})
+        self.assertEqual(len(self.portal.posts), posts_before)
+
+
+from subprocess import TimeoutExpired
+
+
+class _SlowCaptureAdb(_RecordingAdb):
+    """An emulator whose frame encode outlives the shell timeout: the action still landed."""
+
+    def __init__(self):
+        super().__init__()
+        self.time_out = False
+
+    def run(self, *args, binary=False, **_):
+        if binary and self.time_out:
+            raise TimeoutExpired(cmd="adb exec-out screencap -p", timeout=60)
+        return super().run(*args, binary=binary)
+
+
+class StaleFrameTests(unittest.TestCase):
+    def test_a_capture_timeout_keeps_the_previous_frame_and_says_so(self):
+        from tools.ui_parity.live import LiveDevice
+
+        device = LiveDevice(settle=0)
+        device._adb = _SlowCaptureAdb()
+        with TemporaryDirectory() as tmp:
+            client = parity_preview.create_app(Path(tmp), device=device).test_client()
+            first = client.get("/live/shot.png").data
+            device._adb.time_out = True
+
+            fired = client.post("/api/live/tap", json={"x": 5, "y": 6})
+            self.assertEqual(fired.status_code, 200, fired.data)
+            body = fired.get_json()
+            # The tap ran; only the read-back failed. Reporting 502 would claim the action did not
+            # happen, and silently serving the old frame would claim the screen is current.
+            self.assertFalse(body["ok"])
+            self.assertIn("screencap failed", body["error"])
+            self.assertIn(("tap", 5, 6), device._adb.calls)
+            self.assertEqual(client.get("/live/shot.png").data, first)
+            self.assertIn(b"screencap failed", client.get("/live").data)

@@ -1,0 +1,202 @@
+name: iOS live device (click the simulator from a browser)
+
+# The iOS half of the preview server's live surface: /live on a runner whose simulator is real.
+#
+# A hosted macOS runner has no inbound network, so a browser cannot reach it directly. This job
+# therefore opens a Cloudflare quick tunnel to the preview server and prints the public URL in
+# the job summary, then stays alive for `live_minutes` so the URL is usable while it runs. Click
+# and scroll on the page fire `POST /api/live/<action>`, the portal drives the simulator, and the
+# frame the page shows afterwards is the frame the simulator is displaying.
+#
+# Dispatch only: it holds a macOS runner for the whole window, so it must never run on a push.
+#
+# The portal is `droidrun/ios-portal`, pinned to the commit `ios-ui-debug.yml` uses. Its XCUITest
+# session drives a *clone* of the simulator, so the app has to be launched through the portal's
+# `POST /inputs/launch` before the page shows anything useful — the tunnel wait below does that.
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_minutes:
+        description: 'How long the tunnel stays up for clicking (minutes)'
+        required: false
+        default: '20'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-live-device
+  cancel-in-progress: false
+
+env:
+  SCHEME: ApexClient
+  PROJECT: ApexClient.xcodeproj
+  BUNDLE_ID: io.apexkit.client.terminal
+  DERIVED_DATA: build/DerivedData
+  PORTAL_REPO: https://github.com/droidrun/ios-portal
+  PORTAL_COMMIT: c6f1cb710018e32daf75d85c84a3c75089981004
+  PORTAL_URL: http://127.0.0.1:6643
+  PREVIEW_PORT: '12000'
+  APEX_CHANNEL: dev
+  APEX_APP_KEY: c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000
+
+jobs:
+  ios-live:
+    name: Serve the simulator to a browser
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache SwiftPM, Homebrew and DerivedData
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/.swiftpm
+            ~/Library/Caches/Homebrew
+            apps/ios/build/DerivedData
+          key: ios-live-${{ runner.os }}-${{ hashFiles('apps/ios/Package.resolved', 'apps/ios/project.yml', 'apps/ios/Sources/**', 'apps/ios/App/**') }}
+          restore-keys: |
+            ios-live-${{ runner.os }}-
+            ios-${{ runner.os }}-
+
+      - name: Install XcodeGen and cloudflared
+        run: |
+          brew list --versions xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew link --overwrite xcodegen >/dev/null 2>&1 || true
+          if ! command -v xcodegen >/dev/null; then
+            echo "XCODEGEN=$(ls -d /opt/homebrew/Cellar/xcodegen/*/bin/xcodegen | head -n1)" >> "$GITHUB_ENV"
+          fi
+          "${XCODEGEN:-xcodegen}" --version
+          # The tunnel is the only way in; a runner without it can still be driven by hand.
+          brew list --versions cloudflared >/dev/null 2>&1 || brew install cloudflared
+
+      - name: Package the dev workspace bundles and generate the project
+        working-directory: apps/ios
+        run: |
+          scripts/sync-workspaces.sh
+          "${XCODEGEN:-xcodegen}" generate
+
+      - name: Pick an available iPhone simulator
+        id: simulator
+        run: |
+          name=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+( Pro)?( Max)?' | head -n1)
+          if [ -z "$name" ]; then
+            echo "no iPhone simulator available" >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Using simulator: $name"
+
+      - name: Build, install and launch the dev build
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          mkdir -p build/ui-live
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.simulator.outputs.name }},OS=latest" \
+            -derivedDataPath "$DERIVED_DATA" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            APEX_CHANNEL="$APEX_CHANNEL" \
+            APEX_APP_KEY="$APEX_APP_KEY" \
+            build | tee build/ui-live/xcodebuild.log \
+            || { status=$?; tail -n 200 build/ui-live/xcodebuild.log; exit $status; }
+
+          udid=$(xcrun simctl list devices available \
+            | grep -F "${{ steps.simulator.outputs.name }} (" \
+            | head -n1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$DERIVED_DATA/Build/Products/Debug-iphonesimulator/$SCHEME.app"
+
+      - name: Start the iOS portal
+        run: |
+          set -o pipefail
+          mkdir -p apps/ios/build/ui-live
+          git clone --filter=blob:none "$PORTAL_REPO" /tmp/ios-portal
+          git -C /tmp/ios-portal checkout "$PORTAL_COMMIT"
+          ( cd /tmp/ios-portal && xcodebuild test \
+              -project droidrun-ios-portal.xcodeproj \
+              -scheme droidrun-ios-portal \
+              -destination "platform=iOS Simulator,id=$SIM_UDID" \
+              -only-testing "Droidrun Server" \
+              -skipMacroValidation -skipPackagePluginValidation ) \
+            > apps/ios/build/ui-live/portal.log 2>&1 &
+          for i in $(seq 1 180); do
+            if curl -fsS --max-time 3 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+              echo "portal answered after $((i * 5))s"
+              exit 0
+            fi
+            [ $((i % 12)) -eq 0 ] && echo "waiting for the portal (${i}x5s): $(tail -n 1 apps/ios/build/ui-live/portal.log 2>/dev/null)"
+            sleep 5
+          done
+          echo "::error::The iOS portal never answered on $PORTAL_URL."
+          tail -n 120 apps/ios/build/ui-live/portal.log
+          exit 1
+
+      - name: Serve the live device and open a tunnel
+        run: |
+          python3 -m tools.ui_parity preview --platform ios --portal-url "$PORTAL_URL" \
+            --host 127.0.0.1 --port "$PREVIEW_PORT" > apps/ios/build/ui-live/preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS --max-time 3 "http://127.0.0.1:$PREVIEW_PORT/live" >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS "http://127.0.0.1:$PREVIEW_PORT/live" > apps/ios/build/ui-live/live.html
+
+          cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
+            > apps/ios/build/ui-live/tunnel.log 2>&1 &
+          url=''
+          for i in $(seq 1 60); do
+            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
+            [ -n "$url" ] && break
+            sleep 2
+          done
+          {
+            echo "### 🖱️ Live simulator"
+            echo
+            if [ -n "$url" ]; then
+              echo "**[$url/live]($url/live)** — click or drag on the frame to drive this run's simulator."
+              echo
+              echo "The link dies when the job ends (after \`live_minutes\`). \`/debug\` shows the"
+              echo "streamed steps; the prompt form writes its JSON beside them."
+            else
+              echo "The tunnel did not come up; \`tunnel.log\` is in the artifact. The portal was"
+              echo "answering on \`$PORTAL_URL\` inside the runner."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the live link up
+        run: |
+          minutes='${{ inputs.live_minutes }}'
+          [ -n "$minutes" ] || minutes=20
+          for i in $(seq 1 "$minutes"); do
+            if ! curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+              echo "::warning::The portal stopped answering after ${i}m; the live page now reports it."
+            fi
+            sleep 60
+          done
+
+      - name: Capture the final frame
+        if: always()
+        run: |
+          curl -fsS --max-time 20 "http://127.0.0.1:$PREVIEW_PORT/live/shot.png" \
+            -o apps/ios/build/ui-live/final.png || true
+
+      - name: Upload the run's frames and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-live-device-${{ github.run_id }}
+          path: apps/ios/build/ui-live
+          if-no-files-found: warn
+          retention-days: 7

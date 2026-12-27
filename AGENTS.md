@@ -1735,6 +1735,17 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   step screenshots for verdicts a frame cannot carry. There is no polling: every page loads on
   demand. A `uiautomator` dump can contain several stacked windows, so a "screen did not
   change" verdict from a dump is not evidence — the captured frame is.
+- **The same page drives the iOS simulator, over the portal.** `--platform ios --portal-url`
+  (or `APEX_IOS_PORTAL_URL`) swaps `LiveDevice` for `PortalDevice`, which speaks the
+  `droidrun/ios-portal` contract the iOS debug workflow already uses: `POST /gestures/tap`
+  (an NSCoder rect), `/gestures/swipe`, `/gestures/back`, `/inputs/type`,
+  `GET /vision/screenshot`, `GET /state`. The trap is units — the screenshot is **pixels**
+  (1290 wide on a 3x phone) while the gestures take **points** (430, from `UIScreen.main.bounds`)
+  — so the adapter divides by the frame-to-bounds ratio before anything reaches the portal; a
+  pixel coordinate taps at three times the intended spot and reads as "the tap missed".
+  `.github/workflows/ios-live-device.yml` (dispatch only) builds the dev app, starts the portal,
+  serves `/live` and opens a Cloudflare quick tunnel to it, because a hosted macOS runner has no
+  inbound network: the public URL from the job summary is what a browser can click.
 - **Text-only APK debugging.** Use `tools/android_ui_debug` and
   `docs/testing/android-apk-debugging.md`. The harness drives the real APK through
   `adb` + `uiautomator dump`, parses the XML tree, taps bounds centers, polls async

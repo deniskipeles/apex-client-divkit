@@ -43,7 +43,7 @@ from typing import Optional
 from flask import Flask, Response, abort, redirect, render_template_string, request, send_file, url_for
 
 from . import fetch as fetch_mod
-from .live import LiveDevice
+from .live import LiveDevice, PortalDevice
 
 SIDES = ("ios", "android")
 SIDE_TITLES = {"ios": "iOS", "android": "Android (reference)"}
@@ -252,7 +252,12 @@ def record_prompt(dump: Path, text: str) -> dict:
     return {**entry, "file": target.name}
 
 
-def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None) -> Flask:
+def make_device(platform: str = "android", portal_url: str = "http://127.0.0.1:6643"):
+    """The device /live drives: adb here, the simulator portal on a macOS runner."""
+    return PortalDevice(portal_url) if platform == "ios" else LiveDevice()
+
+
+def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None, platform: str = "android", portal_url: str = "http://127.0.0.1:6643") -> Flask:
     app = Flask(__name__)
     # Absolute: Flask resolves a relative path in `send_file` against the app's root_path
     # (`tools/ui_parity`), not the process working directory, so a relative `--dump` served a
@@ -262,7 +267,7 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None) -> Flask:
     cache = dump / ".webp"
     cache.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
-    live = device if device is not None else LiveDevice()
+    live = device if device is not None else make_device(platform, portal_url)
 
     def webp_for(side: str, label: str) -> tuple[Path, str]:
         """The cached WebP for a frame, or the PNG when it cannot be converted."""
@@ -683,7 +688,7 @@ LIVE_PAGE = """<!doctype html>
 <body>
 <header>
   <h1>Live device</h1>
-  <div class="meta"><b>{{ state.width }}×{{ state.height }}</b> · captured {{ state.at }} · {{ state.bytes }} B</div>
+  <div class="meta"><b>{{ state.width }}×{{ state.height }}</b> · captured {{ state.at }} · {{ state.bytes }} B{% if state.error %} · <span style="color:#ff6b6b">{{ state.error }}</span>{% endif %}</div>
   <div class="spacer"></div>
   <button class="act on" id="mode-click" type="button">Click</button>
   <button class="act" id="mode-scroll" type="button">Scroll</button>
@@ -763,8 +768,15 @@ async function act(action, body) {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || response.statusText);
+    if (data.shot) shot.src = data.shot;
+    if (data.error) {
+      // The action landed but the frame could not be read back: say so instead of showing a
+      // stale screen as if it were current.
+      status.className = "status bad";
+      status.textContent = action + " fired, frame stale: " + data.error;
+      return data;
+    }
     status.textContent = action + " → " + data.width + "×" + data.height + " at " + data.at;
-    shot.src = data.shot;
     return data;
   } catch (error) {
     status.className = "status bad";
@@ -926,6 +938,17 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="serve the frames committed under tools/ui_parity/baseline instead of a fetched dump",
     )
     parser.add_argument("--refresh", action="store_true", help="fetch the newest artifacts before serving")
+    parser.add_argument(
+        "--platform",
+        choices=("android", "ios"),
+        default="android",
+        help="/live drives an Android device over adb (default) or an iOS simulator over the portal",
+    )
+    parser.add_argument(
+        "--portal-url",
+        default=os.environ.get("APEX_IOS_PORTAL_URL", "http://127.0.0.1:6643"),
+        help="droidrun/ios-portal base URL for --platform ios",
+    )
     parser.add_argument("--selftest", action="store_true", help="check every frame loads, then exit")
     args = parser.parse_args(argv)
 
@@ -943,8 +966,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         except Exception as exc:  # noqa: BLE001 - serve whatever is already on disk
             print(f"[ui-parity] refresh failed: {exc}", flush=True)
 
-    app = create_app(dump)
-    print(f"[ui-parity] serving {dump} on http://{args.host}:{args.port}", flush=True)
+    app = create_app(dump, platform=args.platform, portal_url=args.portal_url)
+    print(f"[ui-parity] serving {dump} on http://{args.host}:{args.port} ({args.platform})", flush=True)
     app.run(host=args.host, port=args.port, threaded=True)
     return 0
 

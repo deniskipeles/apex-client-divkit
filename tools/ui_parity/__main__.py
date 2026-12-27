@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -26,6 +27,17 @@ def main(argv: list[str] | None = None) -> int:
     preview.add_argument("--port", type=int, default=12000)
     preview.add_argument("--dump", default=".agent_tmp/ui_parity")
     preview.add_argument("--refresh", action="store_true")
+    preview.add_argument(
+        "--platform",
+        choices=("android", "ios"),
+        default="android",
+        help="which device /live drives: an Android device over adb, or an iOS simulator over the portal",
+    )
+    preview.add_argument(
+        "--portal-url",
+        default=os.environ.get("APEX_IOS_PORTAL_URL", "http://127.0.0.1:6643"),
+        help="droidrun/ios-portal base URL for --platform ios",
+    )
 
     fetch = sub.add_parser("fetch", help="download the newest artifacts")
     fetch.add_argument("--branch", default="main")
@@ -56,6 +68,8 @@ def main(argv: list[str] | None = None) -> int:
             "--host", args.host,
             "--port", str(args.port),
             "--dump", args.dump,
+            "--platform", args.platform,
+            "--portal-url", args.portal_url,
             *(["--refresh"] if args.refresh else []),
         ])
 
