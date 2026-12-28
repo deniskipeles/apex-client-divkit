@@ -1,4 +1,4 @@
-import { toRenderActions, type RenderAction } from './actions.ts'
+import { extractActions, flattenAction, toRenderActions, type RenderAction } from './actions.ts'
 import { isChartType, parseChart, type ChartSpec } from './chart.ts'
 import { evalExpr } from './expression.ts'
 import { isValidVariableName } from './scope.ts'
@@ -304,12 +304,26 @@ function inputProps(node: Record<string, unknown>): Record<string, unknown> {
   return props && typeof props === 'object' && !Array.isArray(props) ? (props as Record<string, unknown>) : node
 }
 
-/** `on_change` / `on_search` / `on_clear` accept a lone action object or an array. */
+/**
+ * `on_change` / `on_search` / `on_clear` accept a lone action object, an array, or the kit's
+ * `{actions: […]}` wrapper — the device's `actionListOf` unwraps all three, and a typed action
+ * is flattened the same way `extractActions` does it. Leaving the wrapper intact handed the
+ * chain an object with no `type`/`url`, so the prop was silently inert.
+ */
 function actionsFrom(raw: unknown, row: RowContext): RenderAction[] {
   const list = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : []
-  return list
-    .filter((item) => item && typeof item === 'object' && !Array.isArray(item))
-    .map((item) => ({ node: item as Record<string, unknown>, row }))
+  const out: RenderAction[] = []
+  for (const item of list) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const record = item as Record<string, unknown>
+    const nested = Array.isArray(record.actions) || (!!record.action && typeof record.action === 'object')
+    if (nested) {
+      for (const node of extractActions(record)) out.push({ node, row })
+    } else {
+      out.push({ node: flattenAction(record), row })
+    }
+  }
+  return out
 }
 
 function dateInputProps(node: Record<string, unknown>, row: RowContext) {

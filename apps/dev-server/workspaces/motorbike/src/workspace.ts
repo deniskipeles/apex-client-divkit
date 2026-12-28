@@ -3,7 +3,7 @@ import type { ToolCatalog, WorkspaceDefinition, WorkspaceMeta } from '../../core
 import { earningsCard } from './cards/earnings-card.ts'
 import { expensesCard } from './cards/expenses-card.ts'
 import { homeCard } from './cards/home-card.ts'
-import { refreshExpensesActions, refreshRoutesAction, refreshTripsActions } from './cards/shared.ts'
+import { refreshExpensesActions, refreshRouteListsActions, refreshTripsActions } from './cards/shared.ts'
 import { tripCard } from './cards/trip-card.ts'
 import { expenses, routes, trips } from './collections.ts'
 import { topOneRouteQuery } from './queries.ts'
@@ -42,7 +42,7 @@ const preselectTopRoute = {
 }
 
 const seedOps = [
-  refreshRoutesAction('seed'),
+  ...refreshRouteListsActions('seed'),
   preselectTopRoute,
   ...refreshTripsActions('seed'),
   ...refreshExpensesActions('seed'),
@@ -64,7 +64,7 @@ const root = nav({
       label: 'Home',
       icon: 'home',
       actions: [
-        refreshRoutesAction('tab_home'),
+        ...refreshRouteListsActions('tab_home'),
         ...refreshTripsActions('tab_home'),
         ...refreshExpensesActions('tab_home'),
       ],
@@ -73,7 +73,7 @@ const root = nav({
       id: 'trip',
       label: 'Trip',
       icon: 'navigation',
-      actions: [refreshRoutesAction('tab_trip')],
+      actions: refreshRouteListsActions('tab_trip'),
     },
     {
       id: 'history',

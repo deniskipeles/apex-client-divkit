@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { WorkspaceMemoryDb } from '@apex/pos-ui/android-runtime'
 import { dispatchWorkspaceUrl } from '../client/src/workspace/toolRuntime'
+import { ROUTE_PREVIEW_LIMIT } from '../workspaces/motorbike/src/cards/shared.ts'
 import { expenses, routes, trips } from '../workspaces/motorbike/src/collections.ts'
 import {
   expenseCategoryTotal,
+  routesSearch,
   topOneRouteQuery,
   topRoutesQuery,
   tripMethodTotal,
@@ -105,6 +109,32 @@ describe('motorbike rider card', () => {
     expect(ranked.updates['user.top_routes_count']).toBe(5)
   })
 
+  it('previews the two most-used routes and leaves the rest to the search', async () => {
+    const db = riderDb()
+    const preview = await query(db, topRoutesQuery(ROUTE_PREVIEW_LIMIT), {
+      _json: 'user.route_preview_json',
+      _count: 'user.route_preview_count',
+    })
+    expect(preview.updates['user.route_preview_count']).toBe(2)
+    const previewed = JSON.parse(String(preview.updates['user.route_preview_json'])) as Array<{ label: string }>
+    expect(previewed.map((row) => row.label)).toEqual(['Stage -> Market', 'Town -> Estate'])
+
+    const all = await query(db, routesSearch('', 50), { _count: 'user.route_modal_count' })
+    expect(all.updates['user.route_modal_count']).toBe(5)
+
+    // Case-insensitive, like SQLite's LIKE and the engine's in-memory CONTAINS.
+    const town = await query(db, routesSearch('town', 50), {
+      _json: 'user.route_modal_json',
+      _count: 'user.route_modal_count',
+    })
+    expect(town.updates['user.route_modal_count']).toBe(2)
+    const matched = JSON.parse(String(town.updates['user.route_modal_json'])) as Array<{ label: string }>
+    expect(matched.map((row) => row.label)).toEqual(['Town -> Estate', 'Town -> Airport'])
+
+    const none = await query(db, routesSearch('nowhere', 50), { _count: 'user.route_modal_count' })
+    expect(none.updates['user.route_modal_count']).toBe(0)
+  })
+
   it('totals each expense category, zero-filling the untouched ones', async () => {
     const db = riderDb()
     await run(db, 'local-db://op/db.insert', {
@@ -117,5 +147,64 @@ describe('motorbike rider card', () => {
 
     const oil = await query(db, expenseCategoryTotal('oil'), { total: 'user.exp_oil' })
     expect(Number(oil.updates['user.exp_oil'])).toBe(0)
+  })
+})
+
+/**
+ * The Trip page only draws the preview, so the split lives in the card: two rows read
+ * `user.route_preview_json`, and the More button opens a searchable modal over
+ * `user.route_modal_json`. Nothing type-checks a bundle, so this reads the built one.
+ */
+describe('trip card route lists', () => {
+  const card = JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '..', 'client', 'public', 'workspaces', 'motorbike', 'tools', 'trip.json'),
+      'utf8',
+    ),
+  ) as Record<string, unknown>
+
+  const collect = (node: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] => {
+    if (Array.isArray(node)) {
+      node.forEach((child) => collect(child, out))
+    } else if (node && typeof node === 'object') {
+      out.push(node as Record<string, unknown>)
+      Object.values(node as Record<string, unknown>).forEach((child) => collect(child, out))
+    }
+    return out
+  }
+
+  const nodes = collect(card)
+
+  it('binds the preview and the modal to their own list variables', () => {
+    const dataVars = nodes
+      .filter((node) => node.custom_type === 'json_list')
+      .map((node) => (node.custom_props as Record<string, unknown>).data_var)
+    expect(dataVars).toContain('user.route_preview_json')
+    expect(dataVars).toContain('user.route_modal_json')
+    expect(dataVars).not.toContain('user.top_routes_json')
+  })
+
+  it('searches the full list from inside the modal', () => {
+    const search = nodes.find((node) => node.custom_type === 'search_input')
+    expect(search, 'the routes modal has no search box').toBeTruthy()
+    const props = search?.custom_props as Record<string, any>
+    expect(props.variable).toBe('user.route_search')
+    expect(props.debounce_ms).toBeGreaterThan(0)
+    const action = props.on_search.actions[0]
+    expect(action.payload.filter.label.$contains).toBe('@{user.route_search}')
+    expect(action.payload.output._json).toBe('user.route_modal_json')
+  })
+
+  it('offers More only while a route is left behind it', () => {
+    const more = nodes.find((node) =>
+      ((node.actions as Array<Record<string, any>> | undefined) ?? []).some(
+        (action) =>
+          action.typed?.variable_name === 'user.show_routes_modal' && action.typed.value?.value === 'open',
+      ),
+    )
+    expect(more, 'no button opens the routes modal').toBeTruthy()
+    expect(more?.visibility).toBe(
+      `@{toInteger(user.top_routes_count) > ${ROUTE_PREVIEW_LIMIT} ? 'visible' : 'gone'}`,
+    )
   })
 })

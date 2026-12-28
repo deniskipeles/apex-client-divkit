@@ -213,7 +213,7 @@
                       "type": "text",
                       "font_size": 11,
                       "font_weight": "bold",
-                      "text": "@{toString(toInteger(user.top_routes_count)) + ' shown'}",
+                      "text": "@{toString(toInteger(user.top_routes_count)) + ' saved'}",
                       "text_color": "#059669"
                     }
                   ],
@@ -229,7 +229,7 @@
                   "type": "custom",
                   "custom_type": "json_list",
                   "custom_props": {
-                    "data_var": "user.top_routes_json",
+                    "data_var": "user.route_preview_json",
                     "empty_text": "No saved routes yet — tap Add Route above",
                     "row_card": {
                       "type": "container",
@@ -287,6 +287,17 @@
                               "value": "@{'Route: ' + item.label}"
                             },
                             "variable_name": "user.trip_status"
+                          }
+                        },
+                        {
+                          "log_id": "pick_route_close_modal",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "user.show_routes_modal"
                           }
                         }
                       ],
@@ -408,6 +419,147 @@
                       }
                     },
                     "item_spacing": 8
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "routes_modal_clear_search",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "user.route_search"
+                      }
+                    },
+                    {
+                      "log_id": "routes_modal_open",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "routes",
+                        "select": {
+                          "id": "id",
+                          "label": "label",
+                          "use_count": "use_count",
+                          "last_fare": "last_fare"
+                        },
+                        "orderBy": [
+                          {
+                            "use_count": "desc"
+                          },
+                          {
+                            "label": "asc"
+                          }
+                        ],
+                        "limit": 50,
+                        "output": {
+                          "_json": "user.route_modal_json",
+                          "_count": "user.route_modal_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "routes_modal_open",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "open"
+                        },
+                        "variable_name": "user.show_routes_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#E2E8F0",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 44
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/list",
+                      "margins": {
+                        "right": 8
+                      },
+                      "tint_color": "#059669",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "All saved routes",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "margins": {
+                        "right": 4
+                      },
+                      "text": "@{toString(toInteger(user.top_routes_count)) + ' saved'}",
+                      "text_color": "#059669",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    },
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/chevron_right",
+                      "tint_color": "#64748B",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 8
+                  },
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 12,
+                    "right": 12
+                  },
+                  "visibility": "@{toInteger(user.top_routes_count) > 2 ? 'visible' : 'gone'}",
+                  "width": {
+                    "type": "match_parent"
                   }
                 }
               ],
@@ -1242,7 +1394,33 @@
                   }
                 },
                 {
-                  "log_id": "trip_post_insert",
+                  "log_id": "trip_post_insert_route_preview",
+                  "url": "local-db://op/db.query",
+                  "payload": {
+                    "collection": "routes",
+                    "select": {
+                      "id": "id",
+                      "label": "label",
+                      "use_count": "use_count",
+                      "last_fare": "last_fare"
+                    },
+                    "orderBy": [
+                      {
+                        "use_count": "desc"
+                      },
+                      {
+                        "label": "asc"
+                      }
+                    ],
+                    "limit": 2,
+                    "output": {
+                      "_json": "user.route_preview_json",
+                      "_count": "user.route_preview_count"
+                    }
+                  }
+                },
+                {
+                  "log_id": "trip_post_insert_routes",
                   "url": "local-db://op/db.query",
                   "payload": {
                     "collection": "routes",
@@ -2070,7 +2248,33 @@
                           }
                         },
                         {
-                          "log_id": "after_add_route",
+                          "log_id": "after_add_route_route_preview",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "routes",
+                            "select": {
+                              "id": "id",
+                              "label": "label",
+                              "use_count": "use_count",
+                              "last_fare": "last_fare"
+                            },
+                            "orderBy": [
+                              {
+                                "use_count": "desc"
+                              },
+                              {
+                                "label": "asc"
+                              }
+                            ],
+                            "limit": 2,
+                            "output": {
+                              "_json": "user.route_preview_json",
+                              "_count": "user.route_preview_count"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_add_route_routes",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "routes",
@@ -2564,6 +2768,510 @@
         "bottom": 20
       },
       "visibility": "@{user.show_saved_modal == 'open' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "close_routes_scrim",
+          "typed": {
+            "type": "set_variable",
+            "value": {
+              "type": "string",
+              "value": "closed"
+            },
+            "variable_name": "user.show_routes_modal"
+          }
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#990F172A"
+        }
+      ],
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "routes_panel_noop",
+              "url": "app://noop"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 18,
+            "border": {
+              "corner_radius": 18
+            }
+          },
+          "height": {
+            "type": "wrap_content"
+          },
+          "items": [
+            {
+              "type": "gallery",
+              "height": {
+                "type": "wrap_content"
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 17,
+                          "font_weight": "bold",
+                          "text": "Saved Routes",
+                          "text_color": "#0F172A"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 12,
+                          "margins": {
+                            "top": 2
+                          },
+                          "text": "Most used first • tap one to use it",
+                          "text_color": "#64748B"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 11,
+                      "font_weight": "bold",
+                      "margins": {
+                        "right": 10
+                      },
+                      "text": "@{toString(toInteger(user.route_modal_count)) + ' found'}",
+                      "text_color": "#059669",
+                      "width": {
+                        "type": "wrap_content"
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "close_routes_x",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "user.show_routes_modal"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 15,
+                        "border": {
+                          "corner_radius": 15
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 30
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 16
+                          },
+                          "image_url": "icons://native/close",
+                          "tint_color": "#334155",
+                          "width": {
+                            "type": "fixed",
+                            "value": 16
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "fixed",
+                        "value": 30
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "bottom": 12
+                  },
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "custom",
+                  "id": "routes_search_input",
+                  "custom_type": "search_input",
+                  "custom_props": {
+                    "variable": "user.route_search",
+                    "placeholder": "Search saved routes",
+                    "debounce_ms": 300,
+                    "on_search": {
+                      "actions": [
+                        {
+                          "log_id": "routes_search_typed",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "routes",
+                            "filter": {
+                              "label": {
+                                "$contains": "@{user.route_search}"
+                              }
+                            },
+                            "select": {
+                              "id": "id",
+                              "label": "label",
+                              "use_count": "use_count",
+                              "last_fare": "last_fare"
+                            },
+                            "orderBy": [
+                              {
+                                "use_count": "desc"
+                              },
+                              {
+                                "label": "asc"
+                              }
+                            ],
+                            "limit": 50,
+                            "output": {
+                              "_json": "user.route_modal_json",
+                              "_count": "user.route_modal_count"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "custom",
+                      "custom_type": "json_list",
+                      "custom_props": {
+                        "data_var": "user.route_modal_json",
+                        "empty_text": "No routes match this search",
+                        "row_card": {
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "pick_route_id",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "@{item.id}"
+                                },
+                                "variable_name": "user.trip_route_id"
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_label",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "@{item.label}"
+                                },
+                                "variable_name": "user.trip_route_label"
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_uses",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "number",
+                                  "value": "@{item.use_count + 0.0}"
+                                },
+                                "variable_name": "user.trip_route_uses"
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_fare",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "number",
+                                  "value": "@{item.last_fare > 0 ? item.last_fare + 0.0 : user.trip_fare}"
+                                },
+                                "variable_name": "user.trip_fare"
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_status",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "@{'Route: ' + item.label}"
+                                },
+                                "variable_name": "user.trip_status"
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_close_modal",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "closed"
+                                },
+                                "variable_name": "user.show_routes_modal"
+                              }
+                            }
+                          ],
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "@{user.trip_route_id == item.id ? '#ECFDF5' : '#FFFFFF'}"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 12,
+                            "stroke": {
+                              "color": "@{user.trip_route_id == item.id ? '#059669' : '#E2E8F0'}",
+                              "width": 1.5
+                            },
+                            "border": {
+                              "corner_radius": 12
+                            }
+                          },
+                          "content_alignment_vertical": "center",
+                          "items": [
+                            {
+                              "type": "container",
+                              "background": [
+                                {
+                                  "type": "solid",
+                                  "color": "@{user.trip_route_id == item.id ? '#D1FAE5' : '#F1F5F9'}"
+                                }
+                              ],
+                              "border": {
+                                "corner_radius": 10,
+                                "border": {
+                                  "corner_radius": 10
+                                }
+                              },
+                              "content_alignment_horizontal": "center",
+                              "content_alignment_vertical": "center",
+                              "height": {
+                                "type": "fixed",
+                                "value": 34
+                              },
+                              "items": [
+                                {
+                                  "type": "image",
+                                  "height": {
+                                    "type": "fixed",
+                                    "value": 18
+                                  },
+                                  "image_url": "icons://native/location",
+                                  "tint_color": "@{user.trip_route_id == item.id ? '#047857' : '#64748B'}",
+                                  "width": {
+                                    "type": "fixed",
+                                    "value": 18
+                                  }
+                                }
+                              ],
+                              "margins": {
+                                "right": 10
+                              },
+                              "width": {
+                                "type": "fixed",
+                                "value": 34
+                              }
+                            },
+                            {
+                              "type": "container",
+                              "items": [
+                                {
+                                  "type": "text",
+                                  "font_size": 14,
+                                  "font_weight": "bold",
+                                  "max_lines": 1,
+                                  "text": "@{item.label}",
+                                  "text_color": "@{user.trip_route_id == item.id ? '#047857' : '#0F172A'}"
+                                },
+                                {
+                                  "type": "text",
+                                  "font_size": 11,
+                                  "margins": {
+                                    "top": 2
+                                  },
+                                  "max_lines": 1,
+                                  "text": "@{toString(toInteger(item.use_count + 0.0)) + ' trips' + (item.last_fare > 0 ? ' • usual KES ' + toString(toInteger(item.last_fare + 0.0)) : '')}",
+                                  "text_color": "#64748B"
+                                }
+                              ],
+                              "margins": {
+                                "right": 8
+                              },
+                              "orientation": "vertical",
+                              "width": {
+                                "type": "match_parent",
+                                "weight": 1
+                              }
+                            },
+                            {
+                              "type": "image",
+                              "height": {
+                                "type": "fixed",
+                                "value": 18
+                              },
+                              "image_url": "icons://native/check",
+                              "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                              "width": {
+                                "type": "fixed",
+                                "value": 18
+                              }
+                            }
+                          ],
+                          "orientation": "horizontal",
+                          "paddings": {
+                            "left": 12,
+                            "right": 12,
+                            "top": 10,
+                            "bottom": 10
+                          },
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        },
+                        "item_spacing": 8
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 12
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "close_routes_button",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "user.show_routes_modal"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F8FAFC"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#E2E8F0",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Close",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#334155",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 14
+                  },
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 18,
+            "bottom": 18,
+            "left": 16,
+            "right": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 20
+      },
+      "visibility": "@{user.show_routes_modal == 'open' ? 'visible' : 'gone'}",
       "width": {
         "type": "match_parent"
       }

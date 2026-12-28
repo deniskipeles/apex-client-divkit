@@ -6,6 +6,7 @@ import {
   extractActions,
   findIcon,
   parseChart,
+  runActions,
   seedVariables,
   validateCardDocument,
   type DivVars,
@@ -525,6 +526,49 @@ describe('render model: date_input / search_input blocks', () => {
     expect(model).toMatchObject({ kind: 'search_input', placeholder: 'Search...', debounceMs: 250 })
     if (model?.kind !== 'search_input') throw new Error('expected search_input')
     expect(model.onSearch).toHaveLength(1)
+  })
+
+  it('dispatches a block prop the kit wrapped as { actions: [...] }', async () => {
+    // `searchInput`/`dateInput` always wrap their list, and the device's `actionListOf`
+    // unwraps it. Left wrapped, the chain saw an object with no `type`/`url` and the
+    // search box typed into a list that never refreshed.
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'search_input',
+        custom_props: {
+          variable: 'user.route_search',
+          debounce_ms: 300,
+          on_search: {
+            actions: [
+              {
+                log_id: 'routes_search_typed',
+                url: 'local-db://op/db.query',
+                payload: { filter: { label: { $contains: '@{user.route_search}' } } },
+              },
+            ],
+          },
+        },
+      }),
+      { 'user.route_search': 'town' } as DivVars,
+    )
+    if (model?.kind !== 'search_input') throw new Error('expected search_input')
+
+    const variables: DivVars = { 'user.route_search': 'town' }
+    const calls: Array<{ url: string; payload: unknown }> = []
+    await runActions(model.onSearch, {
+      getVariables: () => variables,
+      setVariable: (name, value) => {
+        variables[name] = value
+      },
+      dispatchUrl: (url, payload) => {
+        calls.push({ url, payload })
+      },
+    })
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url).toBe('local-db://op/db.query')
+    expect((calls[0].payload as { filter: { label: { $contains: string } } }).filter.label.$contains).toBe('town')
   })
 
   it('validates the block contract', () => {

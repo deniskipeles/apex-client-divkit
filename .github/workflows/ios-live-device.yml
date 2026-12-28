@@ -8,6 +8,15 @@ name: iOS live device (click the simulator from a browser)
 # and scroll on the page fire `POST /api/live/<action>`, the portal drives the simulator, and the
 # frame the page shows afterwards is the frame the simulator is displaying.
 #
+# The URL is also published as the `ios-live-url` artifact the moment the tunnel answers. An
+# artifact is downloadable while the run is still going, which is how a local
+# `python3 -m tools.ui_parity preview --remote` finds this session with nothing but `gh` —
+# `tools/ui_parity/remote.py` reads the newest in-progress run of this workflow, so the name of
+# this file and the artifact are a contract.
+#
+# `cancel-in-progress` is what makes the preview page's Restart button a restart: the button
+# dispatches this workflow, and the new run replaces the one holding the old tunnel.
+#
 # Dispatch only: it holds a macOS runner for the whole window, so it must never run on a push.
 #
 # The portal is `droidrun/ios-portal`, pinned to the commit `ios-ui-debug.yml` uses. Its XCUITest
@@ -20,14 +29,14 @@ on:
       live_minutes:
         description: 'How long the tunnel stays up for clicking (minutes)'
         required: false
-        default: '20'
+        default: '30'
 
 permissions:
   contents: read
 
 concurrency:
   group: ios-live-device
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   SCHEME: ApexClient
@@ -62,6 +71,13 @@ jobs:
           restore-keys: |
             ios-live-${{ runner.os }}-
             ios-${{ runner.os }}-
+
+      - name: Install the preview server's dependencies
+        run: |
+          # Flask is not on the macOS image; the preview server is what the tunnel fronts.
+          python3 -m pip install --user --quiet --disable-pip-version-check flask pillow \
+            || python3 -m pip install --user --quiet --break-system-packages flask pillow
+          python3 -c "import flask, PIL; print('flask', flask.__version__)"
 
       - name: Install XcodeGen and cloudflared
         run: |
@@ -143,6 +159,21 @@ jobs:
           tail -n 120 apps/ios/build/ui-live/portal.log
           exit 1
 
+      - name: Launch the app in the portal's simulator
+        run: |
+          # The portal's XCUITest session prepares a *clone* of the simulator, so `simctl launch`
+          # on the original UDID never reaches it and the page would show the clone's home screen.
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 20 -X POST "$PORTAL_URL/inputs/launch" \
+                -H 'Content-Type: application/json' \
+                -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >/dev/null; then
+              echo "launched $BUNDLE_ID"
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "::warning::The portal did not launch $BUNDLE_ID; the live page shows whatever the clone is displaying."
+
       - name: Serve the live device and open a tunnel
         run: |
           python3 -m tools.ui_parity preview --platform ios --portal-url "$PORTAL_URL" \
@@ -161,6 +192,7 @@ jobs:
             [ -n "$url" ] && break
             sleep 2
           done
+          printf '%s\n' "$url" > apps/ios/build/ui-live/live-url.txt
           {
             echo "### 🖱️ Live simulator"
             echo
@@ -174,6 +206,17 @@ jobs:
               echo "answering on \`$PORTAL_URL\` inside the runner."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the tunnel URL
+        # The artifact, not the job summary, is the machine-readable channel: `gh run download`
+        # answers while the run is still going, and `tools/ui_parity/remote.py` polls for it.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-live-url
+          path: apps/ios/build/ui-live/live-url.txt
+          if-no-files-found: warn
+          retention-days: 1
 
       - name: Keep the live link up
         run: |

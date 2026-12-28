@@ -325,6 +325,41 @@ side (`--selftest` proves every listed frame is served).
   unchanged: `APEX_UI_TIMEOUT_SCALE=8 APEX_UI_SETTLE_SCALE=4 python3 -m tools.android_ui_debug run
   tools/ui_parity/scenarios/02-hub-apex-pos.json --apk …`.
 
+### Live preview on the runners (`preview --remote`)
+
+A local machine is too slow to build an APK, boot an emulator and drive a simulator at once, so
+the devices live on GitHub Actions and this Flask app only proxies them:
+
+```bash
+python3 -m tools.ui_parity.preview --remote --port 12000   # /live: both panes + Stop/Restart
+python3 -m tools.ui_parity.remote status|stop|restart --side ios|android|all
+```
+
+- **The tunnel URL is an artifact, not a summary.** `ios-live-device.yml` and
+  `android-live-device.yml` write `live-url.txt` and upload it as `<side>-live-url` the moment
+  cloudflared answers. An artifact is downloadable while the run is still going, so
+  `RemoteSessions` needs nothing but `gh`: newest `in_progress` run of the workflow → `gh run
+  download` → the URL. The job summary is for humans; do not try to parse it.
+- **`/live` is the hub; `/live/<side>` is one device.** Each pane is an iframe of the ordinary
+  live page, with `shot_src`/`act_base` pointed at `/live/<side>/…` and `/api/live/<side>/…`, so
+  the page, the frame and the presses stay on this origin while `TunnelDevice` forwards
+  `state`/`shot`/`act` to the runner's own `/api/live/state`, `/live/shot.png` and
+  `/api/live/<action>`. The runner needs no change to serve a browser on the other side.
+- **Restart is `gh workflow run`; Stop is `gh run cancel`.** Both workflows use one concurrency
+  group per side with `cancel-in-progress: true`, so a dispatch replaces the live run instead of
+  queueing behind a session that would hold its tunnel until the timer expired. A queued run
+  newer than an in-progress one therefore reads as `queued`, not `live` on the tunnel that is
+  about to die.
+- **The Android emulator is booted by hand.** `reactivecircus/android-emulator-runner` tears the
+  device down when its `script` returns, and the URL artifact has to be uploaded while the
+  device is still up; a background `emulator` process from one step is alive for the rest of the
+  job. Keep the KVM udev rule or the emulator refuses to boot.
+- **A failed tunnel invalidates the session**, so the hub re-reads `gh` on the next request
+  instead of showing a dead run as live for the whole 45 s TTL.
+- **The tunnel is public.** Anyone with the URL can drive the runner's device for the window;
+  `live_minutes` (dispatch input, `--remote-minutes` on a restart) is the only bound.
+- `gh` must be authenticated with Actions write (dispatch + cancel) and read (runs, artifacts).
+
 ## Workspace packages (dev / prod channels)
 
 A workspace is data, not Kotlin. A bundle is `workspace.json` (identity, `tools` flags, `urls`,
@@ -2195,6 +2230,24 @@ Wired through:
 
 Behaviour that bites:
 
+- **The playground serves the *built* SPA, so a renderer change needs a rebuild.** `pnpm dev`
+  runs `ensure-client.mjs` (a one-shot `vite build` into `apps/dev-server/public`) and then
+  `nitro dev`; there is no Vite dev middleware and no HMR, so editing
+  `packages/pos-ui/src/android-runtime/**` or `client/src/android/**` changes nothing in the
+  browser until `npx vite build` runs in `apps/dev-server`. Card bundles are live (the SPA
+  fetches `/api/workspaces/<slug>/…`), which is why only renderer work needs the rebuild. The
+  gallery is a hash route: `/#/workspace?ws=<slug>`; a bare `/workspace` is a Nitro 404.
+- **A block prop must be unwrapped before the chain runs it.** `searchInput`/`dateInput` always
+  pass `{actions: […]}` (`actionList()`), the same wrapper the device's `actionListOf` unwraps
+  and `flattenAction` un-types. `renderModel.actionsFrom` had kept the wrapper as the action
+  node, so `on_search`/`on_clear`/`on_change` reached `runActions` with no `type`/`url` and were
+  silently inert — the search box wrote its variable, fired nothing, and the list never
+  narrowed. `renderModel.test.ts` drives a wrapped `on_search` through `runActions`.
+- **A block's default ink follows the surface it sits on, not the playground's chrome.**
+  `search_input`/`date_input` used the page-level `isDark` (dark chrome), so a white card's
+  search box drew near-white text on white and read as an empty field. Both now derive
+  `onLight` from the node's own surface, exactly like the plain `input` case and the device's
+  `SduiLayoutBlocks.BlockColors`.
 - `sdui_signature` / `sdui_numpad` are web/desktop custom components; `type: "custom"` only
   reaches `json_list` and the chart aliases, so Android renders those two as nothing.
 - `chart` reads `accent_hex` (not `accent_color`), and `data_var`/`text_variable`/`chunks_var`

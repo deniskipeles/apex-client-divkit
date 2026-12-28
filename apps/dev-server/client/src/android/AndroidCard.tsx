@@ -251,6 +251,8 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
     case 'date_input': {
       const value = display(variables[node.variable] ?? '')
       const inputType = node.mode === 'time' ? 'time' : node.mode === 'datetime' ? 'datetime-local' : 'date'
+      const dateSurface = color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF'))
+      const dateOnLight = luminance(parseHexColor(dateSurface)) > 0.5
       const commit = (raw: string) => {
         const formatted = formatPicked(raw, node.mode, node.format)
         onSetVariable(node.variable, formatted)
@@ -269,9 +271,9 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             style={{
               width: '100%',
               borderRadius: 10,
-              border: `1px solid ${color(node.borderColor ?? (isDark ? '#334155' : '#E6E8EF'))}`,
-              background: color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
-              color: color(node.textColor ?? (isDark ? '#F8FAFC' : '#111319')),
+              border: `1px solid ${color(node.borderColor ?? (dateOnLight ? '#E6E8EF' : '#334155'))}`,
+              background: dateSurface,
+              color: color(node.textColor ?? (dateOnLight ? '#111319' : '#F8FAFC')),
               padding: '10px 12px',
               fontSize: 14,
             }}
@@ -296,6 +298,8 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
           submit()
         }, node.debounceMs))
       }
+      const inputSurface = color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF'))
+      const onLight = luminance(parseHexColor(inputSurface)) > 0.5
       return (
         <div style={{ ...style, position: 'relative', display: 'flex', alignItems: 'center' }}>
           <span style={{ position: 'absolute', left: 10, opacity: 0.55, fontSize: 13 }}>⌕</span>
@@ -313,9 +317,9 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             style={{
               width: '100%',
               borderRadius: 10,
-              border: `1px solid ${color(node.borderColor ?? (isDark ? '#334155' : '#E6E8EF'))}`,
-              background: color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF')),
-              color: color(isDark ? '#F8FAFC' : '#111319'),
+              border: `1px solid ${color(node.borderColor ?? (onLight ? '#E6E8EF' : '#334155'))}`,
+              background: inputSurface,
+              color: color(node.textColor ?? (onLight ? '#111319' : '#F8FAFC')),
               padding: '10px 12px 10px 30px',
               fontSize: 14,
             }}

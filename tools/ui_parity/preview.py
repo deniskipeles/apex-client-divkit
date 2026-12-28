@@ -15,6 +15,10 @@ armed on it. A press posts its device-space point to `POST /api/live/tap` (or `/
 server fires it at the device and captures the screen the action left behind, so what the page
 shows is never a guess about what the handset is displaying.
 
+`--remote` moves the devices to GitHub Actions: `/live` becomes a hub with one pane per side and
+Stop/Restart controls, and each pane proxies that runner's tunnel (`tools/ui_parity/remote.py`),
+so this machine never builds an APK or boots an emulator. See `docs/testing/live-device.md`.
+
 `/debug` is the live device log: every interaction a debugging run performs — the workspace it
 opened, the control it touched, what the screen did, and the verdict — posted by the harness to
 `POST /api/debug/step` with the screenshot inline, so a reviewer watches the session instead of
@@ -44,9 +48,11 @@ from flask import Flask, Response, abort, redirect, render_template_string, requ
 
 from . import fetch as fetch_mod
 from .live import LiveDevice, PortalDevice
+from .remote import RemoteLive, RemoteSessions
 
 SIDES = ("ios", "android")
 SIDE_TITLES = {"ios": "iOS", "android": "Android (reference)"}
+LIVE_TITLES = {"ios": "iOS simulator", "android": "Android emulator"}
 WEBP_QUALITY = 80
 
 
@@ -119,6 +125,10 @@ def frame_digest_bytes(payload: bytes) -> str:
     import hashlib
 
     return hashlib.md5(payload).hexdigest()
+
+
+def json_response(payload: dict, status: int = 200) -> Response:
+    return Response(json.dumps(payload).encode("utf-8"), status=status, mimetype="application/json")
 
 
 def serve_with_tag(path: Path, mimetype: str) -> Response:
@@ -257,7 +267,19 @@ def make_device(platform: str = "android", portal_url: str = "http://127.0.0.1:6
     return PortalDevice(portal_url) if platform == "ios" else LiveDevice()
 
 
-def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None, platform: str = "android", portal_url: str = "http://127.0.0.1:6643") -> Flask:
+def create_app(
+    dump: Path = fetch_mod.DEFAULT_DUMP,
+    device=None,
+    platform: str = "android",
+    portal_url: str = "http://127.0.0.1:6643",
+    remote: Optional[RemoteLive] = None,
+) -> Flask:
+    """The preview server. `remote` swaps `/live` for the two runners' tunnels.
+
+    With `remote` the device work happens on a GitHub Actions runner (a real simulator and a real
+    emulator) and this app only forwards: the page, the frame and the presses all stay on this
+    origin, so the browser never talks to a tunnel that changes under it.
+    """
     app = Flask(__name__)
     # Absolute: Flask resolves a relative path in `send_file` against the app's root_path
     # (`tools/ui_parity`), not the process working directory, so a relative `--dump` served a
@@ -267,7 +289,9 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None, platform: str =
     cache = dump / ".webp"
     cache.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
-    live = device if device is not None else make_device(platform, portal_url)
+    live = None
+    if remote is None:
+        live = device if device is not None else make_device(platform, portal_url)
 
     def webp_for(side: str, label: str) -> tuple[Path, str]:
         """The cached WebP for a frame, or the PNG when it cannot be converted."""
@@ -355,39 +379,150 @@ def create_app(dump: Path = fetch_mod.DEFAULT_DUMP, device=None, platform: str =
         entry = record_step(dump, dict(body))
         return Response(json.dumps(entry, indent=2).encode("utf-8"), status=201, mimetype="application/json")
 
-    @app.get("/live")
-    def live_page():
-        try:
-            state = live.state()
-        except Exception as error:  # noqa: BLE001 - a missing device is a page, not a 500
-            return revalidated(
-                render_template_string(LIVE_ERROR_PAGE, error=str(error)).encode("utf-8"),
-                "text/html; charset=utf-8",
+    if remote is not None:
+
+        @app.get("/live")
+        def live_hub():
+            sessions = {side: remote.session(side).as_dict() for side in SIDES}
+            page = render_template_string(LIVE_HUB_PAGE, sessions=sessions, titles=LIVE_TITLES)
+            return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
+
+        @app.get("/live/<side>")
+        def live_side_page(side: str):
+            if side not in SIDES:
+                abort(404)
+            try:
+                state = remote.device(side).state()
+            except Exception as error:  # noqa: BLE001 - an ended run is a page, not a 500
+                remote.invalidate(side)
+                return revalidated(
+                    render_template_string(
+                        LIVE_ERROR_PAGE, error=str(error), title=LIVE_TITLES[side]
+                    ).encode("utf-8"),
+                    "text/html; charset=utf-8",
+                )
+            page = render_template_string(
+                LIVE_PAGE,
+                state=state,
+                title=LIVE_TITLES[side],
+                shot_src=f"/live/{side}/shot.png",
+                act_base=f"/api/live/{side}/",
             )
-        page = render_template_string(LIVE_PAGE, state=state)
-        return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
+            return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
 
-    @app.get("/live/shot.png")
-    def live_shot():
-        try:
-            payload, _ = live.shot()
-        except Exception as error:  # noqa: BLE001
-            abort(503, description=str(error))
-        return revalidated(payload, "image/png")
+        @app.get("/live/<side>/shot.png")
+        def live_side_shot(side: str):
+            if side not in SIDES:
+                abort(404)
+            try:
+                payload, _ = remote.device(side).shot()
+            except Exception as error:  # noqa: BLE001
+                remote.invalidate(side)
+                abort(503, description=str(error))
+            return revalidated(payload, "image/png")
 
-    @app.post("/api/live/<action>")
-    def live_action(action: str):
-        body = request.get_json(silent=True) or {}
-        if not isinstance(body, dict):
-            return Response(json.dumps({"error": "send a JSON object"}), status=400, mimetype="application/json")
-        try:
-            result = live.act(action, **body)
-        except ValueError as error:
-            return Response(json.dumps({"error": str(error)}), status=400, mimetype="application/json")
-        except Exception as error:  # noqa: BLE001 - the page shows the adb failure verbatim
-            return Response(json.dumps({"error": str(error)}), status=502, mimetype="application/json")
-        result["shot"] = f"/live/shot.png?t={int(time.time() * 1000)}"
-        return Response(json.dumps(result).encode("utf-8"), mimetype="application/json")
+        @app.get("/api/live/<side>/state")
+        def live_side_state(side: str):
+            if side not in SIDES:
+                abort(404)
+            try:
+                return json_response(remote.device(side).state())
+            except Exception as error:  # noqa: BLE001
+                remote.invalidate(side)
+                return json_response({"error": str(error)}, 503)
+
+        @app.post("/api/live/<side>/<action>")
+        def live_side_action(side: str, action: str):
+            if side not in SIDES:
+                abort(404)
+            body = request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_response({"error": "send a JSON object"}, 400)
+            try:
+                result = remote.device(side).act(action, **body)
+            except ValueError as error:
+                return json_response({"error": str(error)}, 400)
+            except Exception as error:  # noqa: BLE001 - the page shows the runner's failure verbatim
+                remote.invalidate(side)
+                return json_response({"error": str(error)}, 502)
+            result["shot"] = f"/live/{side}/shot.png?t={int(time.time() * 1000)}"
+            return json_response(result)
+
+        @app.get("/api/remote/status")
+        def remote_status():
+            return json_response({side: remote.session(side).as_dict() for side in SIDES})
+
+        @app.post("/api/remote/<side>/stop")
+        def remote_stop(side: str):
+            if side not in SIDES:
+                abort(404)
+            try:
+                session = remote.stop(side)
+            except Exception as error:  # noqa: BLE001 - `gh`'s message is the answer
+                return json_response({"error": str(error)}, 502)
+            return json_response({"session": session.as_dict()})
+
+        @app.post("/api/remote/<side>/restart")
+        def remote_restart(side: str):
+            if side not in SIDES:
+                abort(404)
+            try:
+                session = remote.restart(side)
+            except Exception as error:  # noqa: BLE001
+                return json_response({"error": str(error)}, 502)
+            return json_response({"session": session.as_dict()})
+
+    else:
+
+        @app.get("/live")
+        def live_page():
+            try:
+                state = live.state()
+            except Exception as error:  # noqa: BLE001 - a missing device is a page, not a 500
+                return revalidated(
+                    render_template_string(
+                        LIVE_ERROR_PAGE, error=str(error), title="Live device"
+                    ).encode("utf-8"),
+                    "text/html; charset=utf-8",
+                )
+            page = render_template_string(
+                LIVE_PAGE,
+                state=state,
+                title="Live device",
+                shot_src="/live/shot.png",
+                act_base="/api/live/",
+            )
+            return revalidated(page.encode("utf-8"), "text/html; charset=utf-8")
+
+        @app.get("/live/shot.png")
+        def live_shot():
+            try:
+                payload, _ = live.shot()
+            except Exception as error:  # noqa: BLE001
+                abort(503, description=str(error))
+            return revalidated(payload, "image/png")
+
+        @app.get("/api/live/state")
+        def live_state():
+            """The runner's half of the proxy contract: `TunnelDevice.state` reads this."""
+            try:
+                return json_response(live.state())
+            except Exception as error:  # noqa: BLE001
+                return json_response({"error": str(error)}, 503)
+
+        @app.post("/api/live/<action>")
+        def live_action(action: str):
+            body = request.get_json(silent=True) or {}
+            if not isinstance(body, dict):
+                return json_response({"error": "send a JSON object"}, 400)
+            try:
+                result = live.act(action, **body)
+            except ValueError as error:
+                return json_response({"error": str(error)}, 400)
+            except Exception as error:  # noqa: BLE001 - the page shows the adb failure verbatim
+                return json_response({"error": str(error)}, 502)
+            result["shot"] = f"/live/shot.png?t={int(time.time() * 1000)}"
+            return json_response(result)
 
     @app.post("/api/debug/prompt")
     def debug_prompt():
@@ -650,12 +785,137 @@ DEBUG_PAGE = """<!doctype html>
 
 
 
+LIVE_HUB_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live devices</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#232a37; --ink:#e8ecf4; --dim:#8d97a8; --accent:#7c9cff; --ok:#3ddc84; --warn:#ffb454; --bad:#ff6b6b; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display:flex; flex-direction:column; }
+  header { background:rgba(11,13,18,.94); border-bottom:1px solid var(--edge); padding:10px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:15px; font-weight:600; margin:0; }
+  .meta { color:var(--dim); font-size:12px; }
+  .spacer { flex:1; }
+  a.button, button.button { background:var(--panel); border:1px solid var(--edge); color:var(--ink); border-radius:8px; padding:6px 12px; font-size:12px; text-decoration:none; cursor:pointer; font-family:inherit; }
+  a.button:hover, button.button:hover { border-color:var(--accent); }
+  main { flex:1; min-height:0; display:flex; gap:12px; padding:12px 16px; align-items:stretch; }
+  .pane { flex:1 1 0; min-width:0; display:flex; flex-direction:column; border:1px solid var(--edge); border-radius:12px; overflow:hidden; background:#0e1218; }
+  .bar { display:flex; gap:8px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--edge); background:var(--panel); flex-wrap:wrap; }
+  .bar h2 { font-size:13px; font-weight:600; margin:0; }
+  .bar code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:11px; color:var(--dim); max-width:22ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; border-radius:999px; padding:2px 9px; background:#232a37; color:var(--dim); }
+  .pill[data-state=live] { background:var(--ok); color:#0b0d12; }
+  .pill[data-state=starting], .pill[data-state=queued], .pill[data-state=stopping] { background:var(--warn); color:#0b0d12; }
+  .pill[data-state=error] { background:var(--bad); color:#0b0d12; }
+  iframe { flex:1; width:100%; border:0; background:#000; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live devices</h1>
+  <div class="meta">Each pane is a GitHub Actions runner driving a real device; this page only forwards presses to its tunnel.</div>
+  <div class="spacer"></div>
+  <a class="button" href="/">Parity gallery</a>
+  <a class="button" href="/debug">Debug log</a>
+</header>
+<main>
+{% for side, session in sessions.items() %}
+  <section class="pane" data-side="{{ side }}" data-url="{{ session.url or '' }}">
+    <div class="bar">
+      <h2>{{ titles[side] }}</h2>
+      <span class="pill" data-role="state" data-state="{{ session.state }}">{{ session.state }}</span>
+      <code data-role="url" title="{% if session.url %}{{ session.url }}{% else %}{{ session.detail }}{% endif %}">{% if session.url %}{{ session.url }}{% else %}{{ session.detail }}{% endif %}</code>
+      <div class="spacer"></div>
+      <button class="button" data-role="stop" type="button">Stop</button>
+      <button class="button" data-role="restart" type="button">Restart</button>
+      <a class="button" data-role="open" target="_blank" rel="noopener"
+         href="{% if session.url %}{{ session.url }}/live{% else %}#{% endif %}"
+         style="{% if not session.url %}visibility:hidden{% endif %}">Open tunnel</a>
+    </div>
+    <iframe data-role="frame" src="/live/{{ side }}" title="{{ titles[side] }} live"></iframe>
+  </section>
+{% endfor %}
+</main>
+<script>
+const SIDES = {{ sessions.keys()|list|tojson }};
+const LABEL = { live: 'live', starting: 'starting', queued: 'queued', idle: 'idle', stopping: 'stopping', error: 'gh failed' };
+const panes = {};
+for (const side of SIDES) {
+  const root = document.querySelector('.pane[data-side="' + side + '"]');
+  panes[side] = {
+    root,
+    pill: root.querySelector('[data-role=state]'),
+    url: root.querySelector('[data-role=url]'),
+    frame: root.querySelector('[data-role=frame]'),
+    open: root.querySelector('[data-role=open]'),
+    shown: root.getAttribute('data-url') || null,
+  };
+}
+
+function render(side, session) {
+  const pane = panes[side];
+  pane.pill.textContent = LABEL[session.state] || session.state;
+  pane.pill.dataset.state = session.state;
+  pane.url.textContent = session.url || session.detail || '';
+  pane.open.href = session.url ? session.url + '/live' : '#';
+  pane.open.style.visibility = session.url ? 'visible' : 'hidden';
+  // The frame is bound to the tunnel that was live when it loaded. A restart replaces the URL,
+  // so the pane has to be reloaded or it keeps showing the ended run's last screen.
+  if (session.url && pane.shown !== session.url) {
+    pane.shown = session.url;
+    pane.frame.src = '/live/' + side + '?t=' + Date.now();
+  }
+}
+
+async function poll() {
+  try {
+    const response = await fetch('/api/remote/status');
+    const data = await response.json();
+    for (const side of SIDES) if (data[side]) render(side, data[side]);
+  } catch (error) {
+    // The hub is a view over `gh`; a failed poll leaves the last known state on screen.
+  }
+}
+
+async function command(side, action) {
+  const pane = panes[side];
+  pane.pill.textContent = action + ' …';
+  pane.pill.dataset.state = 'starting';
+  try {
+    const response = await fetch('/api/remote/' + side + '/' + action, { method: 'POST' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || response.statusText);
+    render(side, data.session);
+  } catch (error) {
+    pane.pill.textContent = action + ' failed: ' + error.message;
+    pane.pill.dataset.state = 'error';
+  }
+  poll();
+}
+
+for (const side of SIDES) {
+  panes[side].root.querySelector('[data-role=stop]').onclick = () => command(side, 'stop');
+  panes[side].root.querySelector('[data-role=restart]').onclick = () => command(side, 'restart');
+}
+
+setInterval(poll, 4000);
+poll();
+</script>
+</body>
+</html>
+"""
+
+
 LIVE_PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live device</title>
+<title>{{ title }}</title>
 <style>
   :root { color-scheme: dark; --bg:#0b0d12; --panel:#141821; --edge:#232a37; --ink:#e8ecf4; --dim:#8d97a8; --accent:#7c9cff; --ok:#3ddc84; --bad:#ff6b6b; }
   * { box-sizing:border-box; }
@@ -687,19 +947,19 @@ LIVE_PAGE = """<!doctype html>
 </head>
 <body>
 <header>
-  <h1>Live device</h1>
+  <h1>{{ title }}</h1>
   <div class="meta"><b>{{ state.width }}×{{ state.height }}</b> · captured {{ state.at }} · {{ state.bytes }} B{% if state.error %} · <span style="color:#ff6b6b">{{ state.error }}</span>{% endif %}</div>
   <div class="spacer"></div>
   <button class="act on" id="mode-click" type="button">Click</button>
   <button class="act" id="mode-scroll" type="button">Scroll</button>
   <button class="act" id="back" type="button">Back</button>
   <button class="act" id="refresh" type="button">Refresh</button>
-  <a class="button" href="/">Parity gallery</a>
-  <a class="button" href="/debug">Debug log</a>
+  <a class="button" href="/" target="_top">Parity gallery</a>
+  <a class="button" href="/debug" target="_top">Debug log</a>
 </header>
 <main>
   <div id="stage">
-    <img id="shot" src="/live/shot.png" alt="current device screen" draggable="false">
+    <img id="shot" src="{{ shot_src }}" alt="current device screen" draggable="false">
     <div id="ticks"></div>
   </div>
   <div class="status" id="status">Click on the screen to tap the device at that point; switch to Scroll to drag.</div>
@@ -761,7 +1021,7 @@ async function act(action, body) {
   status.className = "status";
   status.textContent = action + " …";
   try {
-    const response = await fetch("/api/live/" + action, {
+    const response = await fetch("{{ act_base }}" + action, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {}),
@@ -832,7 +1092,7 @@ setMode("click");
 
 LIVE_ERROR_PAGE = """<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Live device</title>
+<head><meta charset="utf-8"><title>{{ title }}</title>
 <style>
   :root { color-scheme:dark; }
   body { margin:0; background:#0b0d12; color:#e8ecf4; font:14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding:32px; }
@@ -841,11 +1101,13 @@ LIVE_ERROR_PAGE = """<!doctype html>
   a { color:#7c9cff; }
 </style></head>
 <body>
-<h1>No device to drive</h1>
+<h1>{{ title }}</h1>
 <pre>{{ error }}</pre>
-<p>The live page talks to an attached Android device over adb. Start one
-(<code>adb start-server</code>, an emulator, or a phone with USB debugging) and reload.
-The rest of the preview works without it: <a href="/">parity gallery</a>.</p>
+<p>With <code>--remote</code> this pane proxies the GitHub Actions runner for this side: press
+<b>Restart</b> on the <a href="/live">live devices</a> page and reload once its tunnel appears.
+Without it the live page drives an attached device over adb — start one
+(<code>adb start-server</code>, an emulator, or a phone with USB debugging) and reload.</p>
+<p>The rest of the preview works without a device: <a href="/">parity gallery</a>.</p>
 </body>
 </html>
 """
@@ -949,6 +1211,17 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=os.environ.get("APEX_IOS_PORTAL_URL", "http://127.0.0.1:6643"),
         help="droidrun/ios-portal base URL for --platform ios",
     )
+    parser.add_argument(
+        "--remote",
+        action="store_true",
+        help="/live proxies both GitHub Actions runners' tunnels instead of driving a local device",
+    )
+    parser.add_argument(
+        "--remote-minutes",
+        type=int,
+        default=None,
+        help="how long a Restart asks the runner to keep its tunnel up (workflow default when unset)",
+    )
     parser.add_argument("--selftest", action="store_true", help="check every frame loads, then exit")
     args = parser.parse_args(argv)
 
@@ -966,7 +1239,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         except Exception as exc:  # noqa: BLE001 - serve whatever is already on disk
             print(f"[ui-parity] refresh failed: {exc}", flush=True)
 
-    app = create_app(dump, platform=args.platform, portal_url=args.portal_url)
+    remote = None
+    if args.remote:
+        remote = RemoteLive(RemoteSessions(minutes=args.remote_minutes))
+        print("[ui-parity] /live proxies the ios-live-device and android-live-device tunnels", flush=True)
+    app = create_app(dump, platform=args.platform, portal_url=args.portal_url, remote=remote)
     print(f"[ui-parity] serving {dump} on http://{args.host}:{args.port} ({args.platform})", flush=True)
     app.run(host=args.host, port=args.port, threaded=True)
     return 0

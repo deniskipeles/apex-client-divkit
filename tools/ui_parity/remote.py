@@ -1,0 +1,350 @@
+"""Find the live-device run behind each side, stop it, or start another.
+
+A hosted runner has no inbound network, so each live job opens a Cloudflare quick tunnel and
+publishes the URL as a `<side>-live-url` artifact the moment the tunnel answers. An artifact is
+downloadable while the run is still going, which is what makes discovery work with nothing but
+`gh`: there is no callback service and no secret to configure.
+
+`RemoteLive` is what the preview server proxies — it resolves the tunnel for a side and hands
+back a `TunnelDevice` bound to it, so the browser keeps talking to this Flask app and every
+press is forwarded to the runner that owns the device.
+
+    python3 -m tools.ui_parity.remote status
+    python3 -m tools.ui_parity.remote stop ios
+    python3 -m tools.ui_parity.remote restart android --minutes 60
+
+Both live workflows share one concurrency group per side with `cancel-in-progress: true`, so a
+restart is a plain `gh workflow run`: the new run cancels the old one instead of queueing behind
+a session that would keep the tunnel until its own timer ran out.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import tempfile
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Optional
+
+from . import fetch as fetch_mod
+from .live import TunnelDevice
+
+SIDES = ("ios", "android")
+WORKFLOWS = {"ios": "ios-live-device.yml", "android": "android-live-device.yml"}
+URL_ARTIFACT = {side: f"{side}-live-url" for side in SIDES}
+TUNNEL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+ACTIVE_STATES = ("live", "starting", "queued")
+QUEUED_STATUSES = ("queued", "pending", "waiting", "requested")
+DEFAULT_TTL = 45.0
+IDLE_TTL = 10.0
+STARTING_TTL = 20.0
+
+GhRunner = Callable[..., str]
+Downloader = Callable[[int, str, Path], None]
+
+
+def _gh(*args: str) -> str:
+    return fetch_mod.run_gh(*args, timeout=60)
+
+
+def _download(run_id: int, artifact: str, target: Path) -> None:
+    fetch_mod.run_gh("run", "download", str(run_id), "-n", artifact, "-D", str(target), timeout=120)
+
+
+@dataclass
+class Session:
+    """One side's live run, as the hub page and the CLI see it."""
+
+    side: str
+    state: str = "idle"  # live | starting | queued | idle | stopping | error
+    run_id: Optional[int] = None
+    url: Optional[str] = None
+    status: str = ""
+    conclusion: str = ""
+    created: str = ""
+    detail: str = ""
+    checked: float = field(default_factory=time.time)
+
+    def as_dict(self) -> dict:
+        return {
+            "side": self.side,
+            "state": self.state,
+            "runId": self.run_id,
+            "url": self.url,
+            "status": self.status,
+            "conclusion": self.conclusion,
+            "created": self.created,
+            "detail": self.detail,
+            "checked": self.checked,
+        }
+
+
+class RemoteSessions:
+    """The `gh` side of the live preview: which run is live, and how to replace it."""
+
+    def __init__(
+        self,
+        runner: Optional[GhRunner] = None,
+        downloader: Optional[Downloader] = None,
+        ttl: float = DEFAULT_TTL,
+        idle_ttl: float = IDLE_TTL,
+        starting_ttl: float = STARTING_TTL,
+        minutes: Optional[int] = None,
+        now: Callable[[], float] = time.time,
+    ) -> None:
+        self.runner = runner or _gh
+        self.downloader = downloader or _download
+        self.ttl = ttl
+        self.idle_ttl = idle_ttl
+        self.starting_ttl = starting_ttl
+        self.minutes = minutes
+        self._now = now
+        self._lock = threading.RLock()
+        self._cache: dict[str, tuple[float, Session]] = {}
+        self._urls: dict[tuple[str, int], str] = {}
+
+    # ------------------------------------------------------------------ reads
+    def status(self, side: str, force: bool = False) -> Session:
+        side = self._side(side)
+        with self._lock:
+            cached = self._cache.get(side)
+            if cached is not None and not force:
+                age = self._now() - cached[0]
+                # A booting run is the state the hub is waiting to leave, so it is re-read
+                # sooner than a live one; idle is cheap to re-check and costs two `gh` calls.
+                ttl = self.ttl
+                if cached[1].state in ("idle", "error"):
+                    ttl = self.idle_ttl
+                elif cached[1].state == "starting":
+                    ttl = self.starting_ttl
+                if age < ttl:
+                    return cached[1]
+            try:
+                session = self._discover(side)
+            except Exception as error:  # noqa: BLE001 - the hub shows `gh`'s message verbatim
+                session = Session(side=side, state="error", detail=str(error))
+            session.checked = self._now()
+            self._cache[side] = (self._now(), session)
+            return session
+
+    def _discover(self, side: str) -> Session:
+        workflow = WORKFLOWS[side]
+        runs = json.loads(
+            self.runner(
+                "run", "list", "--workflow", workflow, "--limit", "10",
+                "--json", "databaseId,status,conclusion,createdAt",
+            )
+        )
+        if not runs:
+            return Session(side=side, state="idle", detail=f"no {workflow} run yet")
+
+        # Newest first. A queued run ahead of an in-progress one is a restart in flight: the old
+        # run is still cancelling, and its tunnel is about to die, so the side reads as queued
+        # rather than live on a URL the next poll will not find.
+        active = None
+        for run in runs:
+            status = run.get("status") or ""
+            if status == "in_progress":
+                active = run
+                break
+            if status in QUEUED_STATUSES:
+                return self._session(side, run, state="queued", detail="waiting for a runner")
+        if active is None:
+            return self._session(side, runs[0], state="idle", detail="no live run")
+
+        session = self._session(side, active, state="starting", detail="booting the device")
+        url = self._url(side, int(active["databaseId"]))
+        if url:
+            session.state = "live"
+            session.url = url
+            session.detail = ""
+        return session
+
+    @staticmethod
+    def _session(side: str, run: dict, *, state: str, detail: str) -> Session:
+        return Session(
+            side=side,
+            state=state,
+            run_id=int(run["databaseId"]) if run.get("databaseId") else None,
+            status=run.get("status") or "",
+            conclusion=run.get("conclusion") or "",
+            created=run.get("createdAt") or "",
+            detail=detail,
+        )
+
+    def _url(self, side: str, run_id: int) -> Optional[str]:
+        """The tunnel a run published, or None while it is still booting.
+
+        The artifact appears a couple of minutes into the run; until then `gh run download`
+        fails and the side reads as `starting`, which is exactly what the hub shows.
+        """
+        with self._lock:
+            known = self._urls.get((side, run_id))
+            if known:
+                return known
+            with tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp)
+                try:
+                    self.downloader(run_id, URL_ARTIFACT[side], target)
+                except Exception:  # noqa: BLE001 - not published yet is the normal early state
+                    return None
+                for candidate in target.rglob("live-url.txt"):
+                    match = TUNNEL_RE.search(candidate.read_text(encoding="utf-8", errors="replace"))
+                    if match:
+                        self._urls[(side, run_id)] = match.group(0)
+                        return match.group(0)
+            return None
+
+    # ----------------------------------------------------------------- writes
+    def stop(self, side: str) -> Session:
+        side = self._side(side)
+        session = self.status(side, force=True)
+        if session.run_id is None or session.state not in ACTIVE_STATES:
+            return Session(side=side, state="idle", run_id=session.run_id, detail="nothing is running")
+        self.runner("run", "cancel", str(session.run_id))
+        self.invalidate(side)
+        return Session(
+            side=side,
+            state="stopping",
+            run_id=session.run_id,
+            detail=f"cancel requested for run {session.run_id}",
+        )
+
+    def restart(self, side: str) -> Session:
+        side = self._side(side)
+        args = ["workflow", "run", WORKFLOWS[side]]
+        if self.minutes:
+            args += ["-f", f"live_minutes={int(self.minutes)}"]
+        self.runner(*args)
+        self.invalidate(side)
+        return Session(
+            side=side,
+            state="queued",
+            detail=f"dispatched {WORKFLOWS[side]}"
+            + (f" for {int(self.minutes)} minutes" if self.minutes else ""),
+        )
+
+    def invalidate(self, side: str) -> None:
+        with self._lock:
+            self._cache.pop(self._side(side), None)
+
+    @staticmethod
+    def _side(side: str) -> str:
+        if side not in SIDES:
+            raise ValueError(f"unknown side {side!r}; expected one of {', '.join(SIDES)}")
+        return side
+
+
+class RemoteLive:
+    """The preview's view of both runners: a tunnel-backed device per side."""
+
+    def __init__(self, sessions: RemoteSessions) -> None:
+        self.sessions = sessions
+        self._devices: dict[str, TunnelDevice] = {}
+        self._lock = threading.Lock()
+
+    def session(self, side: str) -> Session:
+        return self.sessions.status(side)
+
+    def device(self, side: str) -> TunnelDevice:
+        session = self.session(side)
+        if not session.url:
+            raise RuntimeError(self.why(session))
+        with self._lock:
+            device = self._devices.get(side)
+            if device is None or device.base_url != session.url:
+                device = TunnelDevice(session.url)
+                self._devices[side] = device
+            return device
+
+    def forget(self, side: str) -> None:
+        with self._lock:
+            self._devices.pop(side, None)
+
+    def invalidate(self, side: str) -> None:
+        """Re-read `gh` on the next request: a tunnel that just failed is usually an ended run."""
+        self.forget(side)
+        self.sessions.invalidate(side)
+
+    def stop(self, side: str) -> Session:
+        session = self.sessions.stop(side)
+        self.forget(side)
+        return session
+
+    def restart(self, side: str) -> Session:
+        session = self.sessions.restart(side)
+        self.forget(side)
+        return session
+
+    @staticmethod
+    def why(session: Session) -> str:
+        if session.state == "error":
+            return f"{session.side} live session could not be read: {session.detail}"
+        if session.state == "starting":
+            return (
+                f"the {session.side} run is booting its device; the tunnel appears once the "
+                f"build and the preview server are up (run {session.run_id})"
+            )
+        if session.state == "queued":
+            return f"the {session.side} run is queued for a runner; press Restart to replace it"
+        return f"no live {session.side} session — press Restart to start one"
+
+
+def _sides(value: str) -> list[str]:
+    if value == "all":
+        return list(SIDES)
+    if value not in SIDES:
+        raise ValueError(f"unknown side {value!r}; expected one of {', '.join(SIDES)}")
+    return [value]
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(prog="ui_parity.remote", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    status = sub.add_parser("status", help="which run is live and where its tunnel points")
+    status.add_argument("--side", default="all")
+    status.add_argument("--json", action="store_true", help="print the sessions as JSON")
+
+    stop = sub.add_parser("stop", help="cancel the live run")
+    stop.add_argument("--side", default="all")
+
+    restart = sub.add_parser("restart", help="dispatch a fresh live run (it cancels the old one)")
+    restart.add_argument("--side", default="all")
+    restart.add_argument("--minutes", type=int, default=None, help="how long the tunnel stays up")
+
+    args = parser.parse_args(argv)
+    sessions = RemoteSessions(minutes=getattr(args, "minutes", None))
+    sides = _sides(args.side)
+
+    try:
+        if args.command == "status":
+            results = {side: sessions.status(side, force=True).as_dict() for side in sides}
+            if args.json:
+                print(json.dumps(results, indent=2))
+            else:
+                for side, result in results.items():
+                    where = result["url"] or result["detail"] or ""
+                    print(f"{side:8} {result['state']:9} {where}")
+            return 0
+        if args.command == "stop":
+            for side in sides:
+                result = sessions.stop(side)
+                print(f"{side:8} {result.state:9} {result.detail}")
+            return 0
+        for side in sides:
+            result = sessions.restart(side)
+            print(f"{side:8} {result.state:9} {result.detail}")
+        return 0
+    except Exception as error:  # noqa: BLE001 - the CLI is a thin shell over `gh`
+        print(f"[ui-parity] {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":  # pragma: no cover - CLI
+    sys.exit(main())
