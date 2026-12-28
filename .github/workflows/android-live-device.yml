@@ -44,6 +44,10 @@ env:
   SYSTEM_IMAGE: system-images;android-34;google_apis;x86_64
   PREVIEW_PORT: '12000'
   APEX_APP_KEY: c0ffee5eed0000000000000000000000c0ffee5eed0000000000000000000000
+  # `avdmanager` writes under ANDROID_SDK_HOME on these runners while the emulator searches
+  # ANDROID_AVD_HOME first; without one shared value it creates an AVD the emulator cannot see
+  # ("Unknown AVD name [apex-live]") and `adb wait-for-device` then hangs for its whole window.
+  ANDROID_AVD_HOME: ${{ runner.temp }}/avd
 
 jobs:
   android-live:
@@ -149,10 +153,18 @@ jobs:
         run: |
           mkdir -p apps/android/build/ui-live
           log=apps/android/build/ui-live/emulator.log
+          mkdir -p "$ANDROID_AVD_HOME"
           if avdmanager list device 2>/dev/null | grep -qw pixel_6; then
             echo "no" | avdmanager create avd -n "$AVD" -k "$SYSTEM_IMAGE" -d pixel_6 --force
           else
             echo "no" | avdmanager create avd -n "$AVD" -k "$SYSTEM_IMAGE" --force
+          fi
+          echo "AVDs the emulator can see:"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          if ! "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx "$AVD"; then
+            echo "::error::avdmanager created no AVD the emulator can find in $ANDROID_AVD_HOME."
+            ls -la "$ANDROID_AVD_HOME" || true
+            exit 1
           fi
           nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD" \
             -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
