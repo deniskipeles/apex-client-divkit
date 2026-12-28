@@ -81,20 +81,57 @@ final class FilesViewController: UITableViewController {
         updateEmptyState()
     }
 
+    /// An empty sandbox still says what lives there and offers the root browser, so the sheet the
+    /// workspace menu opens is never a blank page with a title.
     private func updateEmptyState() {
         guard sections.allSatisfy({ $0.entries.isEmpty }) else {
             tableView.backgroundView = nil
             return
         }
         let label = UILabel()
-        label.text = directory == nil
-            ? "No workspace folders yet.\nOpen a workspace to create one."
-            : "This folder is empty."
+        if let directory {
+            let name = workspaceId ?? (directory as NSString).lastPathComponent
+            label.text = "\(name) has no files yet.\n"
+                + "Media a card saves, previews and backups land here.\n\n"
+                + "Sandbox: \(WorkspaceFileSystem.humanSize(WorkspaceFileSystem.directorySize(directory)))"
+        } else {
+            label.text = "No workspace folders yet.\nOpen a workspace to create one."
+        }
         label.textAlignment = .center
         label.numberOfLines = 0
         label.textColor = .secondaryLabel
         label.accessibilityIdentifier = "files_empty"
-        tableView.backgroundView = label
+
+        let stack = UIStackView(arrangedSubviews: [label])
+        stack.axis = .vertical
+        stack.spacing = 16
+        stack.alignment = .center
+        if directory != nil {
+            let browse = UIButton(type: .system)
+            browse.setTitle("Browse all workspaces", for: .normal)
+            browse.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+            browse.accessibilityIdentifier = "files_browse_all"
+            browse.addTarget(self, action: #selector(browseAll), for: .touchUpInside)
+            stack.addArrangedSubview(browse)
+        }
+
+        let container = UIView()
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            stack.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, constant: -48)
+        ])
+        tableView.backgroundView = container
+    }
+
+    /// The root listing every sandbox and applied update — the same list the Hub's Files tab shows.
+    @objc private func browseAll() {
+        navigationController?.pushViewController(
+            FilesViewController(filesDir: AppEnvironment.shared.filesDir),
+            animated: true
+        )
     }
 
     private func entry(at indexPath: IndexPath) -> FsEntry? {
