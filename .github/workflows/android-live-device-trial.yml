@@ -43,7 +43,7 @@ env:
   # `avdmanager` writes under ANDROID_SDK_HOME on these runners while the emulator searches
   # ANDROID_AVD_HOME first; without one shared value it creates an AVD the emulator cannot see
   # ("Unknown AVD name [apex-live]") and `adb wait-for-device` then hangs for its whole window.
-  ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+  ANDROID_AVD_HOME: /tmp/avd
 
 jobs:
   android-live:
