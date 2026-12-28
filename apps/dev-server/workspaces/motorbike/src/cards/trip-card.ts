@@ -20,7 +20,8 @@ import {
   icon,
   kes,
   listBlock,
-  refreshRoutesAction,
+  ROUTE_PREVIEW_LIMIT,
+  refreshRouteListsActions,
   refreshTripsActions,
   sectionHeader,
   setVar,
@@ -28,13 +29,21 @@ import {
   tripCountExpr,
   txt,
 } from './shared.ts'
+import { searchInput } from '../../../core/kit/custom.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
+import { routesSearch, topRoutesQuery } from '../queries.ts'
 
 const FARES = [50, 100, 150, 200, 300]
 
 const variables = [
   new StringVariable({ name: 'user.top_routes_json', value: '[]' }),
   new NumberVariable({ name: 'user.top_routes_count', value: 0 }),
+  new StringVariable({ name: 'user.route_preview_json', value: '[]' }),
+  new NumberVariable({ name: 'user.route_preview_count', value: 0 }),
+  new StringVariable({ name: 'user.route_modal_json', value: '[]' }),
+  new NumberVariable({ name: 'user.route_modal_count', value: 0 }),
+  new StringVariable({ name: 'user.route_search', value: '' }),
+  new StringVariable({ name: 'user.show_routes_modal', value: 'closed' }),
   new StringVariable({ name: 'user.trip_route_id', value: '' }),
   new StringVariable({ name: 'user.trip_route_label', value: 'Select a route' }),
   new NumberVariable({ name: 'user.trip_route_uses', value: 0 }),
@@ -84,6 +93,7 @@ const routeRowCard = box({
       'number',
     ),
     setVar('pick_route_status', 'user.trip_status', expression("@{'Route: ' + item.label}")),
+    setVar('pick_route_close_modal', 'user.show_routes_modal', 'closed'),
   ],
   items: [
     box({
@@ -122,6 +132,61 @@ const routeRowCard = box({
       ],
     }),
     icon('check', expression("@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}"), 18),
+  ],
+})
+
+/**
+ * The all-routes modal's list: the full ranking when it opens, the search result while typing.
+ * `term` is a card expression, so the query sees what the search box just wrote.
+ */
+const routesModalQuery = (logId: string, term?: string) => ({
+  log_id: logId,
+  url: 'local-db://op/db.query',
+  payload: {
+    ...(term ? routesSearch(term, 50) : topRoutesQuery(50)),
+    output: { _json: 'user.route_modal_json', _count: 'user.route_modal_count' },
+  },
+})
+
+/** Clearing the box first keeps the modal from reopening on the last search. */
+const openRoutesModalActions = [
+  setVar('routes_modal_clear_search', 'user.route_search', ''),
+  routesModalQuery('routes_modal_open'),
+  setVar('routes_modal_open', 'user.show_routes_modal', 'open'),
+]
+
+/** Sits under the two preview rows; only exists when there is something left to show. */
+const moreRoutesButton = box({
+  orientation: 'horizontal',
+  width: matchParent(),
+  height: fixed(44),
+  margins: { top: 8 },
+  background: [solid(C.surfaceAlt)],
+  border: { corner_radius: 10, stroke: { color: C.line, width: 1 } },
+  content_alignment_vertical: 'center',
+  paddings: { left: 12, right: 12 },
+  visibility: expression(
+    `@{toInteger(user.top_routes_count) > ${ROUTE_PREVIEW_LIMIT} ? 'visible' : 'gone'}`,
+  ),
+  actions: openRoutesModalActions,
+  items: [
+    icon('list', C.primary, 16, { right: 8 }),
+    txt({
+      width: weighted(1),
+      text: 'All saved routes',
+      font_size: 13,
+      font_weight: 'bold',
+      text_color: C.body,
+    }),
+    txt({
+      width: wrapContent(),
+      text: expression(`@{toString(toInteger(user.top_routes_count)) + ' saved'}`),
+      font_size: 12,
+      font_weight: 'bold',
+      text_color: C.primary,
+      margins: { right: 4 },
+    }),
+    icon('chevron_right', C.muted, 16),
   ],
 })
 
@@ -341,7 +406,7 @@ const recordButton = (enabled: boolean) =>
             setVar('save_last_fare', 'user.last_fare', expression('@{user.trip_fare}'), 'number'),
             setVar('save_last_route', 'user.last_route_label', expression('@{user.trip_route_label}')),
             setVar('save_last_method', 'user.last_method', expression('@{user.trip_method}')),
-            refreshRoutesAction('trip_post_insert'),
+            ...refreshRouteListsActions('trip_post_insert'),
             ...refreshTripsActions('trip_post_insert'),
             setVar('reset_trip_fare_after', 'user.trip_fare', 0, 'number'),
             setVar('trip_saved_status', 'user.trip_status', expression("@{'Saved ' + user.last_route_label}")),
@@ -394,14 +459,15 @@ const mainTripLayer = box({
                   width: weighted(1),
                 }),
                 txt({
-                  text: expression("@{toString(toInteger(user.top_routes_count)) + ' shown'}"),
+                  text: expression("@{toString(toInteger(user.top_routes_count)) + ' saved'}"),
                   font_size: 11,
                   font_weight: 'bold',
                   text_color: C.primary,
                 }),
               ],
             }),
-            listBlock('user.top_routes_json', routeRowCard, 8, 'No saved routes yet — tap Add Route above'),
+            listBlock('user.route_preview_json', routeRowCard, 8, 'No saved routes yet — tap Add Route above'),
+            moreRoutesButton,
           ],
         }),
         card({
@@ -608,7 +674,7 @@ const addRouteModalLayer = box({
                   'user.trip_status',
                   expression("@{user.route_save_ok ? 'Route: ' + user.new_route_label : user.trip_status}"),
                 ),
-                refreshRoutesAction('after_add_route'),
+                ...refreshRouteListsActions('after_add_route'),
                 setVar(
                   'close_after_save_route',
                   'user.show_route_modal',
@@ -778,6 +844,108 @@ const savedTripModalLayer = box({
   ],
 })
 
+/**
+ * Every saved route, searchable. The Trip page only previews the top two, so this is where a
+ * rider reaches the rest; a tap picks the route and closes the sheet in one action.
+ */
+const routesModalLayer = box({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [solid('#990F172A')],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 18, right: 18, top: 20, bottom: 20 },
+  visibility: expression("@{user.show_routes_modal == 'open' ? 'visible' : 'gone'}"),
+  actions: [setVar('close_routes_scrim', 'user.show_routes_modal', 'closed')],
+  items: [
+    scrollPanel({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [solid(C.surface)],
+      border: { corner_radius: 18 },
+      paddings: { top: 18, bottom: 18, left: 16, right: 16 },
+      // `app://noop` swallows the tap so it doesn't bubble to the scrim's close action.
+      actions: [{ log_id: 'routes_panel_noop', url: 'app://noop' }],
+      items: [
+        box({
+          orientation: 'horizontal',
+          width: matchParent(),
+          content_alignment_vertical: 'center',
+          margins: { bottom: 12 },
+          items: [
+            box({
+              orientation: 'vertical',
+              width: weighted(1),
+              items: [
+                txt({ text: 'Saved Routes', font_size: 17, font_weight: 'bold', text_color: C.ink }),
+                txt({
+                  text: 'Most used first • tap one to use it',
+                  font_size: 12,
+                  text_color: C.muted,
+                  margins: { top: 2 },
+                }),
+              ],
+            }),
+            txt({
+              width: wrapContent(),
+              text: expression("@{toString(toInteger(user.route_modal_count)) + ' found'}"),
+              font_size: 11,
+              font_weight: 'bold',
+              text_color: C.primary,
+              margins: { right: 10 },
+            }),
+            box({
+              width: fixed(30),
+              height: fixed(30),
+              background: [solid('#F1F5F9')],
+              border: { corner_radius: 15 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('close_routes_x', 'user.show_routes_modal', 'closed')],
+              items: [icon('close', C.body, 16)],
+            }),
+          ],
+        }),
+        searchInput({
+          variable: 'user.route_search',
+          placeholder: 'Search saved routes',
+          debounceMs: 300,
+          on_search: [routesModalQuery('routes_search_typed', '@{user.route_search}')],
+          id: 'routes_search_input',
+        }),
+        box({
+          orientation: 'vertical',
+          width: matchParent(),
+          margins: { top: 12 },
+          items: [listBlock('user.route_modal_json', routeRowCard, 8, 'No routes match this search')],
+        }),
+        box({
+          orientation: 'horizontal',
+          width: matchParent(),
+          height: fixed(42),
+          margins: { top: 14 },
+          background: [solid(C.surfaceAlt)],
+          border: { corner_radius: 10, stroke: { color: C.line, width: 1 } },
+          content_alignment_horizontal: 'center',
+          content_alignment_vertical: 'center',
+          actions: [setVar('close_routes_button', 'user.show_routes_modal', 'closed')],
+          items: [
+            txt({
+              width: matchParent(),
+              text: 'Close',
+              font_size: 13,
+              font_weight: 'bold',
+              text_color: C.body,
+              text_alignment_horizontal: 'center',
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
 export const tripCard = divCard({}, {
   log_id: 'boda_trip_card',
   variables: variables as any,
@@ -788,7 +956,7 @@ export const tripCard = divCard({}, {
         orientation: 'overlap',
         width: matchParent(),
         height: matchParent(),
-        items: [mainTripLayer, addRouteModalLayer, savedTripModalLayer],
+        items: [mainTripLayer, addRouteModalLayer, savedTripModalLayer, routesModalLayer],
       }),
     },
   ],

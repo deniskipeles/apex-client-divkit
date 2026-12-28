@@ -1,4 +1,4 @@
-import { agg, fn, query } from '@apex/query'
+import { agg, fn, query, type Accessor, type Row } from '@apex/query'
 import { Expenses, Routes, Trips } from './collections.ts'
 
 /**
@@ -13,15 +13,30 @@ import { Expenses, Routes, Trips } from './collections.ts'
 export type PaymentMethod = 'cash' | 'mpesa'
 export type ExpenseCategory = 'fuel' | 'oil' | 'repair' | 'other'
 
+/** The columns a route row renders: its id, label, usage rank and usual fare. */
+const routeRow = (r: Accessor<Row<typeof Routes>>) => ({
+  id: r.id,
+  label: r.label,
+  use_count: r.use_count,
+  last_fare: r.last_fare,
+})
+
 /** Top N most-used saved routes, ordered by usage count descending. */
 export const topRoutesQuery = (limit = 5) =>
   query(Routes)
-    .select((r) => ({
-      id: r.id,
-      label: r.label,
-      use_count: r.use_count,
-      last_fare: r.last_fare,
-    }))
+    .select(routeRow)
+    .orderBy((r) => r.use_count.desc(), (r) => r.label.asc())
+    .limit(limit)
+    .toJSON()
+
+/**
+ * Saved routes whose label contains `term`, ranked like the full list.
+ * `term` is a card expression (`@{user.route_search}`); an empty one matches every route.
+ */
+export const routesSearch = (term: string, limit = 50) =>
+  query(Routes)
+    .select(routeRow)
+    .filter((r) => r.label.contains(term))
     .orderBy((r) => r.use_count.desc(), (r) => r.label.asc())
     .limit(limit)
     .toJSON()

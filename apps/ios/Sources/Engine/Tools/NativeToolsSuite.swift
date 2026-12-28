@@ -73,10 +73,10 @@ public enum NativeToolsSuite {
             defaultOutputMapping: ["uri": "user.processed_image_uri", "status": "user.image_processing_status"]
         ),
         ToolSchema(
-            toolId: "vectorize",
+            toolId: "embedding",
             displayName: "Text & Image Vector Embedding",
             description: "Vectorizes text, images, or OCR text into L2-normalized embeddings.",
-            supportedOperations: ["text", "image", "image_text", "similarity"],
+            supportedOperations: ["text", "image", "image_text", "text_similarity", "similarity"],
             defaultOptions: ["normalize": "true", "include_ocr_text": "true"],
             defaultOutputMapping: [
                 "vector_b64": "user.vector_b64", "dim": "user.vector_dim", "source_type": "user.vector_source",
@@ -189,6 +189,38 @@ public enum NativeToolsSuite {
             ]
         ),
         ToolSchema(
+            toolId: "codec",
+            displayName: "Generic Codec (Base64 / Base45 / JSON)",
+            description: "Unopinionated text codec: Base64, Base45, and JSON validate/extract/stringify/chunk/assemble. Chunk envelopes are generic and enforce caller-supplied byte and chunk limits.",
+            supportedOperations: ["base64", "base45", "json/validate", "json/extract", "json/stringify", "json/chunk", "json/assemble"],
+            defaultOptions: ["op": "base64", "encoding": "base45"],
+            defaultOutputMapping: [
+                "status": "user.codec_status", "text": "user.codec_text", "encoding": "user.codec_encoding",
+                "length": "user.codec_length", "valid": "user.codec_valid", "error": "user.codec_error",
+                "values": "user.codec_values", "count": "user.codec_count", "missing": "user.codec_missing",
+                "json": "user.codec_json", "subtree_json": "user.codec_subtree_json",
+                "chunks": "user.codec_chunks", "transfer_id": "user.codec_transfer_id",
+                "checksum": "user.codec_checksum", "checksum_ok": "user.codec_checksum_ok",
+                "raw_bytes": "user.codec_raw_bytes"
+            ]
+        ),
+        ToolSchema(
+            toolId: "screen",
+            displayName: "Screen Keep-Awake, Screenshot & Recording",
+            description: "Holds the display awake, captures the terminal screen to workspace media, and reports screen recording state.",
+            supportedOperations: [
+                "keep-awake", "enable", "disable", "toggle", "screenshot", "recording", "start-recording",
+                "stop-recording", "status"
+            ],
+            defaultOptions: ["level": "screen", "timeout_ms": "0", "format": "png"],
+            defaultOutputMapping: [
+                "status": "user.screen_status", "enabled": "user.screen_awake", "recording": "user.screen_recording",
+                "uri": "user.screen_uri", "width": "user.screen_width", "height": "user.screen_height",
+                "bytes": "user.screen_bytes", "screenshot_supported": "user.screen_screenshot_supported",
+                "recording_supported": "user.screen_recording_supported"
+            ]
+        ),
+        ToolSchema(
             toolId: "files",
             displayName: "Workspace File Store",
             description: "Tenant-scoped file storage for bytes of any kind: list, stat, read, write, copy, move, delete, mkdir. Paths are workspace-relative and sandboxed; content is never parsed or rewritten.",
@@ -279,8 +311,12 @@ public enum NativeToolsSuite {
             outcome = await executeBeeper(operation: operation, options: options, payload: payload)
         case "camera":
             outcome = await executeCamera(operation: operation, options: options, payload: payload, tenantId: tenantId)
-        case "vectorize":
-            outcome = await executeVectorize(operation: operation, payload: payload)
+        case "vectorize", "embedding":
+            outcome = await executeVectorize(
+                operation: operation,
+                payload: payload,
+                capability: toolId.lowercased() == "embedding" ? "embedding" : "vectorize"
+            )
         case "image-manipulation", "image-process", "image-filter", "vision.image_manipulation@1":
             outcome = await executeImageManipulation(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "clipboard":
@@ -303,6 +339,10 @@ public enum NativeToolsSuite {
             outcome = await executePrint(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "code-generate":
             outcome = await executeCodeGenerate(operation: operation, options: options, payload: payload, tenantId: tenantId)
+        case "codec":
+            outcome = await executeCodec(operation: operation, options: options, payload: payload)
+        case "screen":
+            outcome = await executeScreen(operation: operation, options: options, payload: payload, tenantId: tenantId)
         case "keep-awake":
             outcome = await executeKeepAwake(operation: operation, options: options, payload: payload)
         case "files":
@@ -348,6 +388,9 @@ public enum NativeToolsSuite {
         case "beeper", "device.beeper", "device.beeper@1", "tone", "audio": return "beeper"
         case "camera", "photo": return "camera"
         case "vectorize", "vector", "embed", "embed-text", "embed-image": return "vectorize"
+        case "embedding", "embeddings": return "embedding"
+        case "codec", "codecs", "encoding", "data.codec", "data.codec@1", "text.codec", "text.codec@1": return "codec"
+        case "screen", "device.screen", "device.screen@1", "screen-capture", "screen-recording": return "screen"
         case "clipboard", "device.clipboard": return "clipboard"
         case "biometrics", "auth.biometrics": return "biometrics"
         case "crypto", "webcrypto", "crypto.subtle", "web.crypto", "crypto@1": return "crypto"
@@ -502,15 +545,19 @@ public enum NativeToolsSuite {
         return internalFromToolResult(result, label: "Camera", successSummary: "Camera \(operation) completed successfully")
     }
 
-    private static func executeVectorize(operation: String, payload: JsonValue) async -> InternalToolResult {
+    private static func executeVectorize(
+        operation: String,
+        payload: JsonValue,
+        capability: String = "vectorize"
+    ) async -> InternalToolResult {
         let op = operation.lowercased().isEmpty ? "text" : operation.lowercased()
         var merged = ["op": op]
         for key in ["text", "uri", "a", "b"] {
             if let v = payload[key]?.contentOrNull { merged[key] = v }
         }
         if merged["uri"] == nil, let img = payload["image"]?.contentOrNull { merged["uri"] = img }
-        let result = await VectorizeTool().invoke(args: ToolArgs(merged), ctx: ToolContext())
-        return internalFromToolResult(result, label: "Vectorize", successSummary: "vectorize/\(op) completed")
+        let result = await VectorizeTool(capability: capability).invoke(args: ToolArgs(merged), ctx: ToolContext())
+        return internalFromToolResult(result, label: "Embedding", successSummary: "\(capability)/\(op) completed")
     }
 
     private static func executeImageManipulation(operation: String, options: [String: String], payload: JsonValue, tenantId: String) async -> InternalToolResult {
@@ -604,6 +651,31 @@ public enum NativeToolsSuite {
         for (k, v) in payload.asDictionary { merged[k] = v.contentOrNull ?? v.serialized }
         let result = await CodeGenerateTool().invoke(args: ToolArgs(merged), ctx: ToolContext(workspaceId: tenantId))
         return internalFromToolResult(result, label: "Code generator", successSummary: "Code \(operation) generated")
+    }
+
+    private static func executeCodec(operation: String, options: [String: String], payload: JsonValue) async -> InternalToolResult {
+        var merged = options
+        merged["op"] = operation == "default" ? (options["op"] ?? "base64") : operation
+        for (k, v) in payload.asDictionary where k != "output" && k != "options" {
+            merged[k] = v.contentOrNull ?? v.serialized
+        }
+        let result = await CodecTool().invoke(args: ToolArgs(merged), ctx: ToolContext())
+        return internalFromToolResult(result, label: "Codec", successSummary: "Codec \(merged["op"] ?? operation) executed")
+    }
+
+    private static func executeScreen(
+        operation: String,
+        options: [String: String],
+        payload: JsonValue,
+        tenantId: String
+    ) async -> InternalToolResult {
+        var merged = options
+        if !["default", "invoke"].contains(operation) { merged["op"] = operation }
+        for (k, v) in payload.asDictionary where k != "output" && k != "options" {
+            merged[k] = v.contentOrNull ?? v.serialized
+        }
+        let result = await ScreenTool().invoke(args: ToolArgs(merged), ctx: ToolContext(workspaceId: tenantId))
+        return internalFromToolResult(result, label: "Screen", successSummary: "Screen \(merged["op"] ?? operation) executed")
     }
 
     private static func executeKeepAwake(operation: String, options: [String: String], payload: JsonValue) async -> InternalToolResult {

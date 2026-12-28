@@ -163,6 +163,39 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   picker for `NativeToolsSuite.imageSourceSink`. `App/DeviceSinks.swift` answers haptics,
   tone playback (`AVAudioEngine`), keep-awake, supervisor authorization (`LAContext`) and the
   clipboard. A sink that is absent makes its tool fail closed — never a fabricated result.
+- **A chart block is drawn, not downgraded to text bars.** `DivCardRenderer.chart` used to emit
+  rows of `▇` characters, which showed a bar chart as text and a line/area/donut/pie chart as
+  nothing. It now resolves its data — inline `points`, or rows named by `data_var` (watched like
+  any list) — and emits a `custom` node with `custom_type: "sdui_chart"`, a fixed `height` and
+  `custom_props` (`chart_type`, `title`, `subtitle`, `points[{label,value,color}]`,
+  `accent_hex`, `value_prefix`, `show_grid`, `show_legend`). `App/ChartView.swift` draws bar,
+  line, area, donut and pie from that model. `ChartRenderTests` pins the transform, and
+  `WorkspaceBundleTests.testRendererTurnsButtonsAndChartsIntoStandardNodes` asserts the block
+  survives rather than the `▇` fallback.
+- **`date_input` is a picker, not a text field.** Every bundle's date is a `date_input` block, and
+  the block dispatches `date://pick`; iOS refused that op ("needs a host date picker"), so every
+  date field was inert. `Sources/Engine/Date/DatePickHost.swift` is the sink (`pick:
+  ((Request) async -> Picked)?`, the mirror of Android's `DatePickerHost`) and
+  `App/DatePickSheet.swift` installs a `UIDatePicker` sheet for it. `EngineRouter.handleDate`
+  awaits the sink, formats with the block's `format` (else `DateOps.defaultFormat(mode:)`) and
+  publishes `date`, `iso`, `epoch_ms` and `user.date_status = PICKED`, so
+  `DateOpsTests.testThePickerWritesItsResultThroughTheHost` runs the whole path with a fake host.
+  The host runs the block's `on_change` **after** the pick (`dispatchSequenced`, each `@{…}`
+  resolved against the variables the previous action left), because the label formatter reads the
+  ISO the picker just wrote — `App/CardRenderer.swift`'s `date_input` hands the URL and the chain
+  to the host together for exactly that reason.
+- **`search_input` narrows while typing.** The block writes every keystroke to its variable and
+  fires `on_search` after `debounce_ms`; `WorkspaceSearchTests` drives the shipped motorbike
+  search through the engine, so a query that stops filtering is a test failure, not a device
+  surprise.
+- **iOS registers the tool ids Android answers, including the two the contract file omits.**
+  `vision.generate_code@1` (`CodeGenerateTool`), `data.codec@1` (`CodecTool`), `device.screen@1`
+  (`ScreenTool`) and the `embedding` alias resolve through `TerminalApp` + `ToolRegistry` +
+  `NativeToolsSuite`, pinned by `CodeGenerateToolTests`, `CodecAndScreenToolTests` and
+  `NativeToolsSuiteTests`. `packages/contract/tools.json` lists neither `data.codec@1` nor
+  `device.screen@1`, and desktop's `tools::route` has no branch for them: adding them to the
+  contract without a Rust handler fails `every_contract_capability_routes`. Desktop parity for
+  those two families (and the `embedding` alias) is the open gap.
 - **A symbology is decoded, never inferred.** iOS `executeScan` used to map 13 digits to
   `EAN_13`; it now reports a format only from a decoder or an explicit `format`/`symbology`
   argument, and `UNKNOWN` otherwise (`ScanFormat`). `ScanConsensusTests` pins the rule.
@@ -324,6 +357,41 @@ side (`--selftest` proves every listed frame is served).
   timeouts, polling) and `APEX_UI_SETTLE_SCALE` (every `settle`), so the committed scenarios run
   unchanged: `APEX_UI_TIMEOUT_SCALE=8 APEX_UI_SETTLE_SCALE=4 python3 -m tools.android_ui_debug run
   tools/ui_parity/scenarios/02-hub-apex-pos.json --apk …`.
+
+### Live preview on the runners (`preview --remote`)
+
+A local machine is too slow to build an APK, boot an emulator and drive a simulator at once, so
+the devices live on GitHub Actions and this Flask app only proxies them:
+
+```bash
+python3 -m tools.ui_parity.preview --remote --port 12000   # /live: both panes + Stop/Restart
+python3 -m tools.ui_parity.remote status|stop|restart --side ios|android|all
+```
+
+- **The tunnel URL is an artifact, not a summary.** `ios-live-device.yml` and
+  `android-live-device.yml` write `live-url.txt` and upload it as `<side>-live-url` the moment
+  cloudflared answers. An artifact is downloadable while the run is still going, so
+  `RemoteSessions` needs nothing but `gh`: newest `in_progress` run of the workflow → `gh run
+  download` → the URL. The job summary is for humans; do not try to parse it.
+- **`/live` is the hub; `/live/<side>` is one device.** Each pane is an iframe of the ordinary
+  live page, with `shot_src`/`act_base` pointed at `/live/<side>/…` and `/api/live/<side>/…`, so
+  the page, the frame and the presses stay on this origin while `TunnelDevice` forwards
+  `state`/`shot`/`act` to the runner's own `/api/live/state`, `/live/shot.png` and
+  `/api/live/<action>`. The runner needs no change to serve a browser on the other side.
+- **Restart is `gh workflow run`; Stop is `gh run cancel`.** Both workflows use one concurrency
+  group per side with `cancel-in-progress: true`, so a dispatch replaces the live run instead of
+  queueing behind a session that would hold its tunnel until the timer expired. A queued run
+  newer than an in-progress one therefore reads as `queued`, not `live` on the tunnel that is
+  about to die.
+- **The Android emulator is booted by hand.** `reactivecircus/android-emulator-runner` tears the
+  device down when its `script` returns, and the URL artifact has to be uploaded while the
+  device is still up; a background `emulator` process from one step is alive for the rest of the
+  job. Keep the KVM udev rule or the emulator refuses to boot.
+- **A failed tunnel invalidates the session**, so the hub re-reads `gh` on the next request
+  instead of showing a dead run as live for the whole 45 s TTL.
+- **The tunnel is public.** Anyone with the URL can drive the runner's device for the window;
+  `live_minutes` (dispatch input, `--remote-minutes` on a restart) is the only bound.
+- `gh` must be authenticated with Actions write (dispatch + cancel) and read (runs, artifacts).
 
 ## Workspace packages (dev / prod channels)
 
@@ -1518,11 +1586,34 @@ workspace, a folder and the feed push independently.
 - The Hub wordmark is a `UIButton` (`launcher_about_button`) that presents `AboutViewController`,
   the same rows as the Android `AboutSheet`: version, architecture, package, then the six links
   from `Engine.AboutLinks` (`AboutLinksTests` pins the URLs the Android `AboutSheetUiTest` pins).
-- `WorkspaceViewController`'s bar button is `ellipsis.circle` (`workspace_menu`) carrying
-  `WorkspaceMenu.make(devChannel:)` — Workspace Settings, Update workspace, Reset Workspace
-  (behind a confirmation alert), Workspace Files, Notifications, About & Support, Return to Hub,
-  and Developer diagnostics only when
-  `AppEnvironment.shared.isDevChannel` (`ApexChannel == dev`), matching `WorkspaceRepository.isDev()`.
+- **The pill opens the app bar, and the bar's overflow opens the menu.** The collapsed pill
+  (`workspace_pill`, 56x20 at 65 % inside a 44 pt target) used to carry the menu itself, so the
+  only chrome a card had was a menu. It now expands `App/WorkspaceAppBar.swift`, Android's
+  `workspace_expanded_appbar` item for item: `appbar_exit_hub_button` (Back + "Hub"),
+  `appbar_workspace_title` over `appbar_workspace_origin` ("⚡ Built-in Demo • v…" — the
+  entry's `origin` and `versionLabel`), then `appbar_qr_button`,
+  `appbar_notifications_button` (with `appbar_unread_dot`, shown when the workspace's scoped
+  unread count is non-zero) and `appbar_more_menu_button`. The bar overlays the card (top of the
+  screen to 56 pt below the safe area), so opening it never reflows the card, and a tap on the
+  card closes it — the same rule as Android ("stays open unless the workspace screen or Exit is
+  touched"). `appbar_more_menu_button` carries `WorkspaceMenu.make(devChannel:)`: Workspace
+  Settings, Update workspace, Reset Workspace (behind a confirmation alert), Backup & restore,
+  Share workspace, Workspace Files, Notifications, About & Support, Return to Hub, and Developer
+  diagnostics only when `AppEnvironment.shared.isDevChannel` (`ApexChannel == dev`).
+- **Every menu destination is one modal, never a push under the hidden bar.** The workspace
+  controller hides its navigation bar (the card owns the viewport), so `Files` and
+  `Notifications` pushed onto that stack rendered with no title and no way back — the blank
+  screens the menu appeared to open. Settings, Backup & restore, Share workspace, About,
+  Notifications and Files all present in a `UINavigationController` with their own close
+  affordance (`showsClose:` on the two table browsers), and Developer diagnostics is an alert
+  (`developer_diagnostics_sheet`) anchored on the overflow button for iPad. `workspace_chrome.json`
+  waits for each screen's own identifier and asserts its content, so a blank destination fails CI.
+- **The bar's QR button is the app's one camera path.** It awaits
+  `NativeToolsSuite.liveScanSink` (the sink `tools://scan` and the launcher's scan button use),
+  classifies the text with the engine's `WorkspaceQrResolver`, and installs a bundle link through
+  `WorkspaceInstaller.download` before returning to the Hub; a workspace key is copied, a
+  desktop pairing code or a peer-share code explains which entry point handles it, and anything
+  else is copied verbatim. It never fabricates an install.
 - **Workspace Settings is the alerts switch.** `WorkspaceToolStore.toggles` lists the one row the
   screen shows; it persists `WorkspaceToolPermissions` per workspace in `UserDefaults`,
   `AppEnvironment.reload()` applies them with `WorkspaceEntry.withTools`, and saving rebuilds the
@@ -1544,11 +1635,13 @@ workspace, a folder and the feed push independently.
   `WorkspaceUpdate.store` (licence-checked), a plaintext document is written as the update
   folder's `index.json` and decoded by `WorkspaceUpdate.updatedBundle`. `ApexGatewayUrl`
   (`APEX_GATEWAY_URL` in `project.yml`) is the default base.
-- Not implemented on iOS, and deliberately absent from the menu rather than faked: peer share
-  over Wi-Fi (`PeerShareEngine` is Android/Ktor) and `.apxbak` backup/restore
-  (`WorkspaceBackupManager` is Android-only).
-- `tools/ios_ui_debug/scenarios/hub_about.json` drives the whole shell in CI (About sheet, both
-  tabs, the workspace menu button); `openhands-ios-debug.yml` runs it with the bundled set.
+- Not implemented on iOS, and deliberately absent rather than faked: peer share over Wi-Fi
+  (`PeerShareEngine` is Android/Ktor). Backup & restore *is* implemented
+  (`App/WorkspaceBackupFlow.swift` over the engine's `WorkspaceBackupManager`, `.apxbak` or a
+  dev-only plain `.zip`, share sheet for the file, `UIDocumentPicker` to restore).
+- `tools/ios_ui_debug/scenarios/hub_about.json` drives the shell (About sheet, both tabs, pill →
+  bar) and `workspace_chrome.json` walks the bar and every overflow destination;
+  `openhands-ios-debug.yml` runs both with the bundled set.
 
 ### About sheet, Hub naming and the dev-only diagnostics entry
 
@@ -1746,6 +1839,27 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   `.github/workflows/ios-live-device.yml` (dispatch only) builds the dev app, starts the portal,
   serves `/live` and opens a Cloudflare quick tunnel to it, because a hosted macOS runner has no
   inbound network: the public URL from the job summary is what a browser can click.
+- **A live emulator on a runner costs four fixed rounds.** `android-live-device.yml` boots the
+  guest by hand (the `reactivecircus` action tears it down when its `script` returns), and each of
+  these failed silently the first time: `avdmanager` writes the AVD under `ANDROID_SDK_HOME` while
+  the emulator searches `ANDROID_AVD_HOME` first, so both must share one value
+  (`ANDROID_AVD_HOME: /tmp/avd`, a literal — `runner.*` is not allowed in a job-level `env:`);
+  `adb wait-for-device` blocks for its whole window when the emulator died, and `set -e` then
+  kills the step before `emulator.log` is printed, so watch the pid instead; the AVD defaults to
+  two cores, which ANRs the launcher under swiftshader until the frame is "Pixel Launcher isn't
+  responding", so pass `-cores 4 -memory 4096` and verify `mCurrentFocus` names the package before
+  serving; and a quick tunnel is now regional (`<name>.z1.trycloudflare.com`), so a one-label
+  `https://[a-z0-9-]+\.trycloudflare\.com` regex reads a live tunnel as "no URL yet". Run
+  `actionlint` on a workflow before pushing: an invalid file creates a run with no jobs, which
+  looks like a mysterious instant failure.
+- **Live-device panes need the workflow on the default branch — and must not discover through
+  `gh run list --workflow`.** GitHub only dispatches a workflow registered on the default branch,
+  so a brand-new `android-live-device.yml` on a feature branch answers `404 … not found on the
+  default branch` on Restart; `tools/ui_parity/remote.py` turns that into the instruction instead
+  of a raw error. Discovery goes through `gh api repos/<slug>/actions/runs` and filters each
+  run's `path`, which finds a branch-only session (`--remote-ref`), where `gh run list
+  --workflow <file>` would 404. A run that ended without a tunnel reads as `failed` with its
+  conclusion and a link, never as `idle` — "booting … idle" is the shape of a silent failure.
 - **Text-only APK debugging.** Use `tools/android_ui_debug` and
   `docs/testing/android-apk-debugging.md`. The harness drives the real APK through
   `adb` + `uiautomator dump`, parses the XML tree, taps bounds centers, polls async
@@ -1821,7 +1935,8 @@ authoring client with every tool wired, and a prod build has no bundles to launc
   answer with the **origin**; `${base}${path}` doubles the tenant segment and serves 404s.
 - **`tools/ios_ui_debug/scenarios/all_workspaces.json` opens every bundled workspace** (title from
   each `workspace.json`, `scroll_to` first because the launcher grid scrolls, `wait
-  id workspace_menu`, `assert_gone "Application crashed"`, a screenshot, then `⋮ → Return to Hub`).
+  id workspace_pill`, `assert_gone "Application crashed"`, a screenshot, then
+  `workspace_pill → appbar_more_menu_button → Return to Hub`).
   It runs with the other three scenarios in `openhands-ios-debug.yml`, so one warm macOS job
   debugs all six workspaces and the filmstrip names which one broke.
 - **`tests/test_workspace_bundles.py` is the Linux half of that sweep.** A workspace is data, so
@@ -2195,6 +2310,24 @@ Wired through:
 
 Behaviour that bites:
 
+- **The playground serves the *built* SPA, so a renderer change needs a rebuild.** `pnpm dev`
+  runs `ensure-client.mjs` (a one-shot `vite build` into `apps/dev-server/public`) and then
+  `nitro dev`; there is no Vite dev middleware and no HMR, so editing
+  `packages/pos-ui/src/android-runtime/**` or `client/src/android/**` changes nothing in the
+  browser until `npx vite build` runs in `apps/dev-server`. Card bundles are live (the SPA
+  fetches `/api/workspaces/<slug>/…`), which is why only renderer work needs the rebuild. The
+  gallery is a hash route: `/#/workspace?ws=<slug>`; a bare `/workspace` is a Nitro 404.
+- **A block prop must be unwrapped before the chain runs it.** `searchInput`/`dateInput` always
+  pass `{actions: […]}` (`actionList()`), the same wrapper the device's `actionListOf` unwraps
+  and `flattenAction` un-types. `renderModel.actionsFrom` had kept the wrapper as the action
+  node, so `on_search`/`on_clear`/`on_change` reached `runActions` with no `type`/`url` and were
+  silently inert — the search box wrote its variable, fired nothing, and the list never
+  narrowed. `renderModel.test.ts` drives a wrapped `on_search` through `runActions`.
+- **A block's default ink follows the surface it sits on, not the playground's chrome.**
+  `search_input`/`date_input` used the page-level `isDark` (dark chrome), so a white card's
+  search box drew near-white text on white and read as an empty field. Both now derive
+  `onLight` from the node's own surface, exactly like the plain `input` case and the device's
+  `SduiLayoutBlocks.BlockColors`.
 - `sdui_signature` / `sdui_numpad` are web/desktop custom components; `type: "custom"` only
   reaches `json_list` and the chart aliases, so Android renders those two as nothing.
 - `chart` reads `accent_hex` (not `accent_color`), and `data_var`/`text_variable`/`chunks_var`

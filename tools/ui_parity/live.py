@@ -13,6 +13,10 @@ Two devices implement the same three calls (`state`, `shot`, `act`), so the page
   iOS debug workflow already uses (`POST /gestures/tap`, `/gestures/swipe`, `/gestures/back`,
   `/inputs/type`, `GET /vision/screenshot`, `GET /state`). It speaks HTTP, so this works on a
   macOS runner where the simulator lives, and `--platform ios --portal-url` selects it here.
+- `TunnelDevice` — another *preview server*, on a GitHub Actions runner, over its Cloudflare
+  tunnel. The runner owns the device (adb or the portal) and the capture, so this side only
+  forwards the three calls to the runner's own `/live` surface. That is what makes a slow local
+  machine usable: the device work happens on the runner and this Flask app stays a proxy.
 
 `Adb` is imported lazily: the preview serves the gallery on a machine with no device attached.
 """
@@ -231,8 +235,6 @@ class PortalDevice:
         with self._lock:
             if not self._shot:
                 self._capture()
-            if not self._shot and self._error:
-                raise RuntimeError(self._error)
             return self._shot, self._at or ""
 
     def act(self, action: str, **kwargs) -> dict:
@@ -277,3 +279,57 @@ class PortalDevice:
                 "width": self._pixels[0],
                 "height": self._pixels[1],
             }
+
+
+class TunnelDevice:
+    """Another preview server — on a GitHub Actions runner — over its Cloudflare tunnel.
+
+    The runner already drives the device and captures the frame, so there is nothing to infer
+    here: `state`, `shot` and `act` are the runner's own `/api/live/state`, `/live/shot.png` and
+    `/api/live/<action>`. A dead tunnel is reported as a failed call rather than an empty frame,
+    because a blank screen reads as "the app is white" instead of "the run ended".
+    """
+
+    def __init__(self, base_url: str, timeout: float = 120.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self._timeout = timeout
+        self._lock = threading.Lock()
+
+    def _request(self, method: str, path: str, body: Optional[dict] = None) -> bytes:
+        data = None
+        headers = {"User-Agent": "apex-ui-parity"}
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(self.base_url + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=self._timeout) as answer:
+                return answer.read()
+        except urllib.error.HTTPError as error:
+            detail = error.read()[:400].decode("utf-8", "replace")
+            raise RuntimeError(f"{self.base_url}{path} -> {error.code}: {detail}") from error
+        except urllib.error.URLError as error:
+            raise RuntimeError(f"{self.base_url}{path} failed: {error.reason}") from error
+
+    def _json(self, method: str, path: str, body: Optional[dict] = None) -> dict:
+        try:
+            return json.loads(self._request(method, path, body) or b"{}")
+        except json.JSONDecodeError as error:
+            raise RuntimeError(f"{self.base_url}{path} answered non-JSON: {error}") from error
+
+    def state(self) -> dict:
+        return self._json("GET", "/api/live/state")
+
+    def shot(self) -> tuple[bytes, str]:
+        with self._lock:
+            # The runner marks frames `no-cache`, but the tunnel in front of it does not know
+            # that: a cache-buster is what keeps the page showing the press it just made.
+            payload = self._request("GET", f"/live/shot.png?t={int(time.time() * 1000)}")
+        return payload, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+    def act(self, action: str, **kwargs) -> dict:
+        result = self._json("POST", f"/api/live/{action}", dict(kwargs))
+        # The runner's frame path is its own; the caller rewrites `shot` to this server's route.
+        result.pop("shot", None)
+        return result
+

@@ -45,11 +45,9 @@ final class WorkspaceShareViewController: UIViewController {
         super.viewDidLoad()
         title = "Share workspace"
         view.backgroundColor = .systemGroupedBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .close,
-            target: self,
-            action: #selector(dismissSelf)
-        )
+        let close = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(dismissSelf))
+        close.accessibilityLabel = "Close"
+        navigationItem.rightBarButtonItem = close
 
         segmented.selectedSegmentIndex = 0
         segmented.addTarget(self, action: #selector(segmentChanged), for: .valueChanged)

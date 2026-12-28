@@ -164,10 +164,16 @@ final class NativeToolsSuiteTests: XCTestCase {
             payload: .object([("content", .string("https://example.com/pay?id=42")), ("format", .string("qr"))]),
             tenantId: "acme_pos"
         )
+        #if canImport(CoreImage)
         XCTAssertTrue(outcome.success)
         XCTAssertEqual(outcome.resultData["format"]?.stringOrNull, "QR_CODE")
         XCTAssertEqual(outcome.resultData["kind"]?.stringOrNull, "2D")
         XCTAssertGreaterThan(outcome.resultData["matrix_rows"]?.longOrNull ?? 0, 0)
+        #else
+        // No platform symbol encoder: the tool must refuse rather than invent a matrix.
+        XCTAssertFalse(outcome.success)
+        XCTAssertEqual(outcome.resultData["status"]?.stringOrNull, "UNSUPPORTED")
+        #endif
     }
 
     func testCodeGenerateFormatAliasing() {

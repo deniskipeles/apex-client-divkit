@@ -31,11 +31,9 @@ final class WorkspaceBackupViewController: UIViewController {
         super.viewDidLoad()
         title = "Backup"
         view.backgroundColor = .systemGroupedBackground
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .close,
-            target: self,
-            action: #selector(dismissSelf)
-        )
+        let close = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(dismissSelf))
+        close.accessibilityLabel = "Close"
+        navigationItem.rightBarButtonItem = close
         buildLayout()
     }
 

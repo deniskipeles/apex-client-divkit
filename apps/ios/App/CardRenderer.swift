@@ -361,15 +361,24 @@ final class CardRenderer: NSObject {
     private let variables: [String: String]
     private let onAction: (CardAction) -> Void
     private let onInput: (String, String) -> Void
+    private let onPickDate: ((String, JsonValue?) -> Void)?
+    private let freshVariables: () -> [String: String]
 
+    /// `onPickDate` runs a `date://pick` and its `on_change` chain in order: the picker writes the
+    /// variable first, so the change actions must resolve `@{…}` against the value it just wrote.
+    /// `freshVariables` is the live snapshot those actions read.
     init(
         variables: [String: String],
         onAction: @escaping (CardAction) -> Void,
-        onInput: @escaping (String, String) -> Void
+        onInput: @escaping (String, String) -> Void,
+        onPickDate: ((String, JsonValue?) -> Void)? = nil,
+        freshVariables: @escaping () -> [String: String] = { [:] }
     ) {
         self.variables = variables
         self.onAction = onAction
         self.onInput = onInput
+        self.onPickDate = onPickDate
+        self.freshVariables = freshVariables
         super.init()
     }
 
@@ -377,6 +386,8 @@ final class CardRenderer: NSObject {
     func view(for node: JsonValue) -> UIView {
         render(node) ?? UIView()
     }
+
+    private var datePickSubmitter: DatePickSubmit?
 
     // MARK: - Nodes
 
@@ -413,9 +424,108 @@ final class CardRenderer: NSObject {
         switch node["custom_type"]?.stringOrNull {
         case "search_input":
             return searchInput(props, node)
+        case "date_input":
+            return dateInput(props, node)
+        case "sdui_chart", "chart", "bar_chart", "line_chart", "area_chart", "donut_chart", "pie_chart":
+            return chartNode(props, node)
         default:
             return placeholder(node)
         }
+    }
+
+    /// `date_input` shows the value its variable holds and hands the tap to `date://pick`, which
+    /// the router answers through `DatePickHost`. On `PICKED` the block's `on_change` runs next —
+    /// that is where a card formats the readable label (`dd MMM yyyy`) from the ISO it stores.
+    private func dateInput(_ props: JsonValue, _ node: JsonValue) -> UIView {
+        let variable = props["variable"]?.stringOrNull ?? ""
+        let current = variable.isEmpty ? "" : (variables[variable] ?? "")
+        let placeholder = DivExpression.resolve(props["placeholder"]?.stringOrNull ?? "", variables: variables)
+        let mode = props["mode"]?.stringOrNull.flatMap { $0.isEmpty ? nil : $0 } ?? "date"
+        let format = props["format"]?.stringOrNull ?? ""
+
+        let button = UIButton(type: .system)
+        let shown = current.isEmpty ? placeholder : current
+        button.setTitle(shown, for: .normal)
+        button.setImage(UIImage(systemName: mode == "time" ? "clock" : "calendar"), for: .normal)
+        button.contentHorizontalAlignment = .leading
+        button.titleLabel?.font = UIFont.systemFont(ofSize: CGFloat(props["font_size"]?.doubleOrNull ?? 15))
+        button.tintColor = cardColor(props["icon_color"]?.stringOrNull, fallback: UIColor(rgb: 0x0284C7))
+        let ink = current.isEmpty
+            ? cardColor(props["placeholder_color"]?.stringOrNull, fallback: UIColor(rgb: 0x64748B))
+            : cardColor(props["text_color"]?.stringOrNull, fallback: UIColor(rgb: 0x0F172A))
+        button.setTitleColor(ink, for: .normal)
+        button.layer.cornerRadius = 10
+        button.layer.borderWidth = 1
+        button.layer.borderColor = cardColor(
+            props["border_color"]?.stringOrNull ?? "#CBD5E1", fallback: UIColor(rgb: 0xCBD5E1)
+        ).cgColor
+        button.backgroundColor = cardColor(props["background_color"]?.stringOrNull, fallback: .white)
+        button.contentEdgeInsets = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
+        button.imageEdgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 8)
+        button.accessibilityIdentifier = variable.isEmpty ? "date_input" : "date_input_\(variable)"
+        button.accessibilityLabel = props["label"]?.stringOrNull ?? placeholder
+
+        var components = URLComponents()
+        components.scheme = "date"
+        components.host = "pick"
+        var query = [URLQueryItem(name: "mode", value: mode)]
+        if !format.isEmpty { query.append(URLQueryItem(name: "format", value: format)) }
+        if !variable.isEmpty { query.append(URLQueryItem(name: "out", value: variable)) }
+        if !current.isEmpty { query.append(URLQueryItem(name: "value", value: current)) }
+        let min = props["min_date"]?.stringOrNull ?? props["min"]?.stringOrNull
+        let max = props["max_date"]?.stringOrNull ?? props["max"]?.stringOrNull
+        if let min, !min.isEmpty { query.append(URLQueryItem(name: "min", value: DivExpression.resolve(min, variables: variables))) }
+        if let max, !max.isEmpty { query.append(URLQueryItem(name: "max", value: DivExpression.resolve(max, variables: variables))) }
+        components.queryItems = query
+        let url = components.url?.absoluteString ?? "date://pick"
+
+        let submitter = DatePickSubmit.target(for: self, url: url, onChange: props["on_change"])
+        datePickSubmitter = submitter
+        button.addTarget(submitter, action: #selector(DatePickSubmit.fire), for: .touchUpInside)
+
+        let box = CardContainerView()
+        box.axis = .vertical
+        box.children = [CardContainerView.Child(view: button, width: .matchParent, height: .wrapContent, weight: 1)]
+        return box
+    }
+
+    /// Called by the block; the host runs the pick and then the change chain.
+    fileprivate func requestDatePick(url: String, onChange: JsonValue?) {
+        guard let onPickDate else { return }
+        onPickDate(url, onChange)
+    }
+
+    /// The live variables a sequenced action chain reads (`on_change` after a pick).
+    func liveVariables() -> [String: String] {
+        freshVariables()
+    }
+
+    /// A chart block: the engine already resolved its rows into `points`, so the host only has
+    /// to draw them. Every chart type renders — the previous downgrade showed bars as rows of
+    /// `▇` text and drew nothing for a line, area, donut or pie chart.
+    private func chartNode(_ props: JsonValue, _ node: JsonValue) -> UIView {
+        let chart = ChartView()
+        chart.chartType = props["chart_type"]?.stringOrNull
+            ?? node["custom_type"]?.stringOrNull
+            ?? "bar"
+        chart.accent = cardColor(props["accent_hex"]?.stringOrNull, fallback: UIColor(rgb: 0x0284C7))
+        chart.valuePrefix = DivExpression.resolve(props["value_prefix"]?.stringOrNull ?? "", variables: variables)
+        chart.showGrid = props["show_grid"]?.boolOrNull ?? true
+        chart.showLegend = props["show_legend"]?.boolOrNull ?? true
+        chart.points = (props["points"]?.arrayValue ?? []).map { point in
+            ChartView.Point(
+                label: DivExpression.resolve(point["label"]?.stringOrNull ?? "", variables: variables),
+                value: point["value"]?.doubleOrNull ?? 0,
+                color: point["color"]?.stringOrNull.map { UIColor.fromCard($0, fallback: UIColor(rgb: 0x0284C7)) }
+            )
+        }
+        chart.accessibilityIdentifier = "sdui_chart"
+        chart.accessibilityLabel = summarize(chart.points)
+        return chart
+    }
+
+    private func summarize(_ points: [ChartView.Point]) -> String {
+        points.map { "\($0.label) \(ChartNumber.short($0.value))" }.joined(separator: ", ")
     }
 
     /// `search_input` writes every keystroke to its variable and runs `on_search` — after
@@ -803,6 +913,28 @@ final class SearchField: UITextField {
 }
 
 /// Fires a `search_input`'s `on_search` actions when the keyboard's return key is pressed.
+/// A `date_input` tap: the URL and the card's `on_change` chain go to the host together, so it
+/// can run the pick and then the chain against the value the picker wrote.
+private final class DatePickSubmit: NSObject {
+    private let url: String
+    private let onChange: JsonValue?
+    private weak var renderer: CardRenderer?
+
+    private init(url: String, onChange: JsonValue?, renderer: CardRenderer) {
+        self.url = url
+        self.onChange = onChange
+        self.renderer = renderer
+    }
+
+    static func target(for renderer: CardRenderer, url: String, onChange: JsonValue?) -> DatePickSubmit {
+        DatePickSubmit(url: url, onChange: onChange, renderer: renderer)
+    }
+
+    @objc func fire() {
+        renderer?.requestDatePick(url: url, onChange: onChange)
+    }
+}
+
 private final class SearchSubmit: NSObject {
     private let actions: JsonValue
     private weak var renderer: CardRenderer?

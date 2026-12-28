@@ -637,13 +637,19 @@ public final class DivCardRenderer {
         return .object(out)
     }
 
+    /// Resolves a chart block's data and hands the host a `custom` node it can draw.
+    ///
+    /// The block's own `points` (inline) or `data_var` rows become one normalised `points` array,
+    /// which is what `App/ChartView` renders for every chart type. The former downgrade emitted
+    /// rows of `▇` characters, so a bar chart read as text and a line, area, donut or pie chart
+    /// had no visual at all.
     private func chart(_ node: JsonValue, _ props: JsonValue, _ state: TransformState) -> JsonValue {
         var points: [(label: String, value: Double, color: String?)] = []
         if let inline = props["points"]?.arrayValue {
             points = inline.map { point in
                 (
-                    point["label"]?.stringOrNull ?? "",
-                    point["value"]?.doubleOrNull ?? 0,
+                    Self.resolveText(point["label"], state) ?? "",
+                    Self.resolveText(point["value"], state).flatMap(Double.init) ?? point["value"]?.doubleOrNull ?? 0,
                     point["color"]?.stringOrNull
                 )
             }
@@ -660,16 +666,11 @@ public final class DivCardRenderer {
             }
         }
 
-        var out = basePairs(node)
-        out.append(("type", .string("container")))
-        out.append(("orientation", .string("vertical")))
-        out.append(("item_spacing", .int(6)))
-
-        let title = props["title"]?.stringOrNull ?? "Chart"
-        let subtitle = props["subtitle"]?.stringOrNull ?? ""
-        let prefix = props["value_prefix"]?.stringOrNull ?? ""
+        let title = Self.resolveText(props["title"], state) ?? "Chart"
+        let subtitle = Self.resolveText(props["subtitle"], state) ?? ""
         let accent = props["accent_hex"]?.stringOrNull ?? props["accent_color"]?.stringOrNull ?? "#0284C7"
-        let maximum = max(points.map(\.value).max() ?? 0, 1)
+        let chartType = (props["chart_type"]?.stringOrNull ?? "bar").lowercased()
+        let height = props["height"]?.doubleOrNull ?? 180
 
         var items: [JsonValue] = [
             .object([
@@ -688,36 +689,33 @@ public final class DivCardRenderer {
                 ("text_color", .string("#94A3B8"))
             ]))
         }
-        for point in points {
-            let filled = max(1, Int((Double(ChartWidth.bars) * point.value / maximum).rounded()))
-            let bar = String(repeating: "▇", count: filled)
-            items.append(.object([
-                ("type", .string("container")),
-                ("orientation", .string("horizontal")),
-                ("content_alignment_vertical", .string("center")),
-                ("items", .array([
-                    .object([
-                        ("type", .string("text")),
-                        ("text", .string(point.label)),
-                        ("font_size", .int(11)),
-                        ("width", .object([("type", .string("fixed")), ("value", .int(56))])),
-                        ("text_color", .string("#CBD5E1"))
-                    ]),
-                    .object([
-                        ("type", .string("text")),
-                        ("text", .string(bar)),
-                        ("font_size", .int(12)),
-                        ("text_color", .string(point.color ?? accent))
-                    ]),
-                    .object([
-                        ("type", .string("text")),
-                        ("text", .string(prefix + Self.format(point.value))),
-                        ("font_size", .int(11)),
-                        ("text_color", .string("#F8FAFC"))
-                    ])
-                ]))
-            ]))
+        let pointValues: [JsonValue] = points.map { point in
+            JsonValue.object([
+                ("label", .string(point.label)),
+                ("value", .double(point.value)),
+                ("color", point.color.map { JsonValue.string($0) } ?? .null),
+            ])
         }
+        let chartProps = JsonValue.object([
+            ("chart_type", .string(chartType)),
+            ("accent_hex", .string(accent)),
+            ("value_prefix", .string(props["value_prefix"]?.stringOrNull ?? "")),
+            ("show_grid", .bool(props["show_grid"]?.boolOrNull ?? true)),
+            ("show_legend", .bool(props["show_legend"]?.boolOrNull ?? true)),
+            ("points", .array(pointValues)),
+        ])
+        let chartSize = JsonValue.object([("type", .string("fixed")), ("value", .int(Int64(height)))])
+        items.append(JsonValue.object([
+            ("type", .string("custom")),
+            ("custom_type", .string("sdui_chart")),
+            ("height", chartSize),
+            ("custom_props", chartProps),
+        ]))
+
+        var out = basePairs(node)
+        out.append(("type", .string("container")))
+        out.append(("orientation", .string("vertical")))
+        out.append(("item_spacing", .int(6)))
         out.append(("items", .array(items)))
         return .object(out)
     }
@@ -834,8 +832,11 @@ public final class DivCardRenderer {
         return String(format: "%.2f", value)
     }
 
-    private enum ChartWidth {
-        static let bars = 14
+    /// A chart prop may be a literal or an `@{…}` expression; both resolve to display text.
+    private static func resolveText(_ value: JsonValue?, _ state: TransformState) -> String? {
+        guard let value else { return nil }
+        guard let raw = value.contentOrNull else { return nil }
+        return DivExpression.resolve(raw, variables: state.variables)
     }
 }
 

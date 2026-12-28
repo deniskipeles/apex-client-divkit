@@ -98,7 +98,7 @@ public final class EngineRouter {
         if url.hasPrefix("hardware://") { return handleHardware(url: url, payload: payload) }
         if url.hasPrefix("tools://") { return await handleTools(url: url, payload: payload ?? .object([])) }
         if url.hasPrefix("icons://") { return handleIcons(url: url, payload: payload) }
-        if url.hasPrefix("date://") { return handleDate(url: url, payload: payload) }
+        if url.hasPrefix("date://") { return await handleDate(url: url, payload: payload) }
         if url == "workspace://clear_all" { return handleClearAll() }
         return .unhandled
     }
@@ -192,8 +192,8 @@ public final class EngineRouter {
 
     /// `date://<op>?a=b&out=<variable>`. Every op publishes its full output set as
     /// `user.date_*` (which is what the cards bind) and the primary result to `out`.
-    /// `pick` needs a host dialog, so it stays a card-side concern on this platform.
-    private func handleDate(url: String, payload: JsonValue?) -> ActionOutcome {
+    /// `pick` suspends on `DatePickHost`, which is the installed platform dialog.
+    private func handleDate(url: String, payload: JsonValue?) async -> ActionOutcome {
         let body = payload ?? .object([])
         let operation = String(url.dropFirst("date://".count))
             .split(separator: "?", maxSplits: 1).first
@@ -207,12 +207,9 @@ public final class EngineRouter {
         }
 
         let op = operation.isEmpty ? "now" : operation
-        guard op.lowercased() != "pick" else {
-            let message = "date://pick needs a host date picker"
-            emitError(message, payload: body)
-            return .error(message)
-        }
-        let result = DateOps.run(operation: op, options: options)
+        let result = op.lowercased() == "pick"
+            ? await pickDate(options: options)
+            : DateOps.run(operation: op, options: options)
 
         let primaryKey: String
         switch op.lowercased() {
@@ -239,6 +236,46 @@ public final class EngineRouter {
             return .error(message)
         }
         return .handled
+    }
+
+    /// `pick` parks the request in `DatePickHost` and formats what the dialog returns, so the
+    /// router owns the variable write exactly like the other `date://` ops.
+    private func pickDate(options: [String: String]) async -> DateOps.Result {
+        guard let host = DatePickHost.shared.pick else {
+            return DateOps.Result(status: "FAILED", outputs: [
+                "status": .string("FAILED"),
+                "error": .string("date://pick needs a host date picker"),
+            ])
+        }
+        let zone = DatePickHost.zone()
+        let mode = options["mode"].flatMap { $0.isEmpty ? nil : $0 } ?? "date"
+        let request = DatePickHost.Request(
+            mode: mode,
+            initialMillis: options["value"].flatMap {
+                DateOps.parseValue($0, zone: zone, inputFormat: options["input_format"])
+            },
+            minMillis: options["min"].flatMap { DateOps.parseValue($0, zone: zone) },
+            maxMillis: options["max"].flatMap { DateOps.parseValue($0, zone: zone) }
+        )
+        let picked = await host(request)
+        guard !picked.cancelled else {
+            return DateOps.Result(status: "CANCELLED", outputs: [
+                "status": .string("CANCELLED"),
+                "error": .string("date picker cancelled"),
+            ])
+        }
+        let pattern = options["format"].flatMap { $0.isEmpty ? nil : $0 }
+            ?? DateOps.defaultFormat(mode: mode)
+        let components = DateOps.date(picked.epochMillis, zone)
+        let iso = ISO8601DateFormatter()
+        iso.timeZone = zone
+        let instant = Date(timeIntervalSince1970: Double(picked.epochMillis) / 1000)
+        return DateOps.Result(status: "PICKED", outputs: [
+            "date": .string(DateOps.format(components, pattern, zone: zone)),
+            "iso": .string(iso.string(from: instant)),
+            "epoch_ms": .int(picked.epochMillis),
+            "status": .string("PICKED"),
+        ])
     }
 
     /// `?a=b&c=d`, percent-decoded. A bare key is not a parameter, so it is dropped.

@@ -114,11 +114,15 @@ final class HostRenderTests: XCTestCase {
     func testCatalogPanelUsesTheExpandedDialect() throws {
         let session = try session(for: "acme-pos")
         let document = session.render().document
-        guard let panel = Self.containers(in: document).first(where: { container in
-            (container["items"]?.arrayValue ?? []).contains {
-                $0["custom_type"]?.stringOrNull == "button"
+        // The spliced rows are `custom button` blocks in the bundle and the transform rewrites
+        // them into standard nodes, so the panel is the container whose rows link into a tool.
+        // The hub's hero carries a couple of quick actions, so the catalogue is the one with many.
+        func toolLinks(_ container: JsonValue) -> [JsonValue] {
+            (container["items"]?.arrayValue ?? []).filter {
+                $0["action"]?["url"]?.stringOrNull?.hasPrefix("nav://push?id=tool_") == true
             }
-        }) else {
+        }
+        guard let panel = Self.containers(in: document).first(where: { toolLinks($0).count >= 5 }) else {
             return XCTFail("the hub has no catalog container")
         }
         XCTAssertNil(panel["background_color"])
@@ -126,8 +130,10 @@ final class HostRenderTests: XCTestCase {
         XCTAssertEqual(panel["background"]?.arrayValue?.first?["color"]?.stringOrNull, "#FFFFFF")
         let items = panel["items"]?.arrayValue ?? []
         XCTAssertGreaterThan(items.count, 2)
-        for item in items.dropFirst() {
-            XCTAssertEqual(item["margins"]?["top"]?.intOrNull, 12, "row has no 12pt gap")
+        let rows = toolLinks(panel)
+        XCTAssertGreaterThan(rows.count, 5)
+        for row in rows {
+            XCTAssertEqual(row["margins"]?["top"]?.intOrNull, 12, "row has no 12pt gap")
         }
     }
 

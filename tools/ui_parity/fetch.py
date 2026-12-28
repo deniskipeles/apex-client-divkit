@@ -48,8 +48,8 @@ def _log(message: str) -> None:
     print(f"[ui-parity] {message}", flush=True)
 
 
-def run_gh(*args: str, check: bool = True) -> str:
-    proc = subprocess.run(["gh", *args], capture_output=True, text=True)
+def run_gh(*args: str, check: bool = True, timeout: Optional[float] = None) -> str:
+    proc = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
     if check and proc.returncode != 0:
         raise RuntimeError(
             f"gh {' '.join(args)} failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}"

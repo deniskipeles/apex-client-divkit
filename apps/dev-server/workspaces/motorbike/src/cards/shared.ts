@@ -199,11 +199,14 @@ export function formInput(
   }
 }
 
+/** The Trip page previews this many routes; the rest sit behind its More button. */
+export const ROUTE_PREVIEW_LIMIT = 2
+
 /**
  * Refresh the top-routes list. Default limit raised to 20 so a newly added route (which
  * starts at `use_count: 1`) isn't filtered out by the seeded routes ranking above it.
  */
-export const refreshRoutesAction = (logId: string, limit = 20) => ({
+const refreshRoutesAction = (logId: string, limit = 20) => ({
   log_id: logId,
   url: 'local-db://op/db.query',
   payload: {
@@ -211,6 +214,24 @@ export const refreshRoutesAction = (logId: string, limit = 20) => ({
     output: { _json: 'user.top_routes_json', _count: 'user.top_routes_count' },
   },
 })
+
+/**
+ * Both route lists: the two-route preview Trip renders and the ranked list it counts.
+ *
+ * The preview is a second query rather than a slice of the first because a `json_list` reads
+ * one variable and DivKit cannot take the first two rows of another.
+ */
+export const refreshRouteListsActions = (prefix: string) => [
+  {
+    log_id: `${prefix}_route_preview`,
+    url: 'local-db://op/db.query',
+    payload: {
+      ...topRoutesQuery(ROUTE_PREVIEW_LIMIT),
+      output: { _json: 'user.route_preview_json', _count: 'user.route_preview_count' },
+    },
+  },
+  refreshRoutesAction(`${prefix}_routes`),
+]
 
 export const refreshTripsActions = (prefix: string) => [
   {

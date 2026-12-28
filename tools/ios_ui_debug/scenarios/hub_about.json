@@ -26,7 +26,11 @@
     { "action": "wait", "id": "launcher_table", "timeout": 30 },
 
     { "action": "tap", "contains": "Apex POS Terminal", "settle": 6 },
-    { "action": "wait", "id": "workspace_menu", "timeout": 90 },
+    { "action": "wait", "id": "workspace_pill", "timeout": 90 },
+    { "action": "screenshot" },
+    { "action": "tap", "id": "workspace_pill", "settle": 2 },
+    { "action": "wait", "id": "workspace_app_bar", "timeout": 30 },
+    { "action": "assert", "contains": "Hub" },
     { "action": "screenshot" },
     { "action": "assert_gone", "contains": "Application crashed" }
   ]

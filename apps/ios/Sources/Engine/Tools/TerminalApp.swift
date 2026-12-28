@@ -27,8 +27,11 @@ public enum TerminalApp {
             NetTool(),
             PrintTool(),
             CodeGenerateTool(),
+            CodecTool(),
+            ScreenTool(),
             CryptoTool(),
             VectorizeTool(),
+            EmbeddingTool(),
             KeepAwakeTool(),
             FilesTool()
         ]
@@ -62,6 +65,9 @@ public enum TerminalApp {
         "device.printer@1": ["print", "printer", "device.printer"],
         "vision.generate_code@1": ["code-generate", "code_gen", "generate-code", "barcode-generate", "qr-generate", "vision.generate_code"],
         "vectorize": ["vector", "embed", "embed-text", "embed-image"],
+        "embedding": ["embedding", "embeddings"],
+        "data.codec@1": ["codec", "codecs", "encoding", "data.codec", "text.codec", "text.codec@1"],
+        "device.screen@1": ["screen", "device.screen", "screen-capture", "screen-recording"],
         "device.keep_awake@1": ["keep-awake", "keep_awake", "keepawake", "device.keep_awake", "wakelock"],
         "storage.files@1": ["files", "file", "storage.files", "file-store", "fs"]
     ]

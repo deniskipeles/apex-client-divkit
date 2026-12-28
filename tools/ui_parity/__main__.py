@@ -14,6 +14,7 @@ USAGE = """ui_parity — capture the same screens on iOS and Android and compare
 
   preview   Serve the side-by-side gallery (WebP) from a dump directory
   fetch     Download the newest parity artifacts from GitHub Actions
+  remote    Find, stop or restart the live-device runs (the tunnels `/live` proxies)
   scenarios List the shared scenario files both platforms run
 """
 
@@ -38,6 +39,24 @@ def main(argv: list[str] | None = None) -> int:
         default=os.environ.get("APEX_IOS_PORTAL_URL", "http://127.0.0.1:6643"),
         help="droidrun/ios-portal base URL for --platform ios",
     )
+    preview.add_argument(
+        "--remote",
+        action="store_true",
+        help="/live proxies both GitHub Actions runners' tunnels instead of a local device",
+    )
+    preview.add_argument("--remote-minutes", type=int, default=None)
+    preview.add_argument(
+        "--remote-ref",
+        default=None,
+        help="branch whose live runs to follow and dispatch (default: the default branch)",
+    )
+
+    remote = sub.add_parser("remote", help="find, stop or restart the live-device runs")
+    remote.add_argument("action", choices=("status", "stop", "restart"))
+    remote.add_argument("--side", default="all", choices=("all", "ios", "android"))
+    remote.add_argument("--minutes", type=int, default=None)
+    remote.add_argument("--ref", default=None, help="branch whose live runs to follow / dispatch")
+    remote.add_argument("--json", action="store_true")
 
     fetch = sub.add_parser("fetch", help="download the newest artifacts")
     fetch.add_argument("--branch", default="main")
@@ -53,6 +72,18 @@ def main(argv: list[str] | None = None) -> int:
         for path in sorted((root / "tools/ui_parity/scenarios").glob("*.json")):
             print(path.relative_to(root))
         return 0
+
+    if args.command == "remote":
+        from . import remote as remote_mod
+
+        forwarded = [args.action, "--side", args.side]
+        if args.ref:
+            forwarded += ["--ref", args.ref]
+        if args.minutes:
+            forwarded += ["--minutes", str(args.minutes)]
+        if args.json:
+            forwarded.append("--json")
+        return remote_mod.main(forwarded)
 
     if args.command == "fetch":
         from . import fetch as fetch_mod
@@ -70,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
             "--dump", args.dump,
             "--platform", args.platform,
             "--portal-url", args.portal_url,
+            *(["--remote"] if args.remote else []),
+            *(["--remote-minutes", str(args.remote_minutes)] if args.remote_minutes else []),
+            *(["--remote-ref", args.remote_ref] if args.remote_ref else []),
             *(["--refresh"] if args.refresh else []),
         ])
 

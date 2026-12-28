@@ -22,6 +22,9 @@ final class WorkspaceViewController: UIViewController {
     private var scrollBottom: NSLayoutConstraint?
     private let pillButton = UIButton(type: .custom)
     private let pillBar = UIView()
+    /// The expanded app bar the pill opens: Back to Hub, the name, the scanner, the bell and the
+    /// overflow menu. It overlays the card exactly as the pill does, so nothing reflows.
+    private let appBar = WorkspaceAppBar()
     private var pageId: String
     private var pushedCard: String?
     private var cardVariables: [String: String] = [:]
@@ -118,7 +121,8 @@ final class WorkspaceViewController: UIViewController {
         ])
 
         // The collapsed pill (`WorkspaceStandoutPill`): a 56×20 bar at 65 % inside a 48 pt target.
-        // Tapping it opens the workspace menu, which is what the Android app bar expands to.
+        // Tapping it opens the app bar, exactly as Android's does — the menu lives behind that
+        // bar's overflow button, not behind the pill itself.
         pillBar.backgroundColor = UIColor(rgb: 0x64748B).withAlphaComponent(0.65)
         pillBar.layer.cornerRadius = 10
         pillBar.layer.borderWidth = 1
@@ -126,13 +130,10 @@ final class WorkspaceViewController: UIViewController {
         pillBar.isUserInteractionEnabled = false
         pillBar.translatesAutoresizingMaskIntoConstraints = false
         pillButton.translatesAutoresizingMaskIntoConstraints = false
-        pillButton.accessibilityIdentifier = "workspace_menu"
-        pillButton.accessibilityLabel = "Workspace menu"
+        pillButton.accessibilityIdentifier = "workspace_pill"
+        pillButton.accessibilityLabel = "Open workspace bar"
         pillButton.addSubview(pillBar)
-        pillButton.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) { [weak self] action in
-            self?.handle(menuAction: action)
-        }
-        pillButton.showsMenuAsPrimaryAction = true
+        pillButton.addTarget(self, action: #selector(expandAppBar), for: .touchUpInside)
         view.addSubview(pillButton)
         NSLayoutConstraint.activate([
             pillButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -144,6 +145,34 @@ final class WorkspaceViewController: UIViewController {
             pillBar.widthAnchor.constraint(equalToConstant: 56),
             pillBar.heightAnchor.constraint(equalToConstant: 20)
         ])
+
+        // The bar covers the status bar and one 56 pt row under it, and floats over the card —
+        // Android's expanded app bar is an overlay too, so opening it never moves the card.
+        appBar.isHidden = true
+        appBar.translatesAutoresizingMaskIntoConstraints = false
+        appBar.onExit = { [weak self] in self?.exitWorkspace() }
+        appBar.onScan = { [weak self] in self?.scanWorkspaceCode() }
+        appBar.onNotifications = { [weak self] in self?.showWorkspaceNotifications() }
+        appBar.menuButton.menu = WorkspaceMenu.make(devChannel: AppEnvironment.shared.isDevChannel) {
+            [weak self] action in self?.handle(menuAction: action)
+        }
+        appBar.menuButton.showsMenuAsPrimaryAction = true
+        view.addSubview(appBar)
+        NSLayoutConstraint.activate([
+            appBar.topAnchor.constraint(equalTo: view.topAnchor),
+            appBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            appBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            appBar.bottomAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.topAnchor,
+                constant: WorkspaceAppBar.contentHeight
+            )
+        ])
+
+        // A tap on the card closes the bar, which is the Android rule: the bar stays open until
+        // the workspace screen or Exit is touched.
+        let collapseTap = UITapGestureRecognizer(target: self, action: #selector(cardTapped))
+        collapseTap.cancelsTouchesInView = false
+        scroll.addGestureRecognizer(collapseTap)
 
         // The card comes from the bundle, so it draws before the database is touched: a slow or
         // failing schema import must not leave the screen blank.
@@ -231,7 +260,9 @@ final class WorkspaceViewController: UIViewController {
         let renderer = CardRenderer(
             variables: variables,
             onAction: { [weak self] action in self?.dispatch(action) },
-            onInput: { [weak self] name, value in self?.setVariable(name, value) }
+            onInput: { [weak self] name, value in self?.setVariable(name, value) },
+            onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
+            freshVariables: { [weak self] in self?.liveVariables() ?? variables }
         )
         cardRenderer = renderer
 
@@ -430,6 +461,47 @@ final class WorkspaceViewController: UIViewController {
         }
     }
 
+    private func liveVariables() -> [String: String] {
+        session.renderer.defaultVariables
+            .merging(session.variableSnapshot()) { _, new in new }
+            .merging(cardVariables) { _, new in new }
+    }
+
+    /// A `date_input` tap: `date://pick` suspends on the host dialog and writes its `out`
+    /// variable, and only then does the block's `on_change` run — it formats the readable label
+    /// from the ISO the picker stored, so it must read the value that write left behind.
+    private func pickDate(_ url: String, onChange: JsonValue?) {
+        Task { [weak self] in
+            guard let self else { return }
+            _ = await self.session.handle(url: url, payload: nil)
+            if self.session.variableSnapshot()["user.date_status"] == "PICKED", let onChange {
+                await self.dispatchSequenced(onChange)
+            }
+            await MainActor.run { self.render() }
+        }
+    }
+
+    /// Runs a block's action list in order, each `@{…}` resolved against the variables the
+    /// previous action left behind (Android's `dispatchAllActions` semantics).
+    private func dispatchSequenced(_ value: JsonValue) async {
+        let list = value["actions"]?.arrayValue ?? value.arrayValue ?? [value]
+        for action in list where action.objectPairs != nil {
+            if let typed = action["typed"], typed.objectPairs != nil {
+                if typed["type"]?.stringOrNull == "set_variable",
+                   let name = typed["variable_name"]?.stringOrNull {
+                    let raw = typed["value"]?["value"] ?? typed["value"] ?? .null
+                    let resolved = DivExpression.resolvePayload(raw, variables: liveVariables())
+                    await MainActor.run { self.setVariable(name, resolved.contentOrNull ?? "") }
+                }
+                continue
+            }
+            guard let url = action["url"]?.stringOrNull else { continue }
+            let resolved = DivExpression.resolve(url, variables: liveVariables())
+            let payload = action["payload"].map { DivExpression.resolvePayload($0, variables: liveVariables()) }
+            _ = await session.handle(url: resolved, payload: payload)
+        }
+    }
+
     // MARK: - Sheets and diagnostics
 
     private func presentSheet(_ sheet: WorkspaceSheet) {
@@ -467,20 +539,128 @@ final class WorkspaceViewController: UIViewController {
             )
         case .reset: confirmResetWorkspace()
         case .files: openFiles()
-        case .notifications:
-            // Scoped to the open workspace: this is that workspace's feed, not the Hub's.
-            navigationController?.pushViewController(
-                NotificationsViewController(
-                    workspaceId: session.entry.id,
-                    workspaceTitle: session.entry.title
-                ),
-                animated: true
-            )
-        case .about:
-            present(UINavigationController(rootViewController: AboutViewController()), animated: true)
+        case .notifications: showWorkspaceNotifications()
+        case .about: showAbout()
         case .diagnostics: showDiagnostics()
-        case .exit: navigationController?.popToRootViewController(animated: true)
+        case .exit: exitWorkspace()
         }
+        collapseAppBar()
+    }
+
+    // MARK: - App bar
+
+    /// The pill opens the bar; the workspace menu lives behind the bar's overflow button, which is
+    /// what Android's `appbar_more_menu_button` does.
+    @objc private func expandAppBar() {
+        appBar.configure(
+            title: session.entry.title,
+            subtitle: session.entry.subtitle,
+            versionLabel: session.entry.versionLabel,
+            origin: session.entry.origin,
+            unread: workspaceUnread()
+        )
+        view.bringSubviewToFront(appBar)
+        appBar.isHidden = false
+        pillButton.isHidden = true
+        appBar.alpha = 0
+        UIView.animate(withDuration: 0.18) { self.appBar.alpha = 1 }
+        NSLog("ApexClient workspace: app bar opened %@", session.entry.id)
+    }
+
+    @objc private func cardTapped() {
+        guard !appBar.isHidden else { return }
+        collapseAppBar()
+    }
+
+    private func collapseAppBar() {
+        guard !appBar.isHidden else { return }
+        appBar.isHidden = true
+        pillButton.isHidden = false
+    }
+
+    /// The bell's badge is the workspace's own unread count, the same number the scoped feed shows.
+    private func workspaceUnread() -> Int {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let scoped = Engine.NotificationCenter.scoped(
+            NotificationSeed.demo(nowMillis: now),
+            workspaceId: session.entry.id
+        )
+        return Engine.NotificationCenter.unreadCount(scoped)
+    }
+
+    private func exitWorkspace() {
+        collapseAppBar()
+        navigationController?.popToRootViewController(animated: true)
+    }
+
+    /// The bar's QR button runs the app's one camera path (`liveScanSink`, the same sink the
+    /// `tools://scan` capability and the launcher use) and installs whatever the code names.
+    private func scanWorkspaceCode() {
+        guard let sink = NativeToolsSuite.liveScanSink else {
+            presentAlert(title: "Camera unavailable", message: "This device has no scanner host.")
+            return
+        }
+        collapseAppBar()
+        Task { @MainActor in
+            guard let result = await sink() else { return }
+            handleScannedCode(result.rawValue)
+        }
+    }
+
+    /// One classifier for every code shape (`WorkspaceQrResolver`, the engine's): a bundle link is
+    /// downloaded and installed, a workspace key is public and copied, and anything else says so
+    /// rather than failing silently.
+    private func handleScannedCode(_ raw: String) {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch WorkspaceQrResolver.resolve(text) {
+        case let .url(url, _):
+            guard let target = URL(string: url) else {
+                presentAlert(title: "Unreadable code", message: text)
+                return
+            }
+            let before = Set(AppEnvironment.shared.entries.map(\.id))
+            WorkspaceInstaller.download(target, filesDir: AppEnvironment.shared.filesDir) { [weak self] message in
+                guard let self else { return }
+                self.presentAlert(title: "Install workspace", message: message)
+                AppEnvironment.shared.reload()
+                let added = AppEnvironment.shared.entries.contains { !before.contains($0.id) }
+                if added { self.exitWorkspace() }
+            }
+        case let .workspaceKey(key):
+            UIPasteboard.general.string = key
+            presentAlert(
+                title: "Workspace key",
+                message: "Copied \(key). A signed bundle installs from the Hub's scan button or this workspace's Share tab."
+            )
+        case .pairing:
+            presentAlert(
+                title: "Desktop pairing code",
+                message: "Open the Hub and use its scan button to connect the desktop to this device."
+            )
+        case .peerShare:
+            presentAlert(
+                title: "Peer share code",
+                message: "Open the Hub and use its scan button to receive the workspace from the sending device."
+            )
+        case .unknown:
+            UIPasteboard.general.string = text
+            presentAlert(title: "Scanned a code", message: "Copied \(text) to the clipboard.")
+        }
+    }
+
+    private func showWorkspaceNotifications() {
+        collapseAppBar()
+        let controller = NotificationsViewController(
+            workspaceId: session.entry.id,
+            workspaceTitle: session.entry.title,
+            showsClose: true
+        )
+        present(UINavigationController(rootViewController: controller), animated: true)
+    }
+
+    private func showAbout() {
+        // `AboutViewController` carries its own Done button, so it needs no host chrome.
+        present(UINavigationController(rootViewController: AboutViewController()), animated: true)
     }
 
     private func presentSettings() {
@@ -538,14 +718,18 @@ final class WorkspaceViewController: UIViewController {
         }
     }
 
+    /// Files is a modal on Android (`ActiveHostOverlay.FILES` in a bottom sheet), and pushing it
+    /// under this controller's hidden navigation bar left a blank screen with no way back.
     private func openFiles() {
         let sandbox = AppEnvironment.shared.filesDir
             .appendingPathComponent(WorkspaceRepository.IMPORT_ROOT, isDirectory: true)
             .appendingPathComponent(session.entry.id, isDirectory: true)
-        navigationController?.pushViewController(
-            FilesViewController(directory: sandbox.path, workspaceId: session.entry.id),
-            animated: true
+        let controller = FilesViewController(
+            directory: sandbox.path,
+            workspaceId: session.entry.id,
+            showsClose: true
         )
+        present(UINavigationController(rootViewController: controller), animated: true)
     }
 
     private func adopt(_ updated: WorkspaceSession) {
@@ -652,10 +836,13 @@ final class WorkspaceViewController: UIViewController {
             "Workspace key: \(entry.workspaceKey.isEmpty ? "—" : entry.workspaceKey)",
             "Capabilities: \(entry.capabilities.sorted().joined(separator: ", "))"
         ].joined(separator: "\n")
-        let alert = UIAlertController(title: "Developer diagnostics", message: message, preferredStyle: .actionSheet)
+        let alert = UIAlertController(title: "Developer diagnostics", message: message, preferredStyle: .alert)
+        alert.view.accessibilityIdentifier = "developer_diagnostics_sheet"
         alert.addAction(UIAlertAction(title: "Close", style: .cancel))
+        // The bar's overflow button owns the menu, so it is the anchor an iPad popover needs.
         if let popover = alert.popoverPresentationController {
-            popover.barButtonItem = navigationItem.rightBarButtonItem
+            popover.sourceView = appBar.menuButton
+            popover.sourceRect = appBar.menuButton.bounds
         }
         present(alert, animated: true)
     }
@@ -690,7 +877,9 @@ final class SheetViewController: UIViewController {
         let renderer = CardRenderer(
             variables: variables,
             onAction: { [weak self] action in self?.dispatch(action) },
-            onInput: { [weak self] name, value in self?.setVariable(name, value) }
+            onInput: { [weak self] name, value in self?.setVariable(name, value) },
+            onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
+            freshVariables: { [weak self] in self?.liveVariables() ?? variables }
         )
         self.cardRenderer = renderer
         let div = sheet.document["card"]?["states"]?.arrayValue?.first?["div"] ?? .object([])
@@ -726,6 +915,44 @@ final class SheetViewController: UIViewController {
     private func setVariable(_ name: String, _ value: String) {
         if WorkspaceVariableScope.isValid(name) {
             session.state.pushUpdate(name: name, value: .str(value))
+        }
+    }
+
+    private func liveVariables() -> [String: String] {
+        session.variableSnapshot().merging(cardVariables) { _, new in new }
+    }
+
+    private func pickDate(_ url: String, onChange: JsonValue?) {
+        Task { [weak self] in
+            guard let self else { return }
+            _ = await self.session.handle(url: url, payload: nil)
+            guard self.session.variableSnapshot()["user.date_status"] == "PICKED",
+                  let onChange,
+                  let renderer = self.cardRenderer
+            else { return }
+            // The sheet's own body is not re-rendered by the pick, so the chain runs here.
+            await self.dispatchSequenced(onChange, renderer: renderer)
+        }
+    }
+
+    private func dispatchSequenced(_ value: JsonValue, renderer: CardRenderer) async {
+        let list = value["actions"]?.arrayValue ?? value.arrayValue ?? [value]
+        for action in list where action.objectPairs != nil {
+            if let typed = action["typed"], typed.objectPairs != nil {
+                if typed["type"]?.stringOrNull == "set_variable",
+                   let name = typed["variable_name"]?.stringOrNull {
+                    let raw = typed["value"]?["value"] ?? typed["value"] ?? .null
+                    let resolved = DivExpression.resolvePayload(raw, variables: renderer.liveVariables())
+                    await MainActor.run { self.setVariable(name, resolved.contentOrNull ?? "") }
+                }
+                continue
+            }
+            guard let url = action["url"]?.stringOrNull else { continue }
+            let resolved = DivExpression.resolve(url, variables: renderer.liveVariables())
+            let payload = action["payload"].map {
+                DivExpression.resolvePayload($0, variables: renderer.liveVariables())
+            }
+            _ = await self.session.handle(url: resolved, payload: payload)
         }
     }
 }

@@ -92,6 +92,9 @@ enum IconSymbols {
         "info": "info.circle.fill",
         "arrow_back": "chevron.left",
         "arrow_forward": "chevron.right",
+        // The catalog's own navigation glyph; the motorbike cards reference it directly.
+        "chevron_right": "chevron.right",
+        "chevron_left": "chevron.left",
         "refresh": "arrow.clockwise",
         "share": "square.and.arrow.up",
         "sync": "arrow.triangle.2.circlepath",

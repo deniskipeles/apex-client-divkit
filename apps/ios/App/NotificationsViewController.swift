@@ -16,6 +16,8 @@ final class NotificationsViewController: UITableViewController {
     private let nowMillis: Int64
     private let workspaceId: String?
     private let workspaceTitle: String?
+    /// Set when the workspace menu presents this feed, so the modal has a way out.
+    private let showsClose: Bool
 
     /// Fired whenever the unread count changes, so the Hub tab can badge itself.
     var onUnreadChange: ((Int) -> Void)?
@@ -24,11 +26,13 @@ final class NotificationsViewController: UITableViewController {
         notifications: [WorkspaceNotification]? = nil,
         nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
         workspaceId: String? = nil,
-        workspaceTitle: String? = nil
+        workspaceTitle: String? = nil,
+        showsClose: Bool = false
     ) {
         self.nowMillis = nowMillis
         self.workspaceId = workspaceId
         self.workspaceTitle = workspaceTitle
+        self.showsClose = showsClose
         self.notifications = Engine.NotificationCenter.scoped(
             notifications ?? NotificationSeed.demo(nowMillis: nowMillis),
             workspaceId: workspaceId
@@ -44,12 +48,15 @@ final class NotificationsViewController: UITableViewController {
         title = workspaceTitle.map { "\($0) notifications" } ?? "Notifications"
         tableView.accessibilityIdentifier = "notifications_table"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "notification")
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: "Mark all read",
-            style: .plain,
-            target: self,
-            action: #selector(markAllRead)
-        )
+        var items: [UIBarButtonItem] = [
+            UIBarButtonItem(title: "Mark all read", style: .plain, target: self, action: #selector(markAllRead))
+        ]
+        if showsClose {
+            let close = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(dismissSelf))
+            close.accessibilityLabel = "Close"
+            items.append(close)
+        }
+        navigationItem.rightBarButtonItems = items
         updateEmptyState()
         publishUnread()
     }
@@ -67,6 +74,10 @@ final class NotificationsViewController: UITableViewController {
         let rows = groups[indexPath.section].notifications
         guard indexPath.row < rows.count else { return nil }
         return rows[indexPath.row]
+    }
+
+    @objc private func dismissSelf() {
+        dismiss(animated: true)
     }
 
     private func publishUnread() {
