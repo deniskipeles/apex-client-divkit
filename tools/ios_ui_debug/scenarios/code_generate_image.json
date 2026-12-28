@@ -1,0 +1,23 @@
+{
+  "name": "code-generate-image",
+  "app": "io.apexkit.client.terminal",
+  "about": "The acme-pos Barcode / QR card draws the symbol it just generated. `tools://code-generate/generate` only answers a `uri` when a platform writer installed `CodeGenerateTool.imageSink`, and the card's image node is only drawn when the loader can read that `file://` path — both were missing, so the button reported SUCCESS and the screen stayed empty.",
+  "steps": [
+    { "action": "launch", "settle": 4 },
+    { "action": "wait", "id": "launcher_table", "timeout": 90 },
+    { "action": "scroll_to", "contains": "Apex POS Terminal", "settle": 1 },
+    { "action": "tap", "contains": "Apex POS Terminal", "settle": 8 },
+    { "action": "wait", "id": "workspace_pill", "timeout": 90 },
+    { "action": "scroll_to", "contains": "Barcode / QR", "settle": 1 },
+    { "action": "tap", "contains": "Barcode / QR", "settle": 5 },
+    { "action": "scroll_to", "contains": "Generate Table QR", "settle": 1 },
+    { "action": "screenshot" },
+    { "action": "tap", "contains": "Generate Table QR", "settle": 5 },
+    { "action": "wait", "id": "card_image", "timeout": 30 },
+    { "action": "screenshot" },
+    { "action": "scroll_to", "contains": "Receipt Barcode", "settle": 1 },
+    { "action": "tap", "contains": "Receipt Barcode", "settle": 5 },
+    { "action": "assert", "id": "card_image" },
+    { "action": "screenshot" }
+  ]
+}

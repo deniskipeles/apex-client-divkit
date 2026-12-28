@@ -1,0 +1,72 @@
+{
+  "name": "owner-z-report",
+  "app": "io.apexkit.client.terminal",
+  "about": "The APEX Owner Sales tab's Z-Report sheet shows the QR it generated. The button packs the receipt into chunks, runs `tools://code-generate/generate` per chunk into `owner.z_qr_N`, then opens a `bottom_sheet` that draws `owner.z_qr_N` \u2014 so the sheet is the check that the writer, the loader and the sheet's own redraw all work together.",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 4
+    },
+    {
+      "action": "wait",
+      "id": "launcher_table",
+      "timeout": 90
+    },
+    {
+      "action": "scroll_to",
+      "contains": "APEX Owner",
+      "settle": 1
+    },
+    {
+      "action": "tap",
+      "contains": "APEX Owner",
+      "settle": 8
+    },
+    {
+      "action": "wait",
+      "id": "workspace_pill",
+      "timeout": 90
+    },
+    {
+      "action": "scroll_to",
+      "contains": "Sales",
+      "settle": 1
+    },
+    {
+      "action": "tap",
+      "contains": "Sales",
+      "settle": 5
+    },
+    {
+      "action": "scroll_to",
+      "contains": "#RCP-1001",
+      "settle": 1
+    },
+    {
+      "action": "screenshot"
+    },
+    {
+      "action": "tap",
+      "contains": "#RCP-1001",
+      "settle": 4
+    },
+    {
+      "action": "scroll_to",
+      "contains": "Z-Report (Transfer QR)",
+      "settle": 1
+    },
+    {
+      "action": "tap",
+      "contains": "Z-Report (Transfer QR)",
+      "settle": 8
+    },
+    {
+      "action": "wait",
+      "id": "card_image",
+      "timeout": 40
+    },
+    {
+      "action": "screenshot"
+    }
+  ]
+}
