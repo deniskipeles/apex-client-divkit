@@ -246,7 +246,10 @@ jobs:
         run: |
           curl -fsS --max-time 20 "http://127.0.0.1:$PREVIEW_PORT/live/shot.png" \
             -o apps/android/build/ui-live/final.png || true
-          adb logcat -d -b crash -t 4000 > apps/android/build/ui-live/crash.log 2>/dev/null || true
+          # `adb` blocks forever when the emulator died mid-run, which would hold the job to its
+          # 150-minute timeout on the one step that exists to collect evidence.
+          timeout 45 adb logcat -d -b crash -t 4000 > apps/android/build/ui-live/crash.log 2>/dev/null || true
+          timeout 30 adb shell getprop sys.boot_completed > apps/android/build/ui-live/boot.txt 2>&1 || true
 
       - name: Upload the run's frames and logs
         if: always()
