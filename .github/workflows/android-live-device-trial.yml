@@ -136,7 +136,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
             libpulse0 libx11-6 libxcomposite1 libxcursor1 libxi6 libxtst6 libgl1 libnss3 \
-            libxrandr2 libxdamage1 libgbm1 libasound2
+            libxrandr2 libxdamage1 libgbm1
+          # `libasound2` is a virtual package on 24.04 (it resolves to the t64 build).
+          sudo apt-get install -y --no-install-recommends libasound2t64 \
+            || sudo apt-get install -y --no-install-recommends libasound2
 
       - name: Boot the emulator
         run: |
