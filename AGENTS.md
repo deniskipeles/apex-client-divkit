@@ -1781,6 +1781,19 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   `.github/workflows/ios-live-device.yml` (dispatch only) builds the dev app, starts the portal,
   serves `/live` and opens a Cloudflare quick tunnel to it, because a hosted macOS runner has no
   inbound network: the public URL from the job summary is what a browser can click.
+- **A live emulator on a runner costs four fixed rounds.** `android-live-device.yml` boots the
+  guest by hand (the `reactivecircus` action tears it down when its `script` returns), and each of
+  these failed silently the first time: `avdmanager` writes the AVD under `ANDROID_SDK_HOME` while
+  the emulator searches `ANDROID_AVD_HOME` first, so both must share one value
+  (`ANDROID_AVD_HOME: /tmp/avd`, a literal — `runner.*` is not allowed in a job-level `env:`);
+  `adb wait-for-device` blocks for its whole window when the emulator died, and `set -e` then
+  kills the step before `emulator.log` is printed, so watch the pid instead; the AVD defaults to
+  two cores, which ANRs the launcher under swiftshader until the frame is "Pixel Launcher isn't
+  responding", so pass `-cores 4 -memory 4096` and verify `mCurrentFocus` names the package before
+  serving; and a quick tunnel is now regional (`<name>.z1.trycloudflare.com`), so a one-label
+  `https://[a-z0-9-]+\.trycloudflare\.com` regex reads a live tunnel as "no URL yet". Run
+  `actionlint` on a workflow before pushing: an invalid file creates a run with no jobs, which
+  looks like a mysterious instant failure.
 - **Live-device panes need the workflow on the default branch — and must not discover through
   `gh run list --workflow`.** GitHub only dispatches a workflow registered on the default branch,
   so a brand-new `android-live-device.yml` on a feature branch answers `404 … not found on the
