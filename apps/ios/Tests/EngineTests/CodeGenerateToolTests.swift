@@ -118,4 +118,44 @@ final class CodeGenerateToolTests: XCTestCase {
         XCTAssertEqual(rows.first?.count, 95)
         XCTAssertTrue((rows.first ?? "").allSatisfy { $0 == "0" || $0 == "1" })
     }
+
+    /// Without a writer the tool still reports the matrix and no `uri`, which is why a card that
+    /// binds `image_url` to `uri` stayed blank on a build that installed no sink.
+    func testASymbolWithNoWriterReportsNoImage() async {
+        let previous = CodeGenerateTool.imageSink
+        CodeGenerateTool.imageSink = nil
+        defer { CodeGenerateTool.imageSink = previous }
+        let data = await generate(["content": "978020163361", "format": "EAN_13"])
+        XCTAssertEqual(data?["image_written"] as? Bool, false)
+        XCTAssertEqual(data?["uri"] as? String, "")
+        XCTAssertNotNil(matrix(data))
+    }
+
+    /// The Z-report names `receipt/<id>/qr_0.png`, so the writer has to receive both.
+    func testTheWriterReceivesSubdirAndFilename() async {
+        let previous = CodeGenerateTool.imageSink
+        var seen: (subdir: String?, filename: String?) = (nil, nil)
+        CodeGenerateTool.imageSink = { tenantId, codeId, symbol, _, _, subdir, filename in
+            seen = (subdir, filename)
+            return CodeGenerateTool.PersistedImage(
+                path: "/tmp/\(tenantId)/\(codeId).png",
+                uri: "file:///tmp/\(tenantId)/\(codeId).png",
+                width: symbol.width,
+                height: symbol.height,
+                bytes: 12,
+                base64: nil
+            )
+        }
+        defer { CodeGenerateTool.imageSink = previous }
+        let data = await generate([
+            "content": "978020163361",
+            "format": "EAN_13",
+            "subdir": "receipt/#RCP-10",
+            "filename": "qr_0.png"
+        ])
+        XCTAssertEqual(data?["image_written"] as? Bool, true)
+        XCTAssertEqual(seen.subdir, "receipt/#RCP-10")
+        XCTAssertEqual(seen.filename, "qr_0.png")
+        XCTAssertTrue((data?["uri"] as? String ?? "").hasPrefix("file://"))
+    }
 }

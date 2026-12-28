@@ -49,7 +49,15 @@ public final class CodeGenerateTool: ToolHandler {
     /// Writes a symbol to the workspace media folder. Installed by the iOS host; nil on a build
     /// with no image writer (Linux `swift test`), where the matrix is still returned.
     public nonisolated(unsafe) static var imageSink:
-        ((_ tenantId: String, _ codeId: String, _ symbol: Symbol, _ foreground: String, _ background: String) -> PersistedImage?)?
+        ((
+            _ tenantId: String,
+            _ codeId: String,
+            _ symbol: Symbol,
+            _ foreground: String,
+            _ background: String,
+            _ subdir: String?,
+            _ filename: String?
+        ) -> PersistedImage?)?
 
     /// Canonical symbology name for an author-supplied label (`qr`, `ean13`, `DataMatrix`, …).
     public static func resolveFormat(_ raw: String?) -> String { CodeGenerate.resolveFormat(raw) }
@@ -93,7 +101,9 @@ public final class CodeGenerateTool: ToolHandler {
             String(codeId),
             symbol,
             args["fg_color"] ?? args["foreground"] ?? "#000000",
-            args["bg_color"] ?? args["background"] ?? "#FFFFFF"
+            args["bg_color"] ?? args["background"] ?? "#FFFFFF",
+            args["subdir"],
+            args["filename"]
         )
 
         var data: [String: Any?] = [

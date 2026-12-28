@@ -519,8 +519,15 @@ final class CardRenderer: NSObject {
                 color: point["color"]?.stringOrNull.map { UIColor.fromCard($0, fallback: UIColor(rgb: 0x0284C7)) }
             )
         }
+        // The engine sends the block's own `height`; honouring it keeps a 210pt chart from
+        // shrinking to the default and keeps a chart inside a row measurable.
+        let height = node["height"]?["value"]?.doubleOrNull
+            ?? props["height"]?.doubleOrNull
+            ?? 180
+        chart.preferredHeight = CGFloat(height)
         chart.accessibilityIdentifier = "sdui_chart"
         chart.accessibilityLabel = summarize(chart.points)
+        chart.accessibilityValue = chart.points.isEmpty ? "no data" : "\(chart.points.count) points"
         return chart
     }
 
@@ -623,18 +630,19 @@ final class CardRenderer: NSObject {
             variables: variables
         )
         let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
-        // The URL is checked first: `IconSymbols` answers a neutral dot for any name it cannot
-        // resolve, so asking it first turned every remote photo into a grey circle.
-        if let url = URL(string: reference),
-           url.scheme == "http" || url.scheme == "https" || url.scheme == "file" {
+        // A generated symbol arrives as `data:image/png;base64,…` on Android and a `file://` path
+        // from the iOS writer, so both are images before an icon name is considered. The URL is
+        // checked first: `IconSymbols` answers a neutral dot for any name it cannot resolve, so
+        // asking it first turned every remote photo into a grey circle.
+        if isImageReference(reference) {
             let view = UIImageView()
-            view.contentMode = .scaleAspectFill
+            view.contentMode = .scaleAspectFit
             view.clipsToBounds = true
             view.backgroundColor = cardColor(
                 node["placeholder_color"]?.stringOrNull,
                 fallback: Palette.canvasOnSurfaceVariant.withAlphaComponent(0.2)
             )
-            CardImageLoader.shared.load(url) { [weak view] image in
+            CardImageLoader.shared.load(reference) { [weak view] image in
                 guard let view, let image else { return }
                 view.image = image
             }
@@ -651,6 +659,18 @@ final class CardRenderer: NSObject {
             return decorate(view, node)
         }
         return decorate(UIView(), node)
+    }
+
+    /// True for anything the image loader can decode: http(s), a `file://` path, a bare absolute
+    /// path, or an inline `data:` URI.
+    private func isImageReference(_ reference: String) -> Bool {
+        guard !reference.isEmpty else { return false }
+        if reference.hasPrefix("data:") { return true }
+        if reference.hasPrefix("/") { return true }
+        if let url = URL(string: reference), let scheme = url.scheme {
+            return scheme == "http" || scheme == "https" || scheme == "file"
+        }
+        return false
     }
 
     private func inputNode(_ node: JsonValue) -> UIView {
@@ -969,11 +989,38 @@ private final class SearchSubmit: NSObject {
 /// Card images come from the workspace's media URLs; one cache keeps a scrolled row instant.
 final class CardImageLoader {
     static let shared = CardImageLoader()
-    private let cache = NSCache<NSURL, UIImage>()
+    private let cache = NSCache<NSString, UIImage>()
 
-    func load(_ url: URL, completion: @escaping (UIImage?) -> Void) {
-        if let cached = cache.object(forKey: url as NSURL) {
+    /// `URLSession` refuses a `file:` URL and cannot read a `data:` URI, so the three sources are
+    /// dispatched explicitly. Reading a local file through the session is what left a generated
+    /// QR — written beside the workspace by `CodeImageHost` — invisible on the card.
+    func load(_ reference: String, completion: @escaping (UIImage?) -> Void) {
+        let key = reference as NSString
+        if let cached = cache.object(forKey: key) {
             completion(cached)
+            return
+        }
+        if reference.hasPrefix("data:") {
+            guard let image = Self.decodeInline(reference) else {
+                completion(nil)
+                return
+            }
+            cache.setObject(image, forKey: key)
+            completion(image)
+            return
+        }
+        if let url = URL(string: reference), url.isFileURL || reference.hasPrefix("/") {
+            let path = reference.hasPrefix("/") ? reference : url.path
+            guard let image = UIImage(contentsOfFile: path) else {
+                completion(nil)
+                return
+            }
+            cache.setObject(image, forKey: key)
+            completion(image)
+            return
+        }
+        guard let url = URL(string: reference) else {
+            completion(nil)
             return
         }
         URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
@@ -981,8 +1028,21 @@ final class CardImageLoader {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
-            self?.cache.setObject(image, forKey: url as NSURL)
+            self?.cache.setObject(image, forKey: key)
             DispatchQueue.main.async { completion(image) }
         }.resume()
+    }
+
+    /// `data:image/png;base64,…` — the shape Android's `code-generate` reports.
+    static func decodeInline(_ reference: String) -> UIImage? {
+        guard let comma = reference.firstIndex(of: ",") else { return nil }
+        let header = reference[reference.startIndex..<comma].lowercased()
+        let payload = String(reference[reference.index(after: comma)...])
+        if header.contains("base64") {
+            guard let data = Data(base64Encoded: payload) else { return nil }
+            return UIImage(data: data)
+        }
+        guard let data = payload.removingPercentEncoding.flatMap({ Data($0.utf8) }) else { return nil }
+        return UIImage(data: data)
     }
 }

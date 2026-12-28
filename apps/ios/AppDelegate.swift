@@ -16,6 +16,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         CameraHost.install()
         ImagePipelineHost.install()
         DatePickSheet.install()
+        CodeImageHost.install()
         return true
     }
 
