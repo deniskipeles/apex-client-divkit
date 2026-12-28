@@ -29,6 +29,9 @@ final class WorkspaceViewController: UIViewController {
     private var pushedCard: String?
     private var cardVariables: [String: String] = [:]
     private var body: UIView?
+    /// Which card the scroll view is showing, so a switch starts at the top instead of keeping
+    /// the previous card's offset (a pushed tool card opened halfway down the page).
+    private var renderedKey: String?
     /// Kept for the lifetime of `body`: its tap and input targets are held weakly.
     private var cardRenderer: CardRenderer?
     private var lastSheetId: String?
@@ -314,6 +317,11 @@ final class WorkspaceViewController: UIViewController {
         view.setNeedsLayout()
         view.layoutIfNeeded()
         layoutCard()
+        let key = pushedCard ?? pageId
+        if key != renderedKey {
+            renderedKey = key
+            scroll.setContentOffset(.zero, animated: false)
+        }
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         let measured = card.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         NSLog(
@@ -343,10 +351,24 @@ final class WorkspaceViewController: UIViewController {
 
     // MARK: - Actions
 
+    /// Actions from one tap must run in order and be awaited one after another: a card packs a
+    /// receipt, generates a QR into a variable and only then opens the sheet that draws it. Each
+    /// action used to start its own task, so the open landed first and the sheet showed the
+    /// values from before the tap ("Order #", no QR).
+    private var actionTail: Task<Void, Never>?
+
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let previous = actionTail
+        actionTail = Task { @MainActor in
+            _ = await previous?.value
+            await work()
+        }
+    }
+
     private func dispatch(_ action: CardAction) {
         NSLog("ApexClient workspace: action %@", action.url.isEmpty ? "(typed)" : action.url)
         if let typed = action.typed {
-            handleTyped(typed)
+            enqueue { self.handleTyped(typed) }
             return
         }
         let url = action.url
@@ -354,18 +376,17 @@ final class WorkspaceViewController: UIViewController {
 
         if url.hasPrefix("app://noop") { return }
         if url.hasPrefix("div-action://set_variable") {
-            handleSetVariable(url: url)
+            enqueue { self.handleSetVariable(url: url) }
             return
         }
         if url.hasPrefix("nav://") {
-            handleNavigation(url)
+            enqueue { self.handleNavigation(url) }
             return
         }
 
-        Task { [weak self] in
-            guard let self else { return }
+        enqueue {
             _ = await self.session.handle(url: url, payload: action.payload)
-            await MainActor.run { self.render() }
+            self.render()
         }
     }
 
@@ -936,25 +957,36 @@ final class SheetViewController: UIViewController {
         dismiss(animated: true)
     }
 
+    private var actionTail: Task<Void, Never>?
+
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let previous = actionTail
+        actionTail = Task { @MainActor in
+            _ = await previous?.value
+            await work()
+        }
+    }
+
     private func dispatch(_ action: CardAction) {
         for dismiss in sheet.dismissActions where dismiss["url"]?.stringOrNull == action.url {
             close()
             return
         }
         if let typed = action.typed {
-            if typed["type"]?.stringOrNull == "set_variable",
-               let name = typed["variable_name"]?.stringOrNull {
-                let raw = typed["value"]?["value"] ?? typed["value"] ?? .null
-                let resolved = DivExpression.resolvePayload(raw, variables: liveVariables()).contentOrNull ?? ""
-                setVariable(name, resolved)
+            enqueue {
+                if typed["type"]?.stringOrNull == "set_variable",
+                   let name = typed["variable_name"]?.stringOrNull {
+                    let raw = typed["value"]?["value"] ?? typed["value"] ?? .null
+                    let resolved = DivExpression.resolvePayload(raw, variables: self.liveVariables()).contentOrNull ?? ""
+                    self.setVariable(name, resolved)
+                }
+                self.refresh()
             }
-            refresh()
             return
         }
-        Task { [weak self] in
-            guard let self else { return }
+        enqueue {
             _ = await self.session.handle(url: action.url, payload: action.payload)
-            await MainActor.run { self.refresh() }
+            self.refresh()
         }
     }
 

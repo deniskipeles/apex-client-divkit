@@ -827,14 +827,11 @@ final class CardRenderer: NSObject {
     }
 
     private func dispatch(_ action: JsonValue) {
+        // A typed `set_variable` is a card action, not a text edit: it has to travel the same
+        // path as every other action so the host writes it *and* redraws. Routing it to
+        // `onInput` wrote the variable and drew nothing, which is why the Kinyozi walk-in panel's
+        // Cancel button left the panel on screen.
         if let typed = action["typed"], typed.objectPairs != nil {
-            if typed["type"]?.stringOrNull == "set_variable",
-               let name = typed["variable_name"]?.stringOrNull {
-                let value = typed["value"]?["value"] ?? typed["value"] ?? .null
-                let resolved = DivExpression.resolvePayload(value, variables: variables)
-                onInput(name, resolved.contentOrNull ?? "")
-                return
-            }
             onAction(CardAction(url: "", payload: nil, logID: action["log_id"]?.stringOrNull, typed: typed))
             return
         }
