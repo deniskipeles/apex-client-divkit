@@ -264,9 +264,15 @@ jobs:
           /tmp/cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
             > apps/android/build/ui-live/tunnel.log 2>&1 &
           url=''
-          for i in $(seq 1 60); do
+          # The banner lands after cloudflared's own connectivity pre-checks, which on a runner
+          # already busy with an emulator can take minutes. Five is cheap; two is a false alarm.
+          for i in $(seq 1 150); do
             url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' apps/android/build/ui-live/tunnel.log | head -n1 || true)
             [ -n "$url" ] && break
+            if [ $((i % 15)) -eq 0 ]; then
+              echo "waiting for the tunnel URL (${i}x2s)"
+              tail -n 3 apps/android/build/ui-live/tunnel.log || true
+            fi
             sleep 2
           done
           printf '%s\n' "$url" > apps/android/build/ui-live/live-url.txt
@@ -284,7 +290,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$url" ]; then
             echo "::error::cloudflared printed no tunnel URL; see tunnel.log."
-            tail -n 60 apps/android/build/ui-live/tunnel.log || true
+            cat apps/android/build/ui-live/tunnel.log || true
             exit 1
           fi
 
