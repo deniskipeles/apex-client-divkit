@@ -1781,6 +1781,14 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   `.github/workflows/ios-live-device.yml` (dispatch only) builds the dev app, starts the portal,
   serves `/live` and opens a Cloudflare quick tunnel to it, because a hosted macOS runner has no
   inbound network: the public URL from the job summary is what a browser can click.
+- **Live-device panes need the workflow on the default branch — and must not discover through
+  `gh run list --workflow`.** GitHub only dispatches a workflow registered on the default branch,
+  so a brand-new `android-live-device.yml` on a feature branch answers `404 … not found on the
+  default branch` on Restart; `tools/ui_parity/remote.py` turns that into the instruction instead
+  of a raw error. Discovery goes through `gh api repos/<slug>/actions/runs` and filters each
+  run's `path`, which finds a branch-only session (`--remote-ref`), where `gh run list
+  --workflow <file>` would 404. A run that ended without a tunnel reads as `failed` with its
+  conclusion and a link, never as `idle` — "booting … idle" is the shape of a silent failure.
 - **Text-only APK debugging.** Use `tools/android_ui_debug` and
   `docs/testing/android-apk-debugging.md`. The harness drives the real APK through
   `adb` + `uiautomator dump`, parses the XML tree, taps bounds centers, polls async

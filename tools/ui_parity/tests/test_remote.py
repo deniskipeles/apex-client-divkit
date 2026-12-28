@@ -28,25 +28,40 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
 class FakeGh:
-    """`gh` as a call log: run list, cancel and dispatch answers are canned."""
+    """`gh` as a call log: the runs API, cancel and dispatch answers are canned.
 
-    def __init__(self, runs=None, error: Exception | None = None) -> None:
+    Discovery goes through `gh api repos/<slug>/actions/runs`, not `gh run list --workflow`,
+    because the latter resolves the file against the default branch and 404s for a workflow
+    that only exists on a feature branch.
+    """
+
+    def __init__(self, runs=None, error: Exception | None = None, dispatch_error: Exception | None = None) -> None:
         self.calls: list[tuple[str, ...]] = []
         self.runs = runs or []
         self.error = error
+        self.dispatch_error = dispatch_error
 
     def __call__(self, *args: str, **kwargs) -> str:
         self.calls.append(tuple(args))
         if self.error is not None:
             raise self.error
-        if args[:2] == ("run", "list"):
-            return json.dumps(self.runs)
-        if args[:2] in (("run", "cancel"), ("workflow", "run")):
+        if args[:1] == ("api",):
+            return json.dumps({"total_count": len(self.runs), "workflow_runs": self.runs})
+        if args[:2] == ("repo", "view"):
+            return "deniskipeles/apex-client-divkit"
+        if args[:2] == ("run", "cancel"):
+            return ""
+        if args[:2] == ("workflow", "run"):
+            if self.dispatch_error is not None:
+                raise self.dispatch_error
             return ""
         raise AssertionError(f"unexpected gh call: {args}")
 
     def calls_matching(self, *prefix: str) -> list[tuple[str, ...]]:
         return [call for call in self.calls if call[: len(prefix)] == prefix]
+
+    def api_queries(self) -> list[str]:
+        return [call[1] for call in self.calls if call[:1] == ("api",)]
 
 
 def downloader_for(urls: dict[int, str], errors: dict[int, str] | None = None):
@@ -63,13 +78,18 @@ def downloader_for(urls: dict[int, str], errors: dict[int, str] | None = None):
     return download
 
 
-def in_progress(run_id: int = 42) -> dict:
+WORKFLOW_PATH = ".github/workflows/ios-live-device.yml"
+
+
+def in_progress(run_id: int = 42, workflow: str = "ios") -> dict:
+    """One entry of the runs API's `workflow_runs`, which is what `_discover` reads."""
     return {
-        "databaseId": run_id,
+        "id": run_id,
         "status": "in_progress",
         "conclusion": "",
-        "createdAt": "2026-12-28T00:00:00Z",
-        "headBranch": "main",
+        "created_at": "2026-12-28T00:00:00Z",
+        "path": f".github/workflows/{workflow}-live-device.yml",
+        "html_url": f"https://github.com/o/r/actions/runs/{run_id}",
     }
 
 
@@ -84,10 +104,10 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(session.state, "live")
         self.assertEqual(session.url, "https://brave-fox-12.trycloudflare.com")
         self.assertEqual(session.run_id, 42)
-        self.assertEqual(gh.calls_matching("run", "list")[0][3], "ios-live-device.yml")
+        self.assertEqual(gh.api_queries(), ["repos/deniskipeles/apex-client-divkit/actions/runs?per_page=50"])
 
     def test_a_published_tunnel_is_cached_for_its_run(self):
-        gh = FakeGh(runs=[in_progress()])
+        gh = FakeGh(runs=[in_progress(workflow="android")])
         downloads = []
 
         def download(run_id: int, artifact: str, target: Path) -> None:
@@ -141,6 +161,31 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(session.state, "error")
         self.assertIn("not authenticated", session.detail)
 
+    def test_only_this_workflows_runs_are_considered(self):
+        # The runs API answers every workflow in the repo; another one's in-progress run must
+        # not be mistaken for this side's session.
+        gh = FakeGh(runs=[in_progress(9, workflow="android"), in_progress(8)])
+        session = parity_remote.RemoteSessions(
+            runner=gh, downloader=downloader_for({8: "https://mine.trycloudflare.com"})
+        ).status("ios")
+        self.assertEqual(session.run_id, 8)
+        self.assertEqual(session.url, "https://mine.trycloudflare.com")
+
+    def test_a_failed_run_is_named_instead_of_reading_as_idle(self):
+        # This is the state that read as "booting" then silently "idle": the run ended and its
+        # tunnel never appeared, so the pane has to say why and link the run.
+        failed = {**in_progress(5), "status": "completed", "conclusion": "failure"}
+        session = parity_remote.RemoteSessions(runner=FakeGh(runs=[failed])).status("ios")
+        self.assertEqual(session.state, "failed")
+        self.assertEqual(session.conclusion, "failure")
+        self.assertEqual(session.run_url, "https://github.com/o/r/actions/runs/5")
+        self.assertIn("failure", parity_remote.RemoteLive.why(session))
+
+    def test_a_branch_session_is_discoverable_before_it_is_merged(self):
+        gh = FakeGh(runs=[in_progress(4)])
+        parity_remote.RemoteSessions(runner=gh, downloader=downloader_for({}), ref="feature").status("ios")
+        self.assertIn("&branch=feature", gh.api_queries()[0])
+
     def test_the_artifact_name_is_the_workflows(self):
         self.assertEqual(parity_remote.URL_ARTIFACT["ios"], "ios-live-url")
         self.assertEqual(parity_remote.URL_ARTIFACT["android"], "android-live-url")
@@ -171,6 +216,27 @@ class CommandTests(unittest.TestCase):
             gh.calls_matching("workflow", "run"),
             [("workflow", "run", "android-live-device.yml", "-f", "live_minutes=60")],
         )
+
+    def test_restart_dispatches_the_branch_that_is_being_followed(self):
+        gh = FakeGh(runs=[])
+        parity_remote.RemoteSessions(runner=gh, ref="live-device-preview").restart("ios")
+        self.assertEqual(
+            gh.calls_matching("workflow", "run"),
+            [("workflow", "run", "ios-live-device.yml", "--ref", "live-device-preview")],
+        )
+
+    def test_a_workflow_missing_from_the_default_branch_says_how_to_fix_it(self):
+        # GitHub only dispatches a workflow registered on the default branch; a brand-new file
+        # on a feature branch answers 404, and that 404 is not something Restart can retry past.
+        gh = FakeGh(
+            runs=[],
+            dispatch_error=RuntimeError(
+                "HTTP 404: workflow android-live-device.yml not found on the default branch"
+            ),
+        )
+        with self.assertRaises(RuntimeError) as caught:
+            parity_remote.RemoteSessions(runner=gh).restart("android")
+        self.assertIn("merge it once", str(caught.exception))
 
     def test_restart_without_a_window_leaves_the_workflow_default(self):
         gh = FakeGh(runs=[])

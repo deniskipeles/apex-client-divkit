@@ -178,11 +178,20 @@ jobs:
         run: |
           python3 -m tools.ui_parity preview --platform ios --portal-url "$PORTAL_URL" \
             --host 127.0.0.1 --port "$PREVIEW_PORT" > apps/ios/build/ui-live/preview.log 2>&1 &
+          up=''
           for i in $(seq 1 30); do
-            curl -fsS --max-time 3 "http://127.0.0.1:$PREVIEW_PORT/live" >/dev/null 2>&1 && break
+            if curl -fsS --max-time 3 "http://127.0.0.1:$PREVIEW_PORT/live" >/dev/null 2>&1; then
+              up=1
+              break
+            fi
             sleep 2
           done
-          curl -fsS "http://127.0.0.1:$PREVIEW_PORT/live" > apps/ios/build/ui-live/live.html
+          if [ -z "$up" ]; then
+            echo "::error::The preview server never answered on :$PREVIEW_PORT; see preview.log."
+            cat apps/ios/build/ui-live/preview.log || true
+            exit 1
+          fi
+          curl -fsS "http://127.0.0.1:$PREVIEW_PORT/live" > apps/ios/build/ui-live/live.html || true
 
           cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
             > apps/ios/build/ui-live/tunnel.log 2>&1 &
@@ -206,6 +215,11 @@ jobs:
               echo "answering on \`$PORTAL_URL\` inside the runner."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$url" ]; then
+            echo "::error::cloudflared printed no tunnel URL; see tunnel.log."
+            tail -n 60 apps/ios/build/ui-live/tunnel.log || true
+            exit 1
+          fi
 
       - name: Publish the tunnel URL
         # The artifact, not the job summary, is the machine-readable channel: `gh run download`

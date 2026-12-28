@@ -13,6 +13,11 @@ press is forwarded to the runner that owns the device.
     python3 -m tools.ui_parity.remote stop ios
     python3 -m tools.ui_parity.remote restart android --minutes 60
 
+Discovery goes through the runs API and filters on each run's `path`, not `gh run list
+--workflow <file>`: the latter resolves the file against the *default* branch, so a workflow
+that only exists on a feature branch answers `HTTP 404: workflow … not found on the default
+branch` and the side reads as broken. Dispatching that branch's workflow is `--ref`.
+
 Both live workflows share one concurrency group per side with `cancel-in-progress: true`, so a
 restart is a plain `gh workflow run`: the new run cancels the old one instead of queueing behind
 a session that would keep the tunnel until its own timer ran out.
@@ -40,6 +45,8 @@ URL_ARTIFACT = {side: f"{side}-live-url" for side in SIDES}
 TUNNEL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 ACTIVE_STATES = ("live", "starting", "queued")
 QUEUED_STATUSES = ("queued", "pending", "waiting", "requested")
+# A run that ended without a tunnel: the pane says why instead of "no live run".
+FAILED_CONCLUSIONS = ("failure", "cancelled", "timed_out", "startup_failure", "action_required")
 DEFAULT_TTL = 45.0
 IDLE_TTL = 10.0
 STARTING_TTL = 20.0
@@ -68,6 +75,7 @@ class Session:
     conclusion: str = ""
     created: str = ""
     detail: str = ""
+    run_url: str = ""
     checked: float = field(default_factory=time.time)
 
     def as_dict(self) -> dict:
@@ -80,6 +88,7 @@ class Session:
             "conclusion": self.conclusion,
             "created": self.created,
             "detail": self.detail,
+            "runUrl": self.run_url,
             "checked": self.checked,
         }
 
@@ -95,6 +104,7 @@ class RemoteSessions:
         idle_ttl: float = IDLE_TTL,
         starting_ttl: float = STARTING_TTL,
         minutes: Optional[int] = None,
+        ref: Optional[str] = None,
         now: Callable[[], float] = time.time,
     ) -> None:
         self.runner = runner or _gh
@@ -103,6 +113,8 @@ class RemoteSessions:
         self.idle_ttl = idle_ttl
         self.starting_ttl = starting_ttl
         self.minutes = minutes
+        self.ref = ref or None
+        self._repo: Optional[str] = None
         self._now = now
         self._lock = threading.RLock()
         self._cache: dict[str, tuple[float, Session]] = {}
@@ -134,47 +146,77 @@ class RemoteSessions:
 
     def _discover(self, side: str) -> Session:
         workflow = WORKFLOWS[side]
-        runs = json.loads(
-            self.runner(
-                "run", "list", "--workflow", workflow, "--limit", "10",
-                "--json", "databaseId,status,conclusion,createdAt",
-            )
-        )
+        runs = self._runs(workflow)
         if not runs:
             return Session(side=side, state="idle", detail=f"no {workflow} run yet")
 
         # Newest first. A queued run ahead of an in-progress one is a restart in flight: the old
         # run is still cancelling, and its tunnel is about to die, so the side reads as queued
         # rather than live on a URL the next poll will not find.
-        active = None
         for run in runs:
             status = run.get("status") or ""
-            if status == "in_progress":
-                active = run
-                break
             if status in QUEUED_STATUSES:
                 return self._session(side, run, state="queued", detail="waiting for a runner")
-        if active is None:
-            return self._session(side, runs[0], state="idle", detail="no live run")
+            if status != "in_progress":
+                continue
+            session = self._session(side, run, state="starting", detail="booting the device")
+            url = self._url(side, int(run["id"]))
+            if url:
+                session.state = "live"
+                session.url = url
+                session.detail = ""
+            return session
 
-        session = self._session(side, active, state="starting", detail="booting the device")
-        url = self._url(side, int(active["databaseId"]))
-        if url:
-            session.state = "live"
-            session.url = url
-            session.detail = ""
-        return session
+        newest = runs[0]
+        if (newest.get("conclusion") or "") in FAILED_CONCLUSIONS:
+            return self._session(
+                side,
+                newest,
+                state="failed",
+                detail=f"the last run {newest.get('conclusion')}",
+            )
+        return self._session(side, newest, state="idle", detail="no live run")
+
+    def _runs(self, workflow: str) -> list[dict]:
+        """This workflow's runs, newest first, whatever branch they are on.
+
+        `gh run list --workflow <file>` resolves the file against the default branch and 404s
+        for a workflow that only exists on a feature branch; the runs API filters by `path`
+        instead, so a branch-only session is discoverable before it is merged.
+        """
+        query = "per_page=50"
+        if self.ref:
+            query += f"&branch={self.ref}"
+        payload = json.loads(
+            self.runner("api", f"repos/{self._repo_slug()}/actions/runs?{query}")
+        )
+        suffix = f"/{workflow}"
+        runs = [
+            run for run in payload.get("workflow_runs") or []
+            if str(run.get("path") or "").endswith(suffix)
+        ]
+        runs.sort(key=lambda run: run.get("created_at") or "", reverse=True)
+        return runs
+
+    def _repo_slug(self) -> str:
+        if self._repo is None:
+            self._repo = self.runner(
+                "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"
+            ).strip()
+        return self._repo
 
     @staticmethod
     def _session(side: str, run: dict, *, state: str, detail: str) -> Session:
+        run_id = run.get("id") or run.get("databaseId")
         return Session(
             side=side,
             state=state,
-            run_id=int(run["databaseId"]) if run.get("databaseId") else None,
+            run_id=int(run_id) if run_id else None,
             status=run.get("status") or "",
             conclusion=run.get("conclusion") or "",
-            created=run.get("createdAt") or "",
+            created=run.get("created_at") or run.get("createdAt") or "",
             detail=detail,
+            run_url=run.get("html_url") or "",
         )
 
     def _url(self, side: str, run_id: int) -> Optional[str]:
@@ -218,9 +260,20 @@ class RemoteSessions:
     def restart(self, side: str) -> Session:
         side = self._side(side)
         args = ["workflow", "run", WORKFLOWS[side]]
+        if self.ref:
+            args += ["--ref", self.ref]
         if self.minutes:
             args += ["-f", f"live_minutes={int(self.minutes)}"]
-        self.runner(*args)
+        try:
+            self.runner(*args)
+        except Exception as error:  # noqa: BLE001 - the 404 is the actionable answer here
+            if "not found on the default branch" in str(error):
+                raise RuntimeError(
+                    f"{WORKFLOWS[side]} is not registered on the default branch yet. GitHub only "
+                    f"dispatches a workflow that already exists there, so merge it once (any "
+                    f"branch's copy then runs via --ref) and press Restart. [{error}]"
+                ) from error
+            raise
         self.invalidate(side)
         return Session(
             side=side,
@@ -292,6 +345,12 @@ class RemoteLive:
             )
         if session.state == "queued":
             return f"the {session.side} run is queued for a runner; press Restart to replace it"
+        if session.state == "failed":
+            where = f" — {session.run_url}" if session.run_url else ""
+            return (
+                f"the last {session.side} live run {session.conclusion or 'failed'}{where}; "
+                f"press Restart to start another"
+            )
         return f"no live {session.side} session — press Restart to start one"
 
 
@@ -309,17 +368,20 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     status = sub.add_parser("status", help="which run is live and where its tunnel points")
     status.add_argument("--side", default="all")
+    status.add_argument("--ref", default=None, help="only runs on this branch")
     status.add_argument("--json", action="store_true", help="print the sessions as JSON")
 
     stop = sub.add_parser("stop", help="cancel the live run")
     stop.add_argument("--side", default="all")
+    stop.add_argument("--ref", default=None, help="only runs on this branch")
 
     restart = sub.add_parser("restart", help="dispatch a fresh live run (it cancels the old one)")
     restart.add_argument("--side", default="all")
+    restart.add_argument("--ref", default=None, help="dispatch this branch's workflow")
     restart.add_argument("--minutes", type=int, default=None, help="how long the tunnel stays up")
 
     args = parser.parse_args(argv)
-    sessions = RemoteSessions(minutes=getattr(args, "minutes", None))
+    sessions = RemoteSessions(minutes=getattr(args, "minutes", None), ref=getattr(args, "ref", None))
     sides = _sides(args.side)
 
     try:

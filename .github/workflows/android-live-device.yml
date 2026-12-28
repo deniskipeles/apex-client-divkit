@@ -176,10 +176,19 @@ jobs:
           mkdir -p apps/android/build/ui-live
           python3 -m tools.ui_parity preview --platform android \
             --host 127.0.0.1 --port "$PREVIEW_PORT" > apps/android/build/ui-live/preview.log 2>&1 &
+          up=''
           for i in $(seq 1 30); do
-            curl -fsS --max-time 5 "http://127.0.0.1:$PREVIEW_PORT/api/live/state" >/dev/null 2>&1 && break
+            if curl -fsS --max-time 5 "http://127.0.0.1:$PREVIEW_PORT/api/live/state" >/dev/null 2>&1; then
+              up=1
+              break
+            fi
             sleep 2
           done
+          if [ -z "$up" ]; then
+            echo "::error::The preview server never answered on :$PREVIEW_PORT; see preview.log."
+            cat apps/android/build/ui-live/preview.log || true
+            exit 1
+          fi
           curl -fsS --max-time 30 "http://127.0.0.1:$PREVIEW_PORT/api/live/state" \
             > apps/android/build/ui-live/state.json || true
 
@@ -207,6 +216,11 @@ jobs:
               echo "The tunnel did not come up; \`tunnel.log\` is in the artifact."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$url" ]; then
+            echo "::error::cloudflared printed no tunnel URL; see tunnel.log."
+            tail -n 60 apps/android/build/ui-live/tunnel.log || true
+            exit 1
+          fi
 
       - name: Publish the tunnel URL
         # The artifact, not the job summary, is the machine-readable channel: `gh run download`

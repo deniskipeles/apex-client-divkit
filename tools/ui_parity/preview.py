@@ -395,9 +395,17 @@ def create_app(
                 state = remote.device(side).state()
             except Exception as error:  # noqa: BLE001 - an ended run is a page, not a 500
                 remote.invalidate(side)
+                session = remote.session(side)
+                # A booting run is worth watching: the page reloads itself until the tunnel is
+                # up instead of leaving the reviewer to guess when to press refresh.
+                retry = 10 if session.state in ("starting", "queued") else 0
                 return revalidated(
                     render_template_string(
-                        LIVE_ERROR_PAGE, error=str(error), title=LIVE_TITLES[side]
+                        LIVE_ERROR_PAGE,
+                        error=str(error),
+                        title=LIVE_TITLES[side],
+                        retry=retry,
+                        run_url=session.run_url,
                     ).encode("utf-8"),
                     "text/html; charset=utf-8",
                 )
@@ -810,7 +818,7 @@ LIVE_HUB_PAGE = """<!doctype html>
   .pill { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; border-radius:999px; padding:2px 9px; background:#232a37; color:var(--dim); }
   .pill[data-state=live] { background:var(--ok); color:#0b0d12; }
   .pill[data-state=starting], .pill[data-state=queued], .pill[data-state=stopping] { background:var(--warn); color:#0b0d12; }
-  .pill[data-state=error] { background:var(--bad); color:#0b0d12; }
+  .pill[data-state=error], .pill[data-state=failed] { background:var(--bad); color:#0b0d12; }
   iframe { flex:1; width:100%; border:0; background:#000; }
 </style>
 </head>
@@ -830,6 +838,9 @@ LIVE_HUB_PAGE = """<!doctype html>
       <span class="pill" data-role="state" data-state="{{ session.state }}">{{ session.state }}</span>
       <code data-role="url" title="{% if session.url %}{{ session.url }}{% else %}{{ session.detail }}{% endif %}">{% if session.url %}{{ session.url }}{% else %}{{ session.detail }}{% endif %}</code>
       <div class="spacer"></div>
+      <a class="button" data-role="run" target="_blank" rel="noopener"
+         href="{% if session.runUrl %}{{ session.runUrl }}{% else %}#{% endif %}"
+         style="{% if not session.runUrl %}visibility:hidden{% endif %}">Run</a>
       <button class="button" data-role="stop" type="button">Stop</button>
       <button class="button" data-role="restart" type="button">Restart</button>
       <a class="button" data-role="open" target="_blank" rel="noopener"
@@ -842,7 +853,7 @@ LIVE_HUB_PAGE = """<!doctype html>
 </main>
 <script>
 const SIDES = {{ sessions.keys()|list|tojson }};
-const LABEL = { live: 'live', starting: 'starting', queued: 'queued', idle: 'idle', stopping: 'stopping', error: 'gh failed' };
+const LABEL = { live: 'live', starting: 'starting', queued: 'queued', idle: 'idle', stopping: 'stopping', error: 'gh failed', failed: 'run failed' };
 const panes = {};
 for (const side of SIDES) {
   const root = document.querySelector('.pane[data-side="' + side + '"]');
@@ -852,6 +863,7 @@ for (const side of SIDES) {
     url: root.querySelector('[data-role=url]'),
     frame: root.querySelector('[data-role=frame]'),
     open: root.querySelector('[data-role=open]'),
+    run: root.querySelector('[data-role=run]'),
     shown: root.getAttribute('data-url') || null,
   };
 }
@@ -863,6 +875,8 @@ function render(side, session) {
   pane.url.textContent = session.url || session.detail || '';
   pane.open.href = session.url ? session.url + '/live' : '#';
   pane.open.style.visibility = session.url ? 'visible' : 'hidden';
+  pane.run.href = session.runUrl || '#';
+  pane.run.style.visibility = session.runUrl ? 'visible' : 'hidden';
   // The frame is bound to the tunnel that was live when it loaded. A restart replaces the URL,
   // so the pane has to be reloaded or it keeps showing the ended run's last screen.
   if (session.url && pane.shown !== session.url) {
@@ -1093,6 +1107,7 @@ setMode("click");
 LIVE_ERROR_PAGE = """<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>{{ title }}</title>
+{% if retry %}<meta http-equiv="refresh" content="{{ retry }}">{% endif %}
 <style>
   :root { color-scheme:dark; }
   body { margin:0; background:#0b0d12; color:#e8ecf4; font:14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding:32px; }
@@ -1103,6 +1118,8 @@ LIVE_ERROR_PAGE = """<!doctype html>
 <body>
 <h1>{{ title }}</h1>
 <pre>{{ error }}</pre>
+{% if run_url %}<p>The run is <a href="{{ run_url }}" target="_blank" rel="noopener">{{ run_url }}</a> — its
+<b>Serve the live device</b> step logs why no tunnel appeared.</p>{% endif %}
 <p>With <code>--remote</code> this pane proxies the GitHub Actions runner for this side: press
 <b>Restart</b> on the <a href="/live">live devices</a> page and reload once its tunnel appears.
 Without it the live page drives an attached device over adb — start one
@@ -1222,6 +1239,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=None,
         help="how long a Restart asks the runner to keep its tunnel up (workflow default when unset)",
     )
+    parser.add_argument(
+        "--remote-ref",
+        default=os.environ.get("APEX_LIVE_REF") or None,
+        help="branch whose live runs to follow and dispatch (default: the default branch)",
+    )
     parser.add_argument("--selftest", action="store_true", help="check every frame loads, then exit")
     args = parser.parse_args(argv)
 
@@ -1241,7 +1263,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     remote = None
     if args.remote:
-        remote = RemoteLive(RemoteSessions(minutes=args.remote_minutes))
+        remote = RemoteLive(
+            RemoteSessions(minutes=args.remote_minutes, ref=args.remote_ref)
+        )
         print("[ui-parity] /live proxies the ios-live-device and android-live-device tunnels", flush=True)
     app = create_app(dump, platform=args.platform, portal_url=args.portal_url, remote=remote)
     print(f"[ui-parity] serving {dump} on http://{args.host}:{args.port} ({args.platform})", flush=True)

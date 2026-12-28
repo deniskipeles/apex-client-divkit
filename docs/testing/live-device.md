@@ -50,6 +50,16 @@ publishes the URL as an artifact:
 2. `tools/ui_parity/remote.py` takes the newest `in_progress` run of that workflow, downloads
    that one artifact with `gh run download`, and reads the URL.
 
+Discovery asks the runs API (`gh api repos/<slug>/actions/runs`) and filters each run's `path`.
+`gh run list --workflow <file>` looks the file up on the **default branch**, so a workflow that
+only exists on a feature branch answers `HTTP 404: workflow … not found on the default branch`
+and the pane reads as broken. `--remote-ref <branch>` (or `APEX_LIVE_REF`) follows and
+dispatches that branch's runs instead.
+
+`workflow_dispatch` itself is the exception that cannot be worked around: GitHub only dispatches
+a workflow that is already registered on the default branch, so a brand-new `*-live-device.yml`
+has to be merged once. Restart says exactly that instead of showing the raw 404.
+
 An artifact is downloadable while its run is still going, which is what makes this work without
 a callback service or a secret. The job summary has the same link for a human.
 
@@ -63,6 +73,9 @@ replaces the live run instead of queueing behind it. The tunnel dies with the jo
   on the repository, and a classic token needs the **`workflow`** scope in addition to `repo`.
   A token without it answers `HTTP 403: Resource not accessible by integration` when you press
   Restart, which the pill shows verbatim.
+- **A run that ended without a tunnel is not "idle".** The pane reports `run failed` with the
+  conclusion and a **Run** link; the run's `Serve the live device` step prints `preview.log`
+  (a missing Flask, say) or the tail of `tunnel.log` instead of a bare curl error.
 - **The tunnel is public.** Anyone with the URL can drive that runner's device for the window.
   Do not start a session you would not show on a shared screen.
 - The local page still owns `/debug` and `/api/debug/prompt`, so prompts you write while clicking

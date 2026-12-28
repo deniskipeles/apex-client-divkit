@@ -45,11 +45,17 @@ def main(argv: list[str] | None = None) -> int:
         help="/live proxies both GitHub Actions runners' tunnels instead of a local device",
     )
     preview.add_argument("--remote-minutes", type=int, default=None)
+    preview.add_argument(
+        "--remote-ref",
+        default=None,
+        help="branch whose live runs to follow and dispatch (default: the default branch)",
+    )
 
     remote = sub.add_parser("remote", help="find, stop or restart the live-device runs")
     remote.add_argument("action", choices=("status", "stop", "restart"))
     remote.add_argument("--side", default="all", choices=("all", "ios", "android"))
     remote.add_argument("--minutes", type=int, default=None)
+    remote.add_argument("--ref", default=None, help="branch whose live runs to follow / dispatch")
     remote.add_argument("--json", action="store_true")
 
     fetch = sub.add_parser("fetch", help="download the newest artifacts")
@@ -71,6 +77,8 @@ def main(argv: list[str] | None = None) -> int:
         from . import remote as remote_mod
 
         forwarded = [args.action, "--side", args.side]
+        if args.ref:
+            forwarded += ["--ref", args.ref]
         if args.minutes:
             forwarded += ["--minutes", str(args.minutes)]
         if args.json:
@@ -95,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
             "--portal-url", args.portal_url,
             *(["--remote"] if args.remote else []),
             *(["--remote-minutes", str(args.remote_minutes)] if args.remote_minutes else []),
+            *(["--remote-ref", args.remote_ref] if args.remote_ref else []),
             *(["--refresh"] if args.refresh else []),
         ])
 
