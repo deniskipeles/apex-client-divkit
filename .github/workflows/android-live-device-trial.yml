@@ -206,6 +206,10 @@ jobs:
           # Light theme and no animations on both sides: the parity scenarios assume it and a
           # half-finished transition is a frame the reviewer would read as a layout bug.
           adb shell cmd uimode night no || true
+          # A swiftshader boot ANRs the launcher, and its "isn't responding" dialog then owns the
+          # focused window — the app is running behind it, so a focus check reads it as missing.
+          adb shell settings put global hide_error_dialogs 1 || true
+          adb shell am force-stop com.google.android.apps.nexuslauncher || true
           adb shell settings put global window_animation_scale 0 || true
           adb shell settings put global transition_animation_scale 0 || true
           adb shell settings put global animator_duration_scale 0 || true
@@ -222,8 +226,8 @@ jobs:
             case "$focus" in
               *"$APP_PACKAGE"*) started=1; break ;;
             esac
-            # A dialog from the launcher's recovery is dismissed by restarting the activity.
-            adb shell input keyevent 4 || true
+            # Killing the launcher removes its ANR dialog; Back would exit the app instead.
+            adb shell am force-stop com.google.android.apps.nexuslauncher || true
           done
           if [ -z "$started" ]; then
             echo "::error::$APP_PACKAGE never reached the foreground."
