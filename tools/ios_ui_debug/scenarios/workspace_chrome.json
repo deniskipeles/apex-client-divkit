@@ -70,7 +70,7 @@
     { "action": "tap", "id": "workspace_pill", "settle": 2 },
     { "action": "tap", "id": "appbar_more_menu_button", "settle": 2 },
     { "action": "tap", "contains": "Developer diagnostics", "settle": 3 },
-    { "action": "wait", "id": "developer_diagnostics_sheet", "timeout": 30 },
+    { "action": "wait", "contains": "Developer diagnostics", "timeout": 30 },
     { "action": "assert", "contains": "Revision:" },
     { "action": "screenshot" },
     { "action": "tap", "contains": "Close", "settle": 2 },

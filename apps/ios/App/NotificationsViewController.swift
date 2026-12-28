@@ -52,7 +52,9 @@ final class NotificationsViewController: UITableViewController {
             UIBarButtonItem(title: "Mark all read", style: .plain, target: self, action: #selector(markAllRead))
         ]
         if showsClose {
-            items.append(UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(dismissSelf)))
+            let close = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(dismissSelf))
+            close.accessibilityLabel = "Close"
+            items.append(close)
         }
         navigationItem.rightBarButtonItems = items
         updateEmptyState()

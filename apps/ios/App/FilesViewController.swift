@@ -47,11 +47,9 @@ final class FilesViewController: UITableViewController {
         tableView.accessibilityIdentifier = "files_table"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "file")
         if showsClose {
-            navigationItem.rightBarButtonItem = UIBarButtonItem(
-                barButtonSystemItem: .close,
-                target: self,
-                action: #selector(dismissSelf)
-            )
+            let close = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(dismissSelf))
+            close.accessibilityLabel = "Close"
+            navigationItem.rightBarButtonItem = close
         }
         reload()
     }
