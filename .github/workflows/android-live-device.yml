@@ -166,8 +166,12 @@ jobs:
             ls -la "$ANDROID_AVD_HOME" || true
             exit 1
           fi
+          # Two cores and 2 GB is what the AVD defaults to, and a swiftshader boot on that ANRs
+          # the launcher for the first minute ("Pixel Launcher isn't responding" is then the
+          # frame the reviewer sees). The runner has four cores; give the guest all of them.
           nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD" \
             -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -cores 4 -memory 4096 -no-snapshot-save \
             -gpu swiftshader_indirect -camera-back none -camera-front none \
             > "$log" 2>&1 &
           emulator_pid=$!
@@ -210,7 +214,27 @@ jobs:
           adb shell settings put global transition_animation_scale 0 || true
           adb shell settings put global animator_duration_scale 0 || true
           adb install -r -g "$APK_PATH"
-          adb shell am start -W -n "$APP_PACKAGE/$MAIN_ACTIVITY"
+          # The first launch races the launcher's own ANR recovery on a cold swiftshader boot,
+          # so the app is started until it actually owns the focused window — a tunnel that
+          # serves the launcher's "isn't responding" dialog is not a live session.
+          started=''
+          for i in $(seq 1 12); do
+            adb shell am start -W -n "$APP_PACKAGE/$MAIN_ACTIVITY" || true
+            sleep 5
+            focus=$(adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n1)
+            echo "focus: $focus"
+            case "$focus" in
+              *"$APP_PACKAGE"*) started=1; break ;;
+            esac
+            # A dialog from the launcher's recovery is dismissed by restarting the activity.
+            adb shell input keyevent 4 || true
+          done
+          if [ -z "$started" ]; then
+            echo "::error::$APP_PACKAGE never reached the foreground."
+            adb exec-out screencap -p > apps/android/build/ui-live/launch-failure.png || true
+            exit 1
+          fi
+          sleep 5
           adb shell pidof "$APP_PACKAGE" || true
 
       - name: Serve the live device and open a tunnel
