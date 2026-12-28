@@ -35,38 +35,30 @@
     {
       "action": "tap",
       "contains": "Barcode / QR",
-      "settle": 5
+      "settle": 6
     },
     {
       "action": "wait",
-      "contains": "Generate Table QR",
-      "timeout": 30
-    },
-    {
-      "action": "screenshot"
-    },
-    {
-      "action": "tap",
-      "contains": "Generate Table QR",
-      "settle": 5
-    },
-    {
-      "action": "wait",
-      "id": "card_image",
-      "timeout": 30
-    },
-    {
-      "action": "screenshot"
+      "contains": "CODE GENERATOR",
+      "timeout": 40
     },
     {
       "action": "scroll_to",
-      "contains": "Receipt Barcode",
+      "contains": "Generate Table QR",
       "settle": 1
     },
     {
+      "action": "screenshot"
+    },
+    {
       "action": "tap",
-      "contains": "Receipt Barcode",
-      "settle": 5
+      "contains": "Generate Table QR",
+      "settle": 6
+    },
+    {
+      "action": "scroll_to",
+      "id": "card_image",
+      "settle": 1
     },
     {
       "action": "assert",

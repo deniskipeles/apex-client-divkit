@@ -520,18 +520,18 @@ public final class ApexKitDatabaseEngine {
         var args: [String] = []
 
         for f in filters {
-            let fieldPath = f.field.replacingOccurrences(of: "'", with: "''")
+            let expr = filterExpression(f)
             switch f.op.uppercased() {
             case "=", "!=", ">", ">=", "<", "<=":
-                whereClauses.append("json_extract(records.data, '$.\(fieldPath)') \(f.op) ?")
+                whereClauses.append("\(expr) \(f.op) ?")
                 args.append(f.value)
             case "LIKE":
-                whereClauses.append("json_extract(records.data, '$.\(fieldPath)') LIKE ?")
+                whereClauses.append("\(expr) LIKE ?")
                 args.append(f.value)
             case "IN":
                 let values = f.value.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
                 let placeholders = values.map { _ in "?" }.joined(separator: ",")
-                whereClauses.append("json_extract(records.data, '$.\(fieldPath)') IN (\(placeholders))")
+                whereClauses.append("\(expr) IN (\(placeholders))")
                 args.append(contentsOf: values)
             default:
                 break
@@ -573,6 +573,16 @@ public final class ApexKitDatabaseEngine {
         return records
     }
 
+    /// `id` is the row identity, not a JSON field. Callers filter on it constantly (`db.query_one`
+    /// with `where: [{field: "id"}]` opens a receipt) and `orderBy = "id"` already resolves to
+    /// `records.id`, so the filter has to agree. Without this every such read answered no row and
+    /// the modal it opened drew empty values.
+    private func filterExpression(_ filter: QueryFilter) -> String {
+        guard filter.field != "id" else { return "records.id" }
+        let fieldPath = filter.field.replacingOccurrences(of: "'", with: "''")
+        return "json_extract(records.data, '$.\(fieldPath)')"
+    }
+
     public func countRecords(_ collectionName: String, filters: [QueryFilter] = [], user: Claims? = nil) -> Int64 {
         guard let col = getCollection(collectionName) else { return 0 }
         let schema = col.schema ?? CollectionSchema()
@@ -582,8 +592,7 @@ public final class ApexKitDatabaseEngine {
         var whereClauses = ["records.collection_id = \(col.id)", rlsSql]
         var args: [String] = []
         for f in filters {
-            let fieldPath = f.field.replacingOccurrences(of: "'", with: "''")
-            whereClauses.append("json_extract(records.data, '$.\(fieldPath)') \(f.op) ?")
+            whereClauses.append("\(filterExpression(f)) \(f.op) ?")
             args.append(f.value)
         }
 

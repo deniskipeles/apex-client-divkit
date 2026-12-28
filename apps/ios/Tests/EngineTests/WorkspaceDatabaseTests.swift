@@ -114,6 +114,70 @@ final class WorkspaceDatabaseTests: XCTestCase {
         XCTAssertNil(resultRows[0]["data"])
     }
 
+    /// `db.query_one` with `where: [{field: "id"}]` is how a card opens one record (the kiosk's
+    /// receipt modal), and `id` is the row identity rather than a JSON field, so filtering it
+    /// through `json_extract(records.data, '$.id')` matched nothing and the modal drew blank.
+    func testQueryOneFiltersOnTheRecordId() throws {
+        let mgr = manager()
+        let registry = EngineRegistry(clock: { 1_700_000_000_000 })
+        let ws = "acme_pos"
+
+        _ = try mgr.useDatabase(ws) { db in
+            try registry.execute(opName: "db.import_schema", db: db, workspaceId: ws, payload: schemaPayload())
+        }
+        let inserted = try mgr.useDatabase(ws) { db in
+            try registry.execute(opName: "db.insert", db: db, workspaceId: ws, payload: .object([
+                ("table", .string("orders")),
+                ("values", .object([
+                    ("item_name", .string("Wagyu Smash Burger")),
+                    ("sku", .string("ACM-101")),
+                    ("price", .double(16.50))
+                ]))
+            ]))
+        }
+        guard case let .rowId(orderId) = inserted else { return XCTFail("expected a row id") }
+
+        let found = try mgr.useDatabase(ws) { db in
+            try registry.execute(opName: "db.query_one", db: db, workspaceId: ws, payload: .object([
+                ("collection", .string("orders")),
+                ("where", .array([.object([
+                    ("field", .string("id")),
+                    ("op", .string("=")),
+                    ("value", .string(orderId))
+                ])]))
+            ]))
+        }
+        guard case let .row(row) = found else { return XCTFail("expected a row") }
+        XCTAssertEqual(row?["id"]?.stringOrNull, orderId)
+        XCTAssertEqual(row?["item_name"]?.stringOrNull, "Wagyu Smash Burger")
+
+        let missing = try mgr.useDatabase(ws) { db in
+            try registry.execute(opName: "db.query_one", db: db, workspaceId: ws, payload: .object([
+                ("collection", .string("orders")),
+                ("where", .array([.object([
+                    ("field", .string("id")),
+                    ("op", .string("=")),
+                    ("value", .string("order_nope"))
+                ])]))
+            ]))
+        }
+        guard case let .row(empty) = missing else { return XCTFail("expected a row") }
+        XCTAssertNil(empty)
+
+        let counted = try mgr.useDatabase(ws) { db in
+            try registry.execute(opName: "db.count", db: db, workspaceId: ws, payload: .object([
+                ("collection", .string("orders")),
+                ("where", .array([.object([
+                    ("field", .string("id")),
+                    ("op", .string("=")),
+                    ("value", .string(orderId))
+                ])]))
+            ]))
+        }
+        guard case let .count(count) = counted else { return XCTFail("expected a count") }
+        XCTAssertEqual(count, 1)
+    }
+
     func testUnknownOperationIsRejected() {
         let mgr = manager()
         let registry = EngineRegistry()
