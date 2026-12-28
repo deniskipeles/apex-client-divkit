@@ -197,7 +197,7 @@ jobs:
             > apps/ios/build/ui-live/tunnel.log 2>&1 &
           url=''
           for i in $(seq 1 60); do
-            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
+            url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
             [ -n "$url" ] && break
             sleep 2
           done

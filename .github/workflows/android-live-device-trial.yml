@@ -263,7 +263,7 @@ jobs:
           # The banner lands after cloudflared's own connectivity pre-checks, which on a runner
           # already busy with an emulator can take minutes. Five is cheap; two is a false alarm.
           for i in $(seq 1 150); do
-            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' apps/android/build/ui-live/tunnel.log | head -n1 || true)
+            url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/android/build/ui-live/tunnel.log | head -n1 || true)
             [ -n "$url" ] && break
             if [ $((i % 15)) -eq 0 ]; then
               echo "waiting for the tunnel URL (${i}x2s)"

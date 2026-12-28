@@ -186,6 +186,18 @@ class DiscoveryTests(unittest.TestCase):
         parity_remote.RemoteSessions(runner=gh, downloader=downloader_for({}), ref="feature").status("ios")
         self.assertIn("&branch=feature", gh.api_queries()[0])
 
+    def test_a_regional_quick_tunnel_host_is_read(self):
+        # cloudflared now answers `<name>.z1.trycloudflare.com`; a one-label regex parsed the
+        # artifact as "no tunnel yet" and the workflow failed its own serve step.
+        self.assertEqual(
+            parity_remote.parse_url("https://weddings-slides-telephone-maker.z1.trycloudflare.com\n"),
+            "https://weddings-slides-telephone-maker.z1.trycloudflare.com",
+        )
+        self.assertEqual(
+            parity_remote.parse_url("https://plain-name.trycloudflare.com"),
+            "https://plain-name.trycloudflare.com",
+        )
+
     def test_the_artifact_name_is_the_workflows(self):
         self.assertEqual(parity_remote.URL_ARTIFACT["ios"], "ios-live-url")
         self.assertEqual(parity_remote.URL_ARTIFACT["android"], "android-live-url")

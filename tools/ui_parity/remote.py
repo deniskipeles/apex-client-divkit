@@ -42,7 +42,15 @@ from .live import TunnelDevice
 SIDES = ("ios", "android")
 WORKFLOWS = {"ios": "ios-live-device.yml", "android": "android-live-device.yml"}
 URL_ARTIFACT = {side: f"{side}-live-url" for side in SIDES}
-TUNNEL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+# Quick tunnels are regional: `<name>.trycloudflare.com` or `<name>.z1.trycloudflare.com`,
+# so the label before the apex is not the only one.
+TUNNEL_RE = re.compile(r"https://[a-z0-9.-]+\.trycloudflare\.com")
+
+
+def parse_url(text: str) -> Optional[str]:
+    """The quick-tunnel URL in an artifact or a log, or None."""
+    match = TUNNEL_RE.search(text or "")
+    return match.group(0) if match else None
 ACTIVE_STATES = ("live", "starting", "queued")
 QUEUED_STATUSES = ("queued", "pending", "waiting", "requested")
 # A run that ended without a tunnel: the pane says why instead of "no live run".
@@ -236,10 +244,10 @@ class RemoteSessions:
                 except Exception:  # noqa: BLE001 - not published yet is the normal early state
                     return None
                 for candidate in target.rglob("live-url.txt"):
-                    match = TUNNEL_RE.search(candidate.read_text(encoding="utf-8", errors="replace"))
-                    if match:
-                        self._urls[(side, run_id)] = match.group(0)
-                        return match.group(0)
+                    url = parse_url(candidate.read_text(encoding="utf-8", errors="replace"))
+                    if url:
+                        self._urls[(side, run_id)] = url
+                        return url
             return None
 
     # ----------------------------------------------------------------- writes
