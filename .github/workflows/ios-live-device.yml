@@ -113,6 +113,10 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build/ui-live
+          # DerivedData is restored from cache, but the checkout writes the modulemaps with new
+          # mtimes, so clang refuses the cached modules ("has been modified since the module file
+          # … was built"). Purging the module cache keeps the incremental build and drops that.
+          rm -rf "$DERIVED_DATA/ModuleCache.noindex"
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
