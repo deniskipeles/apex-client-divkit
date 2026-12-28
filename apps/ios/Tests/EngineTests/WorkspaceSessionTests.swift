@@ -64,7 +64,7 @@ final class WorkspaceSessionTests: XCTestCase {
         XCTAssertEqual(render.pageIds, ["home", "trip", "history", "expenses"])
         XCTAssertEqual(render.pageId, "home")
         XCTAssertEqual(render.tabs.map(\.id), ["home", "trip", "history", "expenses"])
-        XCTAssertTrue(session.render(pageId: "trip").watchedVariables.contains("user.top_routes_json"))
+        XCTAssertTrue(session.render(pageId: "trip").watchedVariables.contains("user.route_preview_json"))
 
         let home = try XCTUnwrap(render.tabs.first { $0.id == "home" })
         await session.select(tab: home)

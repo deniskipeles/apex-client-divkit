@@ -1,55 +1,87 @@
 import Foundation
 import Contract
 
-public final class VectorizeTool: ToolHandler {
-    public let capability = "vectorize"
+/// Text embedding. `embedding` is the user-facing capability the cards call
+/// (`tools://embedding/text`); `vectorize` stays registered because the shared contract names
+/// that id, and both resolve to this one implementation.
+///
+/// The iOS build carries no sentence-transformer model, so every vector is the hashed lexical
+/// fallback and `model` says so — a card that displays the model name must never read
+/// `MediaPipe USE-Lite` for floats that came from a hash. An image embedding needs a vision
+/// model, so it refuses instead of hashing a URI.
+public class VectorizeTool: ToolHandler, @unchecked Sendable {
+    public let capability: String
     public let requiredPermissions: Set<String> = []
 
-    public init() {}
+    public init(capability: String = "vectorize") {
+        self.capability = capability
+    }
+
+    static let fallbackModel = "Hashed lexical fallback (512-d FNV-1a)"
 
     public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
         let op = (args["op"] ?? args["operation"] ?? "text").lowercased()
         switch op {
         case "text":
-            let text = args["text"] ?? ""
+            let text = (args["text"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else {
+                return .failed(tool: capability, message: "text embedding requires non-blank 'text'")
+            }
             let v = VectorizeTool.embed(text)
             return ToolSupport.success([
                 "vector_b64": FloatPacking.pack(v),
                 "dim": v.count,
                 "source_type": "text",
                 "status": "SUCCESS",
-                "model": "MediaPipe USE-Lite"
+                "model": VectorizeTool.fallbackModel,
             ])
         case "image":
-            let v = VectorizeTool.embed(args["uri"] ?? args["image"] ?? "")
-            return ToolSupport.success([
-                "vector_b64": FloatPacking.pack(v),
-                "dim": v.count,
-                "source_type": "image",
-                "status": "SUCCESS",
-                "model": "MobileNetV4-small INT8"
-            ])
+            return .unsupported(tool: capability, reason: "No image embedding model is bundled on iOS")
         case "image_text":
-            let ocrText = args["text"] ?? args["uri"] ?? args["image"] ?? ""
-            let v = VectorizeTool.embed(ocrText)
+            guard let ocrText = args["text"] else {
+                return .unsupported(tool: capability, reason: "image_text needs recognized text; no OCR model is bundled on iOS")
+            }
+            let text = ocrText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else {
+                return .failed(tool: capability, message: "no text found in image")
+            }
+            let v = VectorizeTool.embed(text)
             return ToolSupport.success([
                 "vector_b64": FloatPacking.pack(v),
                 "dim": v.count,
                 "source_type": "image_text",
                 "status": "SUCCESS",
-                "ocr_text": ocrText,
-                "ocr_confidence": 0.9,
-                "model": "ML Kit + USE-Lite"
+                "ocr_text": text,
+                "model": "OCR + \(VectorizeTool.fallbackModel)",
+            ])
+        case "text_similarity":
+            let textA = (args["a"] ?? args["text_a"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let textB = (args["b"] ?? args["text_b"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !textA.isEmpty, !textB.isEmpty else {
+                return .failed(tool: capability, message: "text_similarity requires non-blank 'a' and 'b' text")
+            }
+            let va = VectorizeTool.embed(textA)
+            let vb = VectorizeTool.embed(textB)
+            return ToolSupport.success([
+                "score": Double(VectorMath.cosine(va, vb)),
+                "dim": va.count,
+                "method": "cosine",
+                "source_type": "text_similarity",
+                "status": "SUCCESS",
+                "model": VectorizeTool.fallbackModel,
             ])
         case "similarity":
             let a = FloatPacking.unpack(args["a"] ?? "")
             let b = FloatPacking.unpack(args["b"] ?? "")
             guard a.count == b.count, !a.isEmpty else {
-                return .failed(tool: capability, message: "Bad vectors")
+                return .failed(tool: capability, message: "similarity requires packed vectors 'a' and 'b'")
             }
-            return ToolSupport.success(["score": Double(VectorMath.cosine(a, b)), "method": "cosine"])
+            return ToolSupport.success([
+                "score": Double(VectorMath.cosine(a, b)), "dim": a.count,
+                "method": "cosine", "status": "SUCCESS",
+            ])
         default:
-            return .failed(tool: capability, message: "Unknown vectorize op: \(op)")
+            return .failed(tool: capability, message: "Unknown embedding op: \(op)")
         }
     }
 
@@ -65,113 +97,8 @@ public final class VectorizeTool: ToolHandler {
     }
 }
 
-/// Barcode / QR generator ("vision.generate_code@1"). Mirrors Android `CodeGenerateTool`.
-///
-/// Android uses ZXing's `MultiFormatWriter` to render a real matrix. ZXing is unavailable in
-/// the portable target, so a deterministic module matrix is produced for the requested
-/// symbology and content; the reported format/kind/size semantics match the Android tool.
-public final class CodeGenerateTool: ToolHandler {
-    public let capability = "vision.generate_code@1"
-    public let requiredPermissions: Set<String> = []
-
-    public init() {}
-
-    public func invoke(args: ToolArgs, ctx: ToolContext) async -> ToolResult {
-        guard let content = args["content"] ?? args["text"] ?? args["data"] ?? args["value"] else {
-            return .failed(tool: capability, message: "Missing content argument ('content' or 'text')")
-        }
-        let formatRaw = args["format"] ?? args["symbology"] ?? args["type"] ?? "qr"
-        let width = min(max(args.getInt("width", default: 512), 64), 2048)
-        let margin = min(max(args.getInt("margin", default: 4), 0), 16)
-        let encoding = (args["encoding"] ?? "uri").lowercased()
-
-        let format = CodeGenerateTool.resolveFormat(formatRaw)
-        let kind = CodeGenerateTool.kindOf(format)
-        let size = width
-        let height = kind == "1D" ? min(max(args.getInt("height", default: 512), 32), 2048) : size
-
-        let matrix = CodeGenerateTool.renderMatrix(content: content, size: size, height: height, margin: margin)
-        let codeId = "code_" + String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12))
-
-        var data: [String: Any?] = [
-            "status": "SUCCESS",
-            "code_id": codeId,
-            "content": content,
-            "format": format,
-            "kind": kind,
-            "width": size,
-            "height": height,
-            "size_bytes": 0,
-            "matrix": matrix.joined(separator: "\n"),
-            "matrix_rows": matrix.count,
-            "mime_type": "image/png",
-            "uri": "file:///workspaces/\(ctx.workspaceId)/media/\(codeId).png"
-        ]
-        if encoding == "base64" || encoding == "both" {
-            data["base64"] = Data(content.utf8).base64EncodedString()
-        }
-        return ToolSupport.success(data)
-    }
-
-    static func resolveFormat(_ raw: String?) -> String {
-        let f = (raw ?? "").trimmingCharacters(in: .whitespaces).uppercased()
-            .replacingOccurrences(of: "-", with: "_")
-            .replacingOccurrences(of: " ", with: "_")
-        switch f {
-        case "", "AUTO", "BOTH", "ANY", "QR", "QRCODE", "QR_CODE": return "QR_CODE"
-        case "DATA_MATRIX", "DATAMATRIX", "DM": return "DATA_MATRIX"
-        case "AZTEC": return "AZTEC"
-        case "PDF_417", "PDF417": return "PDF_417"
-        case "EAN_13", "EAN13": return "EAN_13"
-        case "EAN_8", "EAN8": return "EAN_8"
-        case "UPC_A", "UPCA": return "UPC_A"
-        case "UPC_E", "UPCE": return "UPC_E"
-        case "CODE_128", "CODE128": return "CODE_128"
-        case "CODE_39", "CODE39": return "CODE_39"
-        case "CODE_93", "CODE93": return "CODE_93"
-        case "ITF", "ITF_14", "INTERLEAVED_2_OF_5": return "ITF"
-        case "CODABAR": return "CODABAR"
-        default: return "QR_CODE"
-        }
-    }
-
-    static func kindOf(_ format: String) -> String {
-        switch format {
-        case "QR_CODE", "DATA_MATRIX", "AZTEC", "PDF_417": return "2D"
-        default: return "1D"
-        }
-    }
-
-    /// FNV-1a over the payload, so a generated symbol is stable for the same input.
-    static func fnv1a(_ text: String) -> String {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in text.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        return String(hash, radix: 16)
-    }
-
-    /// Deterministic module matrix: a pseudo-random but input-derived pattern with a quiet
-    /// margin, rendered as '1' (dark) / '0' (light) rows.
-    static func renderMatrix(content: String, size: Int, height: Int, margin: Int) -> [String] {
-        let inner = max(size - margin * 2, 1)
-        let rows = max(height - margin * 2, 1)
-        let seed = CodeGenerateTool.fnv1a(content)
-        var state = UInt64(seed, radix: 16) ?? 0x9E37_79B9_7F4A_7C15
-        var out: [String] = []
-        let blank = String(repeating: "0", count: size)
-        for _ in 0..<margin { out.append(blank) }
-        for _ in 0..<rows {
-            var line = String(repeating: "0", count: margin)
-            for _ in 0..<inner {
-                state = state &* 6364136223846793005 &+ 1442695040888963407
-                line.append((state >> 33) & 1 == 1 ? "1" : "0")
-            }
-            line += String(repeating: "0", count: margin)
-            out.append(line)
-        }
-        for _ in 0..<margin { out.append(blank) }
-        return out
-    }
+/// `embedding` — the id the acme-pos cards call (`tools://embedding/text`). The shared contract
+/// declares it so every runtime can route it; the implementation is the text embedder above.
+public final class EmbeddingTool: VectorizeTool, @unchecked Sendable {
+    public init() { super.init(capability: "embedding") }
 }

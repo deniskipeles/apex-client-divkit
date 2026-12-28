@@ -163,6 +163,39 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   picker for `NativeToolsSuite.imageSourceSink`. `App/DeviceSinks.swift` answers haptics,
   tone playback (`AVAudioEngine`), keep-awake, supervisor authorization (`LAContext`) and the
   clipboard. A sink that is absent makes its tool fail closed — never a fabricated result.
+- **A chart block is drawn, not downgraded to text bars.** `DivCardRenderer.chart` used to emit
+  rows of `▇` characters, which showed a bar chart as text and a line/area/donut/pie chart as
+  nothing. It now resolves its data — inline `points`, or rows named by `data_var` (watched like
+  any list) — and emits a `custom` node with `custom_type: "sdui_chart"`, a fixed `height` and
+  `custom_props` (`chart_type`, `title`, `subtitle`, `points[{label,value,color}]`,
+  `accent_hex`, `value_prefix`, `show_grid`, `show_legend`). `App/ChartView.swift` draws bar,
+  line, area, donut and pie from that model. `ChartRenderTests` pins the transform, and
+  `WorkspaceBundleTests.testRendererTurnsButtonsAndChartsIntoStandardNodes` asserts the block
+  survives rather than the `▇` fallback.
+- **`date_input` is a picker, not a text field.** Every bundle's date is a `date_input` block, and
+  the block dispatches `date://pick`; iOS refused that op ("needs a host date picker"), so every
+  date field was inert. `Sources/Engine/Date/DatePickHost.swift` is the sink (`pick:
+  ((Request) async -> Picked)?`, the mirror of Android's `DatePickerHost`) and
+  `App/DatePickSheet.swift` installs a `UIDatePicker` sheet for it. `EngineRouter.handleDate`
+  awaits the sink, formats with the block's `format` (else `DateOps.defaultFormat(mode:)`) and
+  publishes `date`, `iso`, `epoch_ms` and `user.date_status = PICKED`, so
+  `DateOpsTests.testThePickerWritesItsResultThroughTheHost` runs the whole path with a fake host.
+  The host runs the block's `on_change` **after** the pick (`dispatchSequenced`, each `@{…}`
+  resolved against the variables the previous action left), because the label formatter reads the
+  ISO the picker just wrote — `App/CardRenderer.swift`'s `date_input` hands the URL and the chain
+  to the host together for exactly that reason.
+- **`search_input` narrows while typing.** The block writes every keystroke to its variable and
+  fires `on_search` after `debounce_ms`; `WorkspaceSearchTests` drives the shipped motorbike
+  search through the engine, so a query that stops filtering is a test failure, not a device
+  surprise.
+- **iOS registers the tool ids Android answers, including the two the contract file omits.**
+  `vision.generate_code@1` (`CodeGenerateTool`), `data.codec@1` (`CodecTool`), `device.screen@1`
+  (`ScreenTool`) and the `embedding` alias resolve through `TerminalApp` + `ToolRegistry` +
+  `NativeToolsSuite`, pinned by `CodeGenerateToolTests`, `CodecAndScreenToolTests` and
+  `NativeToolsSuiteTests`. `packages/contract/tools.json` lists neither `data.codec@1` nor
+  `device.screen@1`, and desktop's `tools::route` has no branch for them: adding them to the
+  contract without a Rust handler fails `every_contract_capability_routes`. Desktop parity for
+  those two families (and the `embedding` alias) is the open gap.
 - **A symbology is decoded, never inferred.** iOS `executeScan` used to map 13 digits to
   `EAN_13`; it now reports a format only from a decoder or an explicit `format`/`symbology`
   argument, and `UNKNOWN` otherwise (`ScanFormat`). `ScanConsensusTests` pins the rule.
@@ -1553,11 +1586,34 @@ workspace, a folder and the feed push independently.
 - The Hub wordmark is a `UIButton` (`launcher_about_button`) that presents `AboutViewController`,
   the same rows as the Android `AboutSheet`: version, architecture, package, then the six links
   from `Engine.AboutLinks` (`AboutLinksTests` pins the URLs the Android `AboutSheetUiTest` pins).
-- `WorkspaceViewController`'s bar button is `ellipsis.circle` (`workspace_menu`) carrying
-  `WorkspaceMenu.make(devChannel:)` — Workspace Settings, Update workspace, Reset Workspace
-  (behind a confirmation alert), Workspace Files, Notifications, About & Support, Return to Hub,
-  and Developer diagnostics only when
-  `AppEnvironment.shared.isDevChannel` (`ApexChannel == dev`), matching `WorkspaceRepository.isDev()`.
+- **The pill opens the app bar, and the bar's overflow opens the menu.** The collapsed pill
+  (`workspace_pill`, 56x20 at 65 % inside a 44 pt target) used to carry the menu itself, so the
+  only chrome a card had was a menu. It now expands `App/WorkspaceAppBar.swift`, Android's
+  `workspace_expanded_appbar` item for item: `appbar_exit_hub_button` (Back + "Hub"),
+  `appbar_workspace_title` over `appbar_workspace_origin` ("⚡ Built-in Demo • v…" — the
+  entry's `origin` and `versionLabel`), then `appbar_qr_button`,
+  `appbar_notifications_button` (with `appbar_unread_dot`, shown when the workspace's scoped
+  unread count is non-zero) and `appbar_more_menu_button`. The bar overlays the card (top of the
+  screen to 56 pt below the safe area), so opening it never reflows the card, and a tap on the
+  card closes it — the same rule as Android ("stays open unless the workspace screen or Exit is
+  touched"). `appbar_more_menu_button` carries `WorkspaceMenu.make(devChannel:)`: Workspace
+  Settings, Update workspace, Reset Workspace (behind a confirmation alert), Backup & restore,
+  Share workspace, Workspace Files, Notifications, About & Support, Return to Hub, and Developer
+  diagnostics only when `AppEnvironment.shared.isDevChannel` (`ApexChannel == dev`).
+- **Every menu destination is one modal, never a push under the hidden bar.** The workspace
+  controller hides its navigation bar (the card owns the viewport), so `Files` and
+  `Notifications` pushed onto that stack rendered with no title and no way back — the blank
+  screens the menu appeared to open. Settings, Backup & restore, Share workspace, About,
+  Notifications and Files all present in a `UINavigationController` with their own close
+  affordance (`showsClose:` on the two table browsers), and Developer diagnostics is an alert
+  (`developer_diagnostics_sheet`) anchored on the overflow button for iPad. `workspace_chrome.json`
+  waits for each screen's own identifier and asserts its content, so a blank destination fails CI.
+- **The bar's QR button is the app's one camera path.** It awaits
+  `NativeToolsSuite.liveScanSink` (the sink `tools://scan` and the launcher's scan button use),
+  classifies the text with the engine's `WorkspaceQrResolver`, and installs a bundle link through
+  `WorkspaceInstaller.download` before returning to the Hub; a workspace key is copied, a
+  desktop pairing code or a peer-share code explains which entry point handles it, and anything
+  else is copied verbatim. It never fabricates an install.
 - **Workspace Settings is the alerts switch.** `WorkspaceToolStore.toggles` lists the one row the
   screen shows; it persists `WorkspaceToolPermissions` per workspace in `UserDefaults`,
   `AppEnvironment.reload()` applies them with `WorkspaceEntry.withTools`, and saving rebuilds the
@@ -1579,11 +1635,13 @@ workspace, a folder and the feed push independently.
   `WorkspaceUpdate.store` (licence-checked), a plaintext document is written as the update
   folder's `index.json` and decoded by `WorkspaceUpdate.updatedBundle`. `ApexGatewayUrl`
   (`APEX_GATEWAY_URL` in `project.yml`) is the default base.
-- Not implemented on iOS, and deliberately absent from the menu rather than faked: peer share
-  over Wi-Fi (`PeerShareEngine` is Android/Ktor) and `.apxbak` backup/restore
-  (`WorkspaceBackupManager` is Android-only).
-- `tools/ios_ui_debug/scenarios/hub_about.json` drives the whole shell in CI (About sheet, both
-  tabs, the workspace menu button); `openhands-ios-debug.yml` runs it with the bundled set.
+- Not implemented on iOS, and deliberately absent rather than faked: peer share over Wi-Fi
+  (`PeerShareEngine` is Android/Ktor). Backup & restore *is* implemented
+  (`App/WorkspaceBackupFlow.swift` over the engine's `WorkspaceBackupManager`, `.apxbak` or a
+  dev-only plain `.zip`, share sheet for the file, `UIDocumentPicker` to restore).
+- `tools/ios_ui_debug/scenarios/hub_about.json` drives the shell (About sheet, both tabs, pill →
+  bar) and `workspace_chrome.json` walks the bar and every overflow destination;
+  `openhands-ios-debug.yml` runs both with the bundled set.
 
 ### About sheet, Hub naming and the dev-only diagnostics entry
 
@@ -1877,7 +1935,8 @@ authoring client with every tool wired, and a prod build has no bundles to launc
   answer with the **origin**; `${base}${path}` doubles the tenant segment and serves 404s.
 - **`tools/ios_ui_debug/scenarios/all_workspaces.json` opens every bundled workspace** (title from
   each `workspace.json`, `scroll_to` first because the launcher grid scrolls, `wait
-  id workspace_menu`, `assert_gone "Application crashed"`, a screenshot, then `⋮ → Return to Hub`).
+  id workspace_pill`, `assert_gone "Application crashed"`, a screenshot, then
+  `workspace_pill → appbar_more_menu_button → Return to Hub`).
   It runs with the other three scenarios in `openhands-ios-debug.yml`, so one warm macOS job
   debugs all six workspaces and the filmstrip names which one broke.
 - **`tests/test_workspace_bundles.py` is the Linux half of that sweep.** A workspace is data, so

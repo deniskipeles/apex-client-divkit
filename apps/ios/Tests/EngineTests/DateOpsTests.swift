@@ -110,4 +110,74 @@ final class DateOpsTests: XCTestCase {
         let outcome = await router.handle(url: "date://pick?mode=date", payload: JsonValue?.none)
         XCTAssertEqual(outcome, .error("date://pick needs a host date picker"))
     }
+
+    /// `date_input` on every card dispatches `date://pick`, so the dialog has to write the ISO
+    /// the card stores and publish `user.date_status = PICKED` for the block's `on_change`.
+    func testThePickerWritesItsResultThroughTheHost() async {
+        defer { DatePickHost.shared.reset() }
+        var requested: DatePickHost.Request?
+        DatePickHost.shared.pick = { request in
+            requested = request
+            // 2024-03-09 in the host's zone.
+            return DatePickHost.Picked(epochMillis: 1709942400000)
+        }
+
+        let state = EngineState()
+        let router = EngineRouter(
+            config: EngineConfig(tenantId: "t", schemaVersion: "v1", mode: .hybrid, edgeEndpoint: "https://e.test", capabilities: []),
+            workspaceManager: WorkspaceManager(rootDir: NSTemporaryDirectory() + "apex-date-\(UUID().uuidString)", useMemory: true),
+            registry: EngineRegistry(),
+            state: state
+        )
+        let outcome = await router.handle(
+            url: "date://pick?mode=date&out=user.sale_date&value=2024-01-05&min=2024-01-01&max=2025-12-31",
+            payload: JsonValue?.none
+        )
+        XCTAssertEqual(outcome, .handled)
+        XCTAssertEqual(requested?.mode, "date")
+        XCTAssertEqual(requested?.minMillis, DateOps.parseValue("2024-01-01", zone: DatePickHost.zone()))
+        XCTAssertEqual(requested?.maxMillis, DateOps.parseValue("2025-12-31", zone: DatePickHost.zone()))
+        XCTAssertEqual(requested?.initialMillis, DateOps.parseValue("2024-01-05", zone: DatePickHost.zone()))
+
+        let expected = DateOps.format(
+            DateOps.date(1709942400000, DatePickHost.zone()),
+            "yyyy-MM-dd",
+            zone: DatePickHost.zone()
+        )
+        XCTAssertEqual(state.getVariable("user.sale_date"), .str(expected))
+        XCTAssertEqual(state.getVariable("user.date_date"), .str(expected))
+        XCTAssertEqual(state.getVariable("user.date_status"), .str("PICKED"))
+        XCTAssertEqual(state.getVariable("user.date_epoch_ms"), .str("1709942400000"))
+        XCTAssertNotNil(state.getVariable("user.date_iso"))
+    }
+
+    func testThePickerHonoursTheCardsFormat() async {
+        defer { DatePickHost.shared.reset() }
+        DatePickHost.shared.pick = { _ in DatePickHost.Picked(epochMillis: 1709942400000) }
+        let state = EngineState()
+        let router = EngineRouter(
+            config: EngineConfig(tenantId: "t", schemaVersion: "v1", mode: .hybrid, edgeEndpoint: "https://e.test", capabilities: []),
+            workspaceManager: WorkspaceManager(rootDir: NSTemporaryDirectory() + "apex-date-\(UUID().uuidString)", useMemory: true),
+            registry: EngineRegistry(),
+            state: state
+        )
+        _ = await router.handle(url: "date://pick?mode=date&format=dd%20MMM%20yyyy&out=user.sale_date", payload: JsonValue?.none)
+        XCTAssertEqual(state.getVariable("user.sale_date"), .str("09 Mar 2024"))
+    }
+
+    func testACancelledPickerReportsCancelled() async {
+        defer { DatePickHost.shared.reset() }
+        DatePickHost.shared.pick = { _ in .cancelled }
+        let state = EngineState()
+        let router = EngineRouter(
+            config: EngineConfig(tenantId: "t", schemaVersion: "v1", mode: .hybrid, edgeEndpoint: "https://e.test", capabilities: []),
+            workspaceManager: WorkspaceManager(rootDir: NSTemporaryDirectory() + "apex-date-\(UUID().uuidString)", useMemory: true),
+            registry: EngineRegistry(),
+            state: state
+        )
+        let outcome = await router.handle(url: "date://pick?out=user.sale_date", payload: JsonValue?.none)
+        guard case .error = outcome else { return XCTFail("a cancelled pick must not report success") }
+        XCTAssertEqual(state.getVariable("user.date_status"), .str("CANCELLED"))
+        XCTAssertNil(state.getVariable("user.sale_date"), "a cancel writes no value")
+    }
 }

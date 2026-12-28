@@ -15,6 +15,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         DeviceSinks.install()
         CameraHost.install()
         ImagePipelineHost.install()
+        DatePickSheet.install()
         return true
     }
 

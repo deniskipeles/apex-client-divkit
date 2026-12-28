@@ -15,6 +15,9 @@ final class FilesViewController: UITableViewController {
     private let filesDir: URL?
     private let directory: String?
     private let workspaceId: String?
+    /// Set when the workspace menu presents this browser: a modal needs a way out, and the
+    /// workspace host hides its navigation bar.
+    private let showsClose: Bool
     private var sections: [Section] = []
 
     /// Root: one section per sandbox root, so an imported bundle and an applied update are told
@@ -23,13 +26,15 @@ final class FilesViewController: UITableViewController {
         self.filesDir = filesDir
         self.directory = nil
         self.workspaceId = nil
+        self.showsClose = false
         super.init(style: .insetGrouped)
     }
 
-    init(directory: String, workspaceId: String? = nil) {
+    init(directory: String, workspaceId: String? = nil, showsClose: Bool = false) {
         self.filesDir = nil
         self.directory = directory
         self.workspaceId = workspaceId
+        self.showsClose = showsClose
         super.init(style: .insetGrouped)
     }
 
@@ -41,12 +46,23 @@ final class FilesViewController: UITableViewController {
         title = directory.map { ($0 as NSString).lastPathComponent } ?? "Files"
         tableView.accessibilityIdentifier = "files_table"
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "file")
+        if showsClose {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(
+                barButtonSystemItem: .close,
+                target: self,
+                action: #selector(dismissSelf)
+            )
+        }
         reload()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         reload()
+    }
+
+    @objc private func dismissSelf() {
+        dismiss(animated: true)
     }
 
     private func reload() {

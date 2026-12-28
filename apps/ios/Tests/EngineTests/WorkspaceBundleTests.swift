@@ -303,8 +303,10 @@ final class WorkspaceBundleTests: XCTestCase {
         )
         let json = DivCardRenderer(bundle: wrapped).render().document.serialized
         XCTAssertTrue(json.contains("HOURLY POS THROUGHPUT"))
-        XCTAssertTrue(json.contains("▇"))
-        XCTAssertFalse(json.contains("custom_type"))
+        // The chart is a drawable block, not the old text-bar downgrade: the host owns the
+        // drawing, and a chart type it cannot express would have rendered as block characters.
+        XCTAssertTrue(json.contains("sdui_chart"))
+        XCTAssertFalse(json.contains("▇"))
     }
 
     func testSimpleExpressionUnderstandsGuards() {
