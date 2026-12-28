@@ -140,7 +140,9 @@ class RemoteSessions:
                 ttl = self.ttl
                 if cached[1].state in ("idle", "error"):
                     ttl = self.idle_ttl
-                elif cached[1].state == "starting":
+                elif cached[1].state in ("starting", "queued"):
+                    # Both are states the hub is waiting to leave — a Restart just landed — so
+                    # they are re-read sooner than a settled one.
                     ttl = self.starting_ttl
                 if age < ttl:
                     return cached[1]
