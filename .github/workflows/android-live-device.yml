@@ -225,12 +225,17 @@ jobs:
           for i in $(seq 1 12); do
             adb shell am start -W -n "$APP_PACKAGE/$MAIN_ACTIVITY" || true
             sleep 5
-            focus=$(adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n1)
-            echo "focus: $focus"
-            case "$focus" in
+            # `mCurrentFocus` names the launcher while its "isn't responding" dialog floats above
+            # our activity, so the resumed activity is the honest signal that the terminal is up.
+            resumed=$(adb shell dumpsys activity activities 2>/dev/null \
+              | grep -m1 -E 'topResumedActivity|mResumedActivity')
+            echo "resumed: $resumed"
+            case "$resumed" in
               *"$APP_PACKAGE"*) started=1; break ;;
             esac
-            # Killing the launcher removes its ANR dialog; Back would exit the app instead.
+            # Enter takes the ANR dialog's default button ("Close app"); force-stop removes the
+            # launcher's window behind it. Back would exit the terminal instead.
+            adb shell input keyevent 66 || true
             adb shell am force-stop com.google.android.apps.nexuslauncher || true
           done
           if [ -z "$started" ]; then
