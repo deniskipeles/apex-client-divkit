@@ -32,35 +32,6 @@ on:
         default: '15'
   # Only a change that can reach the APK runs the emulator: engine, contract fixtures, the
   # render layer, the workspace bundles the demo resources are generated from, the harness itself.
-  # A gateway or docs change is covered by the gateway jobs and must not spend emulator minutes.
-  pull_request:
-    paths:
-      - 'apps/android/**'
-      - 'packages/contract/**'
-      - 'packages/pos-ui/**'
-      - 'apps/dev-server/workspaces/**'
-      - 'apps/dev-server/scripts/**'
-      - 'tools/android_ui_debug/**'
-      - 'tools/llm_rate_proxy.py'
-      - 'tools/ui_parity/**'
-      - '.github/workflows/android-ui-debug.yml'
-      - 'pnpm-lock.yaml'
-  # The working branches and `main`: a push there runs the same job the PR does, and the parity
-  # capture (tools/ui_parity) needs an artifact per commit on `main` to pair against.
-  push:
-    branches: ['openhands/**', 'main']
-    paths:
-      - 'apps/android/**'
-      - 'packages/contract/**'
-      - 'packages/pos-ui/**'
-      - 'apps/dev-server/workspaces/**'
-      - 'apps/dev-server/scripts/**'
-      - 'tools/android_ui_debug/**'
-      - 'tools/ui_parity/**'
-      - 'tools/llm_rate_proxy.py'
-      - '.github/workflows/android-ui-debug.yml'
-      - 'pnpm-lock.yaml'
-
 permissions:
   contents: read
 

@@ -1,9 +1,9 @@
 name: Build & Release DivKit SDUI POS APKs
 
 on:
+  # Tag-driven: a release build is what a `v*` tag asks for. A push to `main` no longer ships
+  # an APK — it queued a macOS/Android build for every commit and produced nothing new.
   push:
-    branches:
-      - main
     tags:
       - 'v*'
   workflow_dispatch:
