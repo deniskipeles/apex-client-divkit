@@ -178,35 +178,85 @@ jobs:
           done
           echo "::warning::The portal did not launch $BUNDLE_ID; the live page shows whatever the clone is displaying."
 
+      - name: Keep the portal alive
+        # The portal is an XCUITest server: its session prepares a *clone* of the simulator and
+        # can end on its own — its own timeout, a simulator restart — which leaves :6643 refusing
+        # connections while the job still has time on the clock. That is exactly what a live pane
+        # showing `[Errno 61] Connection refused` means, and it is why the field session dies
+        # mid-click. `tools/ios_ui_agent.sh` restarts the portal between steps; this is the same
+        # rule for a session a human drives, plus the app relaunch a fresh clone needs.
+        run: |
+          mkdir -p apps/ios/build/ui-live
+          log="$GITHUB_WORKSPACE/apps/ios/build/ui-live/portal.log"
+          cat > /tmp/portal-watch.sh <<'SH'
+          #!/usr/bin/env bash
+          log="$1"
+          while true; do
+            sleep 25
+            # Two misses in a row, so one slow answer during a tap does not restart the session
+            # out from under the click.
+            curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && continue
+            curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && continue
+            echo "[watch] portal is down, restarting $(date -u +%H:%M:%S)" >> "$log"
+            pkill -f "droidrun-ios-portal.xcodeproj" || true
+            sleep 3
+            ( cd /tmp/ios-portal && xcodebuild test \
+                -project droidrun-ios-portal.xcodeproj \
+                -scheme droidrun-ios-portal \
+                -destination "platform=iOS Simulator,id=$SIM_UDID" \
+                -only-testing "Droidrun Server" \
+                -skipMacroValidation -skipPackagePluginValidation ) >> "$log" 2>&1 &
+            for i in $(seq 1 120); do
+              curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && break
+              sleep 5
+            done
+            # A new session drives a new clone, so the app has to be launched into it or the pane
+            # shows the home screen.
+            curl -fsS --max-time 30 -X POST "$PORTAL_URL/inputs/launch" \
+              -H 'Content-Type: application/json' \
+              -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >> "$log" 2>&1 || true
+            echo "[watch] relaunched $BUNDLE_ID $(date -u +%H:%M:%S)" >> "$log"
+          done
+          SH
+          chmod +x /tmp/portal-watch.sh
+          export PORTAL_URL SIM_UDID BUNDLE_ID
+          nohup /tmp/portal-watch.sh "$log" >/dev/null 2>&1 &
+          echo "portal watchdog started; it appends to portal.log"
+
       - name: Capture the app log
         # The host narrates every action, gesture, render and provisioning step through NSLog, and
         # an artifact is the only way to read it: the portal drives a *clone* of the simulator, so
-        # `log show` on `SIM_UDID` afterwards has nothing. `script -q` gives the stream a pty, or
-        # it block-buffers into the file and a 30-minute session uploads an empty log.
+        # `log show` afterwards has nothing. `script -q` gives the stream a pty, or it
+        # block-buffers into the file and a 30-minute session uploads an empty log. The watcher
+        # re-enumerates booted devices, because a portal restart brings up a clone with a new UDID
+        # that a one-shot list would never stream.
         run: |
           mkdir -p apps/ios/build/ui-live
           : > apps/ios/build/ui-live/app.log
-          targets=$(xcrun simctl list devices booted \
-            | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' || true)
-          if [ -z "$targets" ]; then
-            echo "::warning::No simulator is booted, so there is no app log to capture."
-            exit 0
-          fi
-          {
-            echo "# ApexClient log stream"
-            echo "# booted: $(echo "$targets" | tr '\n' ' ') (original UDID: $SIM_UDID)"
-            echo "# the portal drives a clone, so every booted device is streamed"
-          } >> apps/ios/build/ui-live/app.log
-          for udid in $targets; do
-            script -qa apps/ios/build/ui-live/app.log \
-              xcrun simctl spawn "$udid" log stream \
+          cat > /tmp/applog-watch.sh <<'SH'
+          #!/usr/bin/env bash
+          log="$1"
+          seen=" "
+          echo "# ApexClient log stream" >> "$log"
+          while true; do
+            for udid in $(xcrun simctl list devices booted 2>/dev/null \
+                | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}'); do
+              case "$seen" in *" $udid "*) continue;; esac
+              seen="$seen$udid "
+              echo "# streaming $udid $(date -u +%H:%M:%S)" >> "$log"
+              script -qa "$log" xcrun simctl spawn "$udid" log stream \
                 --style compact --level info \
                 --predicate 'process == "ApexClient"' >/dev/null 2>&1 &
+            done
+            sleep 20
           done
+          SH
+          chmod +x /tmp/applog-watch.sh
+          nohup /tmp/applog-watch.sh "$GITHUB_WORKSPACE/apps/ios/build/ui-live/app.log" >/dev/null 2>&1 &
           # One interactive action writes a handful of lines; wait for the first one to land so a
           # run that is cancelled early still carries evidence rather than an empty file.
-          for i in $(seq 1 10); do
-            [ "$(wc -l < apps/ios/build/ui-live/app.log)" -gt 3 ] && break
+          for i in $(seq 1 15); do
+            [ "$(grep -c 'ApexClient' apps/ios/build/ui-live/app.log || true)" -gt 0 ] && break
             sleep 2
           done
           echo "app.log lines: $(wc -l < apps/ios/build/ui-live/app.log)"
