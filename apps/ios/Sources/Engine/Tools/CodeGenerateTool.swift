@@ -253,21 +253,38 @@ enum CodeGenerate {
         }
     }
 
-    /// Reads the generator's output back as a module grid by rendering it 1:1 into a gray bitmap.
+    /// Reads the generator's output back as a module grid: one pixel per module, sampled through
+    /// CoreGraphics.
+    ///
+    /// `CIContext.render(_:toBitmap:…)` answered a flat colour for every generator here — the
+    /// whole matrix came back one value, so the symbol was blank. Rasterising the same image to a
+    /// `CGImage` and drawing it 1:1 into an 8-bit gray context reads the modules CI produced.
     private static func renderModules(_ image: CIImage, width: Int, height: Int) -> [[Bool]]? {
-        guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2) else { return nil }
-        var pixels = [UInt8](repeating: 255, count: width * height)
-        let context = CIContext(options: [.workingColorSpace: space])
-        context.render(
+        let context = CIContext(options: nil)
+        guard let raster = context.createCGImage(
             image,
-            toBitmap: &pixels,
-            rowBytes: width,
-            bounds: CGRect(x: 0, y: 0, width: width, height: height),
-            format: .L8,
-            colorSpace: space
-        )
+            from: CGRect(x: 0, y: 0, width: width, height: height)
+        ) else { return nil }
+        guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2),
+              let grid = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+              ) else { return nil }
+        grid.interpolationQuality = .none
+        grid.setFillColor(gray: 1, alpha: 1)
+        grid.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        grid.draw(raster, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let buffer = grid.data else { return nil }
+        let pixels = buffer.bindMemory(to: UInt8.self, capacity: width * height)
+        // A CGContext bitmap is bottom-up; the matrix a card draws is top-down.
         return (0..<height).map { row in
-            (0..<width).map { column in pixels[row * width + column] < 128 }
+            let y = height - 1 - row
+            return (0..<width).map { pixels[y * width + $0] < 128 }
         }
     }
     #endif
