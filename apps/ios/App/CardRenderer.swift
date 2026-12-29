@@ -357,12 +357,16 @@ final class CardContainerView: UIView {
 /// host must keep one renderer alive for as long as its views are on screen: a gesture
 /// recognizer holds its target weakly, so a renderer built in a local died with the call and
 /// every tap on the card was silently dropped.
-final class CardRenderer: NSObject {
+final class CardRenderer: NSObject, UIGestureRecognizerDelegate {
     private let variables: [String: String]
     private let onAction: (CardAction) -> Void
     private let onInput: (String, String) -> Void
     private let onPickDate: ((String, JsonValue?) -> Void)?
     private let freshVariables: () -> [String: String]
+    private let onContentSizeChanged: () -> Void
+    /// The card body this renderer built. An image is decoded after the card was measured, so
+    /// the container has to be measured again once it arrives.
+    private weak var root: UIView?
 
     /// `onPickDate` runs a `date://pick` and its `on_change` chain in order: the picker writes the
     /// variable first, so the change actions must resolve `@{…}` against the value it just wrote.
@@ -372,19 +376,23 @@ final class CardRenderer: NSObject {
         onAction: @escaping (CardAction) -> Void,
         onInput: @escaping (String, String) -> Void,
         onPickDate: ((String, JsonValue?) -> Void)? = nil,
-        freshVariables: @escaping () -> [String: String] = { [:] }
+        freshVariables: @escaping () -> [String: String] = { [:] },
+        onContentSizeChanged: @escaping () -> Void = {}
     ) {
         self.variables = variables
         self.onAction = onAction
         self.onInput = onInput
         self.onPickDate = onPickDate
         self.freshVariables = freshVariables
+        self.onContentSizeChanged = onContentSizeChanged
         super.init()
     }
 
     /// Builds the view for one card body (the `div` under `card.states[0]`).
     func view(for node: JsonValue) -> UIView {
-        render(node) ?? UIView()
+        let view = render(node) ?? UIView()
+        root = view
+        return view
     }
 
     private var datePickSubmitter: DatePickSubmit?
@@ -642,9 +650,10 @@ final class CardRenderer: NSObject {
                 node["placeholder_color"]?.stringOrNull,
                 fallback: Palette.canvasOnSurfaceVariant.withAlphaComponent(0.2)
             )
-            CardImageLoader.shared.load(reference) { [weak view] image in
+            CardImageLoader.shared.load(reference) { [weak self, weak view] image in
                 guard let view, let image else { return }
                 view.image = image
+                self?.contentSizeChanged()
             }
             if let radius = node["border"]?["corner_radius"]?.doubleOrNull, radius > 0 {
                 view.layer.cornerRadius = CGFloat(radius)
@@ -659,6 +668,18 @@ final class CardRenderer: NSObject {
             return decorate(view, node)
         }
         return decorate(UIView(), node)
+    }
+
+    /// A generated QR arrives after the card was measured, and a `wrap_content` image measured
+    /// with no image answered zero height — the symbol was written and drawn nowhere.
+    private func contentSizeChanged() {
+        var node = root
+        while let current = node {
+            current.setNeedsLayout()
+            node = current.superview
+        }
+        root?.superview?.layoutIfNeeded()
+        onContentSizeChanged()
     }
 
     /// True for anything the image loader can decode: http(s), a `file://` path, a bare absolute
@@ -812,12 +833,27 @@ final class CardRenderer: NSObject {
         guard !actions.isEmpty else { return }
         let tap = CardTapGesture(target: self, action: #selector(handleTap(_:)))
         tap.actions = actions
+        tap.delegate = self
         view.isUserInteractionEnabled = true
         view.addGestureRecognizer(tap)
     }
 
     @objc private func handleTap(_ gesture: CardTapGesture) {
         for action in gesture.actions { dispatch(action) }
+    }
+
+    /// A scrim (`app://noop`) exists to swallow taps that miss its panel, not the taps on the
+    /// controls inside it: when two recognizers in one branch can both recognize, UIKit picks
+    /// one, and the walk-in modal's Cancel sat inside a scrim — so closing the sheet did
+    /// nothing while the tap also fell through to the queue row's Cancel underneath. A tap that
+    /// lands on a descendant with its own action belongs to that descendant.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var node: UIView? = touch.view
+        while let current = node, current !== gesture.view {
+            if current.gestureRecognizers?.contains(where: { $0 is CardTapGesture }) == true { return false }
+            node = current.superview
+        }
+        return true
     }
 
     /// Runs a block's `on_search`-style actions: `{actions: […]}`, a bare array, or one action.

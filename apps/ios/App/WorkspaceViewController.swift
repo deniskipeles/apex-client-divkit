@@ -265,7 +265,11 @@ final class WorkspaceViewController: UIViewController {
             onAction: { [weak self] action in self?.dispatch(action) },
             onInput: { [weak self] name, value in self?.setVariable(name, value) },
             onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
-            freshVariables: { [weak self] in self?.liveVariables() ?? variables }
+            freshVariables: { [weak self] in self?.liveVariables() ?? variables },
+            onContentSizeChanged: { [weak self] in
+                self?.layoutCard()
+                self?.view.setNeedsLayout()
+            }
         )
         cardRenderer = renderer
 
@@ -929,7 +933,11 @@ final class SheetViewController: UIViewController {
             onAction: { [weak self] action in self?.dispatch(action) },
             onInput: { [weak self] name, value in self?.setVariable(name, value) },
             onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
-            freshVariables: { [weak self] in self?.liveVariables() ?? variables }
+            freshVariables: { [weak self] in self?.liveVariables() ?? variables },
+            onContentSizeChanged: { [weak self] in
+                self?.layoutCard()
+                self?.view.setNeedsLayout()
+            }
         )
         cardRenderer = renderer
         bodyHost.subviews.forEach { $0.removeFromSuperview() }
