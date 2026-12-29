@@ -83,7 +83,13 @@ final class CodeGenerateToolTests: XCTestCase {
         if case let .success(map) = qr {
             XCTAssertEqual(map["format"] as? String, "QR_CODE")
             XCTAssertEqual(map["kind"] as? String, "2D")
-            XCTAssertFalse((map["matrix"] as? String ?? "").isEmpty)
+            // A matrix of zeros is what a generator mask read back without a paper colour
+            // produces: the card then draws a plain white square. Every QR opens with a
+            // 7-module finder pattern, so a real symbol has dark modules from the first row.
+            let rows = (map["matrix"] as? String ?? "").split(separator: "\n")
+            XCTAssertGreaterThan(rows.count, 20)
+            XCTAssertTrue(rows.contains { $0.contains("1") }, "a QR with no dark module is a blank square")
+            XCTAssertTrue((rows.first ?? "").contains("1111111"), "the top-left finder pattern is missing")
         } else {
             XCTFail("the platform generator must produce a QR symbol")
         }

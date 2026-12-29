@@ -223,8 +223,16 @@ enum CodeGenerate {
         guard gridWidth > 0, gridHeight > 0 else {
             throw Failure(message: "\(format) encoder produced an empty matrix")
         }
-        guard let bitmap = renderModules(modules, width: gridWidth, height: gridHeight) else {
+        // The platform generators answer an alpha *mask*: RGB is zero everywhere and the modules
+        // live in the alpha channel. Read back as a gray bitmap on its own, that renders as one
+        // flat colour — which is how the Z-report QR became a plain white square. Compositing the
+        // mask over white is what turns it into the symbol it draws.
+        let paper = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: modules.extent)
+        guard let bitmap = renderModules(modules.composited(over: paper), width: gridWidth, height: gridHeight) else {
             throw Failure(message: "\(format) matrix could not be read back")
+        }
+        guard bitmap.contains(where: { $0.contains(true) }) else {
+            throw Failure(message: "\(format) encoder produced an empty matrix")
         }
         return scale(bitmap, toWidth: size, height: format == "QR_CODE" ? size : height, margin: margin)
         #else
