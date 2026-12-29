@@ -332,6 +332,23 @@ jobs:
               continue
             fi
 
+            if curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+              # The portal is fine; the tunnel to the preview page is what the browser opens, and
+              # a cloudflared that drops deletes its DNS record. A new hostname cannot be
+              # published mid-run, so this ends the session for a Restart.
+              public_url="$(cat apps/ios/build/ui-live/live-url.txt 2>/dev/null | tr -d '\r\n')"
+              if [ -n "$public_url" ] && \
+                  ! curl -fsS --max-time 20 "$public_url/api/live/state" >/dev/null 2>&1; then
+                echo "::error::The public tunnel stopped answering; a Restart mints a new one."
+                tail -n 40 apps/ios/build/ui-live/tunnel.log 2>/dev/null || true
+                exit 1
+              fi
+              misses=0
+              echo "[$(date -u +%H:%M:%S)] ${minute}m: portal and tunnel ok, restarts=$restarts"
+              sleep 60
+              continue
+            fi
+
             misses=$((misses + 1))
             echo "::warning::The portal has been down for ${misses}m."
             if [ "$restarts" -ge 2 ]; then

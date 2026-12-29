@@ -336,6 +336,18 @@ jobs:
               sleep 60
               continue
             fi
+            # The tunnel is what the browser actually opens: a cloudflared that drops deletes
+            # its DNS record, so the pane answers NXDOMAIN while adb and the preview server are
+            # both fine. A new tunnel cannot be published mid-run (the artifact is written once),
+            # so a dead one ends the session for a Restart, which mints a fresh hostname.
+            if [ -z "$reason" ]; then
+              public_url="$(cat apps/android/build/ui-live/live-url.txt 2>/dev/null | tr -d '\r\n')"
+              if [ -n "$public_url" ] && \
+                  ! curl -fsS --max-time 20 "$public_url/api/live/state" >/dev/null 2>&1; then
+                reason="the public tunnel stopped answering"
+              fi
+            fi
+
             misses=$((misses + 1))
             echo "::warning::${reason} (${i}m, ${misses} consecutive miss(es))"
             if [ "$misses" -ge 3 ]; then
