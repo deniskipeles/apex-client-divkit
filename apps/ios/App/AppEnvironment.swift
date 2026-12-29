@@ -40,6 +40,15 @@ final class AppEnvironment {
 
     func bootstrap() {
         guard manager == nil else { return }
+        // The platform sinks are process-wide and a tool resolves its own at invoke time, so they
+        // have to be installed before the first card renders. Nothing installed them: a generated
+        // symbol reported its matrix and no `uri` (the Z-report QR and the code-generator card
+        // rendered blank), a haptic and the camera found no host.
+        DeviceSinks.install()
+        CodeImageHost.install()
+        ImagePipelineHost.install()
+        CameraHost.install()
+        DatePickSheet.install()
         WorkspaceProvisioner.deviceId = UIDevice.current.identifierForVendor?.uuidString ?? ""
         let documents = filesDir
         manager = WorkspaceManager(
