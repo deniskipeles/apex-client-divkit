@@ -6,6 +6,13 @@ import XCTest
 /// (`orders.aggregates`, `order_lines.append`, `orders.canonical`, `inventory.lookup`).
 final class SchemaOpsTests: XCTestCase {
 
+    private static let devServer = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("dev-server/client/public/workspaces")
+
     private let workspace = "owner_pos"
 
     private func manager() -> WorkspaceManager {
@@ -313,6 +320,96 @@ final class SchemaOpsTests: XCTestCase {
             XCTAssertEqual(lines.count, 1)
             XCTAssertEqual(lines.first?["sku"]?.stringOrNull, "TOAST")
             XCTAssertEqual(row["lines_count"]?.intOrNull, 1)
+        }
+    }
+
+    /// The shipped owner bundle, not a schema built for the test: the Z-Report QR is only as good
+    /// as the `orders.canonical` view and `order_lines.append` rule the card actually ships with.
+    func testTheShippedOwnerBundlePacksASoldOrder() throws {
+        let root = Self.devServer.appendingPathComponent("owner-pos")
+        let repository = WorkspaceRepository(
+            mode: WorkspaceRepository.MODE_DEV,
+            source: DirectoryWorkspaceSource(root: root),
+            packagedRoot: ""
+        )
+        let bundle = try repository.load("")
+        let manager = WorkspaceManager(rootDir: NSTemporaryDirectory() + "schemaops-owner", useMemory: true)
+        let entry = WorkspaceCatalog.entry(for: bundle, appKey: "", deviceId: "")
+        let session = WorkspaceSession(entry: entry, manager: manager)
+
+        let provisioned = expectation(description: "provision")
+        Task {
+            try? await session.provision()
+            provisioned.fulfill()
+        }
+        wait(for: [provisioned], timeout: 60)
+
+        let registry = EngineRegistry(clock: { 1_700_000_000_000 })
+        try manager.useDatabase(entry.id) { db in
+            // The POS opens a draft, adds lines and commits; a seeded order is void or paid and
+            // the collection's own rule refuses to change it.
+            let inserted = try registry.execute(opName: "db.insert", db: db, workspaceId: entry.id, payload: .object([
+                ("collection", .string("orders")),
+                ("id", .string("zreport_order")),
+                ("data", .object([
+                    ("status", .string("draft")),
+                    ("total", .double(0)),
+                    ("payment_method", .string("Cash")),
+                    ("receipt_no", .string("#RCP-9001")),
+                    ("shop_name", .string("APEX Market")),
+                    ("shop_terminal", .string("POS-001"))
+                ]))
+            ]))
+            guard case let .rowId(orderId) = inserted else { return XCTFail("expected the new order id") }
+
+            _ = try registry.execute(opName: "db.append_child", db: db, workspaceId: entry.id, payload: .object([
+                ("collection", .string("order_lines")),
+                ("parent_id", .string(orderId)),
+                ("data", .object([
+                    ("sku", .string("MANGO")), ("item_name", .string("Mango")),
+                    ("unit_price", .double(12.5)), ("quantity", .int(2))
+                ]))
+            ]))
+
+            let packed = try registry.execute(opName: "doc.pack", db: db, workspaceId: entry.id, payload: .object([
+                ("collection", .string("orders")),
+                ("id", .string(orderId)),
+                ("chunk_bytes", .int(360))
+            ]))
+            guard case let .row(row) = packed, let row else { return XCTFail("expected a packed row") }
+            let payload = try XCTUnwrap(row["payload_json"]?.stringOrNull)
+            let parsed = try XCTUnwrap(JsonValue.parse(payload))
+            let lines = try XCTUnwrap(parsed["order_lines"]?.arrayValue, "no order_lines in \(payload)")
+            XCTAssertEqual(lines.count, 1, payload)
+            XCTAssertEqual(lines.first?["item_name"]?.stringOrNull, "Mango")
+            // The transfer carries the declared child fields only; the receiving device derives
+            // the display values from the same rule (`child_computed`).
+            XCTAssertEqual(lines.first?["sku"]?.stringOrNull, "MANGO")
+            XCTAssertEqual(parsed["total"]?.doubleOrNull, 25)
+
+            let checksum = try XCTUnwrap(row["checksum"]?.stringOrNull)
+            let chunks = try XCTUnwrap(row["chunks_json"]?.stringOrNull.flatMap { JsonValue.parse($0)?.arrayValue })
+            XCTAssertFalse(chunks.isEmpty)
+            XCTAssertEqual(row["chunk_count"]?.intOrNull, Int64(chunks.count))
+            let unpacked = try registry.execute(opName: "doc.unpack", db: db, workspaceId: entry.id, payload: .object([
+                ("chunks", .array(chunks)),
+                ("checksum", .string(checksum))
+            ]))
+            guard case let .row(unpackedRow) = unpacked, let unpackedRow else { return XCTFail("expected a row") }
+            XCTAssertEqual(unpackedRow["ok"]?.boolOrNull, true)
+            XCTAssertEqual(unpackedRow["payload_json"]?.stringOrNull, payload)
+
+            // The receipt modal reads the same lines off a plain record read.
+            let one = try registry.execute(opName: "db.query_one", db: db, workspaceId: entry.id, payload: .object([
+                ("collection", .string("orders")),
+                ("where", .array([.object([("field", .string("id")), ("value", .string(orderId))])]))
+            ]))
+            guard case let .row(detail) = one, let detail else { return XCTFail("expected a row") }
+            let projected = try XCTUnwrap(detail["lines_json"]?.stringOrNull.flatMap { JsonValue.parse($0)?.arrayValue })
+            XCTAssertEqual(projected.count, 1)
+            // `child_count_key` is the number of child rows, which is what the receipt modal
+            // shows; the aggregate's quantity sum lives on the committed header.
+            XCTAssertEqual(detail["item_count"]?.doubleOrNull, 1)
         }
     }
 }
