@@ -21,7 +21,7 @@ public final class ApexKitDatabaseEngine {
     public func importTenantSchema(_ package: TenantSchemaPackage) throws -> Int {
         var importedCount = 0
         for col in package.collections {
-            let schemaStr = col.schema.map { encodeSchema($0) }
+            let schemaStr = col.schemaJson?.serialized ?? col.schema.map { encodeSchema($0) }
             if let existing = getCollection(col.name) {
                 driver.executeUpdate(
                     identifier: nil,
@@ -105,11 +105,12 @@ public final class ApexKitDatabaseEngine {
 
     private func readCollection(_ c: SqlCursor) -> Collection {
         let schemaStr = c.getString(index: 2)
-        let schema = schemaStr.flatMap { JsonValue.parse($0) }.map { CollectionSchema.decode($0) }
+        let parsed = schemaStr.flatMap { JsonValue.parse($0) }
         return Collection(
             id: c.getLong(index: 0) ?? 0,
             name: c.getString(index: 1) ?? "",
-            schema: schema,
+            schema: parsed.map { CollectionSchema.decode($0) },
+            schemaJson: parsed,
             index: c.getString(index: 3)
         )
     }
@@ -443,6 +444,91 @@ public final class ApexKitDatabaseEngine {
             parameters: 1
         ) { st in st.bindString(index: 0, string: id) }
         return cursor.next()
+    }
+
+    /// Runs `body` in one transaction, rolling back when it throws. The schema ops need this
+    /// because a rule that rejects the last child must leave the earlier writes unapplied.
+    public func transaction<T>(_ body: () throws -> T) throws -> T {
+        driver.beginTransaction()
+        do {
+            let value = try body()
+            driver.setTransactionSuccessful()
+            driver.endTransaction()
+            return value
+        } catch {
+            driver.endTransaction()
+            throw error
+        }
+    }
+
+    /// Merges `data` into an existing row and rewrites it. Mirrors
+    /// `ApexKitDatabaseEngine.updateRecord` on Android: the payload is a patch, not a
+    /// replacement, and the schema's relation rows are reconciled with the fields it carries.
+    @discardableResult
+    public func updateRecord(
+        _ collectionName: String,
+        _ recordId: String,
+        data: JsonValue,
+        user: Claims? = nil
+    ) throws -> String {
+        guard let col = getCollection(collectionName) else {
+            throw EngineError.validation("Collection '\(collectionName)' not found in schema.")
+        }
+        let schema = col.schema ?? CollectionSchema()
+        if PolicyEngine.compileToSql(schema.policies.update, user: user) == "1=0" {
+            throw EngineError.accessDenied("Record update rejected by policy on collection '\(collectionName)'.")
+        }
+        guard let existing = queryRecords(collectionName, filters: [QueryFilter(field: "id", value: recordId)], limit: 1, user: user).first else {
+            throw EngineError.validation("Record '\(recordId)' not found in collection '\(collectionName)'.")
+        }
+
+        var merged = existing.data.asDictionary
+        for (field, value) in data.asDictionary { merged[field] = value }
+        // Keep the stored field order so a packed transfer stays deterministic.
+        var pairs: [(String, JsonValue)] = []
+        var seen = Set<String>()
+        for (field, value) in existing.data.objectPairs ?? [] {
+            pairs.append((field, merged[field] ?? value))
+            seen.insert(field)
+        }
+        for (field, value) in data.objectPairs ?? [] where !seen.contains(field) {
+            pairs.append((field, value))
+            seen.insert(field)
+        }
+        let payload = JsonValue.object(pairs)
+        let now = String(Int64(Date().timeIntervalSince1970 * 1000))
+
+        driver.beginTransaction()
+        do {
+            let affected = driver.executeUpdate(
+                identifier: nil,
+                sql: "UPDATE records SET data = ?, updated = ? WHERE id = ? AND collection_id = ?",
+                parameters: 4
+            ) { st in
+                st.bindString(index: 0, string: payload.serialized)
+                st.bindString(index: 1, string: now)
+                st.bindString(index: 2, string: recordId)
+                st.bindLong(index: 3, long: col.id)
+            }
+            if affected <= 0 || driver.lastErrorMessage() != nil {
+                driver.endTransaction()
+                throw translateConstraintError(driver.lastErrorMessage() ?? "", schema: schema, dict: merged, collectionName: collectionName)
+            }
+            if !schema.relations.isEmpty {
+                driver.executeUpdate(
+                    identifier: nil,
+                    sql: "DELETE FROM _relations WHERE origin_rec_id = ?",
+                    parameters: 1
+                ) { st in st.bindString(index: 0, string: recordId) }
+                insertRelationRows(schema: schema, recordId: recordId, dict: merged)
+            }
+            driver.setTransactionSuccessful()
+        } catch {
+            driver.endTransaction()
+            throw error
+        }
+        driver.endTransaction()
+        return recordId
     }
 
     /// Resolves a record id: a supplied non-empty value is preserved as text, otherwise a
