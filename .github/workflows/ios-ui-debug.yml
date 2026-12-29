@@ -41,35 +41,6 @@ on:
         description: 'Session-store base URL (blank = publish to the Apex Drive)'
         required: false
         default: ''
-  # Same rule as the Android job: only a change that can reach the app runs a macOS runner.
-  pull_request:
-    paths:
-      - 'apps/ios/**'
-      - 'packages/contract/**'
-      - 'packages/pos-ui/**'
-      - 'apps/dev-server/workspaces/**'
-      - 'apps/dev-server/scripts/**'
-      - 'tools/ios_ui_debug/**'
-      - 'tools/llm_rate_proxy.py'
-      - 'tools/ui_parity/**'
-      - '.github/workflows/ios-ui-debug.yml'
-      - 'pnpm-lock.yaml'
-  # The working branches and `main`: a push there runs the same job the PR does, and the parity
-  # capture (tools/ui_parity) needs an artifact per commit on `main` to pair against.
-  push:
-    branches: ['openhands/**', 'main']
-    paths:
-      - 'apps/ios/**'
-      - 'packages/contract/**'
-      - 'packages/pos-ui/**'
-      - 'apps/dev-server/workspaces/**'
-      - 'apps/dev-server/scripts/**'
-      - 'tools/ios_ui_debug/**'
-      - 'tools/llm_rate_proxy.py'
-      - 'tools/ui_parity/**'
-      - '.github/workflows/ios-ui-debug.yml'
-      - 'pnpm-lock.yaml'
-
 permissions:
   contents: read
 

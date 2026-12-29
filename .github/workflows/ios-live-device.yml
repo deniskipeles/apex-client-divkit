@@ -178,6 +178,39 @@ jobs:
           done
           echo "::warning::The portal did not launch $BUNDLE_ID; the live page shows whatever the clone is displaying."
 
+      - name: Capture the app log
+        # The host narrates every action, gesture, render and provisioning step through NSLog, and
+        # an artifact is the only way to read it: the portal drives a *clone* of the simulator, so
+        # `log show` on `SIM_UDID` afterwards has nothing. `script -q` gives the stream a pty, or
+        # it block-buffers into the file and a 30-minute session uploads an empty log.
+        run: |
+          mkdir -p apps/ios/build/ui-live
+          : > apps/ios/build/ui-live/app.log
+          targets=$(xcrun simctl list devices booted \
+            | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' || true)
+          if [ -z "$targets" ]; then
+            echo "::warning::No simulator is booted, so there is no app log to capture."
+            exit 0
+          fi
+          {
+            echo "# ApexClient log stream"
+            echo "# booted: $(echo "$targets" | tr '\n' ' ') (original UDID: $SIM_UDID)"
+            echo "# the portal drives a clone, so every booted device is streamed"
+          } >> apps/ios/build/ui-live/app.log
+          for udid in $targets; do
+            script -qa apps/ios/build/ui-live/app.log \
+              xcrun simctl spawn "$udid" log stream \
+                --style compact --level info \
+                --predicate 'process == "ApexClient"' >/dev/null 2>&1 &
+          done
+          # One interactive action writes a handful of lines; wait for the first one to land so a
+          # run that is cancelled early still carries evidence rather than an empty file.
+          for i in $(seq 1 10); do
+            [ "$(wc -l < apps/ios/build/ui-live/app.log)" -gt 3 ] && break
+            sleep 2
+          done
+          echo "app.log lines: $(wc -l < apps/ios/build/ui-live/app.log)"
+
       - name: Serve the live device and open a tunnel
         run: |
           python3 -m tools.ui_parity preview --platform ios --portal-url "$PORTAL_URL" \

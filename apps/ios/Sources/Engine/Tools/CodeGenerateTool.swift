@@ -49,7 +49,15 @@ public final class CodeGenerateTool: ToolHandler {
     /// Writes a symbol to the workspace media folder. Installed by the iOS host; nil on a build
     /// with no image writer (Linux `swift test`), where the matrix is still returned.
     public nonisolated(unsafe) static var imageSink:
-        ((_ tenantId: String, _ codeId: String, _ symbol: Symbol, _ foreground: String, _ background: String) -> PersistedImage?)?
+        ((
+            _ tenantId: String,
+            _ codeId: String,
+            _ symbol: Symbol,
+            _ foreground: String,
+            _ background: String,
+            _ subdir: String?,
+            _ filename: String?
+        ) -> PersistedImage?)?
 
     /// Canonical symbology name for an author-supplied label (`qr`, `ean13`, `DataMatrix`, …).
     public static func resolveFormat(_ raw: String?) -> String { CodeGenerate.resolveFormat(raw) }
@@ -93,7 +101,9 @@ public final class CodeGenerateTool: ToolHandler {
             String(codeId),
             symbol,
             args["fg_color"] ?? args["foreground"] ?? "#000000",
-            args["bg_color"] ?? args["background"] ?? "#FFFFFF"
+            args["bg_color"] ?? args["background"] ?? "#FFFFFF",
+            args["subdir"],
+            args["filename"]
         )
 
         var data: [String: Any?] = [
@@ -213,8 +223,16 @@ enum CodeGenerate {
         guard gridWidth > 0, gridHeight > 0 else {
             throw Failure(message: "\(format) encoder produced an empty matrix")
         }
-        guard let bitmap = renderModules(modules, width: gridWidth, height: gridHeight) else {
+        // The platform generators answer an alpha *mask*: RGB is zero everywhere and the modules
+        // live in the alpha channel. Read back as a gray bitmap on its own, that renders as one
+        // flat colour — which is how the Z-report QR became a plain white square. Compositing the
+        // mask over white is what turns it into the symbol it draws.
+        let paper = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: modules.extent)
+        guard let bitmap = renderModules(modules.composited(over: paper), width: gridWidth, height: gridHeight) else {
             throw Failure(message: "\(format) matrix could not be read back")
+        }
+        guard bitmap.contains(where: { $0.contains(true) }) else {
+            throw Failure(message: "\(format) encoder produced an empty matrix")
         }
         return scale(bitmap, toWidth: size, height: format == "QR_CODE" ? size : height, margin: margin)
         #else
@@ -235,21 +253,38 @@ enum CodeGenerate {
         }
     }
 
-    /// Reads the generator's output back as a module grid by rendering it 1:1 into a gray bitmap.
+    /// Reads the generator's output back as a module grid: one pixel per module, sampled through
+    /// CoreGraphics.
+    ///
+    /// `CIContext.render(_:toBitmap:…)` answered a flat colour for every generator here — the
+    /// whole matrix came back one value, so the symbol was blank. Rasterising the same image to a
+    /// `CGImage` and drawing it 1:1 into an 8-bit gray context reads the modules CI produced.
     private static func renderModules(_ image: CIImage, width: Int, height: Int) -> [[Bool]]? {
-        guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2) else { return nil }
-        var pixels = [UInt8](repeating: 255, count: width * height)
-        let context = CIContext(options: [.workingColorSpace: space])
-        context.render(
+        let context = CIContext(options: nil)
+        guard let raster = context.createCGImage(
             image,
-            toBitmap: &pixels,
-            rowBytes: width,
-            bounds: CGRect(x: 0, y: 0, width: width, height: height),
-            format: .L8,
-            colorSpace: space
-        )
+            from: CGRect(x: 0, y: 0, width: width, height: height)
+        ) else { return nil }
+        guard let space = CGColorSpace(name: CGColorSpace.genericGrayGamma2_2),
+              let grid = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+              ) else { return nil }
+        grid.interpolationQuality = .none
+        grid.setFillColor(gray: 1, alpha: 1)
+        grid.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        grid.draw(raster, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let buffer = grid.data else { return nil }
+        let pixels = buffer.bindMemory(to: UInt8.self, capacity: width * height)
+        // A CGContext bitmap is bottom-up; the matrix a card draws is top-down.
         return (0..<height).map { row in
-            (0..<width).map { column in pixels[row * width + column] < 128 }
+            let y = height - 1 - row
+            return (0..<width).map { pixels[y * width + $0] < 128 }
         }
     }
     #endif

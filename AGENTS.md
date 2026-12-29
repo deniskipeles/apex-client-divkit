@@ -96,8 +96,8 @@ The iOS Xcode app target (`apps/ios/*.swift`, `apps/ios/App/**`) cannot be compi
 only the SwiftPM `Contract`/`Engine` package under `apps/ios/Sources` is verifiable there, so
 `Tests/EngineTests/HostRenderTests` reproduces what the host does with a bundle (load, provision,
 render the hub and every tab, resolve every `@{…}`) and fails on a node type or expression the
-host cannot draw. `.github/workflows/openhands-ios-debug.yml` builds the target on `macos-15`
-for the `openhands/**` branches, so the UIKit layer is compiled on every push.
+host cannot draw. `.github/workflows/ios-live-device.yml` builds the target on `macos-15` — dispatch
+only — so the UIKit layer is compiled when someone asks for a live session.
 
 ### iOS host app (`apps/ios/App`)
 
@@ -199,13 +199,13 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
 - **A symbology is decoded, never inferred.** iOS `executeScan` used to map 13 digits to
   `EAN_13`; it now reports a format only from a decoder or an explicit `format`/`symbology`
   argument, and `UNKNOWN` otherwise (`ScanFormat`). `ScanConsensusTests` pins the rule.
-- **The debug workflow is one macOS job.** `openhands-ios-debug.yml` runs `swift test`, the
-  harness's offline tests, XcodeGen, the simulator build, install, launch, the UI scenarios and
-  the artifact upload in a single job, and caches `apps/ios/.build`, the SwiftPM caches,
-  Homebrew and `build/DerivedData`. Two dependent macOS jobs sat queued for 15 minutes each and
-  were cancelled before a runner picked them up; one job also reuses the warm cache inside the
-  run. The launch step greps `ApexClient launcher: <n> workspaces` from the device log and fails
-  on zero, which is the check that the `Workspaces` folder reference reached the bundle.
+- **The live workflow is one macOS job.** `ios-live-device.yml` does XcodeGen, the simulator
+  build, install, launch, the portal, the preview server and the tunnel in a single job, and caches
+  `apps/ios/.build`, the SwiftPM caches, Homebrew and `build/DerivedData`. Two dependent macOS
+  jobs sat queued for 15 minutes each and were cancelled before a runner picked them up; one job
+  also reuses the warm cache inside the run. The launch step greps
+  `ApexClient launcher: <n> workspaces` from the device log and fails on zero, which is the check
+  that the `Workspaces` folder reference reached the bundle.
 - **Text-only UI debugging on a simulator is an XCUITest.** A simulator has no
   `uiautomator`, so `apps/ios/UITests/ScenarioRunner.swift` executes a JSON scenario and writes
   the accessibility tree plus a screenshot after every step; `tools/ios_ui_debug` boots the
@@ -243,12 +243,13 @@ and the Android `CapabilityContractTest` both assert this.
 switches pages. `CardRenderer` turns the document `DivCardRenderer` produced into views; the
 engine's transform owns the workspace dialect, the host owns DivKit's node semantics only.
 
-`.github/workflows/openhands-ios-debug.yml` runs on every `openhands/**` push: `swift test` for
-the portable Engine + Contract package, the XcodeGen app built for the simulator with the **dev**
-channel (plaintext bundles, every tool card wired), then `tools/ios_ui_debug` scenarios through
-the `ApexClientUITests` runner (`smoke`, `apex-pos-tools`). SwiftPM, Homebrew and DerivedData are
-cached, so a warm run is a compile plus a simulator boot. A failing step writes the accessibility
-tree and a screenshot per step under `apps/ios/build/ios-ui-artifacts/<scenario>-<stamp>/`.
+`.github/workflows/ios-live-device.yml` (dispatch only) builds the XcodeGen app for the simulator
+with the **dev** channel (plaintext bundles, every tool card wired), launches it through the
+portal and serves it to a browser. SwiftPM, Homebrew and DerivedData are cached, so a warm run is
+a compile plus a simulator boot. There is no scheduled scenario run any more: the iOS checks that
+must be automatic live in `swift test` on Linux (`HostRenderTests`), and everything that needs a
+real simulator is driven live, because a scenario job burns a macOS runner to guess what a frame
+would have told you.
 
 Five things in this host cost a debugging round each — keep them true:
 
@@ -291,7 +292,7 @@ skip the agent when `GEMINI_API_KEY` is absent (fork PRs) and still build, insta
   action runs each line of `script:` in its own `/usr/bin/sh -c`, so shell state cannot span
   lines. `apps/android/debug.keystore` is gitignored and `build-apks.sh` generates it, so the
   build step generates it too or `validateSigningDevDebug` fails on a clean checkout.
-- `ios-ui-debug.yml` builds the dev channel exactly like `openhands-ios-debug.yml`, then serves
+- `ios-ui-debug.yml` builds the dev channel exactly like `ios-live-device.yml`, then serves
   the simulator through the `droidrun/ios-portal` XCUITest server (`./simulator.sh`, pinned commit,
   `GET /device/date` on `:6643`) and runs `mobilerun agent run --ios --device http://127.0.0.1:6643`.
   The portal is archived upstream, so a portal that never answers skips the agent with a warning
@@ -1640,8 +1641,9 @@ workspace, a folder and the feed push independently.
   (`App/WorkspaceBackupFlow.swift` over the engine's `WorkspaceBackupManager`, `.apxbak` or a
   dev-only plain `.zip`, share sheet for the file, `UIDocumentPicker` to restore).
 - `tools/ios_ui_debug/scenarios/hub_about.json` drives the shell (About sheet, both tabs, pill →
-  bar) and `workspace_chrome.json` walks the bar and every overflow destination;
-  `openhands-ios-debug.yml` runs both with the bundled set.
+  bar) and `workspace_chrome.json` walks the bar and every overflow destination. Nothing runs them
+  on a schedule any more: `python3 -m tools.ios_ui_debug run <scenario> --app …` is a local command
+  for a machine that already has a simulator booted.
 
 ### About sheet, Hub naming and the dev-only diagnostics entry
 
@@ -1812,10 +1814,11 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   a shared contract fixture**, or when the user asks for a run. Those are the changes that can
   actually break the terminal.
 - "Merge it" means the checks for that change already passed: merge, don't re-trigger.
-- The app workflows self-filter: `android-ui-debug.yml`, `ios-ui-debug.yml` and
-  `openhands-ios-debug.yml` carry `paths:` lists (platform tree, `packages/contract`,
-  `packages/pos-ui`, the dev-server workspace bundles, the harness), so a gateway push queues no
-  emulator or macOS runner. `workflow_dispatch` stays unfiltered.
+- **Nothing heavy runs on a push.** `build-release.yml` and `web-desktop.yml` build on a `v*` tag
+  (or a dispatch), the live-device workflows are dispatch only, and `android-ui-debug.yml` /
+  `ios-ui-debug.yml` lost their `push`/`pull_request` triggers: a vision-agent run is a billed
+  macOS or emulator job, so it is started deliberately. What a push gets is the Linux suites —
+  `swift test`, the Android unit tests and the workspace-bundle audit.
 
 ## Testing conventions
 
@@ -1890,14 +1893,16 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   `composeRule.setContent` dies with `AppNotIdleException`. With the fork the whole suite runs in
   ~4 min; without it, the same suite took 25 min and failed 36 tests.
 
-### iOS debug workflow (`openhands/*`)
+### iOS on CI: the live device, not a scenario job
 
-`.github/workflows/openhands-ios-debug.yml` runs on every push to an `openhands/**` branch and
-on `workflow_dispatch`: `swift test` (the portable Engine + Contract package), the
-`tools/ios_ui_debug` harness unit tests, an XcodeGen simulator build, one launch that asserts the
-app found at least one packaged workspace, then the `smoke` / `apex_pos_tools` / `hub_about`
-scenarios. It is pinned to the **dev** channel on purpose — the plaintext bundles are the
-authoring client with every tool wired, and a prod build has no bundles to launch.
+`openhands-ios-debug.yml` is gone. It ran `swift test`, an XcodeGen simulator build and a set of
+`tools/ios_ui_debug` scenarios on every `openhands/**` push, and it could only tell you that a
+scenario's selector matched — the frames were an artifact nobody looked at during the run. The
+simulator is debugged live instead: `.github/workflows/ios-live-device.yml` (dispatch only) builds
+the same **dev** channel — plaintext bundles, every tool card wired — and serves it through a
+Cloudflare tunnel so a browser drives the real simulator, and the frame on the page is the frame
+the device is showing. `tools/ios_ui_debug` stays as a local harness for a machine that already
+has a simulator; `swift test` is the automatic half.
 
 - **Order matters:** `apps/ios/Workspaces` is generated and gitignored, so
   `apps/ios/scripts/sync-workspaces.sh` must run **before** `swift test` (the `client-1-pos`
@@ -1937,8 +1942,7 @@ authoring client with every tool wired, and a prod build has no bundles to launc
   each `workspace.json`, `scroll_to` first because the launcher grid scrolls, `wait
   id workspace_pill`, `assert_gone "Application crashed"`, a screenshot, then
   `workspace_pill → appbar_more_menu_button → Return to Hub`).
-  It runs with the other three scenarios in `openhands-ios-debug.yml`, so one warm macOS job
-  debugs all six workspaces and the filmstrip names which one broke.
+  Run it locally against a booted simulator, or open each workspace by hand on the live page.
 - **`tests/test_workspace_bundles.py` is the Linux half of that sweep.** A workspace is data, so
   nothing type-checks it; the test walks all six bundles and fails on a `cards.order` or
   `tool_catalog` entry with no `tools/<file>.json`, a `collections/index.json` entry with no

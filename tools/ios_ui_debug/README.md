@@ -96,12 +96,19 @@ opens is visible without a screen recording.
 Card text is reachable by `contains`, which is how the scenarios assert that a workspace
 rendered (`Mode: HYBRID`, `ACTIVE TERMINAL CAPABILITIES`).
 
-## CI
+## Where a scenario runs
 
-`.github/workflows/openhands-ios-debug.yml` builds the dev app, launches it once, then runs
-`smoke.json`, `apex_pos_tools.json` and `hub_about.json` through this harness and uploads the
-reports with the debug build. `workflow_dispatch` takes a `scenarios` input to run a different
-set.
+Locally, against a simulator that is already booted:
+
+```bash
+python3 -m tools.ios_ui_debug run tools/ios_ui_debug/scenarios/smoke.json --app <ApexClient.app>
+```
+
+No CI job runs a scenario on a schedule. The simulator is debugged **live** —
+`.github/workflows/ios-live-device.yml` serves the real device to a browser through a Cloudflare
+tunnel, so a bug is diagnosed by clicking it and reading the frame, not by re-running a scenario
+and reading a tree. Keep a scenario for a regression you want to replay by hand on a machine with
+Xcode.
 
 ## Live screenshots (Apex Drive)
 

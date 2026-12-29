@@ -19,6 +19,8 @@ final class ChartView: UIView {
     var valuePrefix: String = ""
     var showGrid = true
     var showLegend = true
+    /// The block's own height; `intrinsicContentSize` reports it so the container can measure.
+    var preferredHeight: CGFloat = 180 { didSet { invalidateIntrinsicContentSize(); setNeedsDisplay() } }
 
     private let palette: [UIColor] = [
         UIColor(red: 0.01, green: 0.52, blue: 0.78, alpha: 1),
@@ -44,11 +46,21 @@ final class ChartView: UIView {
     }
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: 180)
+        CGSize(width: UIView.noIntrinsicMetric, height: preferredHeight)
     }
 
     override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext(), !points.isEmpty else { return }
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        guard !points.isEmpty else {
+            draw(
+                text: "No data yet",
+                at: CGRect(x: 0, y: bounds.midY - 8, width: bounds.width, height: 16),
+                font: 11,
+                color: UIColor(white: 0.55, alpha: 1),
+                align: .center
+            )
+            return
+        }
         let kind = chartType.lowercased()
         switch kind {
         case "donut", "pie", "donut_chart", "pie_chart":

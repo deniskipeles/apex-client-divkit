@@ -129,6 +129,17 @@ final class CardContainerView: UIView {
         _ = arrange(width: bounds.width, height: bounds.height, apply: true)
     }
 
+    /// UIKit hit-tests bounds and draws bounds only when a box clips them, so a child the flex
+    /// layout placed outside a box that measured short was visible and dead to the finger — the
+    /// Kinyozi header's "+ Walk-in" pill, whose row measured its sibling column at zero height.
+    /// Accepting a point that lands on a child makes the drawn control the tappable one.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        if super.point(inside: point, with: event) { return true }
+        return subviews.contains { subview in
+            !subview.isHidden && subview.alpha > 0.01 && subview.frame.contains(point)
+        }
+    }
+
     /// `orientation: overlap`: children stack, each sized to the box and placed by the alignment.
     private func arrangeOverlap(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
         let contentWidth = max(0, width - padding.left - padding.right)
@@ -304,7 +315,15 @@ final class CardContainerView: UIView {
             switch child.height {
             case let .fixed(value): return value
             case .matchParent:
-                return contentHeight ?? 0
+                // A row that has no height of its own cannot hand one down. Answering 0 left the
+                // weighted column inside the Kinyozi/Services/Barbers header at zero height, so a
+                // title measured as if the bar were empty and drew outside its own box.
+                guard let contentHeight else {
+                    return child.view.sizeThatFits(
+                        CGSize(width: widths[index], height: .greatestFiniteMagnitude)
+                    ).height
+                }
+                return contentHeight
             case .wrapContent:
                 return child.view.sizeThatFits(CGSize(width: widths[index], height: .greatestFiniteMagnitude)).height
             }
@@ -357,12 +376,16 @@ final class CardContainerView: UIView {
 /// host must keep one renderer alive for as long as its views are on screen: a gesture
 /// recognizer holds its target weakly, so a renderer built in a local died with the call and
 /// every tap on the card was silently dropped.
-final class CardRenderer: NSObject {
+final class CardRenderer: NSObject, UIGestureRecognizerDelegate {
     private let variables: [String: String]
     private let onAction: (CardAction) -> Void
     private let onInput: (String, String) -> Void
     private let onPickDate: ((String, JsonValue?) -> Void)?
     private let freshVariables: () -> [String: String]
+    private let onContentSizeChanged: () -> Void
+    /// The card body this renderer built. An image is decoded after the card was measured, so
+    /// the container has to be measured again once it arrives.
+    private weak var root: UIView?
 
     /// `onPickDate` runs a `date://pick` and its `on_change` chain in order: the picker writes the
     /// variable first, so the change actions must resolve `@{…}` against the value it just wrote.
@@ -372,19 +395,23 @@ final class CardRenderer: NSObject {
         onAction: @escaping (CardAction) -> Void,
         onInput: @escaping (String, String) -> Void,
         onPickDate: ((String, JsonValue?) -> Void)? = nil,
-        freshVariables: @escaping () -> [String: String] = { [:] }
+        freshVariables: @escaping () -> [String: String] = { [:] },
+        onContentSizeChanged: @escaping () -> Void = {}
     ) {
         self.variables = variables
         self.onAction = onAction
         self.onInput = onInput
         self.onPickDate = onPickDate
         self.freshVariables = freshVariables
+        self.onContentSizeChanged = onContentSizeChanged
         super.init()
     }
 
     /// Builds the view for one card body (the `div` under `card.states[0]`).
     func view(for node: JsonValue) -> UIView {
-        render(node) ?? UIView()
+        let view = render(node) ?? UIView()
+        root = view
+        return view
     }
 
     private var datePickSubmitter: DatePickSubmit?
@@ -519,8 +546,15 @@ final class CardRenderer: NSObject {
                 color: point["color"]?.stringOrNull.map { UIColor.fromCard($0, fallback: UIColor(rgb: 0x0284C7)) }
             )
         }
+        // The engine sends the block's own `height`; honouring it keeps a 210pt chart from
+        // shrinking to the default and keeps a chart inside a row measurable.
+        let height = node["height"]?["value"]?.doubleOrNull
+            ?? props["height"]?.doubleOrNull
+            ?? 180
+        chart.preferredHeight = CGFloat(height)
         chart.accessibilityIdentifier = "sdui_chart"
         chart.accessibilityLabel = summarize(chart.points)
+        chart.accessibilityValue = chart.points.isEmpty ? "no data" : "\(chart.points.count) points"
         return chart
     }
 
@@ -623,20 +657,22 @@ final class CardRenderer: NSObject {
             variables: variables
         )
         let pointSize = CGFloat(node["width"]?["value"]?.doubleOrNull ?? 16)
-        // The URL is checked first: `IconSymbols` answers a neutral dot for any name it cannot
-        // resolve, so asking it first turned every remote photo into a grey circle.
-        if let url = URL(string: reference),
-           url.scheme == "http" || url.scheme == "https" || url.scheme == "file" {
+        // A generated symbol arrives as `data:image/png;base64,…` on Android and a `file://` path
+        // from the iOS writer, so both are images before an icon name is considered. The URL is
+        // checked first: `IconSymbols` answers a neutral dot for any name it cannot resolve, so
+        // asking it first turned every remote photo into a grey circle.
+        if isImageReference(reference) {
             let view = UIImageView()
-            view.contentMode = .scaleAspectFill
+            view.contentMode = .scaleAspectFit
             view.clipsToBounds = true
             view.backgroundColor = cardColor(
                 node["placeholder_color"]?.stringOrNull,
                 fallback: Palette.canvasOnSurfaceVariant.withAlphaComponent(0.2)
             )
-            CardImageLoader.shared.load(url) { [weak view] image in
+            CardImageLoader.shared.load(reference) { [weak self, weak view] image in
                 guard let view, let image else { return }
                 view.image = image
+                self?.contentSizeChanged()
             }
             if let radius = node["border"]?["corner_radius"]?.doubleOrNull, radius > 0 {
                 view.layer.cornerRadius = CGFloat(radius)
@@ -651,6 +687,30 @@ final class CardRenderer: NSObject {
             return decorate(view, node)
         }
         return decorate(UIView(), node)
+    }
+
+    /// A generated QR arrives after the card was measured, and a `wrap_content` image measured
+    /// with no image answered zero height — the symbol was written and drawn nowhere.
+    private func contentSizeChanged() {
+        var node = root
+        while let current = node {
+            current.setNeedsLayout()
+            node = current.superview
+        }
+        root?.superview?.layoutIfNeeded()
+        onContentSizeChanged()
+    }
+
+    /// True for anything the image loader can decode: http(s), a `file://` path, a bare absolute
+    /// path, or an inline `data:` URI.
+    private func isImageReference(_ reference: String) -> Bool {
+        guard !reference.isEmpty else { return false }
+        if reference.hasPrefix("data:") { return true }
+        if reference.hasPrefix("/") { return true }
+        if let url = URL(string: reference), let scheme = url.scheme {
+            return scheme == "http" || scheme == "https" || scheme == "file"
+        }
+        return false
     }
 
     private func inputNode(_ node: JsonValue) -> UIView {
@@ -792,12 +852,37 @@ final class CardRenderer: NSObject {
         guard !actions.isEmpty else { return }
         let tap = CardTapGesture(target: self, action: #selector(handleTap(_:)))
         tap.actions = actions
+        tap.delegate = self
         view.isUserInteractionEnabled = true
         view.addGestureRecognizer(tap)
+        // A control that is drawn but dead is the hardest thing to diagnose on a simulator: the
+        // frame looks right, so the question is always whether the gesture was installed at all.
+        // `app.log` (the live workflow's artifact) answers it per node.
+        NSLog(
+            "ApexClient card: actions %@ type=%@ ids=%@",
+            actions.compactMap { $0["log_id"]?.stringOrNull }.description,
+            node["type"]?.stringOrNull ?? "container",
+            actions.count.description
+        )
     }
 
     @objc private func handleTap(_ gesture: CardTapGesture) {
+        NSLog("ApexClient card: tap ids=%@", gesture.actions.compactMap { $0["log_id"]?.stringOrNull }.description)
         for action in gesture.actions { dispatch(action) }
+    }
+
+    /// A scrim (`app://noop`) exists to swallow taps that miss its panel, not the taps on the
+    /// controls inside it: when two recognizers in one branch can both recognize, UIKit picks
+    /// one, and the walk-in modal's Cancel sat inside a scrim — so closing the sheet did
+    /// nothing while the tap also fell through to the queue row's Cancel underneath. A tap that
+    /// lands on a descendant with its own action belongs to that descendant.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var node: UIView? = touch.view
+        while let current = node, current !== gesture.view {
+            if current.gestureRecognizers?.contains(where: { $0 is CardTapGesture }) == true { return false }
+            node = current.superview
+        }
+        return true
     }
 
     /// Runs a block's `on_search`-style actions: `{actions: […]}`, a bare array, or one action.
@@ -807,14 +892,11 @@ final class CardRenderer: NSObject {
     }
 
     private func dispatch(_ action: JsonValue) {
+        // A typed `set_variable` is a card action, not a text edit: it has to travel the same
+        // path as every other action so the host writes it *and* redraws. Routing it to
+        // `onInput` wrote the variable and drew nothing, which is why the Kinyozi walk-in panel's
+        // Cancel button left the panel on screen.
         if let typed = action["typed"], typed.objectPairs != nil {
-            if typed["type"]?.stringOrNull == "set_variable",
-               let name = typed["variable_name"]?.stringOrNull {
-                let value = typed["value"]?["value"] ?? typed["value"] ?? .null
-                let resolved = DivExpression.resolvePayload(value, variables: variables)
-                onInput(name, resolved.contentOrNull ?? "")
-                return
-            }
             onAction(CardAction(url: "", payload: nil, logID: action["log_id"]?.stringOrNull, typed: typed))
             return
         }
@@ -969,11 +1051,38 @@ private final class SearchSubmit: NSObject {
 /// Card images come from the workspace's media URLs; one cache keeps a scrolled row instant.
 final class CardImageLoader {
     static let shared = CardImageLoader()
-    private let cache = NSCache<NSURL, UIImage>()
+    private let cache = NSCache<NSString, UIImage>()
 
-    func load(_ url: URL, completion: @escaping (UIImage?) -> Void) {
-        if let cached = cache.object(forKey: url as NSURL) {
+    /// `URLSession` refuses a `file:` URL and cannot read a `data:` URI, so the three sources are
+    /// dispatched explicitly. Reading a local file through the session is what left a generated
+    /// QR — written beside the workspace by `CodeImageHost` — invisible on the card.
+    func load(_ reference: String, completion: @escaping (UIImage?) -> Void) {
+        let key = reference as NSString
+        if let cached = cache.object(forKey: key) {
             completion(cached)
+            return
+        }
+        if reference.hasPrefix("data:") {
+            guard let image = Self.decodeInline(reference) else {
+                completion(nil)
+                return
+            }
+            cache.setObject(image, forKey: key)
+            completion(image)
+            return
+        }
+        if let url = URL(string: reference), url.isFileURL || reference.hasPrefix("/") {
+            let path = reference.hasPrefix("/") ? reference : url.path
+            guard let image = UIImage(contentsOfFile: path) else {
+                completion(nil)
+                return
+            }
+            cache.setObject(image, forKey: key)
+            completion(image)
+            return
+        }
+        guard let url = URL(string: reference) else {
+            completion(nil)
             return
         }
         URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
@@ -981,8 +1090,21 @@ final class CardImageLoader {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
-            self?.cache.setObject(image, forKey: url as NSURL)
+            self?.cache.setObject(image, forKey: key)
             DispatchQueue.main.async { completion(image) }
         }.resume()
+    }
+
+    /// `data:image/png;base64,…` — the shape Android's `code-generate` reports.
+    static func decodeInline(_ reference: String) -> UIImage? {
+        guard let comma = reference.firstIndex(of: ",") else { return nil }
+        let header = reference[reference.startIndex..<comma].lowercased()
+        let payload = String(reference[reference.index(after: comma)...])
+        if header.contains("base64") {
+            guard let data = Data(base64Encoded: payload) else { return nil }
+            return UIImage(data: data)
+        }
+        guard let data = payload.removingPercentEncoding.flatMap({ Data($0.utf8) }) else { return nil }
+        return UIImage(data: data)
     }
 }

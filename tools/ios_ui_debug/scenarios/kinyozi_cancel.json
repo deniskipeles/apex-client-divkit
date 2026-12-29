@@ -1,0 +1,65 @@
+{
+  "name": "kinyozi-cancel",
+  "app": "io.apexkit.client.terminal",
+  "about": "The Kinyozi queue card's walk-in panel closes when its Cancel button is tapped. Cancel writes `kinyozi.show_walkin = closed` and the panel's `visibility` follows that variable, so a host that never redraws after a `set_variable` leaves the panel on screen with the operator stuck behind it.",
+  "steps": [
+    {
+      "action": "launch",
+      "settle": 4
+    },
+    {
+      "action": "wait",
+      "id": "launcher_table",
+      "timeout": 90
+    },
+    {
+      "action": "scroll_to",
+      "contains": "Kinyozi Manager",
+      "settle": 1
+    },
+    {
+      "action": "tap",
+      "contains": "Kinyozi Manager",
+      "settle": 8
+    },
+    {
+      "action": "wait",
+      "id": "workspace_pill",
+      "timeout": 90
+    },
+    {
+      "action": "scroll_to",
+      "contains": "+ Walk-in",
+      "settle": 1
+    },
+    {
+      "action": "screenshot"
+    },
+    {
+      "action": "tap",
+      "contains": "+ Walk-in",
+      "settle": 2
+    },
+    {
+      "action": "wait",
+      "contains": "New Walk-in",
+      "timeout": 20
+    },
+    {
+      "action": "screenshot"
+    },
+    {
+      "action": "tap",
+      "contains": "Cancel",
+      "settle": 3,
+      "last": true
+    },
+    {
+      "action": "assert_gone",
+      "contains": "New Walk-in"
+    },
+    {
+      "action": "screenshot"
+    }
+  ]
+}

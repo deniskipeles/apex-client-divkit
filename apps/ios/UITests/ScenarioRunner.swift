@@ -346,6 +346,8 @@ final class ScenarioRunner: XCTestCase {
         for key in ["id", "text", "contains", "regex", "label"] {
             if let value = step.json[key] as? String { parts.append("\(key)='\(value)'") }
         }
+        if let index = step.json["index"] as? Int { parts.append("index=\(index)") }
+        if step.json["last"] as? Bool == true { parts.append("last") }
         return parts.isEmpty ? "<no selector>" : parts.joined(separator: " ")
     }
 
@@ -363,9 +365,13 @@ final class ScenarioRunner: XCTestCase {
         return true
     }
 
+    /// `index` picks the nth match; `last` picks the final one. A card repeats labels (the kiosk
+    /// queue lists a Cancel per row, and the walk-in panel has its own), so the plain first match
+    /// tapped a row button and left the panel open.
     private func firstMatch(_ step: Step, in nodes: [Node]? = nil) -> Node? {
-        let index = step.json["index"] as? Int ?? 0
         let found = (nodes ?? snapshot()).filter { matches($0, step) }
+        if step.json["last"] as? Bool == true { return found.last }
+        let index = step.json["index"] as? Int ?? 0
         guard found.indices.contains(index) else { return nil }
         return found[index]
     }

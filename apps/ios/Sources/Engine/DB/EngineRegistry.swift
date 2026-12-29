@@ -120,6 +120,127 @@ public final class EngineRegistry {
             }
             return .rowId(newId)
 
+        case "db.update", "records.update":
+            let col = try require(payload["collection"]?.stringOrNull ?? payload["table"]?.stringOrNull, "Missing 'collection' parameter")
+            let recordId = try require(payload["id"]?.contentOrNull ?? payload["record_id"]?.contentOrNull, "Missing 'id' parameter for update operation")
+            let data = try require(payload["data"] ?? payload["values"], "Missing 'data' or 'values' object")
+            let user = Claims(
+                uid: payload["auth_uid"]?.longOrNull ?? 0,
+                role: payload["auth_role"]?.stringOrNull ?? "public"
+            )
+            return .rowId(try apexEngine.updateRecord(col, recordId, data: data, user: user))
+
+        case "db.upsert", "records.upsert":
+            let col = try require(payload["collection"]?.stringOrNull ?? payload["table"]?.stringOrNull, "Missing 'collection' parameter")
+            let data = try require(payload["data"] ?? payload["values"], "Missing 'data' parameter")
+            let result = try SchemaOps.upsert(engine: apexEngine, collection: col, data: data, id: payload["id"]?.contentOrNull)
+            var row = result.row
+            if !result.errors.isEmpty {
+                row["errors_json"] = .string(JsonValue.object(result.errors.map { ($0.0, .string($0.1)) }).serialized)
+                row["error_count"] = .int(Int64(result.errors.count))
+            }
+            row["id"] = .string(result.id)
+            row["ok"] = .bool(result.errors.isEmpty)
+            if apexEngine.getCollection(col)?.schema?.aggregates.isEmpty == false {
+                for (key, value) in (try? SchemaOps.recompute(engine: apexEngine, collection: col, id: result.id)) ?? [:] {
+                    row[key] = value
+                }
+            }
+            return .row(row)
+
+        case "db.append_child":
+            let col = try require(payload["collection"]?.stringOrNull, "Missing 'collection' parameter")
+            let parentId = try require(payload["parent_id"]?.contentOrNull, "Missing 'parent_id' parameter")
+            let data = try require(payload["data"] ?? payload["values"], "Missing 'data' parameter")
+            let write = try SchemaOps.appendChild(engine: apexEngine, collection: col, parentId: parentId, data: data)
+            var row = childWriteRow(write)
+            row["child_id"] = .string(write.childId)
+            return .row(row)
+
+        case "db.set_child_qty":
+            let col = try require(payload["collection"]?.stringOrNull, "Missing 'collection' parameter")
+            let childId = try require(payload["id"]?.contentOrNull, "Missing 'id' parameter")
+            let quantity = try require(payload["quantity"]?.intOrNull, "Missing 'quantity' parameter")
+            let write = try SchemaOps.setChildQuantity(engine: apexEngine, collection: col, childId: childId, quantity: Int(quantity))
+            var row = childWriteRow(write)
+            row["child_id"] = .string(childId)
+            row["undo_json"] = .string(write.removedJson)
+            return .row(row)
+
+        case "db.remove_child":
+            let col = try require(payload["collection"]?.stringOrNull, "Missing 'collection' parameter")
+            let write: SchemaOps.ChildWrite
+            if let childId = payload["id"]?.contentOrNull ?? payload["child_id"]?.contentOrNull, !childId.isEmpty {
+                write = try SchemaOps.removeChild(engine: apexEngine, collection: col, childId: childId)
+            } else {
+                let parentId = try require(payload["parent_id"]?.contentOrNull, "Missing 'id' or 'parent_id' parameter")
+                let data = try require(payload["data"] ?? payload["values"], "Missing 'data' parameter")
+                write = try SchemaOps.removeChildByKey(engine: apexEngine, collection: col, parentId: parentId, data: data)
+            }
+            var row = childWriteRow(write)
+            row["undo_json"] = .string(write.removedJson)
+            return .row(row)
+
+        case "db.commit":
+            let col = try require(payload["collection"]?.stringOrNull ?? payload["table"]?.stringOrNull, "Missing 'collection' parameter")
+            let recordId = try require(payload["id"]?.contentOrNull ?? payload["record_id"]?.contentOrNull, "Missing 'id' parameter")
+            return .row(try SchemaOps.commit(engine: apexEngine, collection: col, id: recordId))
+
+        case "lookup.resolve", "records.resolve":
+            let col = try require(payload["collection"]?.stringOrNull, "Missing 'collection' parameter")
+            let value = try require(payload["value"]?.contentOrNull ?? payload["raw"]?.contentOrNull, "Missing 'value' parameter")
+            guard let hit = SchemaOps.lookup(engine: apexEngine, collection: col, value: value, fieldOverride: payload["field"]?.stringOrNull) else {
+                return .row(["ok": .bool(false), "value": .string(value), "reason": .string("No record matches \(value)")])
+            }
+            var row = flattenRecordRow(hit.asDictionary)
+            row["ok"] = .bool(true)
+            row["value"] = .string(value)
+            row["record_json"] = .string(hit.serialized)
+            return .row(row)
+
+        case "doc.pack", "doc.chunk":
+            let col = try require(payload["collection"]?.stringOrNull, "Missing 'collection' parameter")
+            let recordId = try require(payload["id"]?.contentOrNull ?? payload["record_id"]?.contentOrNull, "Missing 'id' parameter")
+            let packed = try SchemaOps.pack(
+                engine: apexEngine,
+                collection: col,
+                id: recordId,
+                chunkBytes: payload["chunk_bytes"]?.intOrNull.map { Int($0) }
+            )
+            return .row([
+                "id": .string(packed.headerId),
+                "payload_json": .string(packed.payload),
+                "checksum": .string(packed.checksum),
+                "chunks_json": .string(JsonValue.array(packed.chunks.map { .string($0) }).serialized),
+                "chunk_count": .int(Int64(packed.chunks.count)),
+                "chunk_bytes": .int(Int64(packed.chunkBytes))
+            ])
+
+        case "doc.append":
+            let chunks = (payload["chunks"]?.arrayValue ?? []).compactMap { $0.contentOrNull }
+            let chunk = try require(payload["chunk"]?.contentOrNull, "Missing 'chunk' parameter")
+            let appended = SchemaOps.append(chunks: chunks, chunk: chunk)
+            var row: [String: JsonValue] = [
+                "accepted": .bool(appended.accepted),
+                "corrupt": .bool(appended.corrupt),
+                "chunks_json": .string(JsonValue.array(appended.chunks.map { .string($0) }).serialized),
+                "chunk_count": .int(Int64(appended.chunks.count))
+            ]
+            if let reason = appended.reason { row["reason"] = .string(reason) }
+            return .row(row)
+
+        case "doc.unpack", "doc.assemble":
+            let chunks = (payload["chunks"]?.arrayValue ?? []).compactMap { $0.contentOrNull }
+            let unpacked = SchemaOps.unpack(chunks: chunks, expectedChecksum: payload["checksum"]?.contentOrNull)
+            var row: [String: JsonValue] = [
+                "ok": .bool(unpacked.ok),
+                "checksum_ok": .bool(unpacked.checksumOk),
+                "missing": .array(unpacked.missing.map { .int(Int64($0)) })
+            ]
+            if let payloadText = unpacked.payload { row["payload_json"] = .string(payloadText) }
+            if let reason = unpacked.reason { row["reason"] = .string(reason) }
+            return .row(row)
+
         case "db.query", "records.query":
             // v2 documents (alias-map select, orderBy array, queries/@values/unionAll) are
             // detected by presence and compiled to one statement; v1 is never migrated.
@@ -173,7 +294,9 @@ public final class EngineRegistry {
                 v.contentOrNull.map { JsonValue.string($0) } ?? .string(v.serialized)
             }
             map["id"] = .string(first.id)
-            return .row(map)
+            // A card that opens a receipt reads its lines from this row, so the canonical child
+            // projection rides along with the read exactly as it does with a write.
+            return .row(SchemaOps.project(engine: apexEngine, collection: col, rowId: first.id, base: map))
 
         case "db.count", "records.count":
             let col = try require(payload["collection"]?.stringOrNull ?? payload["table"]?.stringOrNull, "Missing 'collection' parameter")
@@ -191,12 +314,23 @@ public final class EngineRegistry {
                 uid: payload["auth_uid"]?.longOrNull ?? 0,
                 role: payload["auth_role"]?.stringOrNull ?? "public"
             )
+            if let refusal = SchemaOps.deleteRefusal(engine: apexEngine, collection: col, id: recordId) {
+                throw EngineError.validation(refusal)
+            }
             let deleted = try apexEngine.deleteRecord(col, recordId: recordId, user: user)
             return .count(deleted ? 1 : 0)
 
         default:
             throw EngineError.accessDenied("Unknown operation: \(opName)")
         }
+    }
+
+    /// A child write's result: the stored row, the parent's fresh roll-up and the parent id.
+    private func childWriteRow(_ write: SchemaOps.ChildWrite) -> [String: JsonValue] {
+        var row = flattenRecordRow(write.child.asDictionary)
+        for (key, value) in write.parent { row[key] = value }
+        row["parent_id"] = .string(write.parentId)
+        return row
     }
 
     private func require<T>(_ value: T?, _ message: String) throws -> T {

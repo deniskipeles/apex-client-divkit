@@ -29,6 +29,9 @@ final class WorkspaceViewController: UIViewController {
     private var pushedCard: String?
     private var cardVariables: [String: String] = [:]
     private var body: UIView?
+    /// Which card the scroll view is showing, so a switch starts at the top instead of keeping
+    /// the previous card's offset (a pushed tool card opened halfway down the page).
+    private var renderedKey: String?
     /// Kept for the lifetime of `body`: its tap and input targets are held weakly.
     private var cardRenderer: CardRenderer?
     private var lastSheetId: String?
@@ -262,7 +265,11 @@ final class WorkspaceViewController: UIViewController {
             onAction: { [weak self] action in self?.dispatch(action) },
             onInput: { [weak self] name, value in self?.setVariable(name, value) },
             onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
-            freshVariables: { [weak self] in self?.liveVariables() ?? variables }
+            freshVariables: { [weak self] in self?.liveVariables() ?? variables },
+            onContentSizeChanged: { [weak self] in
+                self?.layoutCard()
+                self?.view.setNeedsLayout()
+            }
         )
         cardRenderer = renderer
 
@@ -283,7 +290,7 @@ final class WorkspaceViewController: UIViewController {
                viewIfLoaded?.window != nil,
                presentedViewController == nil {
                 lastSheetId = sheet.id
-                presentSheet(sheet)
+                presentSheet(sheet, pageId: rendered.pageId)
             }
         }
 
@@ -314,6 +321,11 @@ final class WorkspaceViewController: UIViewController {
         view.setNeedsLayout()
         view.layoutIfNeeded()
         layoutCard()
+        let key = pushedCard ?? pageId
+        if key != renderedKey {
+            renderedKey = key
+            scroll.setContentOffset(.zero, animated: false)
+        }
         let width = scroll.bounds.width > 0 ? scroll.bounds.width : view.bounds.width
         let measured = card.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         NSLog(
@@ -343,10 +355,24 @@ final class WorkspaceViewController: UIViewController {
 
     // MARK: - Actions
 
+    /// Actions from one tap must run in order and be awaited one after another: a card packs a
+    /// receipt, generates a QR into a variable and only then opens the sheet that draws it. Each
+    /// action used to start its own task, so the open landed first and the sheet showed the
+    /// values from before the tap ("Order #", no QR).
+    private var actionTail: Task<Void, Never>?
+
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let previous = actionTail
+        actionTail = Task { @MainActor in
+            _ = await previous?.value
+            await work()
+        }
+    }
+
     private func dispatch(_ action: CardAction) {
         NSLog("ApexClient workspace: action %@", action.url.isEmpty ? "(typed)" : action.url)
         if let typed = action.typed {
-            handleTyped(typed)
+            enqueue { self.handleTyped(typed) }
             return
         }
         let url = action.url
@@ -354,18 +380,17 @@ final class WorkspaceViewController: UIViewController {
 
         if url.hasPrefix("app://noop") { return }
         if url.hasPrefix("div-action://set_variable") {
-            handleSetVariable(url: url)
+            enqueue { self.handleSetVariable(url: url) }
             return
         }
         if url.hasPrefix("nav://") {
-            handleNavigation(url)
+            enqueue { self.handleNavigation(url) }
             return
         }
 
-        Task { [weak self] in
-            guard let self else { return }
+        enqueue {
             _ = await self.session.handle(url: url, payload: action.payload)
-            await MainActor.run { self.render() }
+            self.render()
         }
     }
 
@@ -373,17 +398,22 @@ final class WorkspaceViewController: UIViewController {
         guard typed["type"]?.stringOrNull == "set_variable",
               let name = typed["variable_name"]?.stringOrNull else { return }
         let value = typed["value"]?["value"] ?? typed["value"] ?? .null
-        let variables = session.variableSnapshot().merging(cardVariables) { _, new in new }
-        let resolved = DivExpression.resolvePayload(value, variables: variables)
-        setVariable(name, resolved.contentOrNull ?? "")
+        let variables = liveVariables()
+        let resolved = DivExpression.resolvePayload(value, variables: variables).contentOrNull ?? ""
+        guard variables[name] != resolved else { return }
+        setVariable(name, resolved)
+        render()
     }
 
     private func handleSetVariable(url: String) {
         guard let components = URLComponents(string: url) else { return }
         let name = components.queryItems?.first { $0.name == "name" }?.value
-        let value = components.queryItems?.first { $0.name == "value" }?.value ?? ""
+        let raw = components.queryItems?.first { $0.name == "value" }?.value ?? ""
         guard let name else { return }
+        let value = DivExpression.resolve(raw, variables: liveVariables())
+        guard liveVariables()[name] != value else { return }
         setVariable(name, value)
+        render()
     }
 
     /// `nav://push` opens one of the bundle's tool cards or switches page; `nav://pop` returns.
@@ -504,8 +534,13 @@ final class WorkspaceViewController: UIViewController {
 
     // MARK: - Sheets and diagnostics
 
-    private func presentSheet(_ sheet: WorkspaceSheet) {
-        let controller = SheetViewController(sheet: sheet, session: session, cardVariables: cardVariables)
+    private func presentSheet(_ sheet: WorkspaceSheet, pageId: String) {
+        let controller = SheetViewController(
+            sheet: sheet,
+            session: session,
+            pageId: pageId,
+            cardVariables: cardVariables
+        )
         controller.onDismiss = { [weak self] in self?.lastSheetId = nil }
         present(controller, animated: true)
     }
@@ -851,16 +886,19 @@ final class WorkspaceViewController: UIViewController {
 /// A card that renders as a sheet (`bottom_sheet`): the engine lifts it out of the page and the
 /// host presents it while `isVisible`.
 final class SheetViewController: UIViewController {
-    private let sheet: WorkspaceSheet
+    private var sheet: WorkspaceSheet
     private let session: WorkspaceSession
-    private let cardVariables: [String: String]
+    private let pageId: String
+    private var cardVariables: [String: String]
     /// Kept for the lifetime of the sheet's body: the renderer is the gestures' weak target.
     private var cardRenderer: CardRenderer?
+    private let bodyHost = UIView()
     var onDismiss: (() -> Void)?
 
-    init(sheet: WorkspaceSheet, session: WorkspaceSession, cardVariables: [String: String]) {
+    init(sheet: WorkspaceSheet, session: WorkspaceSession, pageId: String, cardVariables: [String: String]) {
         self.sheet = sheet
         self.session = session
+        self.pageId = pageId
         self.cardVariables = cardVariables
         super.init(nibName: nil, bundle: nil)
     }
@@ -871,28 +909,52 @@ final class SheetViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        title = sheet.title
+        bodyHost.frame = CGRect(x: 0, y: 56, width: view.bounds.width, height: view.bounds.height - 56)
+        bodyHost.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(bodyHost)
 
+        let closeButton = UIButton(type: .system)
+        closeButton.setTitle("Close", for: .normal)
+        closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
+        closeButton.frame = CGRect(x: 16, y: 14, width: 80, height: 32)
+        view.addSubview(closeButton)
+        layoutBody()
+    }
+
+    /// Re-runs the engine's transform for the page the sheet was lifted from, so a button that
+    /// writes a variable (`owner.z_qr_index`) is visible: the presented document has its
+    /// expressions already resolved, so drawing it again would show the values from open time —
+    /// that is what left every sheet button inert and always dismissed the sheet.
+    private func layoutBody() {
+        title = sheet.title
         let variables = session.variableSnapshot().merging(cardVariables) { _, new in new }
         let renderer = CardRenderer(
             variables: variables,
             onAction: { [weak self] action in self?.dispatch(action) },
             onInput: { [weak self] name, value in self?.setVariable(name, value) },
             onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
-            freshVariables: { [weak self] in self?.liveVariables() ?? variables }
+            freshVariables: { [weak self] in self?.liveVariables() ?? variables },
+            onContentSizeChanged: { [weak self] in self?.view.setNeedsLayout() }
         )
-        self.cardRenderer = renderer
+        cardRenderer = renderer
+        bodyHost.subviews.forEach { $0.removeFromSuperview() }
         let div = sheet.document["card"]?["states"]?.arrayValue?.first?["div"] ?? .object([])
         let body = renderer.view(for: div)
-        body.frame = CGRect(x: 0, y: 60, width: view.bounds.width, height: view.bounds.height - 60)
+        body.frame = bodyHost.bounds
         body.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(body)
+        bodyHost.addSubview(body)
+    }
 
-        let closeButton = UIButton(type: .system)
-        closeButton.setTitle("Close", for: .normal)
-        closeButton.addTarget(self, action: #selector(close), for: .touchUpInside)
-        closeButton.frame = CGRect(x: 16, y: 20, width: 80, height: 32)
-        view.addSubview(closeButton)
+    /// The sheet's own guard decides whether it is still open, so a "Done" button that clears
+    /// `show_z_sheet` closes the sheet and any other tap redraws it in place.
+    private func refresh() {
+        let rendered = session.render(pageId: pageId, variables: cardVariables)
+        guard let updated = rendered.sheets.first(where: { $0.id == sheet.id && $0.isVisible }) else {
+            close()
+            return
+        }
+        sheet = updated
+        layoutBody()
     }
 
     @objc private func close() {
@@ -900,21 +962,44 @@ final class SheetViewController: UIViewController {
         dismiss(animated: true)
     }
 
+    private var actionTail: Task<Void, Never>?
+
+    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
+        let previous = actionTail
+        actionTail = Task { @MainActor in
+            _ = await previous?.value
+            await work()
+        }
+    }
+
     private func dispatch(_ action: CardAction) {
         for dismiss in sheet.dismissActions where dismiss["url"]?.stringOrNull == action.url {
             close()
             return
         }
-        Task { [weak self] in
-            guard let self else { return }
+        if let typed = action.typed {
+            enqueue {
+                if typed["type"]?.stringOrNull == "set_variable",
+                   let name = typed["variable_name"]?.stringOrNull {
+                    let raw = typed["value"]?["value"] ?? typed["value"] ?? .null
+                    let resolved = DivExpression.resolvePayload(raw, variables: self.liveVariables()).contentOrNull ?? ""
+                    self.setVariable(name, resolved)
+                }
+                self.refresh()
+            }
+            return
+        }
+        enqueue {
             _ = await self.session.handle(url: action.url, payload: action.payload)
-            await MainActor.run { self.close() }
+            self.refresh()
         }
     }
 
     private func setVariable(_ name: String, _ value: String) {
         if WorkspaceVariableScope.isValid(name) {
             session.state.pushUpdate(name: name, value: .str(value))
+        } else {
+            cardVariables[name] = value
         }
     }
 
