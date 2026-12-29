@@ -1912,6 +1912,17 @@ has a simulator; `swift test` is the automatic half.
   DerivedData keys on the lockfile plus `github.run_id` with a shared prefix, so each run
   restores the newest DerivedData and builds incrementally. Keying DerivedData on the sources
   makes the cache miss on every push, which defeats a warm run.
+- **A dead pane must end the job, not outlive it.** The portal is an XCUITest server: its session
+  can end on its own, and it ends when the app under test dies. On 2026-12-29 it answered at
+  11:58:46, took `POST /inputs/launch`, and was refusing connections 13 s later — while the job's
+  keep-alive loop only printed `::warning::` once a minute for the whole 20-minute window, so a
+  cancelled run lost `portal.log` and burned the minutes for nothing. The launch step now
+  re-checks `/device/date` 8 s later, and keep-alive is one foreground supervisor (no background
+  watchdog writing to an unread file): it restarts the portal, relaunches the app into the new
+  clone, verifies that relaunch survived, prints its state every minute, and **exits non-zero
+  after three consecutive misses or two failed restarts** so the artifact uploads while it still
+  describes the failure. `android-live-device.yml` follows the same rule for an emulator or
+  preview server that stops answering. Never "keep the link up" over a link that is already down.
 - **Screenshots stream to the Apex Drive while the run is going.**
   `tools/ios_ui_debug/drive.py` (stdlib only) posts each `step_NN.png` as the XCUITest writes it,
   and the last step appends a filmstrip to the job summary, so a human watches images in the
