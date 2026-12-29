@@ -315,14 +315,34 @@ jobs:
           retention-days: 1
 
       - name: Keep the live link up
+        # A pane that cannot reach the device is worth nothing, and a job that keeps sleeping on it
+        # costs runner minutes for nothing. Three consecutive misses end the session, so the
+        # screenshots and logs upload while they still describe the failure.
         run: |
           minutes='${{ inputs.live_minutes }}'
           [ -n "$minutes" ] || minutes=45
+          misses=0
           for i in $(seq 1 "$minutes"); do
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; then
-              echo "::warning::The emulator stopped answering after ${i}m; the live page now reports it."
+            reason=""
+            booted="$(timeout 30 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            if [ "$booted" != "1" ]; then
+              reason="the emulator stopped answering"
             elif ! curl -fsS --max-time 10 "http://127.0.0.1:$PREVIEW_PORT/api/live/state" >/dev/null 2>&1; then
-              echo "::warning::The preview server stopped answering after ${i}m."
+              reason="the preview server stopped answering"
+            fi
+            if [ -z "$reason" ]; then
+              misses=0
+              echo "[$(date -u +%H:%M:%S)] ${i}m: device and preview server ok"
+              sleep 60
+              continue
+            fi
+            misses=$((misses + 1))
+            echo "::warning::${reason} (${i}m, ${misses} consecutive miss(es))"
+            if [ "$misses" -ge 3 ]; then
+              echo "::error::${reason} for ${misses} minutes; ending the session so the logs upload."
+              tail -n 60 apps/android/build/ui-live/preview.log 2>/dev/null || true
+              timeout 45 adb logcat -d -b crash -t 4000 2>/dev/null | tail -n 60 || true
+              exit 1
             fi
             sleep 60
           done
