@@ -337,6 +337,7 @@
                       "route_label": "route_label",
                       "fare": "fare",
                       "method": "method",
+                      "trip_date": "trip_date",
                       "created_at": "created_at",
                       "created": "created"
                     },
@@ -433,6 +434,7 @@
                       "route_label": "route_label",
                       "fare": "fare",
                       "method": "method",
+                      "trip_date": "trip_date",
                       "created_at": "created_at",
                       "created": "created"
                     },
@@ -529,6 +531,7 @@
                       "route_label": "route_label",
                       "fare": "fare",
                       "method": "method",
+                      "trip_date": "trip_date",
                       "created_at": "created_at",
                       "created": "created"
                     },
@@ -723,6 +726,9 @@
                       }
                     },
                     {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
+                    },
+                    {
                       "log_id": "after_del_trip_trips_list",
                       "url": "local-db://op/db.query",
                       "payload": {
@@ -733,6 +739,7 @@
                           "route_label": "route_label",
                           "fare": "fare",
                           "method": "method",
+                          "trip_date": "trip_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -770,6 +777,11 @@
                           },
                           "totals": {
                             "collection": "trips",
+                            "filter": {
+                              "trip_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "method": "method",
                               "trip_count": "trip_count",
@@ -867,6 +879,11 @@
                           },
                           "totals": {
                             "collection": "trips",
+                            "filter": {
+                              "trip_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "method": "method",
                               "trip_count": "trip_count",

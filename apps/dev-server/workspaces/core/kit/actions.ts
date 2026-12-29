@@ -76,15 +76,40 @@ export const dateAction = (operation: string, options: Record<string, string | n
   return action(`date://${operation}${query ? `?${query}` : ''}`)
 }
 
-/** Picks a day, stores it ISO in `variable`, and publishes a readable `labelVar` (`12 Dec 2026`). */
+/**
+ * The one display pattern for a calendar date: `28 Dec 2026`.
+ *
+ * A `yyyy-MM-dd` value is what the database sorts and filters on, never what an operator
+ * reads: a ledger row, a receipt and a loan's due chip all render this pattern.
+ */
+export const DATE_LABEL_FORMAT = 'dd MMM yyyy'
+
+/** Date plus clock, for a receipt or a timeline row: `28 Dec 2026 14:32`. */
+export const DATE_TIME_LABEL_FORMAT = 'dd MMM yyyy HH:mm'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * A stored `yyyy-MM-dd` day as the cards display it (`28 Dec 2026`).
+ *
+ * Only seed data needs this: a row written by a card carries its own `<field>_label`, which the
+ * card computed through the `date://` plane.
+ */
+export const labelDay = (iso: string): string => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  if (!match) return iso
+  return `${match[3]} ${MONTHS[Number(match[2]) - 1] ?? ''} ${match[1]}`.replace(/\s+/g, ' ').trim()
+}
+
+/** Picks a day, stores it ISO in `variable`, and publishes a readable `labelVar`. */
 export const pickDay = (variable: string, labelVar: string): DivAction[] => [
-  dateAction('format', { value: `@{${variable}}`, input_format: 'yyyy-MM-dd', format: 'dd MMM yyyy', out: labelVar }),
+  dateAction('format', { value: `@{${variable}}`, input_format: 'yyyy-MM-dd', format: DATE_LABEL_FORMAT, out: labelVar }),
 ]
 
 /** Sets `variable` to today (ISO) and `labelVar` to the same day, spelled out. */
 export const todayInto = (variable: string, labelVar: string): DivAction[] => [
   dateAction('now', { format: 'yyyy-MM-dd', out: variable }),
-  dateAction('format', { value: '@{user.date_date}', input_format: 'yyyy-MM-dd', format: 'dd MMM yyyy', out: labelVar }),
+  dateAction('format', { value: `@{${variable}}`, input_format: 'yyyy-MM-dd', format: DATE_LABEL_FORMAT, out: labelVar }),
 ]
 
 /** `div-action://set_variable?name=user.x&value=y` */

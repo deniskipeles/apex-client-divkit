@@ -83,6 +83,7 @@ const ticketRow = (t: Accessor<Row<typeof Tickets>>) => ({
   payment_method: t.payment_method,
   status: t.status,
   service_date: t.service_date,
+  service_date_label: t.service_date_label,
   created_at: t.created_at,
 })
 
@@ -165,6 +166,7 @@ export const expensesListQuery = () =>
       amount: e.amount,
       note: e.note,
       expense_date: e.expense_date,
+      expense_date_label: e.expense_date_label,
       created_at: e.created_at,
     }))
     .orderBy((e) => e.expense_date.desc(), (e) => e.id.desc())

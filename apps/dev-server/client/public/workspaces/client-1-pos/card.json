@@ -3244,7 +3244,7 @@
                                             "type": "set_variable",
                                             "value": {
                                               "type": "string",
-                                              "value": "@{formatDateAsLocal(nowLocal(), 'MMM dd, HH:mm')}"
+                                              "value": "@{formatDateAsLocal(nowLocal(), 'dd MMM yyyy HH:mm')}"
                                             },
                                             "variable_name": "owner.confirm_time"
                                           }

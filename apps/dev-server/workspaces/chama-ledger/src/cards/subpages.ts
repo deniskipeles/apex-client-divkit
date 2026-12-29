@@ -19,6 +19,7 @@ import {
   kpiCard,
   listBlock,
   refreshAllActionSet,
+  rowDayExpr,
   setVar,
 } from './shared.ts'
 
@@ -68,7 +69,7 @@ const stmtTxRow = container({
       width: weighted(1),
       items: [
         new DivText({ text: expression('@{item.type}'), font_size: 13, font_weight: 'bold', text_color: '#0F172A' }),
-        new DivText({ text: expression('@{item.date} • Ref @{item.reference}'), font_size: 11, text_color: '#64748B', margins: { top: 2 } }),
+        new DivText({ text: expression(`@{${rowDayExpr('date')}} • Ref @{item.reference}`), font_size: 11, text_color: '#64748B', margins: { top: 2 } }),
       ],
     }),
     new DivText({

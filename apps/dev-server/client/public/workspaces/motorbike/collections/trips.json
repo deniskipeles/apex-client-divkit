@@ -26,6 +26,10 @@
         ],
         "uid": "trips_method"
       },
+      "trip_date": {
+        "type": "string",
+        "uid": "trips_trip_date"
+      },
       "created_at": {
         "type": "string",
         "uid": "trips_created_at"

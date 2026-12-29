@@ -26,6 +26,8 @@ import {
   sectionHeader,
   setVar,
   solid,
+  stampExpr,
+  todayExpr,
   tripCountExpr,
   txt,
 } from './shared.ts'
@@ -36,6 +38,7 @@ import { routesSearch, topRoutesQuery } from '../queries.ts'
 const FARES = [50, 100, 150, 200, 300]
 
 const variables = [
+  new StringVariable({ name: 'user.today', value: '' }),
   new StringVariable({ name: 'user.top_routes_json', value: '[]' }),
   new NumberVariable({ name: 'user.top_routes_count', value: 0 }),
   new StringVariable({ name: 'user.route_preview_json', value: '[]' }),
@@ -381,7 +384,8 @@ const recordButton = (enabled: boolean) =>
                   route_label: '@{user.trip_route_label}',
                   fare: '@{toInteger(user.trip_fare)}',
                   method: '@{user.trip_method}',
-                  created_at: "@{format_date(now(), 'HH:mm')}",
+                  trip_date: todayExpr,
+                  created_at: stampExpr,
                 },
               },
             },
@@ -641,7 +645,7 @@ const addRouteModalLayer = box({
                       label: '@{user.new_route_label}',
                       use_count: 1,
                       last_fare: '@{toInteger(user.new_route_fare)}',
-                      created_at: "@{format_date(now(), 'MMM dd')}",
+                      created_at: stampExpr,
                     },
                     output: {
                       id: 'user.trip_route_id',

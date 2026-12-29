@@ -686,6 +686,7 @@
               "payment_method": "payment_method",
               "status": "status",
               "service_date": "service_date",
+              "service_date_label": "service_date_label",
               "created_at": "created_at"
             },
             "orderBy": [
@@ -841,6 +842,7 @@
               "payment_method": "payment_method",
               "status": "status",
               "service_date": "service_date",
+              "service_date_label": "service_date_label",
               "created_at": "created_at"
             },
             "orderBy": [
@@ -1175,6 +1177,7 @@
               "amount": "amount",
               "note": "note",
               "expense_date": "expense_date",
+              "expense_date_label": "expense_date_label",
               "created_at": "created_at"
             },
             "orderBy": [
@@ -2036,6 +2039,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -2077,6 +2081,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -2750,6 +2755,7 @@
                                                         "payment_method": "payment_method",
                                                         "status": "status",
                                                         "service_date": "service_date",
+                                                        "service_date_label": "service_date_label",
                                                         "created_at": "created_at"
                                                       },
                                                       "orderBy": [
@@ -2791,6 +2797,7 @@
                                                         "payment_method": "payment_method",
                                                         "status": "status",
                                                         "service_date": "service_date",
+                                                        "service_date_label": "service_date_label",
                                                         "created_at": "created_at"
                                                       },
                                                       "orderBy": [
@@ -3460,6 +3467,7 @@
                                                         "payment_method": "payment_method",
                                                         "status": "status",
                                                         "service_date": "service_date",
+                                                        "service_date_label": "service_date_label",
                                                         "created_at": "created_at"
                                                       },
                                                       "orderBy": [
@@ -3501,6 +3509,7 @@
                                                         "payment_method": "payment_method",
                                                         "status": "status",
                                                         "service_date": "service_date",
+                                                        "service_date_label": "service_date_label",
                                                         "created_at": "created_at"
                                                       },
                                                       "orderBy": [
@@ -4170,6 +4179,7 @@
                                                         "payment_method": "payment_method",
                                                         "status": "status",
                                                         "service_date": "service_date",
+                                                        "service_date_label": "service_date_label",
                                                         "created_at": "created_at"
                                                       },
                                                       "orderBy": [
@@ -4211,6 +4221,7 @@
                                                         "payment_method": "payment_method",
                                                         "status": "status",
                                                         "service_date": "service_date",
+                                                        "service_date_label": "service_date_label",
                                                         "created_at": "created_at"
                                                       },
                                                       "orderBy": [
@@ -4885,6 +4896,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -4926,6 +4938,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -5604,6 +5617,7 @@
                                         "payment_method": "payment_method",
                                         "status": "status",
                                         "service_date": "service_date",
+                                        "service_date_label": "service_date_label",
                                         "created_at": "created_at"
                                       },
                                       "orderBy": [
@@ -5759,6 +5773,7 @@
                                         "payment_method": "payment_method",
                                         "status": "status",
                                         "service_date": "service_date",
+                                        "service_date_label": "service_date_label",
                                         "created_at": "created_at"
                                       },
                                       "orderBy": [
@@ -6093,6 +6108,7 @@
                                         "amount": "amount",
                                         "note": "note",
                                         "expense_date": "expense_date",
+                                        "expense_date_label": "expense_date_label",
                                         "created_at": "created_at"
                                       },
                                       "orderBy": [
@@ -7018,7 +7034,8 @@
                                                 "payment_method": "@{kinyozi.form_payment}",
                                                 "status": "waiting",
                                                 "service_date": "@{kinyozi.form_service_date != '' ? kinyozi.form_service_date : kinyozi.today}",
-                                                "created_at": "@{format_date(now(), 'HH:mm')}"
+                                                "service_date_label": "@{kinyozi.form_service_date_label != '' ? kinyozi.form_service_date_label : format_date(now(), 'dd MMM yyyy')}",
+                                                "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                               },
                                               "output": {
                                                 "errors_json": "kinyozi.queue_errors"
@@ -7316,6 +7333,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -7471,6 +7489,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -7805,6 +7824,7 @@
                                                 "amount": "amount",
                                                 "note": "note",
                                                 "expense_date": "expense_date",
+                                                "expense_date_label": "expense_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -8902,6 +8922,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -9057,6 +9078,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -9391,6 +9413,7 @@
                                                     "amount": "amount",
                                                     "note": "note",
                                                     "expense_date": "expense_date",
+                                                    "expense_date_label": "expense_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -10554,6 +10577,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -10709,6 +10733,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -11043,6 +11068,7 @@
                                                 "amount": "amount",
                                                 "note": "note",
                                                 "expense_date": "expense_date",
+                                                "expense_date_label": "expense_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -11857,6 +11883,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -12012,6 +12039,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -12346,6 +12374,7 @@
                                                     "amount": "amount",
                                                     "note": "note",
                                                     "expense_date": "expense_date",
+                                                    "expense_date_label": "expense_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -12748,6 +12777,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -12903,6 +12933,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -13237,6 +13268,7 @@
                                                     "amount": "amount",
                                                     "note": "note",
                                                     "expense_date": "expense_date",
+                                                    "expense_date_label": "expense_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -13639,6 +13671,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -13794,6 +13827,7 @@
                                                     "payment_method": "payment_method",
                                                     "status": "status",
                                                     "service_date": "service_date",
+                                                    "service_date_label": "service_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -14128,6 +14162,7 @@
                                                     "amount": "amount",
                                                     "note": "note",
                                                     "expense_date": "expense_date",
+                                                    "expense_date_label": "expense_date_label",
                                                     "created_at": "created_at"
                                                   },
                                                   "orderBy": [
@@ -15271,6 +15306,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -15426,6 +15462,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -15760,6 +15797,7 @@
                                                 "amount": "amount",
                                                 "note": "note",
                                                 "expense_date": "expense_date",
+                                                "expense_date_label": "expense_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -16380,6 +16418,7 @@
                                             "payment_method": "payment_method",
                                             "status": "status",
                                             "service_date": "service_date",
+                                            "service_date_label": "service_date_label",
                                             "created_at": "created_at"
                                           },
                                           "orderBy": [
@@ -16493,6 +16532,7 @@
                                             "payment_method": "payment_method",
                                             "status": "status",
                                             "service_date": "service_date",
+                                            "service_date_label": "service_date_label",
                                             "created_at": "created_at"
                                           },
                                           "orderBy": [
@@ -16606,6 +16646,7 @@
                                             "payment_method": "payment_method",
                                             "status": "status",
                                             "service_date": "service_date",
+                                            "service_date_label": "service_date_label",
                                             "created_at": "created_at"
                                           },
                                           "orderBy": [
@@ -16719,6 +16760,7 @@
                                             "payment_method": "payment_method",
                                             "status": "status",
                                             "service_date": "service_date",
+                                            "service_date_label": "service_date_label",
                                             "created_at": "created_at"
                                           },
                                           "orderBy": [
@@ -16841,7 +16883,7 @@
                                               "top": 2
                                             },
                                             "max_lines": 1,
-                                            "text": "@{item.barber_name + ' • ' + item.service_date + ' • commission KES ' + toString(item.commission_amount)}",
+                                            "text": "@{item.barber_name + ' • ' + (item.service_date_label != '' ? item.service_date_label : item.service_date) + ' • commission KES ' + toString(item.commission_amount)}",
                                             "text_color": "#64748B"
                                           }
                                         ],
@@ -16960,6 +17002,7 @@
                                             "amount": "amount",
                                             "note": "note",
                                             "expense_date": "expense_date",
+                                            "expense_date_label": "expense_date_label",
                                             "created_at": "created_at"
                                           },
                                           "orderBy": [
@@ -17072,7 +17115,7 @@
                                             "font_size": 13,
                                             "font_weight": "bold",
                                             "max_lines": 1,
-                                            "text": "@{item.category + ' · ' + item.expense_date}",
+                                            "text": "@{item.category + ' · ' + (item.expense_date_label != '' ? item.expense_date_label : item.expense_date)}",
                                             "text_color": "#0F172A"
                                           },
                                           {
@@ -17825,7 +17868,8 @@
                                                 "category": "@{kinyozi.form_expense_category}",
                                                 "amount": "@{toInteger(kinyozi.form_expense_amount)}",
                                                 "note": "@{kinyozi.form_expense_note}",
-                                                "expense_date": "@{kinyozi.form_expense_date != '' ? kinyozi.form_expense_date : kinyozi.today}"
+                                                "expense_date": "@{kinyozi.form_expense_date != '' ? kinyozi.form_expense_date : kinyozi.today}",
+                                                "expense_date_label": "@{kinyozi.form_expense_date_label != '' ? kinyozi.form_expense_date_label : format_date(now(), 'dd MMM yyyy')}"
                                               },
                                               "output": {
                                                 "errors_json": "kinyozi.expense_errors"
@@ -18123,6 +18167,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -18278,6 +18323,7 @@
                                                 "payment_method": "payment_method",
                                                 "status": "status",
                                                 "service_date": "service_date",
+                                                "service_date_label": "service_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -18612,6 +18658,7 @@
                                                 "amount": "amount",
                                                 "note": "note",
                                                 "expense_date": "expense_date",
+                                                "expense_date_label": "expense_date_label",
                                                 "created_at": "created_at"
                                               },
                                               "orderBy": [
@@ -19048,6 +19095,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -19203,6 +19251,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -19537,6 +19586,7 @@
                           "amount": "amount",
                           "note": "note",
                           "expense_date": "expense_date",
+                          "expense_date_label": "expense_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -19878,6 +19928,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -20033,6 +20084,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -20367,6 +20419,7 @@
                           "amount": "amount",
                           "note": "note",
                           "expense_date": "expense_date",
+                          "expense_date_label": "expense_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -20708,6 +20761,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -20863,6 +20917,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -21197,6 +21252,7 @@
                           "amount": "amount",
                           "note": "note",
                           "expense_date": "expense_date",
+                          "expense_date_label": "expense_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -21538,6 +21594,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -21693,6 +21750,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -22027,6 +22085,7 @@
                           "amount": "amount",
                           "note": "note",
                           "expense_date": "expense_date",
+                          "expense_date_label": "expense_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -22383,6 +22442,10 @@
             "required": true,
             "uid": "tickets_service_date"
           },
+          "service_date_label": {
+            "type": "string",
+            "uid": "tickets_service_date_label"
+          },
           "created_at": {
             "type": "string",
             "uid": "tickets_created_at"
@@ -22422,6 +22485,7 @@
           "payment_method": "M-Pesa",
           "status": "completed",
           "service_date": "2026-12-23",
+          "service_date_label": "23 Dec 2026",
           "created_at": "09:15"
         },
         {
@@ -22438,6 +22502,7 @@
           "payment_method": "Cash",
           "status": "waiting",
           "service_date": "2026-12-23",
+          "service_date_label": "23 Dec 2026",
           "created_at": "10:05"
         },
         {
@@ -22454,6 +22519,7 @@
           "payment_method": "M-Pesa",
           "status": "in_chair",
           "service_date": "2026-12-23",
+          "service_date_label": "23 Dec 2026",
           "created_at": "10:20"
         }
       ]
@@ -22490,6 +22556,10 @@
             "required": true,
             "uid": "expenses_expense_date"
           },
+          "expense_date_label": {
+            "type": "string",
+            "uid": "expenses_expense_date_label"
+          },
           "created_at": {
             "type": "string",
             "uid": "expenses_created_at"
@@ -22510,6 +22580,7 @@
           "amount": 200,
           "note": "Pack of razor blades",
           "expense_date": "2026-12-23",
+          "expense_date_label": "23 Dec 2026",
           "created_at": "08:00"
         }
       ]
@@ -23305,6 +23376,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -23346,6 +23418,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -24019,6 +24092,7 @@
                                           "payment_method": "payment_method",
                                           "status": "status",
                                           "service_date": "service_date",
+                                          "service_date_label": "service_date_label",
                                           "created_at": "created_at"
                                         },
                                         "orderBy": [
@@ -24060,6 +24134,7 @@
                                           "payment_method": "payment_method",
                                           "status": "status",
                                           "service_date": "service_date",
+                                          "service_date_label": "service_date_label",
                                           "created_at": "created_at"
                                         },
                                         "orderBy": [
@@ -24729,6 +24804,7 @@
                                           "payment_method": "payment_method",
                                           "status": "status",
                                           "service_date": "service_date",
+                                          "service_date_label": "service_date_label",
                                           "created_at": "created_at"
                                         },
                                         "orderBy": [
@@ -24770,6 +24846,7 @@
                                           "payment_method": "payment_method",
                                           "status": "status",
                                           "service_date": "service_date",
+                                          "service_date_label": "service_date_label",
                                           "created_at": "created_at"
                                         },
                                         "orderBy": [
@@ -25439,6 +25516,7 @@
                                           "payment_method": "payment_method",
                                           "status": "status",
                                           "service_date": "service_date",
+                                          "service_date_label": "service_date_label",
                                           "created_at": "created_at"
                                         },
                                         "orderBy": [
@@ -25480,6 +25558,7 @@
                                           "payment_method": "payment_method",
                                           "status": "status",
                                           "service_date": "service_date",
+                                          "service_date_label": "service_date_label",
                                           "created_at": "created_at"
                                         },
                                         "orderBy": [
@@ -26154,6 +26233,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -26195,6 +26275,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -26873,6 +26954,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -27028,6 +27110,7 @@
                           "payment_method": "payment_method",
                           "status": "status",
                           "service_date": "service_date",
+                          "service_date_label": "service_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -27362,6 +27445,7 @@
                           "amount": "amount",
                           "note": "note",
                           "expense_date": "expense_date",
+                          "expense_date_label": "expense_date_label",
                           "created_at": "created_at"
                         },
                         "orderBy": [
@@ -28287,7 +28371,8 @@
                                   "payment_method": "@{kinyozi.form_payment}",
                                   "status": "waiting",
                                   "service_date": "@{kinyozi.form_service_date != '' ? kinyozi.form_service_date : kinyozi.today}",
-                                  "created_at": "@{format_date(now(), 'HH:mm')}"
+                                  "service_date_label": "@{kinyozi.form_service_date_label != '' ? kinyozi.form_service_date_label : format_date(now(), 'dd MMM yyyy')}",
+                                  "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                 },
                                 "output": {
                                   "errors_json": "kinyozi.queue_errors"
@@ -28585,6 +28670,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -28740,6 +28826,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -29074,6 +29161,7 @@
                                   "amount": "amount",
                                   "note": "note",
                                   "expense_date": "expense_date",
+                                  "expense_date_label": "expense_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -30168,6 +30256,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -30323,6 +30412,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -30657,6 +30747,7 @@
                                       "amount": "amount",
                                       "note": "note",
                                       "expense_date": "expense_date",
+                                      "expense_date_label": "expense_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -31820,6 +31911,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -31975,6 +32067,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -32309,6 +32402,7 @@
                                   "amount": "amount",
                                   "note": "note",
                                   "expense_date": "expense_date",
+                                  "expense_date_label": "expense_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -33120,6 +33214,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -33275,6 +33370,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -33609,6 +33705,7 @@
                                       "amount": "amount",
                                       "note": "note",
                                       "expense_date": "expense_date",
+                                      "expense_date_label": "expense_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -34011,6 +34108,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -34166,6 +34264,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -34500,6 +34599,7 @@
                                       "amount": "amount",
                                       "note": "note",
                                       "expense_date": "expense_date",
+                                      "expense_date_label": "expense_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -34902,6 +35002,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -35057,6 +35158,7 @@
                                       "payment_method": "payment_method",
                                       "status": "status",
                                       "service_date": "service_date",
+                                      "service_date_label": "service_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -35391,6 +35493,7 @@
                                       "amount": "amount",
                                       "note": "note",
                                       "expense_date": "expense_date",
+                                      "expense_date_label": "expense_date_label",
                                       "created_at": "created_at"
                                     },
                                     "orderBy": [
@@ -36534,6 +36637,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -36689,6 +36793,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -37023,6 +37128,7 @@
                                   "amount": "amount",
                                   "note": "note",
                                   "expense_date": "expense_date",
+                                  "expense_date_label": "expense_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -37640,6 +37746,7 @@
                               "payment_method": "payment_method",
                               "status": "status",
                               "service_date": "service_date",
+                              "service_date_label": "service_date_label",
                               "created_at": "created_at"
                             },
                             "orderBy": [
@@ -37753,6 +37860,7 @@
                               "payment_method": "payment_method",
                               "status": "status",
                               "service_date": "service_date",
+                              "service_date_label": "service_date_label",
                               "created_at": "created_at"
                             },
                             "orderBy": [
@@ -37866,6 +37974,7 @@
                               "payment_method": "payment_method",
                               "status": "status",
                               "service_date": "service_date",
+                              "service_date_label": "service_date_label",
                               "created_at": "created_at"
                             },
                             "orderBy": [
@@ -37979,6 +38088,7 @@
                               "payment_method": "payment_method",
                               "status": "status",
                               "service_date": "service_date",
+                              "service_date_label": "service_date_label",
                               "created_at": "created_at"
                             },
                             "orderBy": [
@@ -38101,7 +38211,7 @@
                                 "top": 2
                               },
                               "max_lines": 1,
-                              "text": "@{item.barber_name + ' • ' + item.service_date + ' • commission KES ' + toString(item.commission_amount)}",
+                              "text": "@{item.barber_name + ' • ' + (item.service_date_label != '' ? item.service_date_label : item.service_date) + ' • commission KES ' + toString(item.commission_amount)}",
                               "text_color": "#64748B"
                             }
                           ],
@@ -38220,6 +38330,7 @@
                               "amount": "amount",
                               "note": "note",
                               "expense_date": "expense_date",
+                              "expense_date_label": "expense_date_label",
                               "created_at": "created_at"
                             },
                             "orderBy": [
@@ -38332,7 +38443,7 @@
                               "font_size": 13,
                               "font_weight": "bold",
                               "max_lines": 1,
-                              "text": "@{item.category + ' · ' + item.expense_date}",
+                              "text": "@{item.category + ' · ' + (item.expense_date_label != '' ? item.expense_date_label : item.expense_date)}",
                               "text_color": "#0F172A"
                             },
                             {
@@ -39085,7 +39196,8 @@
                                   "category": "@{kinyozi.form_expense_category}",
                                   "amount": "@{toInteger(kinyozi.form_expense_amount)}",
                                   "note": "@{kinyozi.form_expense_note}",
-                                  "expense_date": "@{kinyozi.form_expense_date != '' ? kinyozi.form_expense_date : kinyozi.today}"
+                                  "expense_date": "@{kinyozi.form_expense_date != '' ? kinyozi.form_expense_date : kinyozi.today}",
+                                  "expense_date_label": "@{kinyozi.form_expense_date_label != '' ? kinyozi.form_expense_date_label : format_date(now(), 'dd MMM yyyy')}"
                                 },
                                 "output": {
                                   "errors_json": "kinyozi.expense_errors"
@@ -39383,6 +39495,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -39538,6 +39651,7 @@
                                   "payment_method": "payment_method",
                                   "status": "status",
                                   "service_date": "service_date",
+                                  "service_date_label": "service_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [
@@ -39872,6 +39986,7 @@
                                   "amount": "amount",
                                   "note": "note",
                                   "expense_date": "expense_date",
+                                  "expense_date_label": "expense_date_label",
                                   "created_at": "created_at"
                                 },
                                 "orderBy": [

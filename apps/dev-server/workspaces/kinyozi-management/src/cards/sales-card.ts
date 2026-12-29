@@ -21,6 +21,7 @@ import {
   listBlock,
   palette,
   refreshAllActionSet,
+  rowDayExpr,
   sectionLabel,
   setVar,
   statusBadge,
@@ -97,7 +98,7 @@ const saleRow = container({
           max_lines: 1,
         }),
         new DivText({
-          text: expression("@{item.barber_name + ' • ' + item.service_date + ' • commission KES ' + toString(item.commission_amount)}"),
+          text: expression(`@{item.barber_name + ' • ' + ${rowDayExpr('service_date')} + ' • commission KES ' + toString(item.commission_amount)}`),
           font_size: 11,
           text_color: palette.muted,
           margins: { top: 2 },
@@ -137,7 +138,7 @@ const expenseRow = container({
       margins: { right: 8 },
       items: [
         new DivText({
-          text: expression("@{item.category + ' · ' + item.expense_date}"),
+          text: expression(`@{item.category + ' · ' + ${rowDayExpr('expense_date')}}`),
           font_size: 13,
           font_weight: 'bold',
           text_color: palette.text,
@@ -316,6 +317,7 @@ const expenseModal = container({
                       amount: '@{toInteger(kinyozi.form_expense_amount)}',
                       note: '@{kinyozi.form_expense_note}',
                       expense_date: "@{kinyozi.form_expense_date != '' ? kinyozi.form_expense_date : kinyozi.today}",
+                      expense_date_label: "@{kinyozi.form_expense_date_label != '' ? kinyozi.form_expense_date_label : format_date(now(), 'dd MMM yyyy')}",
                     },
                     output: { errors_json: 'kinyozi.expense_errors' },
                   },

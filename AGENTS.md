@@ -981,6 +981,24 @@ stale one shows up as a plain `diff`. `pnpm schemas:check` verifies without writ
 workflows run the generator and then fail when `git status` is dirty, so a stale schema can
 never be built into a demo APK — commit the regenerated output.
 
+### A date the operator reads is `dd MMM yyyy`
+
+`yyyy-MM-dd` is the storage and filter format, never the display format. Every card shows a day as
+`28 Dec 2026` (`dd MMM yyyy`) and a moment as `28 Dec 2026 13:32` (`dd MMM yyyy HH:mm`), so a list
+row never reads `2026-12-28` and no stamp reads `MMM dd`.
+
+- **A row carries its own label.** A date written by a card is stored twice: the ISO field the
+  query filters and sorts on (`trip_date`, `service_date`, `date`, `due_date`) and a
+  `<field>_label` beside it, computed from the same picker (`pickDay` / `date://format`). The row
+  card renders `item.<field>_label != '' ? item.<field>_label : item.<field>` (`rowDayExpr`), so a
+  record written before the label existed still shows its date instead of a blank cell. Seed rows
+  take `labelDay('2026-12-23')` from `core/kit/actions.ts`.
+- **"Today" is a stored day, not a timestamp range.** A card cannot compare a display stamp
+  (`2:32 PM`, `28 Dec 2026 09:00`) to `@now` in SQL, so the day column is written at insert
+  (`format_date(now(), 'yyyy-MM-dd')`) and the query filters `= @{user.today}` after a
+  `date://now?format=yyyy-MM-dd&out=user.today` action. That is what makes motorbike's
+  cash/M-Pesa/expense tiles mean the day rather than all time (`tests/motorbike.test.ts`).
+
 ### Search and date fields (`search_input`, `date_input` in every workspace)
 
 Every search box is the `searchInput` custom block, never a plain `input`: the block writes its
@@ -1017,10 +1035,16 @@ Five engine rules make those blocks usable on a device — each was a shipped bu
   controller-only write was overwritten with the seed value (the picked date reverted to `""`).
   `EngineRouter.handleDate` pushes a scoped `out=` straight to the bridge for the same reason,
   and because it runs on `Dispatchers.IO` while the controller is main-thread only.
+- **The bridge outranks the card mirror, for rendering and for actions.** A block evaluates
+  against `blockVariables(bridge, cardState)` — `card + bridge`, so a name both maps hold takes
+  the engine's value. `CardVariables` only follows through `ControllerBridgeSync`, so between a
+  `local-db://` result and the next controller sync it still holds the authoring seed: the cart
+  list rendered `[]` after a scan that had added a line, and only showed the row once the
+  operator left the tab and came back (`BlockVariablesTest`).
 - **`on_change` / `on_search` must run against fresh variables.** The map a block captures predates
   its own write, so `SduiCustomBlocks.freshVariables()` (`latestVariables` + bridge +
-  `CardVariables.snapshot()`) is what goes to `dispatchAllActions` — including `dismiss` and the
-  modal's `primary`/`secondary`.
+  `CardVariables.snapshot()`, merged the same way) is what goes to `dispatchAllActions` —
+  including `dismiss` and the modal's `primary`/`secondary`.
 - **A block prop must carry an unwrapped action.** The kit's `setVar()` emits DivKit's typed form
   `{log_id, typed: {type: "set_variable", …}}`. DivKit runs that itself on a real node, but a block
   prop (`dismiss`, `on_change`, `primary`) is dispatched by `runActionChain`, which reads `type` /

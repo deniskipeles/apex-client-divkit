@@ -1,4 +1,5 @@
 import { defineCollection, field } from '@apex/query/schema'
+import { labelDay } from '../../core/kit/actions.ts'
 
 export const Services = defineCollection(
   'services',
@@ -76,6 +77,8 @@ export const Tickets = defineCollection(
     payment_method: field.enum('M-Pesa', 'Cash', 'Card'),
     status: field.enum('waiting', 'in_chair', 'completed', 'cancelled'),
     service_date: field.text({ required: true }),
+    // What the operator reads (`23 Dec 2026`); `service_date` stays `yyyy-MM-dd`.
+    service_date_label: field.text(),
     created_at: field.text(),
   },
   {
@@ -95,6 +98,7 @@ export const Tickets = defineCollection(
         payment_method: 'M-Pesa',
         status: 'completed',
         service_date: '2026-12-23',
+        service_date_label: labelDay('2026-12-23'),
         created_at: '09:15',
       },
       {
@@ -111,6 +115,7 @@ export const Tickets = defineCollection(
         payment_method: 'Cash',
         status: 'waiting',
         service_date: '2026-12-23',
+        service_date_label: labelDay('2026-12-23'),
         created_at: '10:05',
       },
       {
@@ -127,6 +132,7 @@ export const Tickets = defineCollection(
         payment_method: 'M-Pesa',
         status: 'in_chair',
         service_date: '2026-12-23',
+        service_date_label: labelDay('2026-12-23'),
         created_at: '10:20',
       },
     ],
@@ -140,6 +146,8 @@ export const Expenses = defineCollection(
     amount: field.number({ required: true, min: 1 }),
     note: field.text({ maxLength: 120 }),
     expense_date: field.text({ required: true }),
+    // What the operator reads (`23 Dec 2026`); `expense_date` stays `yyyy-MM-dd`.
+    expense_date_label: field.text(),
     created_at: field.text(),
   },
   {
@@ -151,6 +159,7 @@ export const Expenses = defineCollection(
         amount: 200,
         note: 'Pack of razor blades',
         expense_date: '2026-12-23',
+        expense_date_label: labelDay('2026-12-23'),
         created_at: '08:00',
       },
     ],

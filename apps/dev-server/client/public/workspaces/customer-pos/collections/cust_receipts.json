@@ -88,7 +88,7 @@
       "lines_json": "[{\"sku\":\"LAT-01\",\"item_name\":\"Latte\",\"unit_price\":4.5,\"quantity\":2},{\"sku\":\"CRO-01\",\"item_name\":\"Croissant\",\"unit_price\":3.4,\"quantity\":1}]",
       "payload_json": "{}",
       "checksum": "demo-1",
-      "received_at": "Today, 1:32 PM"
+      "received_at": "23 Dec 2026 13:32"
     }
   ]
 }

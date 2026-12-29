@@ -419,7 +419,7 @@ const editProfileModalLayer = container({
                       loyalty_id: '@{cust.edit_loyalty_id}',
                       city: '@{cust.edit_city}',
                       notes: '@{cust.edit_notes}',
-                      updated_at: "@{format_date(now(), 'MMM dd, HH:mm')}",
+                      updated_at: "@{format_date(now(), 'dd MMM yyyy HH:mm')}",
                     },
                     output: {
                       id: 'cust.profile_id',

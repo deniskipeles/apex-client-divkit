@@ -32,6 +32,10 @@
         "required": true,
         "uid": "members_join_date"
       },
+      "join_date_label": {
+        "type": "string",
+        "uid": "members_join_date_label"
+      },
       "status": {
         "type": "select",
         "options": [
@@ -87,6 +91,7 @@
       "name": "Grace Wanjiku",
       "phone": "+254 712 100 001",
       "join_date": "2026-09-01",
+      "join_date_label": "01 Sep 2026",
       "status": "active",
       "rotation_position": 1,
       "role": "chair"
@@ -98,6 +103,7 @@
       "name": "Daniel Kiprop",
       "phone": "+254 712 100 002",
       "join_date": "2026-09-01",
+      "join_date_label": "01 Sep 2026",
       "status": "active",
       "rotation_position": 2,
       "role": "treasurer"
@@ -109,6 +115,7 @@
       "name": "Amina Hassan",
       "phone": "+254 712 100 003",
       "join_date": "2026-09-01",
+      "join_date_label": "01 Sep 2026",
       "status": "active",
       "rotation_position": 3,
       "role": "member"
@@ -120,6 +127,7 @@
       "name": "Peter Ochieng",
       "phone": "+254 712 100 004",
       "join_date": "2026-09-01",
+      "join_date_label": "01 Sep 2026",
       "status": "active",
       "rotation_position": 4,
       "role": "member"
@@ -131,6 +139,7 @@
       "name": "Faith Muthoni",
       "phone": "+254 712 100 005",
       "join_date": "2026-10-01",
+      "join_date_label": "01 Oct 2026",
       "status": "active",
       "rotation_position": 5,
       "role": "member"

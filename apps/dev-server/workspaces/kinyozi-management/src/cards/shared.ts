@@ -27,6 +27,13 @@ import {
 } from '../queries.ts'
 
 /** Charcoal chrome, amber accent: the barbershop palette, not the terminal's. */
+/**
+ * A row's date as the operator reads it (`23 Dec 2026`), falling back to the stored ISO for a row
+ * written before the label existed. The ISO sibling keeps sorting and the "today" filter honest.
+ */
+export const rowDayExpr = (field: string): string =>
+  `(item.${field}_label != '' ? item.${field}_label : item.${field})`
+
 export const palette = {
   ink: '#111827',
   inkSoft: '#1F2937',

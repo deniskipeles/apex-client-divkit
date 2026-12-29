@@ -249,6 +249,11 @@
         },
         {
           "type": "string",
+          "name": "chama.form_mem_join_label",
+          "value": ""
+        },
+        {
+          "type": "string",
           "name": "chama.form_mem_pos",
           "value": "6"
         },
@@ -1324,6 +1329,7 @@
               "name": "name",
               "phone": "phone",
               "join_date": "join_date",
+              "join_date_label": "join_date_label",
               "status": "status",
               "rotation_position": "rotation_position",
               "role": "role"
@@ -1426,6 +1432,7 @@
               "name": "name",
               "phone": "phone",
               "join_date": "join_date",
+              "join_date_label": "join_date_label",
               "status": "status",
               "rotation_position": "rotation_position",
               "role": "role"
@@ -1587,6 +1594,7 @@
                   "direction": "direction",
                   "member_id": "member_id",
                   "party_name": "party_name",
+                  "due_date_label": "due_date_label",
                   "principal": "principal",
                   "interest_rate": "interest_rate",
                   "interest_charged": "interest_charged",
@@ -1635,6 +1643,7 @@
                   "direction": "direction",
                   "member_id": "member_id",
                   "party_name": "party_name",
+                  "due_date_label": "due_date_label",
                   "principal": "principal",
                   "interest_rate": "interest_rate",
                   "interest_charged": "interest_charged",
@@ -1714,6 +1723,7 @@
                   "direction": "direction",
                   "member_id": "member_id",
                   "party_name": "party_name",
+                  "due_date_label": "due_date_label",
                   "principal": "principal",
                   "interest_rate": "interest_rate",
                   "interest_charged": "interest_charged",
@@ -1762,6 +1772,7 @@
                   "direction": "direction",
                   "member_id": "member_id",
                   "party_name": "party_name",
+                  "due_date_label": "due_date_label",
                   "principal": "principal",
                   "interest_rate": "interest_rate",
                   "interest_charged": "interest_charged",
@@ -1806,6 +1817,7 @@
             "select": {
               "id": "id",
               "date": "date",
+              "date_label": "date_label",
               "type": "type",
               "direction": "direction",
               "member_id": "member_id",
@@ -1845,6 +1857,7 @@
             "select": {
               "id": "id",
               "date": "date",
+              "date_label": "date_label",
               "type": "type",
               "direction": "direction",
               "member_id": "member_id",
@@ -2960,6 +2973,7 @@
                                         "name": "name",
                                         "phone": "phone",
                                         "join_date": "join_date",
+                                        "join_date_label": "join_date_label",
                                         "status": "status",
                                         "rotation_position": "rotation_position",
                                         "role": "role"
@@ -3062,6 +3076,7 @@
                                         "name": "name",
                                         "phone": "phone",
                                         "join_date": "join_date",
+                                        "join_date_label": "join_date_label",
                                         "status": "status",
                                         "rotation_position": "rotation_position",
                                         "role": "role"
@@ -3223,6 +3238,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -3271,6 +3287,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -3350,6 +3367,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -3398,6 +3416,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -3442,6 +3461,7 @@
                                       "select": {
                                         "id": "id",
                                         "date": "date",
+                                        "date_label": "date_label",
                                         "type": "type",
                                         "direction": "direction",
                                         "member_id": "member_id",
@@ -3481,6 +3501,7 @@
                                       "select": {
                                         "id": "id",
                                         "date": "date",
+                                        "date_label": "date_label",
                                         "type": "type",
                                         "direction": "direction",
                                         "member_id": "member_id",
@@ -3790,7 +3811,7 @@
                                           "top": 2
                                         },
                                         "max_lines": 1,
-                                        "text": "@{item.date} • Ref @{item.reference}",
+                                        "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference}",
                                         "text_color": "#64748B"
                                       }
                                     ],
@@ -3967,6 +3988,17 @@
                                     }
                                   },
                                   {
+                                    "log_id": "new_m_join_lbl",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "value": {
+                                        "type": "string",
+                                        "value": ""
+                                      },
+                                      "variable_name": "chama.form_mem_join_label"
+                                    }
+                                  },
+                                  {
                                     "log_id": "new_m_pos",
                                     "typed": {
                                       "type": "set_variable",
@@ -4100,6 +4132,7 @@
                                             "name": "name",
                                             "phone": "phone",
                                             "join_date": "join_date",
+                                            "join_date_label": "join_date_label",
                                             "status": "status",
                                             "rotation_position": "rotation_position",
                                             "role": "role"
@@ -4198,6 +4231,7 @@
                                             "name": "name",
                                             "phone": "phone",
                                             "join_date": "join_date",
+                                            "join_date_label": "join_date_label",
                                             "status": "status",
                                             "rotation_position": "rotation_position",
                                             "role": "role"
@@ -4296,6 +4330,7 @@
                                             "name": "name",
                                             "phone": "phone",
                                             "join_date": "join_date",
+                                            "join_date_label": "join_date_label",
                                             "status": "status",
                                             "rotation_position": "rotation_position",
                                             "role": "role"
@@ -4414,6 +4449,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -4464,6 +4500,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -4528,6 +4565,7 @@
                                             "name": "name",
                                             "phone": "phone",
                                             "join_date": "join_date",
+                                            "join_date_label": "join_date_label",
                                             "status": "status",
                                             "rotation_position": "rotation_position",
                                             "role": "role"
@@ -4915,6 +4953,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -5090,7 +5129,7 @@
                                           {
                                             "type": "text",
                                             "font_size": 11,
-                                            "text": "Joined @{item.join_date} • Tap for statement",
+                                            "text": "Joined @{(item.join_date_label != '' ? item.join_date_label : item.join_date)} • Tap for statement",
                                             "text_color": "#64748B",
                                             "width": {
                                               "type": "match_parent",
@@ -5153,6 +5192,17 @@
                                                     "value": "@{item.join_date}"
                                                   },
                                                   "variable_name": "chama.form_mem_join"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "ed_m_join_lbl",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "@{(item.join_date_label != '' ? item.join_date_label : item.join_date)}"
+                                                  },
+                                                  "variable_name": "chama.form_mem_join_label"
                                                 }
                                               },
                                               {
@@ -5900,6 +5950,7 @@
                                                 "name": "@{chama.form_mem_name}",
                                                 "phone": "@{chama.form_mem_phone}",
                                                 "join_date": "@{chama.form_mem_join != '' ? chama.form_mem_join : format_date(now(), 'yyyy-MM-dd')}",
+                                                "join_date_label": "@{chama.form_mem_join_label != '' ? chama.form_mem_join_label : format_date(now(), 'dd MMM yyyy')}",
                                                 "status": "@{chama.form_mem_status}",
                                                 "rotation_position": "@{toInteger(chama.form_mem_pos)}",
                                                 "role": "@{chama.form_mem_role}"
@@ -6414,6 +6465,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -6516,6 +6568,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -6677,6 +6730,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -6725,6 +6779,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -6804,6 +6859,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -6852,6 +6908,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -6896,6 +6953,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -6935,6 +6993,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -8028,7 +8087,7 @@
                                                             "top": 2
                                                           },
                                                           "max_lines": 1,
-                                                          "text": "Recipient: @{item.recipient_name} • Due @{item.due_date}",
+                                                          "text": "Recipient: @{item.recipient_name} • Due @{(item.due_date_label != '' ? item.due_date_label : item.due_date)}",
                                                           "text_color": "#64748B"
                                                         }
                                                       ],
@@ -8741,6 +8800,7 @@
                                                               "name": "name",
                                                               "phone": "phone",
                                                               "join_date": "join_date",
+                                                              "join_date_label": "join_date_label",
                                                               "status": "status",
                                                               "rotation_position": "rotation_position",
                                                               "role": "role"
@@ -8843,6 +8903,7 @@
                                                               "name": "name",
                                                               "phone": "phone",
                                                               "join_date": "join_date",
+                                                              "join_date_label": "join_date_label",
                                                               "status": "status",
                                                               "rotation_position": "rotation_position",
                                                               "role": "role"
@@ -9004,6 +9065,7 @@
                                                                   "direction": "direction",
                                                                   "member_id": "member_id",
                                                                   "party_name": "party_name",
+                                                                  "due_date_label": "due_date_label",
                                                                   "principal": "principal",
                                                                   "interest_rate": "interest_rate",
                                                                   "interest_charged": "interest_charged",
@@ -9052,6 +9114,7 @@
                                                                   "direction": "direction",
                                                                   "member_id": "member_id",
                                                                   "party_name": "party_name",
+                                                                  "due_date_label": "due_date_label",
                                                                   "principal": "principal",
                                                                   "interest_rate": "interest_rate",
                                                                   "interest_charged": "interest_charged",
@@ -9131,6 +9194,7 @@
                                                                   "direction": "direction",
                                                                   "member_id": "member_id",
                                                                   "party_name": "party_name",
+                                                                  "due_date_label": "due_date_label",
                                                                   "principal": "principal",
                                                                   "interest_rate": "interest_rate",
                                                                   "interest_charged": "interest_charged",
@@ -9179,6 +9243,7 @@
                                                                   "direction": "direction",
                                                                   "member_id": "member_id",
                                                                   "party_name": "party_name",
+                                                                  "due_date_label": "due_date_label",
                                                                   "principal": "principal",
                                                                   "interest_rate": "interest_rate",
                                                                   "interest_charged": "interest_charged",
@@ -9223,6 +9288,7 @@
                                                             "select": {
                                                               "id": "id",
                                                               "date": "date",
+                                                              "date_label": "date_label",
                                                               "type": "type",
                                                               "direction": "direction",
                                                               "member_id": "member_id",
@@ -9262,6 +9328,7 @@
                                                             "select": {
                                                               "id": "id",
                                                               "date": "date",
+                                                              "date_label": "date_label",
                                                               "type": "type",
                                                               "direction": "direction",
                                                               "member_id": "member_id",
@@ -9580,7 +9647,7 @@
                                             "url": "date://now?format=yyyy-MM-dd&out=chama.contrib_date"
                                           },
                                           {
-                                            "url": "date://format?value=@{user.date_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
+                                            "url": "date://format?value=@{chama.contrib_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
                                           }
                                         ],
                                         "background": [
@@ -9934,6 +10001,7 @@
                                               "data": {
                                                 "group_id": "grp_default",
                                                 "date": "@{chama.contrib_date != '' ? chama.contrib_date : format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{chama.contrib_date_label != '' ? chama.contrib_date_label : format_date(now(), 'dd MMM yyyy')}",
                                                 "type": "Contribution",
                                                 "direction": "in",
                                                 "member_id": "@{chama.contrib_member_id}",
@@ -10461,6 +10529,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -10563,6 +10632,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -10724,6 +10794,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -10772,6 +10843,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -10851,6 +10923,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -10899,6 +10972,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -10943,6 +11017,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -10982,6 +11057,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -11441,6 +11517,7 @@
                                               "data": {
                                                 "group_id": "grp_default",
                                                 "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                                 "type": "Payout",
                                                 "direction": "out",
                                                 "member_id": "@{chama.pay_recipient_id}",
@@ -11472,7 +11549,8 @@
                                               "data": {
                                                 "status": "paid",
                                                 "payout_transaction_id": "@{chama.last_tx_id}",
-                                                "paid_date": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                                "paid_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}"
                                               }
                                             }
                                           },
@@ -11981,6 +12059,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -12083,6 +12162,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -12244,6 +12324,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -12292,6 +12373,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -12371,6 +12453,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -12419,6 +12502,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -12463,6 +12547,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -12502,6 +12587,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -13381,7 +13467,7 @@
                                                             "top": 2
                                                           },
                                                           "max_lines": 1,
-                                                          "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{item.due_date}",
+                                                          "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{(item.due_date_label != '' ? item.due_date_label : item.due_date)}",
                                                           "text_color": "#64748B"
                                                         }
                                                       ],
@@ -13865,7 +13951,7 @@
                                                             "top": 2
                                                           },
                                                           "max_lines": 1,
-                                                          "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{item.due_date}",
+                                                          "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{(item.due_date_label != '' ? item.due_date_label : item.due_date)}",
                                                           "text_color": "#64748B"
                                                         }
                                                       ],
@@ -14584,6 +14670,7 @@
                                                 "interest_charged": "@{round(toNumber(chama.form_loan_principal) * toNumber(chama.form_loan_rate)) / 100}",
                                                 "start_date": "@{format_date(now(), 'yyyy-MM-dd')}",
                                                 "due_date": "@{chama.form_loan_due != '' ? chama.form_loan_due : format_date(now(), 'yyyy-MM-dd')}",
+                                                "due_date_label": "@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : format_date(now(), 'dd MMM yyyy')}",
                                                 "disburse_tx_id": "",
                                                 "status": "active"
                                               },
@@ -14600,6 +14687,7 @@
                                               "data": {
                                                 "group_id": "grp_default",
                                                 "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                                 "type": "@{chama.form_loan_dir == 'out' ? 'Loan Out' : 'Loan In'}",
                                                 "direction": "@{chama.form_loan_dir == 'out' ? 'out' : 'in'}",
                                                 "member_id": "@{chama.form_loan_member_id}",
@@ -15124,6 +15212,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -15226,6 +15315,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -15387,6 +15477,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -15435,6 +15526,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -15514,6 +15606,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -15562,6 +15655,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -15606,6 +15700,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -15645,6 +15740,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -15868,7 +15964,7 @@
                                           {
                                             "type": "text",
                                             "font_size": 11,
-                                            "text": "@{item.date} • P:@{item.principal_portion} + I:@{item.interest_portion}",
+                                            "text": "@{(item.date_label != '' ? item.date_label : item.date)} • P:@{item.principal_portion} + I:@{item.interest_portion}",
                                             "text_color": "#334155",
                                             "width": {
                                               "type": "match_parent",
@@ -16603,6 +16699,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -16705,6 +16802,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -16866,6 +16964,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -16914,6 +17013,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -16993,6 +17093,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -17041,6 +17142,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -17085,6 +17187,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -17124,6 +17227,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -17326,6 +17430,7 @@
                                               "data": {
                                                 "group_id": "grp_default",
                                                 "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                                 "type": "@{chama.sel_loan_dir == 'out' ? 'Loan Repayment Received' : 'Loan Repayment Made'}",
                                                 "direction": "@{chama.sel_loan_dir == 'out' ? 'in' : 'out'}",
                                                 "member_id": "@{chama.sel_loan_member_id}",
@@ -17357,6 +17462,7 @@
                                                 "loan_id": "@{chama.sel_loan_id}",
                                                 "direction": "@{chama.sel_loan_dir}",
                                                 "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                                 "amount": "@{toNumber(chama.repay_principal) + toNumber(chama.repay_interest)}",
                                                 "principal_portion": "@{toNumber(chama.repay_principal)}",
                                                 "interest_portion": "@{toNumber(chama.repay_interest)}",
@@ -17883,6 +17989,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -17985,6 +18092,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -18146,6 +18254,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -18194,6 +18303,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -18273,6 +18383,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -18321,6 +18432,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -18365,6 +18477,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -18404,6 +18517,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -18793,6 +18907,7 @@
                                           "select": {
                                             "id": "id",
                                             "date": "date",
+                                            "date_label": "date_label",
                                             "type": "type",
                                             "direction": "direction",
                                             "member_id": "member_id",
@@ -18901,6 +19016,7 @@
                                           "select": {
                                             "id": "id",
                                             "date": "date",
+                                            "date_label": "date_label",
                                             "type": "type",
                                             "direction": "direction",
                                             "member_id": "member_id",
@@ -19009,6 +19125,7 @@
                                           "select": {
                                             "id": "id",
                                             "date": "date",
+                                            "date_label": "date_label",
                                             "type": "type",
                                             "direction": "direction",
                                             "member_id": "member_id",
@@ -19117,6 +19234,7 @@
                                           "select": {
                                             "id": "id",
                                             "date": "date",
+                                            "date_label": "date_label",
                                             "type": "type",
                                             "direction": "direction",
                                             "member_id": "member_id",
@@ -19245,6 +19363,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -19308,6 +19427,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -19385,6 +19505,7 @@
                                           "select": {
                                             "id": "id",
                                             "date": "date",
+                                            "date_label": "date_label",
                                             "type": "type",
                                             "direction": "direction",
                                             "member_id": "member_id",
@@ -19546,7 +19667,7 @@
                                           "type": "set_variable",
                                           "value": {
                                             "type": "string",
-                                            "value": "@{item.date}"
+                                            "value": "@{(item.date_label != '' ? item.date_label : item.date)}"
                                           },
                                           "variable_name": "chama.sel_tx_date"
                                         }
@@ -19719,7 +19840,7 @@
                                               "top": 2
                                             },
                                             "max_lines": 1,
-                                            "text": "@{item.date} • Ref @{item.reference} • @{item.created_by}",
+                                            "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference} • @{item.created_by}",
                                             "text_color": "#64748B"
                                           }
                                         ],
@@ -20691,6 +20812,7 @@
                                               "data": {
                                                 "group_id": "grp_default",
                                                 "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                                 "type": "@{chama.new_tx_type}",
                                                 "direction": "@{chama.new_tx_dir}",
                                                 "member_id": "@{chama.new_tx_member_id}",
@@ -21218,6 +21340,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -21320,6 +21443,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -21481,6 +21605,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -21529,6 +21654,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -21608,6 +21734,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -21656,6 +21783,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -21700,6 +21828,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -21739,6 +21868,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -22217,6 +22347,7 @@
                                               "data": {
                                                 "group_id": "grp_default",
                                                 "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                                "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                                 "type": "Reversal",
                                                 "direction": "@{chama.sel_tx_dir == 'in' ? 'out' : 'in'}",
                                                 "member_id": "@{chama.sel_tx_member_id}",
@@ -22756,6 +22887,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -22858,6 +22990,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -23019,6 +23152,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -23067,6 +23201,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -23146,6 +23281,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -23194,6 +23330,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -23238,6 +23375,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -23277,6 +23415,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -24029,7 +24168,7 @@
                                         "margins": {
                                           "top": 2
                                         },
-                                        "text": "@{item.date} • Ref @{item.reference}",
+                                        "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference}",
                                         "text_color": "#64748B"
                                       }
                                     ],
@@ -25650,6 +25789,7 @@
                                         "name": "name",
                                         "phone": "phone",
                                         "join_date": "join_date",
+                                        "join_date_label": "join_date_label",
                                         "status": "status",
                                         "rotation_position": "rotation_position",
                                         "role": "role"
@@ -25752,6 +25892,7 @@
                                         "name": "name",
                                         "phone": "phone",
                                         "join_date": "join_date",
+                                        "join_date_label": "join_date_label",
                                         "status": "status",
                                         "rotation_position": "rotation_position",
                                         "role": "role"
@@ -25913,6 +26054,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -25961,6 +26103,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -26040,6 +26183,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -26088,6 +26232,7 @@
                                             "direction": "direction",
                                             "member_id": "member_id",
                                             "party_name": "party_name",
+                                            "due_date_label": "due_date_label",
                                             "principal": "principal",
                                             "interest_rate": "interest_rate",
                                             "interest_charged": "interest_charged",
@@ -26132,6 +26277,7 @@
                                       "select": {
                                         "id": "id",
                                         "date": "date",
+                                        "date_label": "date_label",
                                         "type": "type",
                                         "direction": "direction",
                                         "member_id": "member_id",
@@ -26171,6 +26317,7 @@
                                       "select": {
                                         "id": "id",
                                         "date": "date",
+                                        "date_label": "date_label",
                                         "type": "type",
                                         "direction": "direction",
                                         "member_id": "member_id",
@@ -26880,6 +27027,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -26982,6 +27130,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -27143,6 +27292,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -27191,6 +27341,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -27270,6 +27421,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -27318,6 +27470,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -27362,6 +27515,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -27401,6 +27555,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -27956,6 +28111,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -28058,6 +28214,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -28219,6 +28376,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -28267,6 +28425,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -28346,6 +28505,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -28394,6 +28554,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -28438,6 +28599,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -28477,6 +28639,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -29032,6 +29195,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -29134,6 +29298,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -29295,6 +29460,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -29343,6 +29509,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -29422,6 +29589,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -29470,6 +29638,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -29514,6 +29683,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -29553,6 +29723,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -30108,6 +30279,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -30210,6 +30382,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -30371,6 +30544,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -30419,6 +30593,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -30498,6 +30673,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -30546,6 +30722,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -30590,6 +30767,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -30629,6 +30807,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -31184,6 +31363,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -31286,6 +31466,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -31447,6 +31628,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -31495,6 +31677,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -31574,6 +31757,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -31622,6 +31806,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -31666,6 +31851,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -31705,6 +31891,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -31950,6 +32137,10 @@
             "required": true,
             "uid": "members_join_date"
           },
+          "join_date_label": {
+            "type": "string",
+            "uid": "members_join_date_label"
+          },
           "status": {
             "type": "select",
             "options": [
@@ -32005,6 +32196,7 @@
           "name": "Grace Wanjiku",
           "phone": "+254 712 100 001",
           "join_date": "2026-09-01",
+          "join_date_label": "01 Sep 2026",
           "status": "active",
           "rotation_position": 1,
           "role": "chair"
@@ -32016,6 +32208,7 @@
           "name": "Daniel Kiprop",
           "phone": "+254 712 100 002",
           "join_date": "2026-09-01",
+          "join_date_label": "01 Sep 2026",
           "status": "active",
           "rotation_position": 2,
           "role": "treasurer"
@@ -32027,6 +32220,7 @@
           "name": "Amina Hassan",
           "phone": "+254 712 100 003",
           "join_date": "2026-09-01",
+          "join_date_label": "01 Sep 2026",
           "status": "active",
           "rotation_position": 3,
           "role": "member"
@@ -32038,6 +32232,7 @@
           "name": "Peter Ochieng",
           "phone": "+254 712 100 004",
           "join_date": "2026-09-01",
+          "join_date_label": "01 Sep 2026",
           "status": "active",
           "rotation_position": 4,
           "role": "member"
@@ -32049,6 +32244,7 @@
           "name": "Faith Muthoni",
           "phone": "+254 712 100 005",
           "join_date": "2026-10-01",
+          "join_date_label": "01 Oct 2026",
           "status": "active",
           "rotation_position": 5,
           "role": "member"
@@ -32226,6 +32422,10 @@
             "required": true,
             "uid": "loans_due_date"
           },
+          "due_date_label": {
+            "type": "string",
+            "uid": "loans_due_date_label"
+          },
           "disburse_tx_id": {
             "type": "string",
             "uid": "loans_disburse_tx_id"
@@ -32260,6 +32460,7 @@
           "interest_charged": 500,
           "start_date": "2026-11-05",
           "due_date": "2026-12-20",
+          "due_date_label": "20 Dec 2026",
           "disburse_tx_id": "tx_11",
           "status": "active"
         },
@@ -32274,6 +32475,7 @@
           "interest_charged": 300,
           "start_date": "2026-10-15",
           "due_date": "2026-11-15",
+          "due_date_label": "15 Nov 2026",
           "disburse_tx_id": "tx_7",
           "status": "overdue"
         },
@@ -32288,6 +32490,7 @@
           "interest_charged": 400,
           "start_date": "2026-11-10",
           "due_date": "2027-01-10",
+          "due_date_label": "10 Jan 2027",
           "disburse_tx_id": "tx_12",
           "status": "active"
         }
@@ -32314,6 +32517,10 @@
             "type": "string",
             "required": true,
             "uid": "loan_repayments_date"
+          },
+          "date_label": {
+            "type": "string",
+            "uid": "loan_repayments_date_label"
           },
           "amount": {
             "type": "number",
@@ -32372,6 +32579,7 @@
           "loan_id": "loan_1",
           "direction": "out",
           "date": "2026-12-01",
+          "date_label": "01 Dec 2026",
           "amount": 2200,
           "principal_portion": 2000,
           "interest_portion": 200,
@@ -32396,6 +32604,10 @@
             "type": "string",
             "required": true,
             "uid": "transactions_date"
+          },
+          "date_label": {
+            "type": "string",
+            "uid": "transactions_date_label"
           },
           "type": {
             "type": "select",
@@ -32497,6 +32709,7 @@
           "id": "tx_1",
           "group_id": "grp_default",
           "date": "2026-10-05",
+          "date_label": "05 Oct 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_1",
@@ -32518,6 +32731,7 @@
           "id": "tx_2",
           "group_id": "grp_default",
           "date": "2026-10-05",
+          "date_label": "05 Oct 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_2",
@@ -32539,6 +32753,7 @@
           "id": "tx_3",
           "group_id": "grp_default",
           "date": "2026-10-06",
+          "date_label": "06 Oct 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_3",
@@ -32560,6 +32775,7 @@
           "id": "tx_4",
           "group_id": "grp_default",
           "date": "2026-10-07",
+          "date_label": "07 Oct 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_4",
@@ -32581,6 +32797,7 @@
           "id": "tx_5",
           "group_id": "grp_default",
           "date": "2026-10-08",
+          "date_label": "08 Oct 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_5",
@@ -32602,6 +32819,7 @@
           "id": "tx_6",
           "group_id": "grp_default",
           "date": "2026-10-31",
+          "date_label": "31 Oct 2026",
           "type": "Payout",
           "direction": "out",
           "member_id": "mem_1",
@@ -32623,6 +32841,7 @@
           "id": "tx_7",
           "group_id": "grp_default",
           "date": "2026-10-15",
+          "date_label": "15 Oct 2026",
           "type": "Loan Out",
           "direction": "out",
           "member_id": "mem_5",
@@ -32644,6 +32863,7 @@
           "id": "tx_8",
           "group_id": "grp_default",
           "date": "2026-11-04",
+          "date_label": "04 Nov 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_1",
@@ -32665,6 +32885,7 @@
           "id": "tx_9",
           "group_id": "grp_default",
           "date": "2026-11-04",
+          "date_label": "04 Nov 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_2",
@@ -32686,6 +32907,7 @@
           "id": "tx_10",
           "group_id": "grp_default",
           "date": "2026-11-30",
+          "date_label": "30 Nov 2026",
           "type": "Payout",
           "direction": "out",
           "member_id": "mem_2",
@@ -32707,6 +32929,7 @@
           "id": "tx_11",
           "group_id": "grp_default",
           "date": "2026-11-05",
+          "date_label": "05 Nov 2026",
           "type": "Loan Out",
           "direction": "out",
           "member_id": "mem_4",
@@ -32728,6 +32951,7 @@
           "id": "tx_12",
           "group_id": "grp_default",
           "date": "2026-11-10",
+          "date_label": "10 Nov 2026",
           "type": "Loan In",
           "direction": "in",
           "member_id": "",
@@ -32749,6 +32973,7 @@
           "id": "tx_13",
           "group_id": "grp_default",
           "date": "2026-12-01",
+          "date_label": "01 Dec 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_1",
@@ -32770,6 +32995,7 @@
           "id": "tx_14",
           "group_id": "grp_default",
           "date": "2026-12-01",
+          "date_label": "01 Dec 2026",
           "type": "Contribution",
           "direction": "in",
           "member_id": "mem_2",
@@ -32791,6 +33017,7 @@
           "id": "tx_15",
           "group_id": "grp_default",
           "date": "2026-12-01",
+          "date_label": "01 Dec 2026",
           "type": "Loan Repayment Received",
           "direction": "in",
           "member_id": "mem_4",
@@ -32812,6 +33039,7 @@
           "id": "tx_16",
           "group_id": "grp_default",
           "date": "2026-12-02",
+          "date_label": "02 Dec 2026",
           "type": "Fine",
           "direction": "in",
           "member_id": "mem_5",
@@ -33935,6 +34163,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -34037,6 +34266,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -34198,6 +34428,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -34246,6 +34477,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -34325,6 +34557,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -34373,6 +34606,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -34417,6 +34651,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -34456,6 +34691,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -34765,7 +35001,7 @@
                             "top": 2
                           },
                           "max_lines": 1,
-                          "text": "@{item.date} • Ref @{item.reference}",
+                          "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference}",
                           "text_color": "#64748B"
                         }
                       ],
@@ -34939,6 +35175,17 @@
                       }
                     },
                     {
+                      "log_id": "new_m_join_lbl",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "chama.form_mem_join_label"
+                      }
+                    },
+                    {
                       "log_id": "new_m_pos",
                       "typed": {
                         "type": "set_variable",
@@ -35072,6 +35319,7 @@
                               "name": "name",
                               "phone": "phone",
                               "join_date": "join_date",
+                              "join_date_label": "join_date_label",
                               "status": "status",
                               "rotation_position": "rotation_position",
                               "role": "role"
@@ -35170,6 +35418,7 @@
                               "name": "name",
                               "phone": "phone",
                               "join_date": "join_date",
+                              "join_date_label": "join_date_label",
                               "status": "status",
                               "rotation_position": "rotation_position",
                               "role": "role"
@@ -35268,6 +35517,7 @@
                               "name": "name",
                               "phone": "phone",
                               "join_date": "join_date",
+                              "join_date_label": "join_date_label",
                               "status": "status",
                               "rotation_position": "rotation_position",
                               "role": "role"
@@ -35386,6 +35636,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -35436,6 +35687,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -35500,6 +35752,7 @@
                               "name": "name",
                               "phone": "phone",
                               "join_date": "join_date",
+                              "join_date_label": "join_date_label",
                               "status": "status",
                               "rotation_position": "rotation_position",
                               "role": "role"
@@ -35887,6 +36140,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -36062,7 +36316,7 @@
                             {
                               "type": "text",
                               "font_size": 11,
-                              "text": "Joined @{item.join_date} • Tap for statement",
+                              "text": "Joined @{(item.join_date_label != '' ? item.join_date_label : item.join_date)} • Tap for statement",
                               "text_color": "#64748B",
                               "width": {
                                 "type": "match_parent",
@@ -36125,6 +36379,17 @@
                                       "value": "@{item.join_date}"
                                     },
                                     "variable_name": "chama.form_mem_join"
+                                  }
+                                },
+                                {
+                                  "log_id": "ed_m_join_lbl",
+                                  "typed": {
+                                    "type": "set_variable",
+                                    "value": {
+                                      "type": "string",
+                                      "value": "@{(item.join_date_label != '' ? item.join_date_label : item.join_date)}"
+                                    },
+                                    "variable_name": "chama.form_mem_join_label"
                                   }
                                 },
                                 {
@@ -36872,6 +37137,7 @@
                                   "name": "@{chama.form_mem_name}",
                                   "phone": "@{chama.form_mem_phone}",
                                   "join_date": "@{chama.form_mem_join != '' ? chama.form_mem_join : format_date(now(), 'yyyy-MM-dd')}",
+                                  "join_date_label": "@{chama.form_mem_join_label != '' ? chama.form_mem_join_label : format_date(now(), 'dd MMM yyyy')}",
                                   "status": "@{chama.form_mem_status}",
                                   "rotation_position": "@{toInteger(chama.form_mem_pos)}",
                                   "role": "@{chama.form_mem_role}"
@@ -37386,6 +37652,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -37488,6 +37755,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -37649,6 +37917,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -37697,6 +37966,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -37776,6 +38046,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -37824,6 +38095,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -37868,6 +38140,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -37907,6 +38180,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -38997,7 +39271,7 @@
                                               "top": 2
                                             },
                                             "max_lines": 1,
-                                            "text": "Recipient: @{item.recipient_name} • Due @{item.due_date}",
+                                            "text": "Recipient: @{item.recipient_name} • Due @{(item.due_date_label != '' ? item.due_date_label : item.due_date)}",
                                             "text_color": "#64748B"
                                           }
                                         ],
@@ -39710,6 +39984,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -39812,6 +40087,7 @@
                                                 "name": "name",
                                                 "phone": "phone",
                                                 "join_date": "join_date",
+                                                "join_date_label": "join_date_label",
                                                 "status": "status",
                                                 "rotation_position": "rotation_position",
                                                 "role": "role"
@@ -39973,6 +40249,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -40021,6 +40298,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -40100,6 +40378,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -40148,6 +40427,7 @@
                                                     "direction": "direction",
                                                     "member_id": "member_id",
                                                     "party_name": "party_name",
+                                                    "due_date_label": "due_date_label",
                                                     "principal": "principal",
                                                     "interest_rate": "interest_rate",
                                                     "interest_charged": "interest_charged",
@@ -40192,6 +40472,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -40231,6 +40512,7 @@
                                               "select": {
                                                 "id": "id",
                                                 "date": "date",
+                                                "date_label": "date_label",
                                                 "type": "type",
                                                 "direction": "direction",
                                                 "member_id": "member_id",
@@ -40549,7 +40831,7 @@
                               "url": "date://now?format=yyyy-MM-dd&out=chama.contrib_date"
                             },
                             {
-                              "url": "date://format?value=@{user.date_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
+                              "url": "date://format?value=@{chama.contrib_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.contrib_date_label"
                             }
                           ],
                           "background": [
@@ -40903,6 +41185,7 @@
                                 "data": {
                                   "group_id": "grp_default",
                                   "date": "@{chama.contrib_date != '' ? chama.contrib_date : format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{chama.contrib_date_label != '' ? chama.contrib_date_label : format_date(now(), 'dd MMM yyyy')}",
                                   "type": "Contribution",
                                   "direction": "in",
                                   "member_id": "@{chama.contrib_member_id}",
@@ -41430,6 +41713,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -41532,6 +41816,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -41693,6 +41978,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -41741,6 +42027,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -41820,6 +42107,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -41868,6 +42156,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -41912,6 +42201,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -41951,6 +42241,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -42410,6 +42701,7 @@
                                 "data": {
                                   "group_id": "grp_default",
                                   "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                   "type": "Payout",
                                   "direction": "out",
                                   "member_id": "@{chama.pay_recipient_id}",
@@ -42441,7 +42733,8 @@
                                 "data": {
                                   "status": "paid",
                                   "payout_transaction_id": "@{chama.last_tx_id}",
-                                  "paid_date": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                  "paid_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}"
                                 }
                               }
                             },
@@ -42950,6 +43243,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -43052,6 +43346,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -43213,6 +43508,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -43261,6 +43557,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -43340,6 +43637,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -43388,6 +43686,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -43432,6 +43731,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -43471,6 +43771,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -44347,7 +44648,7 @@
                                               "top": 2
                                             },
                                             "max_lines": 1,
-                                            "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{item.due_date}",
+                                            "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{(item.due_date_label != '' ? item.due_date_label : item.due_date)}",
                                             "text_color": "#64748B"
                                           }
                                         ],
@@ -44831,7 +45132,7 @@
                                               "top": 2
                                             },
                                             "max_lines": 1,
-                                            "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{item.due_date}",
+                                            "text": "Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{(item.due_date_label != '' ? item.due_date_label : item.due_date)}",
                                             "text_color": "#64748B"
                                           }
                                         ],
@@ -45550,6 +45851,7 @@
                                   "interest_charged": "@{round(toNumber(chama.form_loan_principal) * toNumber(chama.form_loan_rate)) / 100}",
                                   "start_date": "@{format_date(now(), 'yyyy-MM-dd')}",
                                   "due_date": "@{chama.form_loan_due != '' ? chama.form_loan_due : format_date(now(), 'yyyy-MM-dd')}",
+                                  "due_date_label": "@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : format_date(now(), 'dd MMM yyyy')}",
                                   "disburse_tx_id": "",
                                   "status": "active"
                                 },
@@ -45566,6 +45868,7 @@
                                 "data": {
                                   "group_id": "grp_default",
                                   "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                   "type": "@{chama.form_loan_dir == 'out' ? 'Loan Out' : 'Loan In'}",
                                   "direction": "@{chama.form_loan_dir == 'out' ? 'out' : 'in'}",
                                   "member_id": "@{chama.form_loan_member_id}",
@@ -46090,6 +46393,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -46192,6 +46496,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -46353,6 +46658,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -46401,6 +46707,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -46480,6 +46787,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -46528,6 +46836,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -46572,6 +46881,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -46611,6 +46921,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -46834,7 +47145,7 @@
                             {
                               "type": "text",
                               "font_size": 11,
-                              "text": "@{item.date} • P:@{item.principal_portion} + I:@{item.interest_portion}",
+                              "text": "@{(item.date_label != '' ? item.date_label : item.date)} • P:@{item.principal_portion} + I:@{item.interest_portion}",
                               "text_color": "#334155",
                               "width": {
                                 "type": "match_parent",
@@ -47569,6 +47880,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -47671,6 +47983,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -47832,6 +48145,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -47880,6 +48194,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -47959,6 +48274,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -48007,6 +48323,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -48051,6 +48368,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -48090,6 +48408,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -48292,6 +48611,7 @@
                                 "data": {
                                   "group_id": "grp_default",
                                   "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                   "type": "@{chama.sel_loan_dir == 'out' ? 'Loan Repayment Received' : 'Loan Repayment Made'}",
                                   "direction": "@{chama.sel_loan_dir == 'out' ? 'in' : 'out'}",
                                   "member_id": "@{chama.sel_loan_member_id}",
@@ -48323,6 +48643,7 @@
                                   "loan_id": "@{chama.sel_loan_id}",
                                   "direction": "@{chama.sel_loan_dir}",
                                   "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                   "amount": "@{toNumber(chama.repay_principal) + toNumber(chama.repay_interest)}",
                                   "principal_portion": "@{toNumber(chama.repay_principal)}",
                                   "interest_portion": "@{toNumber(chama.repay_interest)}",
@@ -48849,6 +49170,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -48951,6 +49273,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -49112,6 +49435,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -49160,6 +49484,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -49239,6 +49564,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -49287,6 +49613,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -49331,6 +49658,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -49370,6 +49698,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -49756,6 +50085,7 @@
                             "select": {
                               "id": "id",
                               "date": "date",
+                              "date_label": "date_label",
                               "type": "type",
                               "direction": "direction",
                               "member_id": "member_id",
@@ -49864,6 +50194,7 @@
                             "select": {
                               "id": "id",
                               "date": "date",
+                              "date_label": "date_label",
                               "type": "type",
                               "direction": "direction",
                               "member_id": "member_id",
@@ -49972,6 +50303,7 @@
                             "select": {
                               "id": "id",
                               "date": "date",
+                              "date_label": "date_label",
                               "type": "type",
                               "direction": "direction",
                               "member_id": "member_id",
@@ -50080,6 +50412,7 @@
                             "select": {
                               "id": "id",
                               "date": "date",
+                              "date_label": "date_label",
                               "type": "type",
                               "direction": "direction",
                               "member_id": "member_id",
@@ -50208,6 +50541,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -50271,6 +50605,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -50348,6 +50683,7 @@
                             "select": {
                               "id": "id",
                               "date": "date",
+                              "date_label": "date_label",
                               "type": "type",
                               "direction": "direction",
                               "member_id": "member_id",
@@ -50509,7 +50845,7 @@
                             "type": "set_variable",
                             "value": {
                               "type": "string",
-                              "value": "@{item.date}"
+                              "value": "@{(item.date_label != '' ? item.date_label : item.date)}"
                             },
                             "variable_name": "chama.sel_tx_date"
                           }
@@ -50682,7 +51018,7 @@
                                 "top": 2
                               },
                               "max_lines": 1,
-                              "text": "@{item.date} • Ref @{item.reference} • @{item.created_by}",
+                              "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference} • @{item.created_by}",
                               "text_color": "#64748B"
                             }
                           ],
@@ -51654,6 +51990,7 @@
                                 "data": {
                                   "group_id": "grp_default",
                                   "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                   "type": "@{chama.new_tx_type}",
                                   "direction": "@{chama.new_tx_dir}",
                                   "member_id": "@{chama.new_tx_member_id}",
@@ -52181,6 +52518,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -52283,6 +52621,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -52444,6 +52783,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -52492,6 +52832,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -52571,6 +52912,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -52619,6 +52961,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -52663,6 +53006,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -52702,6 +53046,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -53180,6 +53525,7 @@
                                 "data": {
                                   "group_id": "grp_default",
                                   "date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                                  "date_label": "@{format_date(now(), 'dd MMM yyyy')}",
                                   "type": "Reversal",
                                   "direction": "@{chama.sel_tx_dir == 'in' ? 'out' : 'in'}",
                                   "member_id": "@{chama.sel_tx_member_id}",
@@ -53719,6 +54065,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -53821,6 +54168,7 @@
                                   "name": "name",
                                   "phone": "phone",
                                   "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
                                   "status": "status",
                                   "rotation_position": "rotation_position",
                                   "role": "role"
@@ -53982,6 +54330,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -54030,6 +54379,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -54109,6 +54459,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -54157,6 +54508,7 @@
                                       "direction": "direction",
                                       "member_id": "member_id",
                                       "party_name": "party_name",
+                                      "due_date_label": "due_date_label",
                                       "principal": "principal",
                                       "interest_rate": "interest_rate",
                                       "interest_charged": "interest_charged",
@@ -54201,6 +54553,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -54240,6 +54593,7 @@
                                 "select": {
                                   "id": "id",
                                   "date": "date",
+                                  "date_label": "date_label",
                                   "type": "type",
                                   "direction": "direction",
                                   "member_id": "member_id",
@@ -54989,7 +55343,7 @@
                           "margins": {
                             "top": 2
                           },
-                          "text": "@{item.date} • Ref @{item.reference}",
+                          "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference}",
                           "text_color": "#64748B"
                         }
                       ],
@@ -56604,6 +56958,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -56706,6 +57061,7 @@
                           "name": "name",
                           "phone": "phone",
                           "join_date": "join_date",
+                          "join_date_label": "join_date_label",
                           "status": "status",
                           "rotation_position": "rotation_position",
                           "role": "role"
@@ -56867,6 +57223,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -56915,6 +57272,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -56994,6 +57352,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -57042,6 +57401,7 @@
                               "direction": "direction",
                               "member_id": "member_id",
                               "party_name": "party_name",
+                              "due_date_label": "due_date_label",
                               "principal": "principal",
                               "interest_rate": "interest_rate",
                               "interest_charged": "interest_charged",
@@ -57086,6 +57446,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",
@@ -57125,6 +57486,7 @@
                         "select": {
                           "id": "id",
                           "date": "date",
+                          "date_label": "date_label",
                           "type": "type",
                           "direction": "direction",
                           "member_id": "member_id",

@@ -12,6 +12,16 @@ import {
   weighted,
 } from '@divkitframework/jsonbuilder'
 import { jsonList } from '../../../core/kit/custom.ts'
+
+/**
+ * A row's date as the operator reads it (`28 Dec 2026`).
+ *
+ * The label is written with the row (`28 Dec 2026`), while the ISO sibling stays what the
+ * database sorts and filters on. Rows created before the label existed still render their date
+ * instead of a blank cell.
+ */
+export const rowDayExpr = (field: string): string =>
+  `(item.${field}_label != '' ? item.${field}_label : item.${field})`
 import {
   auditLogsListQuery,
   cycleDefaultersQuery,

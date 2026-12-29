@@ -11,7 +11,7 @@ import {
   wrapContent,
 } from '@divkitframework/jsonbuilder'
 import { navPush } from '../../../core/kit/actions.ts'
-import { container, headerBar, icon, kpiCard, listBlock, refreshAllActionSet, setVar, statusBadge } from './shared.ts'
+import { container, headerBar, icon, kpiCard, listBlock, refreshAllActionSet, rowDayExpr, setVar, statusBadge } from './shared.ts'
 
 const variables = [
   new StringVariable({ name: 'chama.group_name', value: 'Kilimani Builders Chama' }),
@@ -75,7 +75,7 @@ const recentTxRow = container({
       margins: { right: 8 },
       items: [
         new DivText({ text: expression('@{item.type} • @{item.party_name}'), font_size: 13, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
-        new DivText({ text: expression('@{item.date} • Ref @{item.reference}'), font_size: 11, text_color: '#64748B', margins: { top: 2 }, max_lines: 1 }),
+        new DivText({ text: expression(`@{${rowDayExpr('date')}} • Ref @{item.reference}`), font_size: 11, text_color: '#64748B', margins: { top: 2 }, max_lines: 1 }),
       ],
     }),
     new DivText({

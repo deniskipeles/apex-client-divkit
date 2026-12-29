@@ -24,6 +24,8 @@ import {
   refreshExpensesActions,
   sectionHeader,
   solid,
+  stampExpr,
+  todayExpr,
   txt,
 } from './shared.ts'
 
@@ -35,6 +37,7 @@ const EXPENSES: Array<{ key: ExpenseCategory; iconName: string; name: string; ad
 ]
 
 const variables = [
+  new StringVariable({ name: 'user.today', value: '' }),
   new NumberVariable({ name: 'user.cash_today', value: 0 }),
   new NumberVariable({ name: 'user.mpesa_today', value: 0 }),
   new NumberVariable({ name: 'user.exp_fuel', value: 0 }),
@@ -98,7 +101,8 @@ const expenseCategoryCard = (e: (typeof EXPENSES)[number]) =>
                     category_label: e.name,
                     amount,
                     note: `Quick add KES ${amount}`,
-                    created_at: "@{format_date(now(), 'HH:mm')}",
+                    expense_date: todayExpr,
+                    created_at: stampExpr,
                   },
                 },
               },
