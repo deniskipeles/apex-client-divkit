@@ -182,10 +182,10 @@ jobs:
             exit 0
           fi
           echo "launched $BUNDLE_ID"
-          # A launch is also the one request that can end the portal's XCUITest session: the session
+          # A launch is the one request that can end the portal's XCUITest session: the session
           # tracks the app under test, so an app that dies on launch takes the server with it and
-          # :6643 starts refusing connections. Reported here, that is a one-minute answer; found by
-          # the keep-alive loop below, it is a 20-minute dead pane.
+          # :6643 starts refusing connections. Reported here it is a one-minute answer; found by
+          # the supervisor below, it is a twenty-minute dead pane.
           sleep 8
           if curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
             echo "the portal survived the launch"
@@ -195,15 +195,109 @@ jobs:
             exit 1
           fi
 
-      - name: Keep the portal alive
-        # One foreground supervisor, not a background watchdog plus a sleep loop. The watchdog's
-        # own output went to portal.log, which only uploads at job end, so a portal that died —
-        # and stayed dead — looked exactly like a healthy one for twenty minutes of macOS time;
-        # the sleep loop merely warned once a minute. This step owns both halves: it restarts the
-        # portal (an XCUITest server's session can end on its own, and a restart brings up a new
-        # clone, so the app has to be relaunched into it), verifies the portal survived that
-        # relaunch, and *ends the job* after three consecutive misses so the minutes stop and
-        # portal.log/app.log upload while they still describe the failure.
+      - name: Capture the app log
+        # The host narrates every action, gesture, render and provisioning step through NSLog, and
+        # an artifact is the only way to read it: the portal drives a *clone* of the simulator, so
+        # `log show` afterwards has nothing. `script -q` gives the stream a pty, or it
+        # block-buffers into the file and a 30-minute session uploads an empty log. The watcher
+        # re-enumerates booted devices, because a portal restart brings up a clone with a new UDID
+        # that a one-shot list would never stream.
+        run: |
+          mkdir -p apps/ios/build/ui-live
+          : > apps/ios/build/ui-live/app.log
+          cat > /tmp/applog-watch.sh <<'SH'
+          #!/usr/bin/env bash
+          log="$1"
+          seen=" "
+          echo "# ApexClient log stream" >> "$log"
+          while true; do
+            for udid in $(xcrun simctl list devices booted 2>/dev/null \
+                | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}'); do
+              case "$seen" in *" $udid "*) continue;; esac
+              seen="$seen$udid "
+              echo "# streaming $udid $(date -u +%H:%M:%S)" >> "$log"
+              script -qa "$log" xcrun simctl spawn "$udid" log stream \
+                --style compact --level info \
+                --predicate 'process == "ApexClient"' >/dev/null 2>&1 &
+            done
+            sleep 20
+          done
+          SH
+          chmod +x /tmp/applog-watch.sh
+          nohup /tmp/applog-watch.sh "$GITHUB_WORKSPACE/apps/ios/build/ui-live/app.log" >/dev/null 2>&1 &
+          # One interactive action writes a handful of lines; wait for the first one to land so a
+          # run that is cancelled early still carries evidence rather than an empty file.
+          for i in $(seq 1 15); do
+            [ "$(grep -c 'ApexClient' apps/ios/build/ui-live/app.log || true)" -gt 0 ] && break
+            sleep 2
+          done
+          echo "app.log lines: $(wc -l < apps/ios/build/ui-live/app.log)"
+
+      - name: Serve the live device and open a tunnel
+        run: |
+          python3 -m tools.ui_parity preview --platform ios --portal-url "$PORTAL_URL" \
+            --host 127.0.0.1 --port "$PREVIEW_PORT" > apps/ios/build/ui-live/preview.log 2>&1 &
+          up=''
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 3 "http://127.0.0.1:$PREVIEW_PORT/live" >/dev/null 2>&1; then
+              up=1
+              break
+            fi
+            sleep 2
+          done
+          if [ -z "$up" ]; then
+            echo "::error::The preview server never answered on :$PREVIEW_PORT; see preview.log."
+            cat apps/ios/build/ui-live/preview.log || true
+            exit 1
+          fi
+          curl -fsS "http://127.0.0.1:$PREVIEW_PORT/live" > apps/ios/build/ui-live/live.html || true
+
+          cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
+            > apps/ios/build/ui-live/tunnel.log 2>&1 &
+          url=''
+          for i in $(seq 1 60); do
+            url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
+            [ -n "$url" ] && break
+            sleep 2
+          done
+          printf '%s\n' "$url" > apps/ios/build/ui-live/live-url.txt
+          {
+            echo "### 🖱️ Live simulator"
+            echo
+            if [ -n "$url" ]; then
+              echo "**[$url/live]($url/live)** — click or drag on the frame to drive this run's simulator."
+              echo
+              echo "The link dies when the job ends (after \`live_minutes\`). \`/debug\` shows the"
+              echo "streamed steps; the prompt form writes its JSON beside them."
+            else
+              echo "The tunnel did not come up; \`tunnel.log\` is in the artifact. The portal was"
+              echo "answering on \`$PORTAL_URL\` inside the runner."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$url" ]; then
+            echo "::error::cloudflared printed no tunnel URL; see tunnel.log."
+            tail -n 60 apps/ios/build/ui-live/tunnel.log || true
+            exit 1
+          fi
+
+      - name: Publish the tunnel URL
+        # The artifact, not the job summary, is the machine-readable channel: `gh run download`
+        # answers while the run is still going, and `tools/ui_parity/remote.py` polls for it.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-live-url
+          path: apps/ios/build/ui-live/live-url.txt
+          if-no-files-found: warn
+          retention-days: 1
+
+      - name: Supervise the portal and keep the live link up
+        # One foreground supervisor, and it runs only once the tunnel exists, so the pane is live
+        # while it works. It replaces a background watchdog whose output went to portal.log (which
+        # uploads at job end, so a portal that had died looked healthy for twenty minutes) and a
+        # sleep loop that merely warned once a minute. A dead pane is worth nothing: three
+        # consecutive misses or two failed restarts end the session, so portal.log/app.log upload
+        # while they still describe the failure.
         run: |
           minutes='${{ inputs.live_minutes }}'
           [ -n "$minutes" ] || minutes=20
@@ -225,13 +319,6 @@ jobs:
               sleep 5
             done
             return 1
-          }
-
-          relaunch_app() {
-            curl -fsS --max-time 30 -X POST "$PORTAL_URL/inputs/launch" \
-              -H 'Content-Type: application/json' \
-              -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >> "$log" 2>&1 || true
-            echo "[$(date -u +%H:%M:%S)] relaunched $BUNDLE_ID"
           }
 
           misses=0
@@ -263,7 +350,11 @@ jobs:
               tail -n 80 "$log" || true
               exit 1
             fi
-            relaunch_app
+            # A new session drives a new clone, so the app has to be launched into it.
+            curl -fsS --max-time 30 -X POST "$PORTAL_URL/inputs/launch" \
+              -H 'Content-Type: application/json' \
+              -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >> "$log" 2>&1 || true
+            echo "[$(date -u +%H:%M:%S)] relaunched $BUNDLE_ID into the new session"
             sleep 8
             if ! curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
               echo "::error::$BUNDLE_ID took the portal down again: launching it in the clone ends the session."
