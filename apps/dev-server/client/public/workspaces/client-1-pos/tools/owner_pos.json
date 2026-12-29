@@ -2785,6 +2785,17 @@
                       }
                     },
                     {
+                      "log_id": "cnf_print_refresh_sales_filter",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "All"
+                        },
+                        "variable_name": "owner.pay_filter"
+                      }
+                    },
+                    {
                       "log_id": "cnf_print_refresh_sales",
                       "url": "local-db://op/db.query",
                       "payload": {
@@ -3500,6 +3511,17 @@
                         "output": {
                           "stock_value": "owner.inv_total_value"
                         }
+                      }
+                    },
+                    {
+                      "log_id": "cnf_qr_refresh_sales_filter",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "All"
+                        },
+                        "variable_name": "owner.pay_filter"
                       }
                     },
                     {
@@ -4534,6 +4556,17 @@
                         "output": {
                           "stock_value": "owner.inv_total_value"
                         }
+                      }
+                    },
+                    {
+                      "log_id": "cnf_only_refresh_sales_filter",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "All"
+                        },
+                        "variable_name": "owner.pay_filter"
                       }
                     },
                     {

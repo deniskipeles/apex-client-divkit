@@ -321,3 +321,55 @@ describe('modal panels wrap but cannot be clipped', () => {
     expect(offenders).toEqual([])
   })
 })
+
+describe('a ledger reload states the filter it applied', () => {
+  const isWholeLedgerRead = (action: Record<string, any> | undefined) =>
+    action?.url === 'local-db://op/db.query' &&
+    action?.payload?.collection === 'orders' &&
+    action?.payload?.output?._count === 'owner.sales_count' &&
+    !JSON.stringify(action?.payload?.filter ?? '').includes('payment_method')
+
+  const clearsTheChip = (action: Record<string, any> | undefined) =>
+    action?.typed?.type === 'set_variable' &&
+    action.typed.variable_name === 'owner.pay_filter' &&
+    action.typed.value?.value === 'All'
+
+  /** Every array in the document, because an action chain is a bare JSON array. */
+  const chainsOf = (document: unknown): Record<string, any>[][] => {
+    const chains: Record<string, any>[][] = []
+    const visit = (node: unknown) => {
+      if (!node || typeof node !== 'object') return
+      if (Array.isArray(node)) {
+        chains.push(node as Record<string, any>[])
+        node.forEach(visit)
+        return
+      }
+      Object.values(node as Record<string, unknown>).forEach(visit)
+    }
+    visit(document)
+    return chains
+  }
+
+  // The chip, the "PAYMENT FILTER" KPI and the list all read `owner.pay_filter`, and it is a
+  // workspace variable: it outlives a tab switch and a charge. Reloading the whole ledger while it
+  // still said M-Pesa left the M-Pesa chip above every receipt in the shop, with ORDERS MATCHED
+  // counting all of them — a filtered view reporting a count no filter produced.
+  it('clears the method chip before reloading the whole ledger', () => {
+    const offenders: string[] = []
+    for (const slug of slugs) {
+      for (const { path, document } of cardsOf(slug)) {
+        for (const chain of chainsOf(document)) {
+          chain.forEach((action, index) => {
+            if (!isWholeLedgerRead(action)) return
+            if (chain.slice(0, index).some(clearsTheChip)) return
+            offenders.push(
+              `${path.replace(ROOT, '')} :: ${action.log_id ?? '(no log_id)'} reloads every receipt ` +
+                'but no earlier action resets owner.pay_filter',
+            )
+          })
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})

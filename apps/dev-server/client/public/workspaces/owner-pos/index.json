@@ -739,6 +739,18 @@
           }
         },
         {
+          "log_id": "seed_sales_filter",
+          "typed": {
+            "type": "set_variable",
+            "value": {
+              "type": "string",
+              "value": "All"
+            },
+            "variable_name": "owner.pay_filter"
+          }
+        },
+        {
+          "log_id": "seed_sales",
           "url": "local-db://op/db.query",
           "payload": {
             "collection": "orders",
@@ -3902,6 +3914,17 @@
                                             }
                                           },
                                           {
+                                            "log_id": "cnf_print_refresh_sales_filter",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "All"
+                                              },
+                                              "variable_name": "owner.pay_filter"
+                                            }
+                                          },
+                                          {
                                             "log_id": "cnf_print_refresh_sales",
                                             "url": "local-db://op/db.query",
                                             "payload": {
@@ -4617,6 +4640,17 @@
                                               "output": {
                                                 "stock_value": "owner.inv_total_value"
                                               }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "cnf_qr_refresh_sales_filter",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "All"
+                                              },
+                                              "variable_name": "owner.pay_filter"
                                             }
                                           },
                                           {
@@ -5651,6 +5685,17 @@
                                               "output": {
                                                 "stock_value": "owner.inv_total_value"
                                               }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "cnf_only_refresh_sales_filter",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "All"
+                                              },
+                                              "variable_name": "owner.pay_filter"
                                             }
                                           },
                                           {
@@ -11209,6 +11254,17 @@
                                                 }
                                               },
                                               {
+                                                "log_id": "rcp_refresh_after_void_filter",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "All"
+                                                  },
+                                                  "variable_name": "owner.pay_filter"
+                                                }
+                                              },
+                                              {
                                                 "log_id": "rcp_refresh_after_void",
                                                 "url": "local-db://op/db.query",
                                                 "payload": {
@@ -11333,6 +11389,17 @@
                                                 "payload": {
                                                   "collection": "orders",
                                                   "id": "@{owner.sel_order_id}"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "rcp_refresh_after_delete_filter",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "All"
+                                                  },
+                                                  "variable_name": "owner.pay_filter"
                                                 }
                                               },
                                               {
@@ -12077,6 +12144,18 @@
                       "icon": "receipt",
                       "actions": [
                         {
+                          "log_id": "sales_tab_open_filter",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "All"
+                            },
+                            "variable_name": "owner.pay_filter"
+                          }
+                        },
+                        {
+                          "log_id": "sales_tab_open",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "orders",
@@ -16010,6 +16089,17 @@
                           }
                         },
                         {
+                          "log_id": "cnf_print_refresh_sales_filter",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "All"
+                            },
+                            "variable_name": "owner.pay_filter"
+                          }
+                        },
+                        {
                           "log_id": "cnf_print_refresh_sales",
                           "url": "local-db://op/db.query",
                           "payload": {
@@ -16725,6 +16815,17 @@
                             "output": {
                               "stock_value": "owner.inv_total_value"
                             }
+                          }
+                        },
+                        {
+                          "log_id": "cnf_qr_refresh_sales_filter",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "All"
+                            },
+                            "variable_name": "owner.pay_filter"
                           }
                         },
                         {
@@ -17759,6 +17860,17 @@
                             "output": {
                               "stock_value": "owner.inv_total_value"
                             }
+                          }
+                        },
+                        {
+                          "log_id": "cnf_only_refresh_sales_filter",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "All"
+                            },
+                            "variable_name": "owner.pay_filter"
                           }
                         },
                         {
@@ -23311,6 +23423,17 @@
                               }
                             },
                             {
+                              "log_id": "rcp_refresh_after_void_filter",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "All"
+                                },
+                                "variable_name": "owner.pay_filter"
+                              }
+                            },
+                            {
                               "log_id": "rcp_refresh_after_void",
                               "url": "local-db://op/db.query",
                               "payload": {
@@ -23435,6 +23558,17 @@
                               "payload": {
                                 "collection": "orders",
                                 "id": "@{owner.sel_order_id}"
+                              }
+                            },
+                            {
+                              "log_id": "rcp_refresh_after_delete_filter",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "All"
+                                },
+                                "variable_name": "owner.pay_filter"
                               }
                             },
                             {

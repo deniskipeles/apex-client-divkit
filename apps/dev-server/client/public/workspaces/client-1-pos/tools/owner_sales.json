@@ -2140,6 +2140,17 @@
                           }
                         },
                         {
+                          "log_id": "rcp_refresh_after_void_filter",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "All"
+                            },
+                            "variable_name": "owner.pay_filter"
+                          }
+                        },
+                        {
                           "log_id": "rcp_refresh_after_void",
                           "url": "local-db://op/db.query",
                           "payload": {
@@ -2264,6 +2275,17 @@
                           "payload": {
                             "collection": "orders",
                             "id": "@{owner.sel_order_id}"
+                          }
+                        },
+                        {
+                          "log_id": "rcp_refresh_after_delete_filter",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "All"
+                            },
+                            "variable_name": "owner.pay_filter"
                           }
                         },
                         {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { WorkspaceMemoryDb, isV2Query } from '@apex/pos-ui/android-runtime'
 import { dispatchWorkspaceUrl } from './toolRuntime'
 import { inventory, orderLines, orders } from '../../../workspaces/apex-kiosk/src/collections.ts'
+import { salesLedgerActions } from '../../../workspaces/apex-kiosk/src/cards/sales-history-card.ts'
 import {
   inventoryByStock,
   inventoryList,
@@ -384,6 +385,29 @@ describe('local-db:// owner-pos v2 queries', () => {
       output: { _json: 'owner.sales_json' },
     })
     expect(JSON.parse(String(cash.updates['owner.sales_json']))).toMatchObject([{ receipt_no: '#RCP-1004' }])
+  })
+
+  // Opening Sales re-reads the whole ledger. `owner.pay_filter` is a workspace variable, so it
+  // still holds the pill the operator tapped before the charge: with the chip left on M-Pesa the
+  // screen read "PAYMENT FILTER: M-Pesa" and "4 receipts" over a list holding the cash and card
+  // ones as well — a filtered view reporting a count no filter produced.
+  it('reloads the ledger with the chip it clears', async () => {
+    const db = ownerDb()
+    let chip = 'M-Pesa'
+    let rows: Array<Record<string, unknown>> = []
+
+    for (const action of salesLedgerActions('sales_tab_open') as Array<Record<string, any>>) {
+      if (action.typed?.variable_name === 'owner.pay_filter') {
+        chip = String(action.typed.value.value)
+        continue
+      }
+      const result = await run(db, String(action.url), action.payload as Record<string, unknown>)
+      rows = JSON.parse(String(result.updates['owner.sales_json']))
+      expect(result.updates['owner.sales_count']).toBe(rows.length)
+    }
+
+    expect(chip).toBe('All')
+    expect(rows.map((row) => row.payment_method).sort()).toEqual(['Card', 'Cash', 'M-Pesa', 'M-Pesa'])
   })
 
   it('removes a line by the key append_child merges on', async () => {
