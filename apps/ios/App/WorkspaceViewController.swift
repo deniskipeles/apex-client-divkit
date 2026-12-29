@@ -934,10 +934,7 @@ final class SheetViewController: UIViewController {
             onInput: { [weak self] name, value in self?.setVariable(name, value) },
             onPickDate: { [weak self] url, onChange in self?.pickDate(url, onChange: onChange) },
             freshVariables: { [weak self] in self?.liveVariables() ?? variables },
-            onContentSizeChanged: { [weak self] in
-                self?.layoutCard()
-                self?.view.setNeedsLayout()
-            }
+            onContentSizeChanged: { [weak self] in self?.view.setNeedsLayout() }
         )
         cardRenderer = renderer
         bodyHost.subviews.forEach { $0.removeFromSuperview() }
