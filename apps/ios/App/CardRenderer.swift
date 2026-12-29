@@ -129,6 +129,17 @@ final class CardContainerView: UIView {
         _ = arrange(width: bounds.width, height: bounds.height, apply: true)
     }
 
+    /// UIKit hit-tests bounds and draws bounds only when a box clips them, so a child the flex
+    /// layout placed outside a box that measured short was visible and dead to the finger — the
+    /// Kinyozi header's "+ Walk-in" pill, whose row measured its sibling column at zero height.
+    /// Accepting a point that lands on a child makes the drawn control the tappable one.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        if super.point(inside: point, with: event) { return true }
+        return subviews.contains { subview in
+            !subview.isHidden && subview.alpha > 0.01 && subview.frame.contains(point)
+        }
+    }
+
     /// `orientation: overlap`: children stack, each sized to the box and placed by the alignment.
     private func arrangeOverlap(width: CGFloat, height: CGFloat?, apply: Bool) -> CGSize {
         let contentWidth = max(0, width - padding.left - padding.right)
@@ -304,7 +315,15 @@ final class CardContainerView: UIView {
             switch child.height {
             case let .fixed(value): return value
             case .matchParent:
-                return contentHeight ?? 0
+                // A row that has no height of its own cannot hand one down. Answering 0 left the
+                // weighted column inside the Kinyozi/Services/Barbers header at zero height, so a
+                // title measured as if the bar were empty and drew outside its own box.
+                guard let contentHeight else {
+                    return child.view.sizeThatFits(
+                        CGSize(width: widths[index], height: .greatestFiniteMagnitude)
+                    ).height
+                }
+                return contentHeight
             case .wrapContent:
                 return child.view.sizeThatFits(CGSize(width: widths[index], height: .greatestFiniteMagnitude)).height
             }
@@ -836,9 +855,19 @@ final class CardRenderer: NSObject, UIGestureRecognizerDelegate {
         tap.delegate = self
         view.isUserInteractionEnabled = true
         view.addGestureRecognizer(tap)
+        // A control that is drawn but dead is the hardest thing to diagnose on a simulator: the
+        // frame looks right, so the question is always whether the gesture was installed at all.
+        // `app.log` (the live workflow's artifact) answers it per node.
+        NSLog(
+            "ApexClient card: actions %@ type=%@ ids=%@",
+            actions.compactMap { $0["log_id"]?.stringOrNull }.description,
+            node["type"]?.stringOrNull ?? "container",
+            actions.count.description
+        )
     }
 
     @objc private func handleTap(_ gesture: CardTapGesture) {
+        NSLog("ApexClient card: tap ids=%@", gesture.actions.compactMap { $0["log_id"]?.stringOrNull }.description)
         for action in gesture.actions { dispatch(action) }
     }
 

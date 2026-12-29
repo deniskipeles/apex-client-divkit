@@ -85,6 +85,14 @@ replaces the live run instead of queueing behind it. The tunnel dies with the jo
 - The iOS job launches the app through the portal (`POST /inputs/launch`). The portal's XCUITest
   session prepares a *clone* of the simulator, so `xcrun simctl launch` on the original UDID
   never reaches the device the page is showing.
+- **The app's own log is in the artifact.** `Capture the app log` streams
+  `log stream --style compact --level info --predicate 'process == "ApexClient"'` from every
+  booted device into `apps/ios/build/ui-live/app.log`, so `ApexClient card: tap ids=[…]`,
+  `ApexClient workspace: action …` and `rendered <page> WxH` are readable after a cancelled run.
+  A `log show` afterwards cannot substitute: the app runs on the portal's clone, which is deleted
+  with the job. The stream runs under `script -q` because a plain redirect block-buffers and a
+  half-hour session uploads an empty file. When a control looks drawn but dead, this log is the
+  first thing to read: `ApexClient card: actions …` says whether the gesture existed at all.
 - The Android job boots the emulator itself rather than through
   `reactivecircus/android-emulator-runner`, which tears the device down when its `script`
   returns — the URL has to be published while the device is still up.
