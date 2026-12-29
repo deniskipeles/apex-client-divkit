@@ -10,6 +10,11 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
+// The release tag is the version: `v0.1.0-dev.2` ships an APK whose About sheet reads
+// `0.1.0-dev.2`. Read it from a local, because `versionName` is not populated yet when the
+// product flavors below are configured (`versionName!!` there is a NullPointerException).
+val apexVersionName = "0.1.0-dev.2"
+
 android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -19,9 +24,7 @@ android {
     minSdk = 24
     targetSdk = 36
     versionCode = 2
-    // The release tag is the version: `v0.1.0-dev.2` ships an APK whose About sheet reads
-    // `0.1.0-dev.2`. A plain base name (`0.1.0`) would need the channel suffix below.
-    versionName = "0.1.0-dev.2"
+    versionName = apexVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -97,7 +100,7 @@ android {
       dimension = "channel"
       // The name already carries the channel for a `-dev` line; suffixing again would read
       // `0.1.0-dev.2-dev`.
-      versionNameSuffix = if (versionName!!.contains("-dev")) "" else "-dev"
+      versionNameSuffix = if (apexVersionName.contains("-dev")) "" else "-dev"
       buildConfigField("String", "WORKSPACE_MODE", "\"dev\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"\"")
       buildConfigField("String", "GATEWAY_URL", "\"$devGatewayUrl\"")
