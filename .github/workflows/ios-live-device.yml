@@ -252,14 +252,36 @@ jobs:
           fi
           curl -fsS "http://127.0.0.1:$PREVIEW_PORT/live" > apps/ios/build/ui-live/live.html || true
 
-          cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
-            > apps/ios/build/ui-live/tunnel.log 2>&1 &
+          token='${{ secrets.LIVE_TUNNEL_TOKEN }}'
+          named='${{ vars.LIVE_TUNNEL_URL_IOS }}'
           url=''
-          for i in $(seq 1 60); do
-            url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
-            [ -n "$url" ] && break
-            sleep 2
-          done
+          if [ -n "$token" ] && [ -n "$named" ]; then
+            # A named tunnel is configured in the Cloudflare dashboard - its public hostname
+            # points at `http://localhost:$PREVIEW_PORT` - so the URL is fixed and its DNS record
+            # outlives the run. Quick tunnels minted per run started answering NXDOMAIN after a
+            # morning of restarts, which left the pane dead while the job still reported "live".
+            echo "opening the named tunnel; the page is $named"
+            cloudflared tunnel --no-autoupdate run --token "$token" \
+              > apps/ios/build/ui-live/tunnel.log 2>&1 &
+            url="$named"
+            for i in $(seq 1 60); do
+              curl -fsS --max-time 10 "$url/api/live/state" >/dev/null 2>&1 && break
+              sleep 2
+            done
+          else
+            cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
+              > apps/ios/build/ui-live/tunnel.log 2>&1 &
+            for i in $(seq 1 60); do
+              url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
+              [ -n "$url" ] && break
+              sleep 2
+            done
+          fi
+          # A hostname cloudflared printed is not a hostname that resolves: a quick tunnel can be
+          # refused at the DNS layer while its log claims success, so prove the page opens.
+          if [ -n "$url" ] && ! curl -fsS --max-time 20 "$url/api/live/state" >/dev/null 2>&1; then
+            echo "::warning::$url does not answer yet; the keep-alive ends the session if it stays dead."
+          fi
           printf '%s\n' "$url" > apps/ios/build/ui-live/live-url.txt
           {
             echo "### 🖱️ Live simulator"

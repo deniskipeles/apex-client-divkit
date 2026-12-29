@@ -1309,6 +1309,17 @@ app state instead of authoring defaults:
   `AndroidView(factory = …)` so the first frame already has the document. `SduiNavBlock` and
   `WorkspaceCardHost` keep the outgoing page/card mounted (`View.INVISIBLE` for the incoming one,
   which still lays out) and flip only when `onReady` fires.
+- **A `json_list` row variable is declared per row *index*, so its type must not move.**
+  `jsonListDocument` declares `<data_var>_<i>_<field>`, and `DivKitRenderer.adoptVariables`
+  updates an already-declared name in place. `applyVariableUpdate` used to route every cross-type
+  update through `Variable.set(String)`, and an integer variable refuses a decimal string
+  (`Failed to convert value to Long: 5.0`); the throw was swallowed, so the row kept the previous
+  document's value at that index. A seeded `item_count` (Int) and a computed `sum(quantity)`
+  (Double) are exactly that pair: `#RCP-10` read "2 items" under the M-Pesa chip - the unfiltered
+  ledger's row 2 - while the record held 5. Updates now convert into the declared type by value,
+  `SchemaOps.recompute` keeps a whole roll-up integral, and
+  `JsonListRenderTest.aFilteredListDoesNotKeepTheUnfilteredDocumentsCells` plus
+  `DivKitVariableBridgeTest.integerVariableAcceptsADoublePushedIntoIt` pin both halves.
 - **`json_list` keys on its own variable.** `JsonListBlock` memoises rows on
   `resolveVariable(variables, data_var)` and the document on `(rows, row_card, item_spacing)`;
   keying on the whole variable map rebuilt every row (new `org.json.JSONObject` each time) on any
@@ -1819,6 +1830,33 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   `ios-ui-debug.yml` lost their `push`/`pull_request` triggers: a vision-agent run is a billed
   macOS or emulator job, so it is started deliberately. What a push gets is the Linux suites —
   `swift test`, the Android unit tests and the workspace-bundle audit.
+
+## Live device machines (`android-live-device.yml`, `ios-live-device.yml`)
+
+A resource-limited workstation cannot run an emulator/simulator and the preview server, so the
+devices run **in Actions** and this machine only proxies what the runs publish.
+
+- `python3 -m tools.ui_parity.preview --remote [--remote-ref <branch>] --host 0.0.0.0 --port 12000`
+  serves both panes: `/live/android` and `/live/ios` (or `--platform ios|android` for the single
+  pane the workflows themselves run). The proxied device page keeps its own relative URLs, so the
+  tunnel URL is written once per action (`remote.py`'s ``rewrite``) and the shot is revalidated by
+  content hash.
+- **Restart / Stop are `gh`**: `POST /api/remote/<side>/restart` dispatches that workflow,
+  `POST /api/remote/<side>/stop` cancels it, `GET /api/remote/status` reads the session. A restart
+  mints a new run; `--remote-ref` is what makes the run build **the branch under work** instead of
+  the default branch (a server started without it silently shows `main`'s APK).
+- **A quick tunnel's hostname is not a promise.** After a morning of restarts cloudflared printed
+  URLs whose DNS record never existed (`NXDOMAIN` from 1.1.1.1) while the job reported "live".
+  Both workflows therefore prefer a **named tunnel** when `LIVE_TUNNEL_TOKEN` (secret) and
+  `LIVE_TUNNEL_URL_ANDROID` / `LIVE_TUNNEL_URL_IOS` (repo variables) are set: the dashboard maps
+  the hostname to `http://localhost:12000`, the URL is fixed, and it survives a restart. The quick
+  tunnel stays the fallback.
+- **A dead pane ends the session.** The keep-alive checks adb/portal, the local preview server and
+  then the *public* URL; three consecutive misses exit 1 so the artifact uploads and Restart gets a
+  fresh hostname. A check guarded by `if [ -z "$reason" ]` *after* the branch that clears
+  `$reason` can never run - that is how a dead tunnel once stayed "live" for twenty minutes.
+- `live_minutes` (45 Android, 20 iOS) is the budget; both jobs cancel their predecessor through
+  `concurrency`, so Restart never queues behind a stale run.
 
 ## Testing conventions
 
