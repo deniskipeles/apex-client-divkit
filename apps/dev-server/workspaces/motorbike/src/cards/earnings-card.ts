@@ -32,6 +32,7 @@ const variables = [
   new StringVariable({ name: 'user.history_filter', value: 'All' }),
   new StringVariable({ name: 'user.trips_json', value: '[]' }),
   new NumberVariable({ name: 'user.trips_count', value: 0 }),
+  new StringVariable({ name: 'user.today', value: '' }),
   new NumberVariable({ name: 'user.cash_today', value: 0 }),
   new NumberVariable({ name: 'user.mpesa_today', value: 0 }),
   new NumberVariable({ name: 'user.cash_count', value: 0 }),

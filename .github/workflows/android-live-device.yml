@@ -270,20 +270,42 @@ jobs:
           curl -fsSL -o /tmp/cloudflared \
             https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x /tmp/cloudflared
-          /tmp/cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
-            > apps/android/build/ui-live/tunnel.log 2>&1 &
+          token='${{ secrets.LIVE_TUNNEL_TOKEN }}'
+          named='${{ vars.LIVE_TUNNEL_URL_ANDROID }}'
           url=''
-          # The banner lands after cloudflared's own connectivity pre-checks, which on a runner
-          # already busy with an emulator can take minutes. Five is cheap; two is a false alarm.
-          for i in $(seq 1 150); do
-            url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/android/build/ui-live/tunnel.log | head -n1 || true)
-            [ -n "$url" ] && break
-            if [ $((i % 15)) -eq 0 ]; then
-              echo "waiting for the tunnel URL (${i}x2s)"
-              tail -n 3 apps/android/build/ui-live/tunnel.log || true
-            fi
-            sleep 2
-          done
+          if [ -n "$token" ] && [ -n "$named" ]; then
+            # A named tunnel is configured in the Cloudflare dashboard - its public hostname
+            # points at `http://localhost:$PREVIEW_PORT` - so the URL is fixed and its DNS record
+            # outlives the run. Quick tunnels minted per run started answering NXDOMAIN after a
+            # morning of restarts, which left the pane dead while the job still reported "live".
+            echo "opening the named tunnel; the page is $named"
+            /tmp/cloudflared tunnel --no-autoupdate run --token "$token" \
+              > apps/android/build/ui-live/tunnel.log 2>&1 &
+            url="$named"
+            for i in $(seq 1 60); do
+              curl -fsS --max-time 10 "$url/api/live/state" >/dev/null 2>&1 && break
+              sleep 2
+            done
+          else
+            /tmp/cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
+              > apps/android/build/ui-live/tunnel.log 2>&1 &
+            # The banner lands after cloudflared's own connectivity pre-checks, which on a runner
+            # already busy with an emulator can take minutes. Five is cheap; two is a false alarm.
+            for i in $(seq 1 150); do
+              url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/android/build/ui-live/tunnel.log | head -n1 || true)
+              [ -n "$url" ] && break
+              if [ $((i % 15)) -eq 0 ]; then
+                echo "waiting for the tunnel URL (${i}x2s)"
+                tail -n 3 apps/android/build/ui-live/tunnel.log || true
+              fi
+              sleep 2
+            done
+          fi
+          # A hostname cloudflared printed is not a hostname that resolves: a quick tunnel can be
+          # refused at the DNS layer while its log claims success, so prove the page opens.
+          if [ -n "$url" ] && ! curl -fsS --max-time 20 "$url/api/live/state" >/dev/null 2>&1; then
+            echo "::warning::$url does not answer yet; the keep-alive ends the session if it stays dead."
+          fi
           printf '%s\n' "$url" > apps/android/build/ui-live/live-url.txt
           {
             echo "### 🖱️ Live emulator"
@@ -315,14 +337,45 @@ jobs:
           retention-days: 1
 
       - name: Keep the live link up
+        # A pane that cannot reach the device is worth nothing, and a job that keeps sleeping on it
+        # costs runner minutes for nothing. Three consecutive misses end the session, so the
+        # screenshots and logs upload while they still describe the failure.
         run: |
           minutes='${{ inputs.live_minutes }}'
           [ -n "$minutes" ] || minutes=45
+          public_url="$(cat apps/android/build/ui-live/live-url.txt 2>/dev/null | tr -d '\r\n')"
+          misses=0
           for i in $(seq 1 "$minutes"); do
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; then
-              echo "::warning::The emulator stopped answering after ${i}m; the live page now reports it."
+            reason=""
+            booted="$(timeout 30 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            if [ "$booted" != "1" ]; then
+              reason="the emulator stopped answering"
             elif ! curl -fsS --max-time 10 "http://127.0.0.1:$PREVIEW_PORT/api/live/state" >/dev/null 2>&1; then
-              echo "::warning::The preview server stopped answering after ${i}m."
+              reason="the preview server stopped answering"
+            fi
+            if [ -n "$reason" ]; then
+              :
+            elif ! curl -fsS --max-time 20 "$public_url/api/live/state" >/dev/null 2>&1; then
+              # The tunnel is what the browser actually opens: a cloudflared that drops deletes
+              # its DNS record, so the pane answers NXDOMAIN while adb and the preview server are
+              # both fine. A dead tunnel ends the session for a Restart (a named tunnel comes
+              # back on the same hostname, a quick one mints a fresh one).
+              reason="the public tunnel stopped answering"
+            fi
+            if [ -z "$reason" ]; then
+              misses=0
+              echo "[$(date -u +%H:%M:%S)] ${i}m: device, preview server and tunnel ok"
+              sleep 60
+              continue
+            fi
+
+            misses=$((misses + 1))
+            echo "::warning::${reason} (${i}m, ${misses} consecutive miss(es))"
+            if [ "$misses" -ge 3 ]; then
+              echo "::error::${reason} for ${misses} minutes; ending the session so the logs upload."
+              tail -n 60 apps/android/build/ui-live/preview.log 2>/dev/null || true
+              timeout 45 adb logcat -d -b crash -t 4000 2>/dev/null | tail -n 60 || true
+              exit 1
             fi
             sleep 60
           done

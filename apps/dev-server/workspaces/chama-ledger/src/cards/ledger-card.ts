@@ -22,6 +22,7 @@ import {
   icon,
   listBlock,
   refreshAllActionSet,
+  rowDayExpr,
   setVar,
   statusBadge,
 } from './shared.ts'
@@ -120,7 +121,7 @@ const txRowCard = container({
     setVar('stx_mid', 'chama.sel_tx_member_id', expression('@{item.member_id}')),
     setVar('stx_party', 'chama.sel_tx_party', expression('@{item.party_name}')),
     setVar('stx_amt', 'chama.sel_tx_amount', expression('@{item.amount}'), 'number'),
-    setVar('stx_date', 'chama.sel_tx_date', expression('@{item.date}')),
+    setVar('stx_date', 'chama.sel_tx_date', expression(`@{${rowDayExpr('date')}}`)),
     setVar('stx_ref', 'chama.sel_tx_ref', expression('@{item.reference}')),
     setVar('stx_notes', 'chama.sel_tx_notes', expression('@{item.notes}')),
     setVar('stx_photo', 'chama.sel_tx_photo', expression('@{item.attachment_url}')),
@@ -165,7 +166,7 @@ const txRowCard = container({
           max_lines: 1,
         }),
         new DivText({
-          text: expression('@{item.date} • Ref @{item.reference} • @{item.created_by}'),
+          text: expression(`@{${rowDayExpr('date')}} • Ref @{item.reference} • @{item.created_by}`),
           font_size: 11,
           text_color: '#64748B',
           margins: { top: 2 },
@@ -338,6 +339,7 @@ const addTxModalLayer = container({
                     data: {
                       group_id: 'grp_default',
                       date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                       type: '@{chama.new_tx_type}',
                       direction: '@{chama.new_tx_dir}',
                       member_id: '@{chama.new_tx_member_id}',
@@ -505,6 +507,7 @@ const txDetailModalLayer = container({
                     data: {
                       group_id: 'grp_default',
                       date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                       type: 'Reversal',
                       direction: "@{chama.sel_tx_dir == 'in' ? 'out' : 'in'}",
                       member_id: '@{chama.sel_tx_member_id}',

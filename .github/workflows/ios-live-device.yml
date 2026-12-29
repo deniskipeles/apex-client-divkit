@@ -167,61 +167,33 @@ jobs:
         run: |
           # The portal's XCUITest session prepares a *clone* of the simulator, so `simctl launch`
           # on the original UDID never reaches it and the page would show the clone's home screen.
+          launched=0
           for i in $(seq 1 30); do
             if curl -fsS --max-time 20 -X POST "$PORTAL_URL/inputs/launch" \
                 -H 'Content-Type: application/json' \
                 -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >/dev/null; then
-              echo "launched $BUNDLE_ID"
-              exit 0
+              launched=1
+              break
             fi
             sleep 4
           done
-          echo "::warning::The portal did not launch $BUNDLE_ID; the live page shows whatever the clone is displaying."
-
-      - name: Keep the portal alive
-        # The portal is an XCUITest server: its session prepares a *clone* of the simulator and
-        # can end on its own — its own timeout, a simulator restart — which leaves :6643 refusing
-        # connections while the job still has time on the clock. That is exactly what a live pane
-        # showing `[Errno 61] Connection refused` means, and it is why the field session dies
-        # mid-click. `tools/ios_ui_agent.sh` restarts the portal between steps; this is the same
-        # rule for a session a human drives, plus the app relaunch a fresh clone needs.
-        run: |
-          mkdir -p apps/ios/build/ui-live
-          log="$GITHUB_WORKSPACE/apps/ios/build/ui-live/portal.log"
-          cat > /tmp/portal-watch.sh <<'SH'
-          #!/usr/bin/env bash
-          log="$1"
-          while true; do
-            sleep 25
-            # Two misses in a row, so one slow answer during a tap does not restart the session
-            # out from under the click.
-            curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && continue
-            curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && continue
-            echo "[watch] portal is down, restarting $(date -u +%H:%M:%S)" >> "$log"
-            pkill -f "droidrun-ios-portal.xcodeproj" || true
-            sleep 3
-            ( cd /tmp/ios-portal && xcodebuild test \
-                -project droidrun-ios-portal.xcodeproj \
-                -scheme droidrun-ios-portal \
-                -destination "platform=iOS Simulator,id=$SIM_UDID" \
-                -only-testing "Droidrun Server" \
-                -skipMacroValidation -skipPackagePluginValidation ) >> "$log" 2>&1 &
-            for i in $(seq 1 120); do
-              curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && break
-              sleep 5
-            done
-            # A new session drives a new clone, so the app has to be launched into it or the pane
-            # shows the home screen.
-            curl -fsS --max-time 30 -X POST "$PORTAL_URL/inputs/launch" \
-              -H 'Content-Type: application/json' \
-              -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >> "$log" 2>&1 || true
-            echo "[watch] relaunched $BUNDLE_ID $(date -u +%H:%M:%S)" >> "$log"
-          done
-          SH
-          chmod +x /tmp/portal-watch.sh
-          export PORTAL_URL SIM_UDID BUNDLE_ID
-          nohup /tmp/portal-watch.sh "$log" >/dev/null 2>&1 &
-          echo "portal watchdog started; it appends to portal.log"
+          if [ "$launched" -ne 1 ]; then
+            echo "::warning::The portal did not launch $BUNDLE_ID; the live page shows whatever the clone is displaying."
+            exit 0
+          fi
+          echo "launched $BUNDLE_ID"
+          # A launch is the one request that can end the portal's XCUITest session: the session
+          # tracks the app under test, so an app that dies on launch takes the server with it and
+          # :6643 starts refusing connections. Reported here it is a one-minute answer; found by
+          # the supervisor below, it is a twenty-minute dead pane.
+          sleep 8
+          if curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+            echo "the portal survived the launch"
+          else
+            echo "::error::$BUNDLE_ID took the portal down with it: the app did not survive its launch in the clone."
+            tail -n 60 apps/ios/build/ui-live/portal.log 2>/dev/null || true
+            exit 1
+          fi
 
       - name: Capture the app log
         # The host narrates every action, gesture, render and provisioning step through NSLog, and
@@ -280,14 +252,36 @@ jobs:
           fi
           curl -fsS "http://127.0.0.1:$PREVIEW_PORT/live" > apps/ios/build/ui-live/live.html || true
 
-          cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
-            > apps/ios/build/ui-live/tunnel.log 2>&1 &
+          token='${{ secrets.LIVE_TUNNEL_TOKEN }}'
+          named='${{ vars.LIVE_TUNNEL_URL_IOS }}'
           url=''
-          for i in $(seq 1 60); do
-            url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
-            [ -n "$url" ] && break
-            sleep 2
-          done
+          if [ -n "$token" ] && [ -n "$named" ]; then
+            # A named tunnel is configured in the Cloudflare dashboard - its public hostname
+            # points at `http://localhost:$PREVIEW_PORT` - so the URL is fixed and its DNS record
+            # outlives the run. Quick tunnels minted per run started answering NXDOMAIN after a
+            # morning of restarts, which left the pane dead while the job still reported "live".
+            echo "opening the named tunnel; the page is $named"
+            cloudflared tunnel --no-autoupdate run --token "$token" \
+              > apps/ios/build/ui-live/tunnel.log 2>&1 &
+            url="$named"
+            for i in $(seq 1 60); do
+              curl -fsS --max-time 10 "$url/api/live/state" >/dev/null 2>&1 && break
+              sleep 2
+            done
+          else
+            cloudflared tunnel --url "http://127.0.0.1:$PREVIEW_PORT" --no-autoupdate \
+              > apps/ios/build/ui-live/tunnel.log 2>&1 &
+            for i in $(seq 1 60); do
+              url=$(grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' apps/ios/build/ui-live/tunnel.log | head -n1 || true)
+              [ -n "$url" ] && break
+              sleep 2
+            done
+          fi
+          # A hostname cloudflared printed is not a hostname that resolves: a quick tunnel can be
+          # refused at the DNS layer while its log claims success, so prove the page opens.
+          if [ -n "$url" ] && ! curl -fsS --max-time 20 "$url/api/live/state" >/dev/null 2>&1; then
+            echo "::warning::$url does not answer yet; the keep-alive ends the session if it stays dead."
+          fi
           printf '%s\n' "$url" > apps/ios/build/ui-live/live-url.txt
           {
             echo "### 🖱️ Live simulator"
@@ -319,14 +313,94 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
 
-      - name: Keep the live link up
+      - name: Supervise the portal and keep the live link up
+        # One foreground supervisor, and it runs only once the tunnel exists, so the pane is live
+        # while it works. It replaces a background watchdog whose output went to portal.log (which
+        # uploads at job end, so a portal that had died looked healthy for twenty minutes) and a
+        # sleep loop that merely warned once a minute. A dead pane is worth nothing: three
+        # consecutive misses or two failed restarts end the session, so portal.log/app.log upload
+        # while they still describe the failure.
         run: |
           minutes='${{ inputs.live_minutes }}'
           [ -n "$minutes" ] || minutes=20
-          for i in $(seq 1 "$minutes"); do
-            if ! curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
-              echo "::warning::The portal stopped answering after ${i}m; the live page now reports it."
+          log="$GITHUB_WORKSPACE/apps/ios/build/ui-live/portal.log"
+          mkdir -p "$(dirname "$log")"
+
+          restart_portal() {
+            echo "[$(date -u +%H:%M:%S)] restarting the portal (attempt $1)"
+            pkill -f "droidrun-ios-portal.xcodeproj" || true
+            sleep 3
+            ( cd /tmp/ios-portal && xcodebuild test \
+                -project droidrun-ios-portal.xcodeproj \
+                -scheme droidrun-ios-portal \
+                -destination "platform=iOS Simulator,id=$SIM_UDID" \
+                -only-testing "Droidrun Server" \
+                -skipMacroValidation -skipPackagePluginValidation ) >> "$log" 2>&1 &
+            for i in $(seq 1 60); do
+              curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1 && return 0
+              sleep 5
+            done
+            return 1
+          }
+
+          misses=0
+          restarts=0
+          for minute in $(seq 1 "$minutes"); do
+            if curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+              [ "$misses" -gt 0 ] && echo "[$(date -u +%H:%M:%S)] the portal is answering again"
+              misses=0
+              echo "[$(date -u +%H:%M:%S)] ${minute}m: portal ok, restarts=$restarts"
+              sleep 60
+              continue
             fi
+
+            if curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+              # The portal is fine; the tunnel to the preview page is what the browser opens, and
+              # a cloudflared that drops deletes its DNS record. A new hostname cannot be
+              # published mid-run, so this ends the session for a Restart.
+              public_url="$(cat apps/ios/build/ui-live/live-url.txt 2>/dev/null | tr -d '\r\n')"
+              if [ -n "$public_url" ] && \
+                  ! curl -fsS --max-time 20 "$public_url/api/live/state" >/dev/null 2>&1; then
+                echo "::error::The public tunnel stopped answering; a Restart mints a new one."
+                tail -n 40 apps/ios/build/ui-live/tunnel.log 2>/dev/null || true
+                exit 1
+              fi
+              misses=0
+              echo "[$(date -u +%H:%M:%S)] ${minute}m: portal and tunnel ok, restarts=$restarts"
+              sleep 60
+              continue
+            fi
+
+            misses=$((misses + 1))
+            echo "::warning::The portal has been down for ${misses}m."
+            if [ "$restarts" -ge 2 ]; then
+              echo "::error::The portal stayed down after $restarts restarts; ending the session so portal.log uploads."
+              tail -n 80 "$log" || true
+              exit 1
+            fi
+            if [ "$misses" -lt 2 ]; then
+              sleep 60
+              continue
+            fi
+
+            restarts=$((restarts + 1))
+            if ! restart_portal "$restarts"; then
+              echo "::error::The portal did not come back up after restart $restarts; see portal.log."
+              tail -n 80 "$log" || true
+              exit 1
+            fi
+            # A new session drives a new clone, so the app has to be launched into it.
+            curl -fsS --max-time 30 -X POST "$PORTAL_URL/inputs/launch" \
+              -H 'Content-Type: application/json' \
+              -d "{\"bundleIdentifier\": \"$BUNDLE_ID\"}" >> "$log" 2>&1 || true
+            echo "[$(date -u +%H:%M:%S)] relaunched $BUNDLE_ID into the new session"
+            sleep 8
+            if ! curl -fsS --max-time 5 "$PORTAL_URL/device/date" >/dev/null 2>&1; then
+              echo "::error::$BUNDLE_ID took the portal down again: launching it in the clone ends the session."
+              tail -n 80 "$log" || true
+              exit 1
+            fi
+            misses=0
             sleep 60
           done
 

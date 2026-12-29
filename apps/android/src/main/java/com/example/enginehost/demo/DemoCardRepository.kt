@@ -59,7 +59,8 @@ object DemoCardRepository {
         "catalog_list",
         "hourly_chart",
         "sdui_chart",
-        "sheet_showcase"
+        "sheet_showcase",
+        "dates"
     )
 
     /** CardRegistry id of the entry hub card — route index 0. */

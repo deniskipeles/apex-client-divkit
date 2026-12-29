@@ -38,6 +38,9 @@ export const Trips = defineCollection(
     route_label: field.text({ required: true }),
     fare: field.number({ min: 0, required: true }),
     method: field.enum('cash', 'mpesa'),
+    // The calendar day the trip was logged (`yyyy-MM-dd`), so "today" is an equality filter.
+    // `created` is the engine's epoch stamp and `created_at` is what the rider reads.
+    trip_date: field.text(),
     created_at: field.text(),
   },
   { id: 2, seed: [] },
@@ -50,6 +53,8 @@ export const Expenses = defineCollection(
     category_label: field.text(),
     amount: field.number({ min: 0, required: true }),
     note: field.text(),
+    // See `Trips.trip_date`: the day an expense belongs to, not just when it was typed.
+    expense_date: field.text(),
     created_at: field.text(),
   },
   { id: 3, seed: [] },

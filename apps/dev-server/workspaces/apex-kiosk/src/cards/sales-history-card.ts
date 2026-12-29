@@ -71,6 +71,20 @@ function queryOrdersAction(logId: string, method?: PaymentMethod) {
   }
 }
 
+/**
+ * Reload the whole ledger — and reset the chip that would otherwise caption it wrongly.
+ *
+ * `owner.pay_filter` is a workspace variable, so it outlives a tab switch and a charge. The
+ * reload here is deliberately unfiltered (`salesList()`), so leaving the chip on M-Pesa put
+ * "PAYMENT FILTER: M-Pesa" and an M-Pesa count above a list holding every method: the filtered
+ * view reported a count no filter produced, and a receipt the operator had filtered *out* (a cash
+ * one) was still on screen.
+ */
+export const salesLedgerActions = (logId: string) => [
+  setVar(`${logId}_filter`, 'owner.pay_filter', 'All'),
+  queryOrdersAction(logId),
+]
+
 const methodTotalAction = (logId: string, method: PaymentMethod, key: string) => ({
   log_id: logId,
   url: 'local-db://op/db.query',
@@ -570,7 +584,7 @@ const receiptModalLayer = container({
               visibility: expression("@{owner.sel_status != 'void' && owner.bio_ok ? 'visible' : 'gone'}"),
               actions: [
                 { log_id: 'rcp_confirm_void', url: 'local-db://op/db.update', payload: { collection: 'orders', id: '@{owner.sel_order_id}', data: { status: 'void' } } },
-                queryOrdersAction('rcp_refresh_after_void'),
+                ...salesLedgerActions('rcp_refresh_after_void'),
                 setVar('rcp_set_void', 'owner.sel_status', 'void'),
                 setVar('rcp_reset_bio', 'owner.bio_ok', false, 'boolean'),
                 setVar('rcp_void_sub', 'owner.sales_subtitle', expression("@{'Voided ' + owner.sel_receipt_id}")),
@@ -588,7 +602,7 @@ const receiptModalLayer = container({
               margins: { right: 8 },
               actions: [
                 { log_id: 'rcp_delete_order', url: 'local-db://op/db.delete', payload: { collection: 'orders', id: '@{owner.sel_order_id}' } },
-                queryOrdersAction('rcp_refresh_after_delete'),
+                ...salesLedgerActions('rcp_refresh_after_delete'),
                 setVar('rcp_delete_sub', 'owner.sales_subtitle', expression("@{'Deleted ' + owner.sel_receipt_id}")),
                 setVar('rcp_close_after_delete', 'owner.show_receipt_modal', 'closed'),
               ],

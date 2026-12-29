@@ -131,7 +131,7 @@ object SduiCustomBlocks {
 
         /** The freshest variables available, so an action after a write reads the new value. */
         fun freshVariables(): Map<String, DivVariableValue> =
-            latestVariables + EngineStateBridge.state.value + CardVariables.snapshot()
+            blockVariables(latestVariables + EngineStateBridge.state.value, CardVariables.snapshot())
 
         fun run(actions: List<JsonObject>) {
             if (actions.isEmpty()) return
@@ -431,6 +431,20 @@ object SduiCustomBlocks {
         }
     }
 }
+
+/**
+ * The variables a block renders against: the engine's bridge over the card-local mirror.
+ *
+ * Both maps carry a workspace-scoped name (the card declares it, so `EngineStateBridge` holds it
+ * too). The bridge is the engine's own write; the mirror only follows through
+ * `ControllerBridgeSync`, so between a `local-db://` result and the next controller sync the mirror
+ * still holds the authoring value — which is how a cart list kept rendering the rows from before
+ * the scan that had just added one.
+ */
+internal fun blockVariables(
+    bridge: Map<String, DivVariableValue>,
+    card: Map<String, DivVariableValue>,
+): Map<String, DivVariableValue> = card + bridge
 
 /**
  * A list whose rows come from a variable.

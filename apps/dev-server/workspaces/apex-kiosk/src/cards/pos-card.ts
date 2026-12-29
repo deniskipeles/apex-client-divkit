@@ -12,15 +12,9 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import {
-  inventoryList,
-  inventoryLowCount,
-  inventorySearch,
-  inventoryStockValue,
-  salesList,
-} from '../queries.ts'
+import { inventoryList, inventoryLowCount, inventorySearch, inventoryStockValue } from '../queries.ts'
 import { container, headerBar, listBlock, setVar } from './shared.ts'
-import { salesTotalsActions } from './sales-history-card.ts'
+import { salesLedgerActions, salesTotalsActions } from './sales-history-card.ts'
 import { openZReportActions } from './z-report-sheet.ts'
 import { searchInput } from '../../../core/kit/custom.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
@@ -627,11 +621,9 @@ const confirmOrderActions = (prefix: string) => [
     url: 'local-db://op/db.query',
     payload: { ...inventoryStockValue, output: { stock_value: 'owner.inv_total_value' } },
   },
-  {
-    log_id: `${prefix}_refresh_sales`,
-    url: 'local-db://op/db.query',
-    payload: { ...salesList(), output: { _json: 'owner.sales_json', _count: 'owner.sales_count' } },
-  },
+  // The ledger reload is unfiltered, so it resets the method chip with it; a chip left on M-Pesa
+  // captioned a list of every receipt with the wrong method and an impossible count.
+  ...salesLedgerActions(`${prefix}_refresh_sales`),
   ...salesTotalsActions.map((op: any) => ({ ...op, log_id: `${prefix}_${op.log_id}` })),
   setVar(
     `${prefix}_status`,
@@ -1075,7 +1067,7 @@ const mainPosLayer = container({
                   'owner.confirm_time',
                   // A typed `set_variable` is evaluated by DivKit itself, so it may only use
                   // DivKit's own function names (`nowLocal`, `formatDateAsLocal`).
-                  expression("@{formatDateAsLocal(nowLocal(), 'MMM dd, HH:mm')}"),
+                  expression("@{formatDateAsLocal(nowLocal(), 'dd MMM yyyy HH:mm')}"),
                 ),
                 setVar(
                   'charge_open_confirm',

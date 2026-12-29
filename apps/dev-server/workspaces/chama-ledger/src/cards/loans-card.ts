@@ -19,6 +19,7 @@ import {
   headerBar,
   listBlock,
   refreshAllActionSet,
+  rowDayExpr,
   setVar,
   statusBadge,
 } from './shared.ts'
@@ -126,7 +127,7 @@ const loanRowCard = container({
           items: [
             new DivText({ text: expression('@{item.party_name}'), font_size: 14, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
             new DivText({
-              text: expression('Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{item.due_date}'),
+              text: expression(`Principal @{chama.currency} @{item.principal} (@{item.interest_rate}% int.) • Due @{${rowDayExpr('due_date')}}`),
               font_size: 11,
               text_color: '#64748B',
               margins: { top: 2 },
@@ -164,7 +165,7 @@ const repayHistoryRow = container({
   paddings: { top: 6, bottom: 6 },
   items: [
     new DivText({
-      text: expression('@{item.date} • P:@{item.principal_portion} + I:@{item.interest_portion}'),
+      text: expression(`@{${rowDayExpr('date')}} • P:@{item.principal_portion} + I:@{item.interest_portion}`),
       font_size: 11,
       text_color: '#334155',
       width: weighted(1),
@@ -319,6 +320,7 @@ const newLoanModalLayer = container({
                       interest_charged: '@{round(toNumber(chama.form_loan_principal) * toNumber(chama.form_loan_rate)) / 100}',
                       start_date: "@{format_date(now(), 'yyyy-MM-dd')}",
                       due_date: "@{chama.form_loan_due != '' ? chama.form_loan_due : format_date(now(), 'yyyy-MM-dd')}",
+                      due_date_label: "@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : format_date(now(), 'dd MMM yyyy')}",
                       disburse_tx_id: '',
                       status: 'active',
                     },
@@ -333,6 +335,7 @@ const newLoanModalLayer = container({
                     data: {
                       group_id: 'grp_default',
                       date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                       type: "@{chama.form_loan_dir == 'out' ? 'Loan Out' : 'Loan In'}",
                       direction: "@{chama.form_loan_dir == 'out' ? 'out' : 'in'}",
                       member_id: '@{chama.form_loan_member_id}',
@@ -480,6 +483,7 @@ const repayModalLayer = container({
                     data: {
                       group_id: 'grp_default',
                       date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                       type: "@{chama.sel_loan_dir == 'out' ? 'Loan Repayment Received' : 'Loan Repayment Made'}",
                       direction: "@{chama.sel_loan_dir == 'out' ? 'in' : 'out'}",
                       member_id: '@{chama.sel_loan_member_id}',
@@ -509,6 +513,7 @@ const repayModalLayer = container({
                       loan_id: '@{chama.sel_loan_id}',
                       direction: '@{chama.sel_loan_dir}',
                       date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                       amount: '@{toNumber(chama.repay_principal) + toNumber(chama.repay_interest)}',
                       principal_portion: '@{toNumber(chama.repay_principal)}',
                       interest_portion: '@{toNumber(chama.repay_interest)}',

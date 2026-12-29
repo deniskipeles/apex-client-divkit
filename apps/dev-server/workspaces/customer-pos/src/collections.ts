@@ -44,7 +44,7 @@ export const CustomerReceipts = defineCollection(
         ]),
         payload_json: '{}',
         checksum: 'demo-1',
-        received_at: 'Today, 1:32 PM',
+        received_at: '23 Dec 2026 13:32',
       },
     ],
   },

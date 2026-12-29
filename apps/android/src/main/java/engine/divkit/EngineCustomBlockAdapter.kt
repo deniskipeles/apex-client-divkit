@@ -21,6 +21,7 @@ import com.yandex.div2.DivCustom
 import engine.state.CardVariables
 import engine.state.EngineStateBridge
 import engine.ui.SduiCustomBlocks
+import engine.ui.blockVariables
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -102,8 +103,11 @@ private fun CustomBlockContent(
         customType = div.customType ?: return,
         props = props,
         // `custom_props` is raw JSON a block evaluates itself, so it needs the card's variables
-        // too — `pos_view` and `qty_1` never reach `EngineStateBridge`, which is scoped.
-        variables = bridgeState + cardState,
+        // too — `pos_view` and `qty_1` never reach `EngineStateBridge`, which is scoped. The
+        // bridge wins for a name both maps hold: it is what the engine last wrote, while the
+        // mirror keeps the value the card declared until the next controller sync — a stale
+        // `'[]'` there left a `json_list` showing the previous cart after an add.
+        variables = blockVariables(bridgeState, cardState),
         dispatch = dispatch,
     )
 }

@@ -597,7 +597,7 @@
                       "margins": {
                         "top": 2
                       },
-                      "text": "@{item.date} • Ref @{item.reference}",
+                      "text": "@{(item.date_label != '' ? item.date_label : item.date)} • Ref @{item.reference}",
                       "text_color": "#64748B"
                     }
                   ],

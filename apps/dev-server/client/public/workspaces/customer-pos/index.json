@@ -2745,7 +2745,7 @@
                                                 "lines_json": "@{cust.rx_lines_json}",
                                                 "payload_json": "@{cust.rx_payload_json}",
                                                 "checksum": "@{cust.rx_checksum}",
-                                                "received_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                                                "received_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                               }
                                             }
                                           },
@@ -5665,7 +5665,7 @@
                                                 "loyalty_id": "@{cust.edit_loyalty_id}",
                                                 "city": "@{cust.edit_city}",
                                                 "notes": "@{cust.edit_notes}",
-                                                "updated_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                                                "updated_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                               },
                                               "output": {
                                                 "id": "cust.profile_id",
@@ -6534,7 +6534,7 @@
           "lines_json": "[{\"sku\":\"LAT-01\",\"item_name\":\"Latte\",\"unit_price\":4.5,\"quantity\":2},{\"sku\":\"CRO-01\",\"item_name\":\"Croissant\",\"unit_price\":3.4,\"quantity\":1}]",
           "payload_json": "{}",
           "checksum": "demo-1",
-          "received_at": "Today, 1:32 PM"
+          "received_at": "23 Dec 2026 13:32"
         }
       ]
     },
@@ -8691,7 +8691,7 @@
                                   "lines_json": "@{cust.rx_lines_json}",
                                   "payload_json": "@{cust.rx_payload_json}",
                                   "checksum": "@{cust.rx_checksum}",
-                                  "received_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                                  "received_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                 }
                               }
                             },
@@ -11608,7 +11608,7 @@
                                   "loyalty_id": "@{cust.edit_loyalty_id}",
                                   "city": "@{cust.edit_city}",
                                   "notes": "@{cust.edit_notes}",
-                                  "updated_at": "@{format_date(now(), 'MMM dd, HH:mm')}"
+                                  "updated_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                 },
                                 "output": {
                                   "id": "cust.profile_id",

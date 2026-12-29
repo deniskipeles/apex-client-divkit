@@ -65,19 +65,26 @@ describe('motorbike rider card', () => {
     for (const fare of [100, 150]) {
       const inserted = await run(db, 'local-db://op/db.insert', {
         collection: 'trips',
-        data: { route_id: routeId, route_label: 'Stage -> Market', fare, method: 'cash', created_at: '09:00' },
+        data: {
+          route_id: routeId,
+          route_label: 'Stage -> Market',
+          fare,
+          method: 'cash',
+          trip_date: '2026-12-28',
+          created_at: '28 Dec 2026 09:00',
+        },
       })
       expect(inserted.status).toBe('ok')
     }
 
-    const cash = await query(db, tripMethodTotal('cash'), {
+    const cash = await query(db, tripMethodTotal('cash', '2026-12-28'), {
       total: 'user.cash_today',
       trip_count: 'user.cash_count',
     })
     expect(Number(cash.updates['user.cash_today'])).toBe(250)
     expect(Number(cash.updates['user.cash_count'])).toBe(2)
 
-    const mpesa = await query(db, tripMethodTotal('mpesa'), {
+    const mpesa = await query(db, tripMethodTotal('mpesa', '2026-12-28'), {
       total: 'user.mpesa_today',
       trip_count: 'user.mpesa_count',
     })
@@ -86,6 +93,26 @@ describe('motorbike rider card', () => {
 
     const list = await query(db, tripsListQuery(), { _json: 'user.trips_json', _count: 'user.trips_count' })
     expect(list.updates['user.trips_count']).toBe(2)
+  })
+
+  it('counts only the day it is asked for, not every trip ever logged', async () => {
+    const db = riderDb()
+    const routeId = String(
+      (await query(db, topOneRouteQuery(), { id: 'user.trip_route_id' })).updates['user.trip_route_id'],
+    )
+
+    for (const [day, fare] of [['2026-12-28', 100], ['2026-12-27', 900]] as const) {
+      await run(db, 'local-db://op/db.insert', {
+        collection: 'trips',
+        data: { route_id: routeId, route_label: 'Stage -> Market', fare, method: 'cash', trip_date: day },
+      })
+    }
+
+    const cash = await query(db, tripMethodTotal('cash', '2026-12-28'), { total: 'user.cash_today' })
+    expect(Number(cash.updates['user.cash_today'])).toBe(100)
+
+    const yesterday = await query(db, tripMethodTotal('cash', '2026-12-27'), { total: 'user.cash_today' })
+    expect(Number(yesterday.updates['user.cash_today'])).toBe(900)
   })
 
   it('adds a route once and rejects a duplicate label', async () => {
@@ -139,13 +166,20 @@ describe('motorbike rider card', () => {
     const db = riderDb()
     await run(db, 'local-db://op/db.insert', {
       collection: 'expenses',
-      data: { category: 'fuel', category_label: 'Fuel', amount: 200, note: 'Quick add', created_at: '08:10' },
+      data: {
+        category: 'fuel',
+        category_label: 'Fuel',
+        amount: 200,
+        note: 'Quick add',
+        expense_date: '2026-12-28',
+        created_at: '28 Dec 2026 08:10',
+      },
     })
 
-    const fuel = await query(db, expenseCategoryTotal('fuel'), { total: 'user.exp_fuel' })
+    const fuel = await query(db, expenseCategoryTotal('fuel', '2026-12-28'), { total: 'user.exp_fuel' })
     expect(Number(fuel.updates['user.exp_fuel'])).toBe(200)
 
-    const oil = await query(db, expenseCategoryTotal('oil'), { total: 'user.exp_oil' })
+    const oil = await query(db, expenseCategoryTotal('oil', '2026-12-28'), { total: 'user.exp_oil' })
     expect(Number(oil.updates['user.exp_oil'])).toBe(0)
   })
 })

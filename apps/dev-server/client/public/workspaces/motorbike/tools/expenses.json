@@ -220,9 +220,13 @@
                           "category_label": "Fuel",
                           "amount": 100,
                           "note": "Quick add KES 100",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_fuel_100_exp_list",
@@ -235,6 +239,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -272,6 +277,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -368,6 +378,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -464,6 +479,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -560,6 +580,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -693,9 +718,13 @@
                           "category_label": "Fuel",
                           "amount": 200,
                           "note": "Quick add KES 200",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_fuel_200_exp_list",
@@ -708,6 +737,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -745,6 +775,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -841,6 +876,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -937,6 +977,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1033,6 +1078,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1166,9 +1216,13 @@
                           "category_label": "Fuel",
                           "amount": 500,
                           "note": "Quick add KES 500",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_fuel_500_exp_list",
@@ -1181,6 +1235,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -1218,6 +1273,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1314,6 +1374,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1410,6 +1475,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1506,6 +1576,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1756,9 +1831,13 @@
                           "category_label": "Oil Change",
                           "amount": 50,
                           "note": "Quick add KES 50",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_oil_50_exp_list",
@@ -1771,6 +1850,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -1808,6 +1888,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -1904,6 +1989,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2000,6 +2090,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2096,6 +2191,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2229,9 +2329,13 @@
                           "category_label": "Oil Change",
                           "amount": 100,
                           "note": "Quick add KES 100",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_oil_100_exp_list",
@@ -2244,6 +2348,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -2281,6 +2386,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2377,6 +2487,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2473,6 +2588,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2569,6 +2689,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2702,9 +2827,13 @@
                           "category_label": "Oil Change",
                           "amount": 200,
                           "note": "Quick add KES 200",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_oil_200_exp_list",
@@ -2717,6 +2846,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -2754,6 +2884,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2850,6 +2985,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -2946,6 +3086,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3042,6 +3187,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3292,9 +3442,13 @@
                           "category_label": "Repair",
                           "amount": 100,
                           "note": "Quick add KES 100",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_repair_100_exp_list",
@@ -3307,6 +3461,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -3344,6 +3499,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3440,6 +3600,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3536,6 +3701,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3632,6 +3802,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3765,9 +3940,13 @@
                           "category_label": "Repair",
                           "amount": 200,
                           "note": "Quick add KES 200",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_repair_200_exp_list",
@@ -3780,6 +3959,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -3817,6 +3997,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -3913,6 +4098,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4009,6 +4199,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4105,6 +4300,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4238,9 +4438,13 @@
                           "category_label": "Repair",
                           "amount": 500,
                           "note": "Quick add KES 500",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_repair_500_exp_list",
@@ -4253,6 +4457,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -4290,6 +4495,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4386,6 +4596,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4482,6 +4697,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4578,6 +4798,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4828,9 +5053,13 @@
                           "category_label": "Other",
                           "amount": 50,
                           "note": "Quick add KES 50",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_other_50_exp_list",
@@ -4843,6 +5072,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -4880,6 +5110,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -4976,6 +5211,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5072,6 +5312,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5168,6 +5413,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5301,9 +5551,13 @@
                           "category_label": "Other",
                           "amount": 100,
                           "note": "Quick add KES 100",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_other_100_exp_list",
@@ -5316,6 +5570,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -5353,6 +5608,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5449,6 +5709,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5545,6 +5810,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5641,6 +5911,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5774,9 +6049,13 @@
                           "category_label": "Other",
                           "amount": 200,
                           "note": "Quick add KES 200",
-                          "created_at": "@{format_date(now(), 'HH:mm')}"
+                          "expense_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                          "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                         }
                       }
+                    },
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
                     },
                     {
                       "log_id": "exp_other_200_exp_list",
@@ -5789,6 +6068,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -5826,6 +6106,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -5922,6 +6207,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -6018,6 +6308,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -6114,6 +6409,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -6546,6 +6846,9 @@
                       }
                     },
                     {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.today"
+                    },
+                    {
                       "log_id": "after_del_exp_exp_list",
                       "url": "local-db://op/db.query",
                       "payload": {
@@ -6556,6 +6859,7 @@
                           "category_label": "category_label",
                           "amount": "amount",
                           "note": "note",
+                          "expense_date": "expense_date",
                           "created_at": "created_at",
                           "created": "created"
                         },
@@ -6593,6 +6897,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -6689,6 +6998,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -6785,6 +7099,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",
@@ -6881,6 +7200,11 @@
                           },
                           "totals": {
                             "collection": "expenses",
+                            "filter": {
+                              "expense_date": {
+                                "$eq": "@{user.today}"
+                              }
+                            },
                             "select": {
                               "category": "category",
                               "entry_count": "entry_count",

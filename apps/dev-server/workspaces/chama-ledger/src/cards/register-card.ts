@@ -21,6 +21,7 @@ import {
   icon,
   listBlock,
   refreshAllActionSet,
+  rowDayExpr,
   setVar,
   statusBadge,
 } from './shared.ts'
@@ -147,7 +148,7 @@ const cycleRowCard = container({
           items: [
             new DivText({ text: expression('@{item.label}'), font_size: 14, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
             new DivText({
-              text: expression('Recipient: @{item.recipient_name} • Due @{item.due_date}'),
+              text: expression(`Recipient: @{item.recipient_name} • Due @{${rowDayExpr('due_date')}}`),
               font_size: 11,
               text_color: '#64748B',
               margins: { top: 2 },
@@ -352,6 +353,7 @@ const contribModalLayer = container({
                     data: {
                       group_id: 'grp_default',
                       date: "@{chama.contrib_date != '' ? chama.contrib_date : format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{chama.contrib_date_label != '' ? chama.contrib_date_label : format_date(now(), 'dd MMM yyyy')}",
                       type: 'Contribution',
                       direction: 'in',
                       member_id: '@{chama.contrib_member_id}',
@@ -459,6 +461,7 @@ const payoutModalLayer = container({
                     data: {
                       group_id: 'grp_default',
                       date: "@{format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                       type: 'Payout',
                       direction: 'out',
                       member_id: '@{chama.pay_recipient_id}',
@@ -489,6 +492,7 @@ const payoutModalLayer = container({
                       status: 'paid',
                       payout_transaction_id: '@{chama.last_tx_id}',
                       paid_date: "@{format_date(now(), 'yyyy-MM-dd')}",
+date_label: "@{format_date(now(), 'dd MMM yyyy')}",
                     },
                   },
                 },

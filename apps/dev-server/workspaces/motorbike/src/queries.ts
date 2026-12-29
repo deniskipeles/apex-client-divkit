@@ -13,6 +13,16 @@ import { Expenses, Routes, Trips } from './collections.ts'
 export type PaymentMethod = 'cash' | 'mpesa'
 export type ExpenseCategory = 'fuel' | 'oil' | 'repair' | 'other'
 
+/**
+ * The card's own "today" (`date://now`, `yyyy-MM-dd`), not `@now` in SQL.
+ *
+ * The payload is evaluated by the app before the engine compiles it, and every runtime can
+ * compare a stored `yyyy-MM-dd` string; a `dateTrunc(…, now())` filter would need the same
+ * function on the handset, the preview and iOS. The tiles are a rider's *daily* takings, so a
+ * total over every trip ever logged is a wrong number, not a stale one.
+ */
+const TODAY = '@{user.today}'
+
 /** The columns a route row renders: its id, label, usage rank and usual fare. */
 const routeRow = (r: Accessor<Row<typeof Routes>>) => ({
   id: r.id,
@@ -55,6 +65,7 @@ export const tripsListQuery = (method?: PaymentMethod) => {
     route_label: t.route_label,
     fare: t.fare,
     method: t.method,
+    trip_date: t.trip_date,
     created_at: t.created_at,
     created: t.created,
   }))
@@ -65,10 +76,11 @@ export const tripsListQuery = (method?: PaymentMethod) => {
     .toJSON()
 }
 
-/** Per-method trip count and fare total; the source of both footer tiles. */
-export const tripMethodTotals = () =>
+/** Per-method trip count and fare total for one day; the source of both footer tiles. */
+export const tripMethodTotals = (today = TODAY) =>
   query(Trips)
     .select((t) => ({ id: t.id, method: t.method, fare: t.fare }))
+    .filter((t) => t.trip_date.eq(today))
     .group({
       by: { method: (t) => t.method },
       aggregate: { trip_count: agg.count((t) => t.id), total: agg.sum((t) => t.fare) },
@@ -88,10 +100,10 @@ export const tripMethodTotals = () =>
  * a correlated `@query` into `tripMethodTotals` (`coalesce` → 0). The card binds `total` and
  * `trip_count` as scalars, which is what a fixed tile needs.
  */
-export const tripMethodTotal = (method: PaymentMethod) => ({
+export const tripMethodTotal = (method: PaymentMethod, today = TODAY) => ({
   queries: {
     methods: { '@values': { columns: ['method'], rows: [[method]] } },
-    totals: tripMethodTotals(),
+    totals: tripMethodTotals(today),
   },
   collection: { '@ref': 'methods' },
   select: {
@@ -121,6 +133,7 @@ export const expensesListQuery = () =>
       category_label: e.category_label,
       amount: e.amount,
       note: e.note,
+      expense_date: e.expense_date,
       created_at: e.created_at,
       created: e.created,
     }))
@@ -128,10 +141,11 @@ export const expensesListQuery = () =>
     .limit(50)
     .toJSON()
 
-/** Per-category expense count and total. */
-export const expenseCategoryTotals = () =>
+/** Per-category expense count and total for one day. */
+export const expenseCategoryTotals = (today = TODAY) =>
   query(Expenses)
     .select((e) => ({ id: e.id, category: e.category, amount: e.amount }))
+    .filter((e) => e.expense_date.eq(today))
     .group({
       by: { category: (e) => e.category },
       aggregate: { entry_count: agg.count((e) => e.id), total: agg.sum((e) => e.amount) },
@@ -144,10 +158,10 @@ export const expenseCategoryTotals = () =>
     .toJSON()
 
 /** Always returns 1 zero-filled row for the requested expense category. */
-export const expenseCategoryTotal = (category: ExpenseCategory) => ({
+export const expenseCategoryTotal = (category: ExpenseCategory, today = TODAY) => ({
   queries: {
     cats: { '@values': { columns: ['category'], rows: [[category]] } },
-    totals: expenseCategoryTotals(),
+    totals: expenseCategoryTotals(today),
   },
   collection: { '@ref': 'cats' },
   select: {

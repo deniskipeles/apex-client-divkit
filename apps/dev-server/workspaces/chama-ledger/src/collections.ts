@@ -1,4 +1,6 @@
 import { defineCollection, field } from '@apex/query/schema'
+import { labelDay } from '../../core/kit/actions.ts'
+
 
 export const Groups = defineCollection(
   'groups',
@@ -32,6 +34,7 @@ export const Groups = defineCollection(
   },
 )
 
+
 export const Members = defineCollection(
   'members',
   {
@@ -40,6 +43,9 @@ export const Members = defineCollection(
     name: field.text({ required: true, minLength: 1, maxLength: 80 }),
     phone: field.text({ maxLength: 30 }),
     join_date: field.text({ required: true }),
+    // What the operator reads (`28 Dec 2026`); `join_date` stays `yyyy-MM-dd` for
+    // sorting, filtering and the date picker.
+    join_date_label: field.text(),
     status: field.enum('active', 'inactive', 'suspended'),
     rotation_position: field.number({ required: true, min: 1 }),
     role: field.enum('member', 'chair', 'treasurer', 'secretary'),
@@ -64,6 +70,7 @@ export const Members = defineCollection(
         name: 'Grace Wanjiku',
         phone: '+254 712 100 001',
         join_date: '2026-09-01',
+        join_date_label: labelDay('2026-09-01'),
         status: 'active',
         rotation_position: 1,
         role: 'chair',
@@ -75,6 +82,7 @@ export const Members = defineCollection(
         name: 'Daniel Kiprop',
         phone: '+254 712 100 002',
         join_date: '2026-09-01',
+        join_date_label: labelDay('2026-09-01'),
         status: 'active',
         rotation_position: 2,
         role: 'treasurer',
@@ -86,6 +94,7 @@ export const Members = defineCollection(
         name: 'Amina Hassan',
         phone: '+254 712 100 003',
         join_date: '2026-09-01',
+        join_date_label: labelDay('2026-09-01'),
         status: 'active',
         rotation_position: 3,
         role: 'member',
@@ -97,6 +106,7 @@ export const Members = defineCollection(
         name: 'Peter Ochieng',
         phone: '+254 712 100 004',
         join_date: '2026-09-01',
+        join_date_label: labelDay('2026-09-01'),
         status: 'active',
         rotation_position: 4,
         role: 'member',
@@ -108,6 +118,7 @@ export const Members = defineCollection(
         name: 'Faith Muthoni',
         phone: '+254 712 100 005',
         join_date: '2026-10-01',
+        join_date_label: labelDay('2026-10-01'),
         status: 'active',
         rotation_position: 5,
         role: 'member',
@@ -115,6 +126,7 @@ export const Members = defineCollection(
     ],
   },
 )
+
 
 export const Cycles = defineCollection(
   'cycles',
@@ -176,6 +188,7 @@ export const Cycles = defineCollection(
   },
 )
 
+
 export const Loans = defineCollection(
   'loans',
   {
@@ -188,6 +201,9 @@ export const Loans = defineCollection(
     interest_charged: field.number({ min: 0 }),
     start_date: field.text({ required: true }),
     due_date: field.text({ required: true }),
+    // What the operator reads (`28 Dec 2026`); `due_date` stays `yyyy-MM-dd` for
+    // sorting, filtering and the date picker.
+    due_date_label: field.text(),
     disburse_tx_id: field.text(),
     status: field.enum('active', 'overdue', 'closed'),
   },
@@ -205,6 +221,7 @@ export const Loans = defineCollection(
         interest_charged: 500,
         start_date: '2026-11-05',
         due_date: '2026-12-20',
+        due_date_label: labelDay('2026-12-20'),
         disburse_tx_id: 'tx_11',
         status: 'active',
       },
@@ -219,6 +236,7 @@ export const Loans = defineCollection(
         interest_charged: 300,
         start_date: '2026-10-15',
         due_date: '2026-11-15',
+        due_date_label: labelDay('2026-11-15'),
         disburse_tx_id: 'tx_7',
         status: 'overdue',
       },
@@ -233,6 +251,7 @@ export const Loans = defineCollection(
         interest_charged: 400,
         start_date: '2026-11-10',
         due_date: '2027-01-10',
+        due_date_label: labelDay('2027-01-10'),
         disburse_tx_id: 'tx_12',
         status: 'active',
       },
@@ -240,12 +259,16 @@ export const Loans = defineCollection(
   },
 )
 
+
 export const LoanRepayments = defineCollection(
   'loan_repayments',
   {
     loan_id: field.ref(Loans),
     direction: field.enum('out', 'in'),
     date: field.text({ required: true }),
+    // What the operator reads (`28 Dec 2026`); `date` stays `yyyy-MM-dd` for
+    // sorting, filtering and the date picker.
+    date_label: field.text(),
     amount: field.number({ required: true, min: 0.01 }),
     principal_portion: field.number({ min: 0 }),
     interest_portion: field.number({ min: 0 }),
@@ -263,6 +286,7 @@ export const LoanRepayments = defineCollection(
         loan_id: 'loan_1',
         direction: 'out',
         date: '2026-12-01',
+        date_label: labelDay('2026-12-01'),
         amount: 2200,
         principal_portion: 2000,
         interest_portion: 200,
@@ -275,11 +299,15 @@ export const LoanRepayments = defineCollection(
   },
 )
 
+
 export const Transactions = defineCollection(
   'transactions',
   {
     group_id: field.text({ required: true }),
     date: field.text({ required: true }),
+    // What the operator reads (`28 Dec 2026`); `date` stays `yyyy-MM-dd` for
+    // sorting, filtering and the date picker.
+    date_label: field.text(),
     type: field.enum(
       'Contribution',
       'Payout',
@@ -316,6 +344,7 @@ export const Transactions = defineCollection(
         id: 'tx_1',
         group_id: 'grp_default',
         date: '2026-10-05',
+        date_label: labelDay('2026-10-05'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_1',
@@ -337,6 +366,7 @@ export const Transactions = defineCollection(
         id: 'tx_2',
         group_id: 'grp_default',
         date: '2026-10-05',
+        date_label: labelDay('2026-10-05'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_2',
@@ -358,6 +388,7 @@ export const Transactions = defineCollection(
         id: 'tx_3',
         group_id: 'grp_default',
         date: '2026-10-06',
+        date_label: labelDay('2026-10-06'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_3',
@@ -379,6 +410,7 @@ export const Transactions = defineCollection(
         id: 'tx_4',
         group_id: 'grp_default',
         date: '2026-10-07',
+        date_label: labelDay('2026-10-07'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_4',
@@ -400,6 +432,7 @@ export const Transactions = defineCollection(
         id: 'tx_5',
         group_id: 'grp_default',
         date: '2026-10-08',
+        date_label: labelDay('2026-10-08'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_5',
@@ -421,6 +454,7 @@ export const Transactions = defineCollection(
         id: 'tx_6',
         group_id: 'grp_default',
         date: '2026-10-31',
+        date_label: labelDay('2026-10-31'),
         type: 'Payout',
         direction: 'out',
         member_id: 'mem_1',
@@ -442,6 +476,7 @@ export const Transactions = defineCollection(
         id: 'tx_7',
         group_id: 'grp_default',
         date: '2026-10-15',
+        date_label: labelDay('2026-10-15'),
         type: 'Loan Out',
         direction: 'out',
         member_id: 'mem_5',
@@ -463,6 +498,7 @@ export const Transactions = defineCollection(
         id: 'tx_8',
         group_id: 'grp_default',
         date: '2026-11-04',
+        date_label: labelDay('2026-11-04'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_1',
@@ -484,6 +520,7 @@ export const Transactions = defineCollection(
         id: 'tx_9',
         group_id: 'grp_default',
         date: '2026-11-04',
+        date_label: labelDay('2026-11-04'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_2',
@@ -505,6 +542,7 @@ export const Transactions = defineCollection(
         id: 'tx_10',
         group_id: 'grp_default',
         date: '2026-11-30',
+        date_label: labelDay('2026-11-30'),
         type: 'Payout',
         direction: 'out',
         member_id: 'mem_2',
@@ -526,6 +564,7 @@ export const Transactions = defineCollection(
         id: 'tx_11',
         group_id: 'grp_default',
         date: '2026-11-05',
+        date_label: labelDay('2026-11-05'),
         type: 'Loan Out',
         direction: 'out',
         member_id: 'mem_4',
@@ -547,6 +586,7 @@ export const Transactions = defineCollection(
         id: 'tx_12',
         group_id: 'grp_default',
         date: '2026-11-10',
+        date_label: labelDay('2026-11-10'),
         type: 'Loan In',
         direction: 'in',
         member_id: '',
@@ -568,6 +608,7 @@ export const Transactions = defineCollection(
         id: 'tx_13',
         group_id: 'grp_default',
         date: '2026-12-01',
+        date_label: labelDay('2026-12-01'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_1',
@@ -589,6 +630,7 @@ export const Transactions = defineCollection(
         id: 'tx_14',
         group_id: 'grp_default',
         date: '2026-12-01',
+        date_label: labelDay('2026-12-01'),
         type: 'Contribution',
         direction: 'in',
         member_id: 'mem_2',
@@ -610,6 +652,7 @@ export const Transactions = defineCollection(
         id: 'tx_15',
         group_id: 'grp_default',
         date: '2026-12-01',
+        date_label: labelDay('2026-12-01'),
         type: 'Loan Repayment Received',
         direction: 'in',
         member_id: 'mem_4',
@@ -631,6 +674,7 @@ export const Transactions = defineCollection(
         id: 'tx_16',
         group_id: 'grp_default',
         date: '2026-12-02',
+        date_label: labelDay('2026-12-02'),
         type: 'Fine',
         direction: 'in',
         member_id: 'mem_5',
@@ -651,6 +695,7 @@ export const Transactions = defineCollection(
     ],
   },
 )
+
 
 export const AuditLogs = defineCollection(
   'audit_logs',

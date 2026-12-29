@@ -981,6 +981,24 @@ stale one shows up as a plain `diff`. `pnpm schemas:check` verifies without writ
 workflows run the generator and then fail when `git status` is dirty, so a stale schema can
 never be built into a demo APK — commit the regenerated output.
 
+### A date the operator reads is `dd MMM yyyy`
+
+`yyyy-MM-dd` is the storage and filter format, never the display format. Every card shows a day as
+`28 Dec 2026` (`dd MMM yyyy`) and a moment as `28 Dec 2026 13:32` (`dd MMM yyyy HH:mm`), so a list
+row never reads `2026-12-28` and no stamp reads `MMM dd`.
+
+- **A row carries its own label.** A date written by a card is stored twice: the ISO field the
+  query filters and sorts on (`trip_date`, `service_date`, `date`, `due_date`) and a
+  `<field>_label` beside it, computed from the same picker (`pickDay` / `date://format`). The row
+  card renders `item.<field>_label != '' ? item.<field>_label : item.<field>` (`rowDayExpr`), so a
+  record written before the label existed still shows its date instead of a blank cell. Seed rows
+  take `labelDay('2026-12-23')` from `core/kit/actions.ts`.
+- **"Today" is a stored day, not a timestamp range.** A card cannot compare a display stamp
+  (`2:32 PM`, `28 Dec 2026 09:00`) to `@now` in SQL, so the day column is written at insert
+  (`format_date(now(), 'yyyy-MM-dd')`) and the query filters `= @{user.today}` after a
+  `date://now?format=yyyy-MM-dd&out=user.today` action. That is what makes motorbike's
+  cash/M-Pesa/expense tiles mean the day rather than all time (`tests/motorbike.test.ts`).
+
 ### Search and date fields (`search_input`, `date_input` in every workspace)
 
 Every search box is the `searchInput` custom block, never a plain `input`: the block writes its
@@ -1017,10 +1035,16 @@ Five engine rules make those blocks usable on a device — each was a shipped bu
   controller-only write was overwritten with the seed value (the picked date reverted to `""`).
   `EngineRouter.handleDate` pushes a scoped `out=` straight to the bridge for the same reason,
   and because it runs on `Dispatchers.IO` while the controller is main-thread only.
+- **The bridge outranks the card mirror, for rendering and for actions.** A block evaluates
+  against `blockVariables(bridge, cardState)` — `card + bridge`, so a name both maps hold takes
+  the engine's value. `CardVariables` only follows through `ControllerBridgeSync`, so between a
+  `local-db://` result and the next controller sync it still holds the authoring seed: the cart
+  list rendered `[]` after a scan that had added a line, and only showed the row once the
+  operator left the tab and came back (`BlockVariablesTest`).
 - **`on_change` / `on_search` must run against fresh variables.** The map a block captures predates
   its own write, so `SduiCustomBlocks.freshVariables()` (`latestVariables` + bridge +
-  `CardVariables.snapshot()`) is what goes to `dispatchAllActions` — including `dismiss` and the
-  modal's `primary`/`secondary`.
+  `CardVariables.snapshot()`, merged the same way) is what goes to `dispatchAllActions` —
+  including `dismiss` and the modal's `primary`/`secondary`.
 - **A block prop must carry an unwrapped action.** The kit's `setVar()` emits DivKit's typed form
   `{log_id, typed: {type: "set_variable", …}}`. DivKit runs that itself on a real node, but a block
   prop (`dismiss`, `on_change`, `primary`) is dispatched by `runActionChain`, which reads `type` /
@@ -1309,6 +1333,17 @@ app state instead of authoring defaults:
   `AndroidView(factory = …)` so the first frame already has the document. `SduiNavBlock` and
   `WorkspaceCardHost` keep the outgoing page/card mounted (`View.INVISIBLE` for the incoming one,
   which still lays out) and flip only when `onReady` fires.
+- **A `json_list` row variable is declared per row *index*, so its type must not move.**
+  `jsonListDocument` declares `<data_var>_<i>_<field>`, and `DivKitRenderer.adoptVariables`
+  updates an already-declared name in place. `applyVariableUpdate` used to route every cross-type
+  update through `Variable.set(String)`, and an integer variable refuses a decimal string
+  (`Failed to convert value to Long: 5.0`); the throw was swallowed, so the row kept the previous
+  document's value at that index. A seeded `item_count` (Int) and a computed `sum(quantity)`
+  (Double) are exactly that pair: `#RCP-10` read "2 items" under the M-Pesa chip - the unfiltered
+  ledger's row 2 - while the record held 5. Updates now convert into the declared type by value,
+  `SchemaOps.recompute` keeps a whole roll-up integral, and
+  `JsonListRenderTest.aFilteredListDoesNotKeepTheUnfilteredDocumentsCells` plus
+  `DivKitVariableBridgeTest.integerVariableAcceptsADoublePushedIntoIt` pin both halves.
 - **`json_list` keys on its own variable.** `JsonListBlock` memoises rows on
   `resolveVariable(variables, data_var)` and the document on `(rows, row_card, item_spacing)`;
   keying on the whole variable map rebuilt every row (new `org.json.JSONObject` each time) on any
@@ -1820,6 +1855,33 @@ Do not spend CI minutes re-proving a change that cannot affect the job.
   macOS or emulator job, so it is started deliberately. What a push gets is the Linux suites —
   `swift test`, the Android unit tests and the workspace-bundle audit.
 
+## Live device machines (`android-live-device.yml`, `ios-live-device.yml`)
+
+A resource-limited workstation cannot run an emulator/simulator and the preview server, so the
+devices run **in Actions** and this machine only proxies what the runs publish.
+
+- `python3 -m tools.ui_parity.preview --remote [--remote-ref <branch>] --host 0.0.0.0 --port 12000`
+  serves both panes: `/live/android` and `/live/ios` (or `--platform ios|android` for the single
+  pane the workflows themselves run). The proxied device page keeps its own relative URLs, so the
+  tunnel URL is written once per action (`remote.py`'s ``rewrite``) and the shot is revalidated by
+  content hash.
+- **Restart / Stop are `gh`**: `POST /api/remote/<side>/restart` dispatches that workflow,
+  `POST /api/remote/<side>/stop` cancels it, `GET /api/remote/status` reads the session. A restart
+  mints a new run; `--remote-ref` is what makes the run build **the branch under work** instead of
+  the default branch (a server started without it silently shows `main`'s APK).
+- **A quick tunnel's hostname is not a promise.** After a morning of restarts cloudflared printed
+  URLs whose DNS record never existed (`NXDOMAIN` from 1.1.1.1) while the job reported "live".
+  Both workflows therefore prefer a **named tunnel** when `LIVE_TUNNEL_TOKEN` (secret) and
+  `LIVE_TUNNEL_URL_ANDROID` / `LIVE_TUNNEL_URL_IOS` (repo variables) are set: the dashboard maps
+  the hostname to `http://localhost:12000`, the URL is fixed, and it survives a restart. The quick
+  tunnel stays the fallback.
+- **A dead pane ends the session.** The keep-alive checks adb/portal, the local preview server and
+  then the *public* URL; three consecutive misses exit 1 so the artifact uploads and Restart gets a
+  fresh hostname. A check guarded by `if [ -z "$reason" ]` *after* the branch that clears
+  `$reason` can never run - that is how a dead tunnel once stayed "live" for twenty minutes.
+- `live_minutes` (45 Android, 20 iOS) is the budget; both jobs cancel their predecessor through
+  `concurrency`, so Restart never queues behind a stale run.
+
 ## Testing conventions
 
 - **Drive the device from the browser, not from a guess.** `tools/ui_parity/preview.py`
@@ -1912,6 +1974,17 @@ has a simulator; `swift test` is the automatic half.
   DerivedData keys on the lockfile plus `github.run_id` with a shared prefix, so each run
   restores the newest DerivedData and builds incrementally. Keying DerivedData on the sources
   makes the cache miss on every push, which defeats a warm run.
+- **A dead pane must end the job, not outlive it.** The portal is an XCUITest server: its session
+  can end on its own, and it ends when the app under test dies. On 2026-12-29 it answered at
+  11:58:46, took `POST /inputs/launch`, and was refusing connections 13 s later — while the job's
+  keep-alive loop only printed `::warning::` once a minute for the whole 20-minute window, so a
+  cancelled run lost `portal.log` and burned the minutes for nothing. The launch step now
+  re-checks `/device/date` 8 s later, and keep-alive is one foreground supervisor (no background
+  watchdog writing to an unread file): it restarts the portal, relaunches the app into the new
+  clone, verifies that relaunch survived, prints its state every minute, and **exits non-zero
+  after three consecutive misses or two failed restarts** so the artifact uploads while it still
+  describes the failure. `android-live-device.yml` follows the same rule for an emulator or
+  preview server that stops answering. Never "keep the link up" over a link that is already down.
 - **Screenshots stream to the Apex Drive while the run is going.**
   `tools/ios_ui_debug/drive.py` (stdlib only) posts each `step_NN.png` as the XCUITest writes it,
   and the last step appends a filmstrip to the job summary, so a human watches images in the

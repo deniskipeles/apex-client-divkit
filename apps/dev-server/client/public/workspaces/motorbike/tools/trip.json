@@ -1333,7 +1333,8 @@
                       "route_label": "@{user.trip_route_label}",
                       "fare": "@{toInteger(user.trip_fare)}",
                       "method": "@{user.trip_method}",
-                      "created_at": "@{format_date(now(), 'HH:mm')}"
+                      "trip_date": "@{format_date(now(), 'yyyy-MM-dd')}",
+                      "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                     }
                   }
                 },
@@ -1446,6 +1447,9 @@
                   }
                 },
                 {
+                  "url": "date://now?format=yyyy-MM-dd&out=user.today"
+                },
+                {
                   "log_id": "trip_post_insert_trips_list",
                   "url": "local-db://op/db.query",
                   "payload": {
@@ -1456,6 +1460,7 @@
                       "route_label": "route_label",
                       "fare": "fare",
                       "method": "method",
+                      "trip_date": "trip_date",
                       "created_at": "created_at",
                       "created": "created"
                     },
@@ -1493,6 +1498,11 @@
                       },
                       "totals": {
                         "collection": "trips",
+                        "filter": {
+                          "trip_date": {
+                            "$eq": "@{user.today}"
+                          }
+                        },
                         "select": {
                           "method": "method",
                           "trip_count": "trip_count",
@@ -1590,6 +1600,11 @@
                       },
                       "totals": {
                         "collection": "trips",
+                        "filter": {
+                          "trip_date": {
+                            "$eq": "@{user.today}"
+                          }
+                        },
                         "select": {
                           "method": "method",
                           "trip_count": "trip_count",
@@ -2194,7 +2209,7 @@
                               "label": "@{user.new_route_label}",
                               "use_count": 1,
                               "last_fare": "@{toInteger(user.new_route_fare)}",
-                              "created_at": "@{format_date(now(), 'MMM dd')}"
+                              "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                             },
                             "output": {
                               "id": "user.trip_route_id",

@@ -15,6 +15,7 @@ import {
   wrapContent,
 } from '@divkitframework/jsonbuilder'
 import { jsonList } from '../../../core/kit/custom.ts'
+import { DATE_TIME_LABEL_FORMAT, dateAction } from '../../../core/kit/actions.ts'
 import {
   expenseCategoryTotal,
   expensesListQuery,
@@ -92,6 +93,10 @@ export const setVar = (
   }),
 })
 
+/** `user.today` (ISO) is what every "today" query filters on; run it before the reads. */
+export const todayAction = (): ReturnType<typeof dateAction> =>
+  dateAction('now', { format: 'yyyy-MM-dd', out: 'user.today' })
+
 export const earnTodayExpr = '(toInteger(user.cash_today) + toInteger(user.mpesa_today))'
 export const tripCountExpr = '(toInteger(user.cash_count) + toInteger(user.mpesa_count))'
 export const expTotalExpr =
@@ -101,6 +106,12 @@ export const targetHitExpr = `(${earnTodayExpr} >= ${TARGET})`
 export const pctExpr = `(${targetHitExpr} ? 100 : toInteger(${earnTodayExpr} * 100 / ${TARGET}))`
 
 export const kes = (expr: string) => `@{'KES ' + toString(toInteger(${expr}))}`
+
+/** The calendar day a row belongs to, written at insert so a "today" filter is an equality. */
+export const todayExpr = "@{format_date(now(), 'yyyy-MM-dd')}"
+
+/** What a logged trip or expense shows for its timestamp. */
+export const stampExpr = `@{format_date(now(), '${DATE_TIME_LABEL_FORMAT}')}`
 
 /** A `json_list` over `dataVar`; the row card reads `@{item.<field>}`. */
 export function listBlock(dataVar: string, rowCard: any, spacing: number, emptyText: string) {
@@ -234,6 +245,7 @@ export const refreshRouteListsActions = (prefix: string) => [
 ]
 
 export const refreshTripsActions = (prefix: string) => [
+  todayAction(),
   {
     log_id: `${prefix}_trips_list`,
     url: 'local-db://op/db.query',
@@ -261,6 +273,7 @@ export const refreshTripsActions = (prefix: string) => [
 ]
 
 export const refreshExpensesActions = (prefix: string) => [
+  todayAction(),
   {
     log_id: `${prefix}_exp_list`,
     url: 'local-db://op/db.query',

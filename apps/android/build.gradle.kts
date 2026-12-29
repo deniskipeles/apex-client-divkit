@@ -18,8 +18,10 @@ android {
     applicationId = "io.apexkit.client.terminal"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    // The release tag is the version: `v0.1.0-dev.2` ships an APK whose About sheet reads
+    // `0.1.0-dev.2`. A plain base name (`0.1.0`) would need the channel suffix below.
+    versionName = "0.1.0-dev.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -93,7 +95,9 @@ android {
   productFlavors {
     create("dev") {
       dimension = "channel"
-      versionNameSuffix = "-dev"
+      // The name already carries the channel for a `-dev` line; suffixing again would read
+      // `0.1.0-dev.2-dev`.
+      versionNameSuffix = if (versionName!!.contains("-dev")) "" else "-dev"
       buildConfigField("String", "WORKSPACE_MODE", "\"dev\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"\"")
       buildConfigField("String", "GATEWAY_URL", "\"$devGatewayUrl\"")

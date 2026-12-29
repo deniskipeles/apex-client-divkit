@@ -43,6 +43,18 @@ class DivKitVariableBridgeTest {
     }
 
     @Test
+    fun integerVariableAcceptsADoublePushedIntoIt() {
+        // `sum(quantity)` arrives as a Double while the seeded rows carry an Int, so the same row
+        // variable is an integer in one document and a number in the next.
+        val declared = Variable.IntegerVariable("owner_sales_json_3_item_count", 3L)
+        val pushed = Variable.DoubleVariable("owner_sales_json_3_item_count", 5.0)
+
+        applyVariableUpdate(declared, pushed)
+
+        assertEquals(5L, declared.getValue())
+    }
+
+    @Test
     fun sameTypeUpdateReplacesValue() {
         val declared = Variable.StringVariable("cust.shop_name", "APEX Market")
         val pushed = Variable.StringVariable("cust.shop_name", "APEX Market · Register 2")

@@ -2,12 +2,12 @@ import { nav } from '../../core/divkit/nav.ts'
 import type { WorkspaceDefinition, WorkspaceMeta } from '../../core/types.ts'
 import { inventoryCard } from './cards/inventory-card.ts'
 import { posCard } from './cards/pos-card.ts'
-import { salesHistoryCard, salesTotalsActions } from './cards/sales-history-card.ts'
+import { salesHistoryCard, salesLedgerActions, salesTotalsActions } from './cards/sales-history-card.ts'
 import { zReportBottomSheet, zReportTimers, zReportVariableTriggers } from './cards/z-report-sheet.ts'
 import { container } from './cards/shared.ts'
 import { matchParent } from '@divkitframework/jsonbuilder'
 import { inventory, orderLines, orders } from './collections.ts'
-import { inventoryList, inventoryLowCount, inventoryStockValue, salesList } from './queries.ts'
+import { inventoryList, inventoryLowCount, inventoryStockValue } from './queries.ts'
 
 const body = (card: any) => card.card.states[0].div
 
@@ -71,10 +71,7 @@ const seedOps = [
     url: 'local-db://op/db.query',
     payload: { ...inventoryLowCount(), output: { _count: 'owner.inv_low_count' } },
   },
-  {
-    url: 'local-db://op/db.query',
-    payload: { ...salesList(), output: { _json: 'owner.sales_json', _count: 'owner.sales_count' } },
-  },
+  ...salesLedgerActions('seed_sales'),
   stockValueOp,
   ...salesTotalsActions,
 ]
@@ -146,8 +143,10 @@ const hub = {
                   label: 'Sales',
                   icon: 'receipt',
                   // Opening Sales re-reads the ledger and the three settled totals, so a charge
-                  // made on the POS tab is visible in the footer without leaving the screen.
-                  actions: [seedOps[3], ...salesTotalsActions],
+                  // made on the POS tab is visible in the footer without leaving the screen. The
+                  // ledger read is unfiltered, so it resets the method chip rather than leaving a
+                  // stale "M-Pesa" above every receipt.
+                  actions: [...salesLedgerActions('sales_tab_open'), ...salesTotalsActions],
                 },
               ],
               cards: pages as Array<{ id: string; div: any }>,

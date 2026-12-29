@@ -27,6 +27,10 @@
         "type": "string",
         "uid": "expenses_note"
       },
+      "expense_date": {
+        "type": "string",
+        "uid": "expenses_expense_date"
+      },
       "created_at": {
         "type": "string",
         "uid": "expenses_created_at"

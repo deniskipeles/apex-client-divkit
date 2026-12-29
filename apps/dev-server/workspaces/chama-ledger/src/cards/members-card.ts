@@ -19,6 +19,7 @@ import {
   headerBar,
   listBlock,
   refreshAllActionSet,
+  rowDayExpr,
   setVar,
   statusBadge,
 } from './shared.ts'
@@ -36,6 +37,7 @@ const variables = [
   new StringVariable({ name: 'chama.form_mem_name', value: '' }),
   new StringVariable({ name: 'chama.form_mem_phone', value: '' }),
   new StringVariable({ name: 'chama.form_mem_join', value: '' }),
+  new StringVariable({ name: 'chama.form_mem_join_label', value: '' }),
   new StringVariable({ name: 'chama.form_mem_pos', value: '6' }),
   new StringVariable({ name: 'chama.form_mem_status', value: 'active' }),
   new StringVariable({ name: 'chama.form_mem_role', value: 'member' }),
@@ -150,7 +152,7 @@ const memberRowCard = container({
       width: matchParent(),
       content_alignment_vertical: 'center',
       items: [
-        new DivText({ text: expression('Joined @{item.join_date} • Tap for statement'), font_size: 11, text_color: '#64748B', width: weighted(1) }),
+        new DivText({ text: expression(`Joined @{${rowDayExpr('join_date')}} • Tap for statement`), font_size: 11, text_color: '#64748B', width: weighted(1) }),
         container({
           width: { type: 'wrap_content' },
           background: [new DivSolidBackground({ color: '#EFF6FF' })],
@@ -162,6 +164,7 @@ const memberRowCard = container({
             setVar('ed_m_name', 'chama.form_mem_name', expression('@{item.name}')),
             setVar('ed_m_phone', 'chama.form_mem_phone', expression('@{item.phone}')),
             setVar('ed_m_join', 'chama.form_mem_join', expression('@{item.join_date}')),
+            setVar('ed_m_join_lbl', 'chama.form_mem_join_label', expression(`@{${rowDayExpr('join_date')}}`)),
             setVar('ed_m_pos', 'chama.form_mem_pos', expression('@{toString(toInteger(item.rotation_position))}')),
             setVar('ed_m_st', 'chama.form_mem_status', expression('@{item.status}')),
             setVar('ed_m_role', 'chama.form_mem_role', expression('@{item.role}')),
@@ -287,6 +290,7 @@ const memberModalLayer = container({
                       name: '@{chama.form_mem_name}',
                       phone: '@{chama.form_mem_phone}',
                       join_date: "@{chama.form_mem_join != '' ? chama.form_mem_join : format_date(now(), 'yyyy-MM-dd')}",
+                      join_date_label: "@{chama.form_mem_join_label != '' ? chama.form_mem_join_label : format_date(now(), 'dd MMM yyyy')}",
                       status: '@{chama.form_mem_status}',
                       rotation_position: '@{toInteger(chama.form_mem_pos)}',
                       role: '@{chama.form_mem_role}',
@@ -344,6 +348,7 @@ export const membersCard = divCard({}, {
                     setVar('new_m_name', 'chama.form_mem_name', ''),
                     setVar('new_m_phone', 'chama.form_mem_phone', ''),
                     setVar('new_m_join', 'chama.form_mem_join', ''),
+                    setVar('new_m_join_lbl', 'chama.form_mem_join_label', ''),
                     setVar('new_m_pos', 'chama.form_mem_pos', expression('@{toString(toInteger(chama.members_count) + 1)}')),
                     setVar('new_m_st', 'chama.form_mem_status', 'active'),
                     setVar('new_m_role', 'chama.form_mem_role', 'member'),

@@ -231,6 +231,14 @@ object SchemaOps {
     }
 
     /** Writes the declared roll-ups without changing the record's status. */
+
+/** A whole Double as a Long, so a count and a sum of counts share one JSON type. */
+private fun whole(value: Any?): Any? = when {
+    value is Double && !value.isInfinite() && value == value.toLong().toDouble() -> value.toLong()
+    value is Float && !value.isInfinite() && value == value.toLong().toFloat() -> value.toLong()
+    else -> value
+}
+
     fun recompute(engine: ApexKitDatabaseEngine, collection: String, id: String): Map<String, Any?> =
         recompute(engine, collection, id, enforceCommitRules = false)
 
@@ -261,9 +269,14 @@ object SchemaOps {
                 error("Nothing to commit yet — add something first")
             }
             rule.outputs.forEach { (field, expr) ->
-                val value = evaluate(expr, children)
+                // A `sum()` answers a Double even when it is a whole number, so the same field was
+                // an integer in one document (a seeded row) and a number in the next (a computed
+                // one) — and a `json_list` row variable, declared per row index, could not take
+                // the second type. Keep whole counts integral so the stored JSON has one type.
+                val evaluated = evaluate(expr, children)
+                val value = whole(evaluated)
                 values[field] = value
-                values["${field}_display"] = money(value)
+                values["${field}_display"] = money((evaluated as? Number)?.toDouble() ?: 0.0)
             }
         }
         val patch = buildJsonObject { values.forEach { (field, value) -> putAny(field, value) } }

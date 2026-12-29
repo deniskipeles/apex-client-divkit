@@ -617,7 +617,7 @@ const scanModalLayer = container({
                       lines_json: '@{cust.rx_lines_json}',
                       payload_json: '@{cust.rx_payload_json}',
                       checksum: '@{cust.rx_checksum}',
-                      received_at: "@{format_date(now(), 'MMM dd, HH:mm')}",
+                      received_at: "@{format_date(now(), 'dd MMM yyyy HH:mm')}",
                     },
                   },
                 },
