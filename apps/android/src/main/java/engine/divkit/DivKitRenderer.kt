@@ -303,7 +303,32 @@ internal fun applyVariableUpdate(current: Variable, next: Variable) {
         if (!sameValue(current.getValue(), value)) current.setValue(next)
         return
     }
-    current.set(value?.toString() ?: "")
+    // Convert *into the declared type* rather than handing DivKit a string: `set("5.0")` on an
+    // integer variable throws ("Failed to convert value to Long: 5.0"), so a value that arrived as
+    // a number never landed and the variable kept whatever the previous document put there. That
+    // is how a `json_list` row showed another order's `item_count`: `sum(quantity)` is a Double
+    // while the seeded rows carry Ints, so the same row index changed JSON type between renders.
+    when (val converted = convertForType(current, value)) {
+        null -> current.set(value?.toString() ?: "")
+        else -> current.setValueDirectly(converted)
+    }
+}
+
+/** The value in [current]'s own type, or null when only DivKit's own parser can build it. */
+private fun convertForType(current: Variable, value: Any?): Any? = when (current) {
+    is Variable.IntegerVariable -> (value as? Number)?.toLong()
+    is Variable.DoubleVariable -> (value as? Number)?.toDouble()
+    is Variable.BooleanVariable -> value as? Boolean ?: (value as? String)?.toBooleanStrictOrNull()
+    is Variable.StringVariable, is Variable.UrlVariable, is Variable.ColorVariable -> displayText(value)
+    else -> null
+}
+
+/** A whole number reads "5", not "5.0", in a text field. */
+private fun displayText(value: Any?): String = when {
+    value == null -> ""
+    value is Double && value == value.toLong().toDouble() && !value.isInfinite() -> value.toLong().toString()
+    value is Float && value == value.toLong().toFloat() && !value.isInfinite() -> value.toLong().toString()
+    else -> value.toString()
 }
 
 private fun sameValue(a: Any?, b: Any?): Boolean = when {

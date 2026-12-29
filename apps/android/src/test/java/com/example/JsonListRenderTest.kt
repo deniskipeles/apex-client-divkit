@@ -136,4 +136,70 @@ class JsonListRenderTest {
         assertTrue("sales row 2 lost its total to the receipt lines: $rendered", rendered.any { it == "KES 7.20" })
         assertTrue("the receipt lines did not render: $rendered", rendered.any { it == "KES 2.20" })
     }
+
+    /**
+     * A list that shrinks must not keep the previous document's cells.
+     *
+     * The Sales ledger reloads `owner.sales_json` when the payment chip changes, so the same row
+     * index holds a different order afterwards. `item_count` came from the previous document at
+     * that index — RCP-10 read "3 items" under the M-Pesa chip and "5 items" in All, after a cold
+     * restart, while the record itself held 5 (the engine answers 5 from both queries).
+     */
+    @Test
+    fun aFilteredListDoesNotKeepTheUnfilteredDocumentsCells() {
+        val card = WorkspaceRepository.loadAll(filesDir = null).bundles
+            .first { it.id == "owner_pos" }
+            .cards.first { it.name == "owner_sales" }
+
+        // `5.0` is what the engine's `sum(quantity)` roll-up yields for a real sale, and `5` is
+        // what the seeded rows carry: the same field arrives as a different JSON type.
+        fun row(id: Int, receipt: String, items: String, method: String) =
+            """{"id":"$id","receipt_no":"$receipt","item_count":$items,"payment_method":"$method",""" +
+                """"created_at":"Today, 1:32 PM","total_display":"12.40","status":"paid"}"""
+
+        val all = listOf(
+            row(9, "#RCP-1004", "1", "Cash"),
+            row(8, "#RCP-1003", "7", "M-Pesa"),
+            row(7, "#RCP-1002", "2", "Card"),
+            row(6, "#RCP-1001", "3", "M-Pesa"),
+            row(11, "#RCP-16", "2", "M-Pesa"),
+            row(10, "#RCP-10", "5", "M-Pesa"),
+        ).joinToString(",", "[", "]")
+        val mpesa = listOf(
+            row(8, "#RCP-1003", "7", "M-Pesa"),
+            row(6, "#RCP-1001", "3", "M-Pesa"),
+            row(11, "#RCP-16", "2", "M-Pesa"),
+            row(10, "#RCP-10", "5.0", "M-Pesa"),
+        ).joinToString(",", "[", "]")
+
+        EngineStateBridge.pushBatch(
+            mapOf(
+                "owner.sales_json" to DivVariableValue.Str(all),
+                "owner.sales_count" to DivVariableValue.IntVal(6),
+            ),
+        )
+        val renderer = render(card.body.toString())
+        assertTrue(
+            "the unfiltered ledger did not render RCP-10: ${texts(renderer.view)}",
+            texts(renderer.view).any { it.startsWith("5 items • M-Pesa") },
+        )
+
+        EngineStateBridge.pushBatch(
+            mapOf(
+                "owner.sales_json" to DivVariableValue.Str(mpesa),
+                "owner.sales_count" to DivVariableValue.IntVal(4),
+            ),
+        )
+        idle()
+
+        val rendered = texts(renderer.view)
+        assertTrue(
+            "the filtered ledger lost RCP-10: $rendered",
+            rendered.any { it.contains("#RCP-10") },
+        )
+        assertTrue(
+            "RCP-10 kept the unfiltered document's item_count: $rendered",
+            rendered.any { it.startsWith("5 items • M-Pesa") },
+        )
+    }
 }

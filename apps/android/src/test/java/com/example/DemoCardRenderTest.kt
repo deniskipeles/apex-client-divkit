@@ -130,7 +130,13 @@ class DemoCardRenderTest {
         fun walk(node: JsonElement) {
             if (node is JsonObject) {
                 val items = (node["items"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
-                if (items.any { it["custom_type"]?.jsonPrimitive?.contentOrNull == "button" }) panel = node
+                // The catalog panel is the container whose rows are buttons *and* long enough to
+                // be the catalog: the hub also carries a short quick-actions row of buttons.
+                if (items.size > 2 &&
+                    items.any { it["custom_type"]?.jsonPrimitive?.contentOrNull == "button" }
+                ) {
+                    panel = node
+                }
                 node.values.forEach(::walk)
             } else if (node is JsonArray) {
                 node.forEach(::walk)
