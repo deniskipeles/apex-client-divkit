@@ -425,6 +425,14 @@ in the repository.
   `WorkspaceCatalogue.kt` in `buildSrc` is the one parser both tasks use.
 - Tasks are channel-qualified: `testDevDebugUnitTest`, `assembleDevDebug`, `assembleProdDebug`
   (there is no `testDebugUnitTest`/`assembleDebug` any more).
+- **The version name comes from a local, not from `versionName`.** Inside a `productFlavors`
+  block `versionName` is still null (it is populated later), so
+  `versionNameSuffix = if (versionName!!.contains("-dev")) …` fails the whole build with
+  `java.lang.NullPointerException` before a task runs — that is how the `v0.1.0-dev.2` release job
+  died at `build.gradle.kts:100`. `apexVersionName` is a file-level `val` read by both
+  `defaultConfig.versionName` and the flavor suffix. `:processDevDebugMainManifest` /
+  `:processProdReleaseMainManifest` are the cheap way to see the merged `versionName` without
+  packaging an APK.
 - Dev authoring lives in the launcher's `top_bar_dev_tools_button` dialog
   (`ui/DevWorkspaceTools.kt` + `engine/workspace/DevWorkspaceImport`). Imports materialise the
   workspace under `filesDir/workspaces/<id>`, shadow the packaged copy (`DemoCardRepository`
