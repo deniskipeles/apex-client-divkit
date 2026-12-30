@@ -228,648 +228,1067 @@
                     },
                     "items": [
                       {
-                        "type": "container",
+                        "type": "gallery",
+                        "height": {
+                          "type": "wrap_content"
+                        },
                         "items": [
                           {
-                            "type": "text",
-                            "font_size": 11,
-                            "font_weight": "bold",
-                            "text": "Cycle 1",
-                            "text_alignment_horizontal": "center",
-                            "text_color": "#64748B",
-                            "width": {
-                              "type": "match_parent",
-                              "weight": 1
-                            }
-                          },
-                          {
                             "type": "container",
+                            "items": [
+                              {
+                                "type": "container",
+                                "items": [
+                                  {
+                                    "type": "text",
+                                    "font_size": 10,
+                                    "font_weight": "bold",
+                                    "letter_spacing": 1,
+                                    "text": "MEMBER",
+                                    "text_color": "#94A3B8",
+                                    "width": {
+                                      "type": "fixed",
+                                      "value": 92
+                                    }
+                                  },
+                                  {
+                                    "type": "container",
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 10,
+                                        "font_weight": "bold",
+                                        "max_lines": 2,
+                                        "text": "@{chama.gc1_label}",
+                                        "text_alignment_horizontal": "center",
+                                        "text_color": "#64748B"
+                                      }
+                                    ],
+                                    "visibility": "@{chama.gc1_id != '' ? 'visible' : 'gone'}",
+                                    "width": {
+                                      "type": "fixed",
+                                      "value": 78
+                                    },
+                                    "margins": {
+                                      "left": 6
+                                    }
+                                  },
+                                  {
+                                    "type": "container",
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 10,
+                                        "font_weight": "bold",
+                                        "max_lines": 2,
+                                        "text": "@{chama.gc2_label}",
+                                        "text_alignment_horizontal": "center",
+                                        "text_color": "#64748B"
+                                      }
+                                    ],
+                                    "visibility": "@{chama.gc2_id != '' ? 'visible' : 'gone'}",
+                                    "width": {
+                                      "type": "fixed",
+                                      "value": 78
+                                    },
+                                    "margins": {
+                                      "left": 6
+                                    }
+                                  },
+                                  {
+                                    "type": "container",
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 10,
+                                        "font_weight": "bold",
+                                        "max_lines": 2,
+                                        "text": "@{chama.gc3_label}",
+                                        "text_alignment_horizontal": "center",
+                                        "text_color": "#64748B"
+                                      }
+                                    ],
+                                    "visibility": "@{chama.gc3_id != '' ? 'visible' : 'gone'}",
+                                    "width": {
+                                      "type": "fixed",
+                                      "value": 78
+                                    },
+                                    "margins": {
+                                      "left": 6
+                                    }
+                                  },
+                                  {
+                                    "type": "container",
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 10,
+                                        "font_weight": "bold",
+                                        "max_lines": 2,
+                                        "text": "@{chama.gc4_label}",
+                                        "text_alignment_horizontal": "center",
+                                        "text_color": "#64748B"
+                                      }
+                                    ],
+                                    "visibility": "@{chama.gc4_id != '' ? 'visible' : 'gone'}",
+                                    "width": {
+                                      "type": "fixed",
+                                      "value": 78
+                                    },
+                                    "margins": {
+                                      "left": 6
+                                    }
+                                  },
+                                  {
+                                    "type": "container",
+                                    "items": [
+                                      {
+                                        "type": "text",
+                                        "font_size": 10,
+                                        "font_weight": "bold",
+                                        "max_lines": 2,
+                                        "text": "@{chama.gc5_label}",
+                                        "text_alignment_horizontal": "center",
+                                        "text_color": "#64748B"
+                                      }
+                                    ],
+                                    "visibility": "@{chama.gc5_id != '' ? 'visible' : 'gone'}",
+                                    "width": {
+                                      "type": "fixed",
+                                      "value": 78
+                                    },
+                                    "margins": {
+                                      "left": 6
+                                    }
+                                  }
+                                ],
+                                "orientation": "horizontal",
+                                "paddings": {
+                                  "left": 12,
+                                  "right": 12,
+                                  "bottom": 8
+                                },
+                                "width": {
+                                  "type": "match_parent"
+                                }
+                              },
+                              {
+                                "type": "custom",
+                                "custom_type": "json_list",
+                                "custom_props": {
+                                  "data_var": "chama.members_json",
+                                  "empty_text": "No members registered",
+                                  "row_card": {
+                                    "type": "container",
+                                    "background": [
+                                      {
+                                        "type": "solid",
+                                        "color": "#FFFFFF"
+                                      }
+                                    ],
+                                    "border": {
+                                      "corner_radius": 14,
+                                      "stroke": {
+                                        "color": "#E2E8F0",
+                                        "width": 1
+                                      },
+                                      "border": {
+                                        "corner_radius": 14
+                                      }
+                                    },
+                                    "content_alignment_vertical": "center",
+                                    "items": [
+                                      {
+                                        "type": "container",
+                                        "items": [
+                                          {
+                                            "type": "text",
+                                            "font_size": 13,
+                                            "font_weight": "bold",
+                                            "max_lines": 1,
+                                            "text": "@{item.name}",
+                                            "text_color": "#0F172A"
+                                          },
+                                          {
+                                            "type": "text",
+                                            "font_size": 11,
+                                            "text": "@{item.member_no}",
+                                            "text_color": "#64748B"
+                                          }
+                                        ],
+                                        "orientation": "vertical",
+                                        "width": {
+                                          "type": "fixed",
+                                          "value": 92
+                                        }
+                                      },
+                                      {
+                                        "type": "container",
+                                        "actions": [
+                                          {
+                                            "log_id": "c_mid_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.id}"
+                                              },
+                                              "variable_name": "chama.contrib_member_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_mname_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.name}"
+                                              },
+                                              "variable_name": "chama.contrib_member_name"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_cid_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc1_id}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_clbl_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc1_label}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_amt_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{toString(toInteger(chama.contribution_amount))}"
+                                              },
+                                              "variable_name": "chama.contrib_amount"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dt_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                              },
+                                              "variable_name": "chama.contrib_date"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dtl_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_date_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_ref_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_ref"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_notes_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_notes"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_photo_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_photo"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_open_1",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "open"
+                                              },
+                                              "variable_name": "chama.show_contrib_modal"
+                                            }
+                                          }
+                                        ],
+                                        "background": [
+                                          {
+                                            "type": "solid",
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc1_id + ':' + item.id + '\"') ? '#DCFCE7' : (chama.gc1_status == 'pending' ? '#FEF3C7' : '#FEE2E2')}"
+                                          }
+                                        ],
+                                        "border": {
+                                          "corner_radius": 8,
+                                          "stroke": {
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc1_id + ':' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
+                                            "width": 1
+                                          },
+                                          "border": {
+                                            "corner_radius": 8
+                                          }
+                                        },
+                                        "content_alignment_horizontal": "center",
+                                        "content_alignment_vertical": "center",
+                                        "height": {
+                                          "type": "fixed",
+                                          "value": 38
+                                        },
+                                        "items": [
+                                          {
+                                            "type": "text",
+                                            "font_size": 11,
+                                            "font_weight": "bold",
+                                            "text": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc1_id + ':' + item.id + '\"') ? 'PAID' : (chama.gc1_status == 'pending' ? 'PENDING' : 'LATE')}",
+                                            "text_alignment_horizontal": "center",
+                                            "text_color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc1_id + ':' + item.id + '\"') ? '#15803D' : (chama.gc1_status == 'pending' ? '#B45309' : '#DC2626')}"
+                                          }
+                                        ],
+                                        "visibility": "@{chama.gc1_id != '' ? 'visible' : 'gone'}",
+                                        "width": {
+                                          "type": "fixed",
+                                          "value": 78
+                                        },
+                                        "margins": {
+                                          "left": 6
+                                        }
+                                      },
+                                      {
+                                        "type": "container",
+                                        "actions": [
+                                          {
+                                            "log_id": "c_mid_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.id}"
+                                              },
+                                              "variable_name": "chama.contrib_member_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_mname_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.name}"
+                                              },
+                                              "variable_name": "chama.contrib_member_name"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_cid_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc2_id}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_clbl_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc2_label}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_amt_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{toString(toInteger(chama.contribution_amount))}"
+                                              },
+                                              "variable_name": "chama.contrib_amount"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dt_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                              },
+                                              "variable_name": "chama.contrib_date"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dtl_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_date_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_ref_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_ref"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_notes_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_notes"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_photo_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_photo"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_open_2",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "open"
+                                              },
+                                              "variable_name": "chama.show_contrib_modal"
+                                            }
+                                          }
+                                        ],
+                                        "background": [
+                                          {
+                                            "type": "solid",
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc2_id + ':' + item.id + '\"') ? '#DCFCE7' : (chama.gc2_status == 'pending' ? '#FEF3C7' : '#FEE2E2')}"
+                                          }
+                                        ],
+                                        "border": {
+                                          "corner_radius": 8,
+                                          "stroke": {
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc2_id + ':' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
+                                            "width": 1
+                                          },
+                                          "border": {
+                                            "corner_radius": 8
+                                          }
+                                        },
+                                        "content_alignment_horizontal": "center",
+                                        "content_alignment_vertical": "center",
+                                        "height": {
+                                          "type": "fixed",
+                                          "value": 38
+                                        },
+                                        "items": [
+                                          {
+                                            "type": "text",
+                                            "font_size": 11,
+                                            "font_weight": "bold",
+                                            "text": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc2_id + ':' + item.id + '\"') ? 'PAID' : (chama.gc2_status == 'pending' ? 'PENDING' : 'LATE')}",
+                                            "text_alignment_horizontal": "center",
+                                            "text_color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc2_id + ':' + item.id + '\"') ? '#15803D' : (chama.gc2_status == 'pending' ? '#B45309' : '#DC2626')}"
+                                          }
+                                        ],
+                                        "visibility": "@{chama.gc2_id != '' ? 'visible' : 'gone'}",
+                                        "width": {
+                                          "type": "fixed",
+                                          "value": 78
+                                        },
+                                        "margins": {
+                                          "left": 6
+                                        }
+                                      },
+                                      {
+                                        "type": "container",
+                                        "actions": [
+                                          {
+                                            "log_id": "c_mid_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.id}"
+                                              },
+                                              "variable_name": "chama.contrib_member_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_mname_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.name}"
+                                              },
+                                              "variable_name": "chama.contrib_member_name"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_cid_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc3_id}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_clbl_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc3_label}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_amt_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{toString(toInteger(chama.contribution_amount))}"
+                                              },
+                                              "variable_name": "chama.contrib_amount"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dt_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                              },
+                                              "variable_name": "chama.contrib_date"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dtl_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_date_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_ref_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_ref"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_notes_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_notes"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_photo_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_photo"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_open_3",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "open"
+                                              },
+                                              "variable_name": "chama.show_contrib_modal"
+                                            }
+                                          }
+                                        ],
+                                        "background": [
+                                          {
+                                            "type": "solid",
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc3_id + ':' + item.id + '\"') ? '#DCFCE7' : (chama.gc3_status == 'pending' ? '#FEF3C7' : '#FEE2E2')}"
+                                          }
+                                        ],
+                                        "border": {
+                                          "corner_radius": 8,
+                                          "stroke": {
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc3_id + ':' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
+                                            "width": 1
+                                          },
+                                          "border": {
+                                            "corner_radius": 8
+                                          }
+                                        },
+                                        "content_alignment_horizontal": "center",
+                                        "content_alignment_vertical": "center",
+                                        "height": {
+                                          "type": "fixed",
+                                          "value": 38
+                                        },
+                                        "items": [
+                                          {
+                                            "type": "text",
+                                            "font_size": 11,
+                                            "font_weight": "bold",
+                                            "text": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc3_id + ':' + item.id + '\"') ? 'PAID' : (chama.gc3_status == 'pending' ? 'PENDING' : 'LATE')}",
+                                            "text_alignment_horizontal": "center",
+                                            "text_color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc3_id + ':' + item.id + '\"') ? '#15803D' : (chama.gc3_status == 'pending' ? '#B45309' : '#DC2626')}"
+                                          }
+                                        ],
+                                        "visibility": "@{chama.gc3_id != '' ? 'visible' : 'gone'}",
+                                        "width": {
+                                          "type": "fixed",
+                                          "value": 78
+                                        },
+                                        "margins": {
+                                          "left": 6
+                                        }
+                                      },
+                                      {
+                                        "type": "container",
+                                        "actions": [
+                                          {
+                                            "log_id": "c_mid_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.id}"
+                                              },
+                                              "variable_name": "chama.contrib_member_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_mname_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.name}"
+                                              },
+                                              "variable_name": "chama.contrib_member_name"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_cid_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc4_id}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_clbl_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc4_label}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_amt_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{toString(toInteger(chama.contribution_amount))}"
+                                              },
+                                              "variable_name": "chama.contrib_amount"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dt_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                              },
+                                              "variable_name": "chama.contrib_date"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dtl_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_date_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_ref_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_ref"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_notes_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_notes"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_photo_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_photo"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_open_4",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "open"
+                                              },
+                                              "variable_name": "chama.show_contrib_modal"
+                                            }
+                                          }
+                                        ],
+                                        "background": [
+                                          {
+                                            "type": "solid",
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc4_id + ':' + item.id + '\"') ? '#DCFCE7' : (chama.gc4_status == 'pending' ? '#FEF3C7' : '#FEE2E2')}"
+                                          }
+                                        ],
+                                        "border": {
+                                          "corner_radius": 8,
+                                          "stroke": {
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc4_id + ':' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
+                                            "width": 1
+                                          },
+                                          "border": {
+                                            "corner_radius": 8
+                                          }
+                                        },
+                                        "content_alignment_horizontal": "center",
+                                        "content_alignment_vertical": "center",
+                                        "height": {
+                                          "type": "fixed",
+                                          "value": 38
+                                        },
+                                        "items": [
+                                          {
+                                            "type": "text",
+                                            "font_size": 11,
+                                            "font_weight": "bold",
+                                            "text": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc4_id + ':' + item.id + '\"') ? 'PAID' : (chama.gc4_status == 'pending' ? 'PENDING' : 'LATE')}",
+                                            "text_alignment_horizontal": "center",
+                                            "text_color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc4_id + ':' + item.id + '\"') ? '#15803D' : (chama.gc4_status == 'pending' ? '#B45309' : '#DC2626')}"
+                                          }
+                                        ],
+                                        "visibility": "@{chama.gc4_id != '' ? 'visible' : 'gone'}",
+                                        "width": {
+                                          "type": "fixed",
+                                          "value": 78
+                                        },
+                                        "margins": {
+                                          "left": 6
+                                        }
+                                      },
+                                      {
+                                        "type": "container",
+                                        "actions": [
+                                          {
+                                            "log_id": "c_mid_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.id}"
+                                              },
+                                              "variable_name": "chama.contrib_member_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_mname_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.name}"
+                                              },
+                                              "variable_name": "chama.contrib_member_name"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_cid_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc5_id}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_id"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_clbl_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{chama.gc5_label}"
+                                              },
+                                              "variable_name": "chama.contrib_cycle_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_amt_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{toString(toInteger(chama.contribution_amount))}"
+                                              },
+                                              "variable_name": "chama.contrib_amount"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dt_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{format_date(now(), 'yyyy-MM-dd')}"
+                                              },
+                                              "variable_name": "chama.contrib_date"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_dtl_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_date_label"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_ref_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_ref"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_notes_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_notes"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_photo_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": ""
+                                              },
+                                              "variable_name": "chama.contrib_photo"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "c_open_5",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "open"
+                                              },
+                                              "variable_name": "chama.show_contrib_modal"
+                                            }
+                                          }
+                                        ],
+                                        "background": [
+                                          {
+                                            "type": "solid",
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc5_id + ':' + item.id + '\"') ? '#DCFCE7' : (chama.gc5_status == 'pending' ? '#FEF3C7' : '#FEE2E2')}"
+                                          }
+                                        ],
+                                        "border": {
+                                          "corner_radius": 8,
+                                          "stroke": {
+                                            "color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc5_id + ':' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
+                                            "width": 1
+                                          },
+                                          "border": {
+                                            "corner_radius": 8
+                                          }
+                                        },
+                                        "content_alignment_horizontal": "center",
+                                        "content_alignment_vertical": "center",
+                                        "height": {
+                                          "type": "fixed",
+                                          "value": 38
+                                        },
+                                        "items": [
+                                          {
+                                            "type": "text",
+                                            "font_size": 11,
+                                            "font_weight": "bold",
+                                            "text": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc5_id + ':' + item.id + '\"') ? 'PAID' : (chama.gc5_status == 'pending' ? 'PENDING' : 'LATE')}",
+                                            "text_alignment_horizontal": "center",
+                                            "text_color": "@{contains(chama.grid_paid_json, '\"cycle_member\":\"' + chama.gc5_id + ':' + item.id + '\"') ? '#15803D' : (chama.gc5_status == 'pending' ? '#B45309' : '#DC2626')}"
+                                          }
+                                        ],
+                                        "visibility": "@{chama.gc5_id != '' ? 'visible' : 'gone'}",
+                                        "width": {
+                                          "type": "fixed",
+                                          "value": 78
+                                        },
+                                        "margins": {
+                                          "left": 6
+                                        }
+                                      }
+                                    ],
+                                    "orientation": "horizontal",
+                                    "paddings": {
+                                      "top": 10,
+                                      "bottom": 10,
+                                      "left": 12,
+                                      "right": 12
+                                    },
+                                    "width": {
+                                      "type": "match_parent"
+                                    }
+                                  },
+                                  "item_spacing": 10
+                                }
+                              }
+                            ],
+                            "orientation": "vertical",
                             "width": {
                               "type": "fixed",
-                              "value": 6
-                            }
-                          },
-                          {
-                            "type": "text",
-                            "font_size": 11,
-                            "font_weight": "bold",
-                            "text": "Cycle 2",
-                            "text_alignment_horizontal": "center",
-                            "text_color": "#64748B",
-                            "width": {
-                              "type": "match_parent",
-                              "weight": 1
-                            }
-                          },
-                          {
-                            "type": "container",
-                            "width": {
-                              "type": "fixed",
-                              "value": 6
-                            }
-                          },
-                          {
-                            "type": "text",
-                            "font_size": 11,
-                            "font_weight": "bold",
-                            "text": "Cycle 3",
-                            "text_alignment_horizontal": "center",
-                            "text_color": "#64748B",
-                            "width": {
-                              "type": "match_parent",
-                              "weight": 1
+                              "value": 536
                             }
                           }
                         ],
                         "orientation": "horizontal",
-                        "paddings": {
-                          "left": 12,
-                          "right": 12,
-                          "bottom": 8
-                        },
                         "width": {
                           "type": "match_parent"
                         }
                       },
                       {
-                        "type": "custom",
-                        "custom_type": "json_list",
-                        "custom_props": {
-                          "data_var": "chama.members_json",
-                          "empty_text": "No members registered",
-                          "row_card": {
-                            "type": "container",
-                            "background": [
-                              {
-                                "type": "solid",
-                                "color": "#FFFFFF"
-                              }
-                            ],
-                            "border": {
-                              "corner_radius": 14,
-                              "stroke": {
-                                "color": "#E2E8F0",
-                                "width": 1
-                              },
-                              "border": {
-                                "corner_radius": 14
-                              }
-                            },
-                            "items": [
-                              {
-                                "type": "container",
-                                "content_alignment_vertical": "center",
-                                "items": [
-                                  {
-                                    "type": "text",
-                                    "font_size": 13,
-                                    "font_weight": "bold",
-                                    "max_lines": 1,
-                                    "text": "@{item.name}",
-                                    "text_color": "#0F172A",
-                                    "width": {
-                                      "type": "match_parent",
-                                      "weight": 1
-                                    }
-                                  },
-                                  {
-                                    "type": "text",
-                                    "font_size": 11,
-                                    "text": "@{item.member_no}",
-                                    "text_color": "#64748B"
-                                  }
-                                ],
-                                "margins": {
-                                  "bottom": 8
-                                },
-                                "orientation": "horizontal",
-                                "width": {
-                                  "type": "match_parent"
-                                }
-                              },
-                              {
-                                "type": "container",
-                                "items": [
-                                  {
-                                    "type": "container",
-                                    "actions": [
-                                      {
-                                        "log_id": "c_mid_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{item.id}"
-                                          },
-                                          "variable_name": "chama.contrib_member_id"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_mname_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{item.name}"
-                                          },
-                                          "variable_name": "chama.contrib_member_name"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_cid_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "cyc_1"
-                                          },
-                                          "variable_name": "chama.contrib_cycle_id"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_clbl_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "Cycle 1 · Oct 2026"
-                                          },
-                                          "variable_name": "chama.contrib_cycle_label"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_amt_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{toString(toInteger(chama.contribution_amount))}"
-                                          },
-                                          "variable_name": "chama.contrib_amount"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_dt_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{format_date(now(), 'yyyy-MM-dd')}"
-                                          },
-                                          "variable_name": "chama.contrib_date"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_dtl_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_date_label"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_ref_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_ref"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_notes_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_notes"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_photo_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_photo"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_open_cyc_1",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "open"
-                                          },
-                                          "variable_name": "chama.show_contrib_modal"
-                                        }
-                                      }
-                                    ],
-                                    "background": [
-                                      {
-                                        "type": "solid",
-                                        "color": "@{contains(chama.c1_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#DCFCE7' : '#FEE2E2'}"
-                                      }
-                                    ],
-                                    "border": {
-                                      "corner_radius": 8,
-                                      "stroke": {
-                                        "color": "@{contains(chama.c1_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
-                                        "width": 1
-                                      },
-                                      "border": {
-                                        "corner_radius": 8
-                                      }
-                                    },
-                                    "content_alignment_horizontal": "center",
-                                    "content_alignment_vertical": "center",
-                                    "height": {
-                                      "type": "fixed",
-                                      "value": 38
-                                    },
-                                    "items": [
-                                      {
-                                        "type": "text",
-                                        "font_size": 11,
-                                        "font_weight": "bold",
-                                        "text": "@{contains(chama.c1_paid_json, '\"member_id\":\"' + item.id + '\"') ? 'PAID' : 'LATE'}",
-                                        "text_alignment_horizontal": "center",
-                                        "text_color": "@{contains(chama.c1_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#15803D' : '#DC2626'}"
-                                      }
-                                    ],
-                                    "width": {
-                                      "type": "match_parent",
-                                      "weight": 1
-                                    }
-                                  },
-                                  {
-                                    "type": "container",
-                                    "width": {
-                                      "type": "fixed",
-                                      "value": 6
-                                    }
-                                  },
-                                  {
-                                    "type": "container",
-                                    "actions": [
-                                      {
-                                        "log_id": "c_mid_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{item.id}"
-                                          },
-                                          "variable_name": "chama.contrib_member_id"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_mname_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{item.name}"
-                                          },
-                                          "variable_name": "chama.contrib_member_name"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_cid_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "cyc_2"
-                                          },
-                                          "variable_name": "chama.contrib_cycle_id"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_clbl_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "Cycle 2 · Nov 2026"
-                                          },
-                                          "variable_name": "chama.contrib_cycle_label"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_amt_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{toString(toInteger(chama.contribution_amount))}"
-                                          },
-                                          "variable_name": "chama.contrib_amount"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_dt_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{format_date(now(), 'yyyy-MM-dd')}"
-                                          },
-                                          "variable_name": "chama.contrib_date"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_dtl_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_date_label"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_ref_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_ref"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_notes_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_notes"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_photo_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_photo"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_open_cyc_2",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "open"
-                                          },
-                                          "variable_name": "chama.show_contrib_modal"
-                                        }
-                                      }
-                                    ],
-                                    "background": [
-                                      {
-                                        "type": "solid",
-                                        "color": "@{contains(chama.c2_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#DCFCE7' : '#FEE2E2'}"
-                                      }
-                                    ],
-                                    "border": {
-                                      "corner_radius": 8,
-                                      "stroke": {
-                                        "color": "@{contains(chama.c2_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
-                                        "width": 1
-                                      },
-                                      "border": {
-                                        "corner_radius": 8
-                                      }
-                                    },
-                                    "content_alignment_horizontal": "center",
-                                    "content_alignment_vertical": "center",
-                                    "height": {
-                                      "type": "fixed",
-                                      "value": 38
-                                    },
-                                    "items": [
-                                      {
-                                        "type": "text",
-                                        "font_size": 11,
-                                        "font_weight": "bold",
-                                        "text": "@{contains(chama.c2_paid_json, '\"member_id\":\"' + item.id + '\"') ? 'PAID' : 'LATE'}",
-                                        "text_alignment_horizontal": "center",
-                                        "text_color": "@{contains(chama.c2_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#15803D' : '#DC2626'}"
-                                      }
-                                    ],
-                                    "width": {
-                                      "type": "match_parent",
-                                      "weight": 1
-                                    }
-                                  },
-                                  {
-                                    "type": "container",
-                                    "width": {
-                                      "type": "fixed",
-                                      "value": 6
-                                    }
-                                  },
-                                  {
-                                    "type": "container",
-                                    "actions": [
-                                      {
-                                        "log_id": "c_mid_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{item.id}"
-                                          },
-                                          "variable_name": "chama.contrib_member_id"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_mname_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{item.name}"
-                                          },
-                                          "variable_name": "chama.contrib_member_name"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_cid_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "cyc_3"
-                                          },
-                                          "variable_name": "chama.contrib_cycle_id"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_clbl_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "Cycle 3 · Dec 2026"
-                                          },
-                                          "variable_name": "chama.contrib_cycle_label"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_amt_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{toString(toInteger(chama.contribution_amount))}"
-                                          },
-                                          "variable_name": "chama.contrib_amount"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_dt_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "@{format_date(now(), 'yyyy-MM-dd')}"
-                                          },
-                                          "variable_name": "chama.contrib_date"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_dtl_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_date_label"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_ref_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_ref"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_notes_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_notes"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_photo_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": ""
-                                          },
-                                          "variable_name": "chama.contrib_photo"
-                                        }
-                                      },
-                                      {
-                                        "log_id": "c_open_cyc_3",
-                                        "typed": {
-                                          "type": "set_variable",
-                                          "value": {
-                                            "type": "string",
-                                            "value": "open"
-                                          },
-                                          "variable_name": "chama.show_contrib_modal"
-                                        }
-                                      }
-                                    ],
-                                    "background": [
-                                      {
-                                        "type": "solid",
-                                        "color": "@{contains(chama.c3_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#DCFCE7' : '#FEF3C7'}"
-                                      }
-                                    ],
-                                    "border": {
-                                      "corner_radius": 8,
-                                      "stroke": {
-                                        "color": "@{contains(chama.c3_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#86EFAC' : '#E2E8F0'}",
-                                        "width": 1
-                                      },
-                                      "border": {
-                                        "corner_radius": 8
-                                      }
-                                    },
-                                    "content_alignment_horizontal": "center",
-                                    "content_alignment_vertical": "center",
-                                    "height": {
-                                      "type": "fixed",
-                                      "value": 38
-                                    },
-                                    "items": [
-                                      {
-                                        "type": "text",
-                                        "font_size": 11,
-                                        "font_weight": "bold",
-                                        "text": "@{contains(chama.c3_paid_json, '\"member_id\":\"' + item.id + '\"') ? 'PAID' : 'PENDING'}",
-                                        "text_alignment_horizontal": "center",
-                                        "text_color": "@{contains(chama.c3_paid_json, '\"member_id\":\"' + item.id + '\"') ? '#15803D' : '#B45309'}"
-                                      }
-                                    ],
-                                    "width": {
-                                      "type": "match_parent",
-                                      "weight": 1
-                                    }
-                                  }
-                                ],
-                                "orientation": "horizontal",
-                                "width": {
-                                  "type": "match_parent"
-                                }
-                              }
-                            ],
-                            "orientation": "vertical",
-                            "paddings": {
-                              "top": 10,
-                              "bottom": 10,
-                              "left": 12,
-                              "right": 12
-                            },
-                            "width": {
-                              "type": "match_parent"
-                            }
-                          },
-                          "item_spacing": 10
-                        }
+                        "type": "text",
+                        "font_size": 11,
+                        "margins": {
+                          "top": 8
+                        },
+                        "text": "Swipe sideways for earlier cycles — the newest is first",
+                        "text_color": "#64748B",
+                        "visibility": "@{chama.cycles_count > 5 ? 'visible' : 'gone'}"
                       }
                     ],
                     "orientation": "vertical",
@@ -1381,7 +1800,7 @@
                                               "collection": "transactions",
                                               "select": {
                                                 "direction": "direction",
-                                                "amount": "amount"
+                                                "total": "total"
                                               },
                                               "groupBy": [
                                                 {
@@ -1418,8 +1837,8 @@
                                               },
                                               "select": {
                                                 "cycle_id": "cycle_id",
-                                                "amount": "amount",
-                                                "id": "id"
+                                                "total": "total",
+                                                "cnt": "cnt"
                                               },
                                               "groupBy": [
                                                 {
@@ -1440,8 +1859,7 @@
                                               "collection": "loans",
                                               "select": {
                                                 "direction": "direction",
-                                                "principal": "principal",
-                                                "interest_charged": "interest_charged"
+                                                "total_due": "total_due"
                                               },
                                               "groupBy": [
                                                 {
@@ -1469,7 +1887,7 @@
                                               },
                                               "select": {
                                                 "direction": "direction",
-                                                "amount": "amount"
+                                                "total": "total"
                                               },
                                               "groupBy": [
                                                 {
@@ -1487,7 +1905,7 @@
                                               "collection": "members",
                                               "select": {
                                                 "status": "status",
-                                                "id": "id"
+                                                "cnt": "cnt"
                                               },
                                               "groupBy": [
                                                 {
@@ -1505,7 +1923,7 @@
                                               "collection": "loans",
                                               "select": {
                                                 "status": "status",
-                                                "id": "id"
+                                                "cnt": "cnt"
                                               },
                                               "groupBy": [
                                                 {
@@ -1523,7 +1941,7 @@
                                               "collection": "cycles",
                                               "select": {
                                                 "status": "status",
-                                                "id": "id"
+                                                "cnt": "cnt"
                                               },
                                               "groupBy": [
                                                 {
@@ -1852,6 +2270,7 @@
                                             "recipient_member_id": "recipient_member_id",
                                             "recipient_name": "recipient_name",
                                             "due_date": "due_date",
+                                            "due_date_label": "due_date_label",
                                             "expected_amount": "expected_amount",
                                             "status": "status",
                                             "payout_transaction_id": "payout_transaction_id",
@@ -1859,7 +2278,7 @@
                                           },
                                           "orderBy": [
                                             {
-                                              "cycle_no": "asc"
+                                              "cycle_no": "desc"
                                             }
                                           ],
                                           "limit": 50,
@@ -1941,75 +2360,192 @@
                                         }
                                       },
                                       {
-                                        "log_id": "cyc_locked_c1_paid",
+                                        "log_id": "cyc_locked_grid_c1_clear",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.gc1_id"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c1",
                                         "url": "local-db://op/db.query",
                                         "payload": {
-                                          "collection": "transactions",
-                                          "filter": {
-                                            "$and": [
-                                              {
-                                                "type": {
-                                                  "$eq": "Contribution"
-                                                }
-                                              },
-                                              {
-                                                "status": {
-                                                  "$eq": "posted"
-                                                }
-                                              },
-                                              {
-                                                "cycle_id": {
-                                                  "$eq": "cyc_1"
-                                                }
-                                              }
-                                            ]
-                                          },
+                                          "collection": "cycles",
                                           "select": {
-                                            "member_id": "member_id",
-                                            "amount": "amount"
+                                            "id": "id",
+                                            "cycle_no": "cycle_no",
+                                            "label": "label",
+                                            "status": "status"
                                           },
-                                          "limit": 200,
+                                          "orderBy": [
+                                            {
+                                              "cycle_no": "desc"
+                                            }
+                                          ],
+                                          "limit": 1,
+                                          "offset": 0,
+                                          "single": true,
                                           "output": {
-                                            "_json": "chama.c1_paid_json"
+                                            "id": "chama.gc1_id",
+                                            "label": "chama.gc1_label",
+                                            "status": "chama.gc1_status"
                                           }
                                         }
                                       },
                                       {
-                                        "log_id": "cyc_locked_c2_paid",
+                                        "log_id": "cyc_locked_grid_c2_clear",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.gc2_id"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c2",
                                         "url": "local-db://op/db.query",
                                         "payload": {
-                                          "collection": "transactions",
-                                          "filter": {
-                                            "$and": [
-                                              {
-                                                "type": {
-                                                  "$eq": "Contribution"
-                                                }
-                                              },
-                                              {
-                                                "status": {
-                                                  "$eq": "posted"
-                                                }
-                                              },
-                                              {
-                                                "cycle_id": {
-                                                  "$eq": "cyc_2"
-                                                }
-                                              }
-                                            ]
-                                          },
+                                          "collection": "cycles",
                                           "select": {
-                                            "member_id": "member_id",
-                                            "amount": "amount"
+                                            "id": "id",
+                                            "cycle_no": "cycle_no",
+                                            "label": "label",
+                                            "status": "status"
                                           },
-                                          "limit": 200,
+                                          "orderBy": [
+                                            {
+                                              "cycle_no": "desc"
+                                            }
+                                          ],
+                                          "limit": 1,
+                                          "offset": 1,
+                                          "single": true,
                                           "output": {
-                                            "_json": "chama.c2_paid_json"
+                                            "id": "chama.gc2_id",
+                                            "label": "chama.gc2_label",
+                                            "status": "chama.gc2_status"
                                           }
                                         }
                                       },
                                       {
-                                        "log_id": "cyc_locked_c3_paid",
+                                        "log_id": "cyc_locked_grid_c3_clear",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.gc3_id"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c3",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "cycles",
+                                          "select": {
+                                            "id": "id",
+                                            "cycle_no": "cycle_no",
+                                            "label": "label",
+                                            "status": "status"
+                                          },
+                                          "orderBy": [
+                                            {
+                                              "cycle_no": "desc"
+                                            }
+                                          ],
+                                          "limit": 1,
+                                          "offset": 2,
+                                          "single": true,
+                                          "output": {
+                                            "id": "chama.gc3_id",
+                                            "label": "chama.gc3_label",
+                                            "status": "chama.gc3_status"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c4_clear",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.gc4_id"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c4",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "cycles",
+                                          "select": {
+                                            "id": "id",
+                                            "cycle_no": "cycle_no",
+                                            "label": "label",
+                                            "status": "status"
+                                          },
+                                          "orderBy": [
+                                            {
+                                              "cycle_no": "desc"
+                                            }
+                                          ],
+                                          "limit": 1,
+                                          "offset": 3,
+                                          "single": true,
+                                          "output": {
+                                            "id": "chama.gc4_id",
+                                            "label": "chama.gc4_label",
+                                            "status": "chama.gc4_status"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c5_clear",
+                                        "typed": {
+                                          "type": "set_variable",
+                                          "value": {
+                                            "type": "string",
+                                            "value": ""
+                                          },
+                                          "variable_name": "chama.gc5_id"
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_c5",
+                                        "url": "local-db://op/db.query",
+                                        "payload": {
+                                          "collection": "cycles",
+                                          "select": {
+                                            "id": "id",
+                                            "cycle_no": "cycle_no",
+                                            "label": "label",
+                                            "status": "status"
+                                          },
+                                          "orderBy": [
+                                            {
+                                              "cycle_no": "desc"
+                                            }
+                                          ],
+                                          "limit": 1,
+                                          "offset": 4,
+                                          "single": true,
+                                          "output": {
+                                            "id": "chama.gc5_id",
+                                            "label": "chama.gc5_label",
+                                            "status": "chama.gc5_status"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "log_id": "cyc_locked_grid_paid",
                                         "url": "local-db://op/db.query",
                                         "payload": {
                                           "collection": "transactions",
@@ -2024,21 +2560,27 @@
                                                 "status": {
                                                   "$eq": "posted"
                                                 }
-                                              },
-                                              {
-                                                "cycle_id": {
-                                                  "$eq": "cyc_3"
-                                                }
                                               }
                                             ]
                                           },
                                           "select": {
-                                            "member_id": "member_id",
+                                            "cycle_member": {
+                                              "$fn": {
+                                                "name": "concat",
+                                                "args": [
+                                                  "cycle_id",
+                                                  {
+                                                    "@literal": ":"
+                                                  },
+                                                  "member_id"
+                                                ]
+                                              }
+                                            },
                                             "amount": "amount"
                                           },
-                                          "limit": 200,
+                                          "limit": 500,
                                           "output": {
-                                            "_json": "chama.c3_paid_json"
+                                            "_json": "chama.grid_paid_json"
                                           }
                                         }
                                       },
@@ -3110,7 +3652,7 @@
                                 "collection": "transactions",
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -3147,8 +3689,8 @@
                                 },
                                 "select": {
                                   "cycle_id": "cycle_id",
-                                  "amount": "amount",
-                                  "id": "id"
+                                  "total": "total",
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3169,8 +3711,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "direction": "direction",
-                                  "principal": "principal",
-                                  "interest_charged": "interest_charged"
+                                  "total_due": "total_due"
                                 },
                                 "groupBy": [
                                   {
@@ -3198,7 +3739,7 @@
                                 },
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -3216,7 +3757,7 @@
                                 "collection": "members",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3234,7 +3775,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3252,7 +3793,7 @@
                                 "collection": "cycles",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3581,6 +4122,7 @@
                               "recipient_member_id": "recipient_member_id",
                               "recipient_name": "recipient_name",
                               "due_date": "due_date",
+                              "due_date_label": "due_date_label",
                               "expected_amount": "expected_amount",
                               "status": "status",
                               "payout_transaction_id": "payout_transaction_id",
@@ -3588,7 +4130,7 @@
                             },
                             "orderBy": [
                               {
-                                "cycle_no": "asc"
+                                "cycle_no": "desc"
                               }
                             ],
                             "limit": 50,
@@ -3670,75 +4212,192 @@
                           }
                         },
                         {
-                          "log_id": "after_contrib_c1_paid",
+                          "log_id": "after_contrib_grid_c1_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc1_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c1",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_1"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 0,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c1_paid_json"
+                              "id": "chama.gc1_id",
+                              "label": "chama.gc1_label",
+                              "status": "chama.gc1_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_contrib_c2_paid",
+                          "log_id": "after_contrib_grid_c2_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc2_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c2",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_2"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 1,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c2_paid_json"
+                              "id": "chama.gc2_id",
+                              "label": "chama.gc2_label",
+                              "status": "chama.gc2_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_contrib_c3_paid",
+                          "log_id": "after_contrib_grid_c3_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc3_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c3",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 2,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc3_id",
+                              "label": "chama.gc3_label",
+                              "status": "chama.gc3_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c4_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc4_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c4",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 3,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc4_id",
+                              "label": "chama.gc4_label",
+                              "status": "chama.gc4_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c5_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc5_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_c5",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 4,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc5_id",
+                              "label": "chama.gc5_label",
+                              "status": "chama.gc5_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_contrib_grid_paid",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "transactions",
@@ -3753,21 +4412,27 @@
                                   "status": {
                                     "$eq": "posted"
                                   }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_3"
-                                  }
                                 }
                               ]
                             },
                             "select": {
-                              "member_id": "member_id",
+                              "cycle_member": {
+                                "$fn": {
+                                  "name": "concat",
+                                  "args": [
+                                    "cycle_id",
+                                    {
+                                      "@literal": ":"
+                                    },
+                                    "member_id"
+                                  ]
+                                }
+                              },
                               "amount": "amount"
                             },
-                            "limit": 200,
+                            "limit": 500,
                             "output": {
-                              "_json": "chama.c3_paid_json"
+                              "_json": "chama.grid_paid_json"
                             }
                           }
                         },
@@ -4640,7 +5305,7 @@
                                 "collection": "transactions",
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -4677,8 +5342,8 @@
                                 },
                                 "select": {
                                   "cycle_id": "cycle_id",
-                                  "amount": "amount",
-                                  "id": "id"
+                                  "total": "total",
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -4699,8 +5364,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "direction": "direction",
-                                  "principal": "principal",
-                                  "interest_charged": "interest_charged"
+                                  "total_due": "total_due"
                                 },
                                 "groupBy": [
                                   {
@@ -4728,7 +5392,7 @@
                                 },
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -4746,7 +5410,7 @@
                                 "collection": "members",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -4764,7 +5428,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -4782,7 +5446,7 @@
                                 "collection": "cycles",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -5111,6 +5775,7 @@
                               "recipient_member_id": "recipient_member_id",
                               "recipient_name": "recipient_name",
                               "due_date": "due_date",
+                              "due_date_label": "due_date_label",
                               "expected_amount": "expected_amount",
                               "status": "status",
                               "payout_transaction_id": "payout_transaction_id",
@@ -5118,7 +5783,7 @@
                             },
                             "orderBy": [
                               {
-                                "cycle_no": "asc"
+                                "cycle_no": "desc"
                               }
                             ],
                             "limit": 50,
@@ -5200,75 +5865,192 @@
                           }
                         },
                         {
-                          "log_id": "after_payout_c1_paid",
+                          "log_id": "after_payout_grid_c1_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc1_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c1",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_1"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 0,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c1_paid_json"
+                              "id": "chama.gc1_id",
+                              "label": "chama.gc1_label",
+                              "status": "chama.gc1_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_payout_c2_paid",
+                          "log_id": "after_payout_grid_c2_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc2_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c2",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_2"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 1,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c2_paid_json"
+                              "id": "chama.gc2_id",
+                              "label": "chama.gc2_label",
+                              "status": "chama.gc2_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_payout_c3_paid",
+                          "log_id": "after_payout_grid_c3_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc3_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c3",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 2,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc3_id",
+                              "label": "chama.gc3_label",
+                              "status": "chama.gc3_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c4_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc4_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c4",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 3,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc4_id",
+                              "label": "chama.gc4_label",
+                              "status": "chama.gc4_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c5_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc5_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_c5",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 4,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc5_id",
+                              "label": "chama.gc5_label",
+                              "status": "chama.gc5_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_payout_grid_paid",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "transactions",
@@ -5283,21 +6065,27 @@
                                   "status": {
                                     "$eq": "posted"
                                   }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_3"
-                                  }
                                 }
                               ]
                             },
                             "select": {
-                              "member_id": "member_id",
+                              "cycle_member": {
+                                "$fn": {
+                                  "name": "concat",
+                                  "args": [
+                                    "cycle_id",
+                                    {
+                                      "@literal": ":"
+                                    },
+                                    "member_id"
+                                  ]
+                                }
+                              },
                               "amount": "amount"
                             },
-                            "limit": 200,
+                            "limit": 500,
                             "output": {
-                              "_json": "chama.c3_paid_json"
+                              "_json": "chama.grid_paid_json"
                             }
                           }
                         },
@@ -6188,6 +6976,7 @@
                               "recipient_member_id": "@{chama.cycle_recipient_id}",
                               "recipient_name": "@{chama.cycle_recipient_name}",
                               "due_date": "@{chama.cycle_due_date}",
+                              "due_date_label": "@{chama.cycle_due_label}",
                               "expected_amount": "@{toNumber(chama.cycle_amount)}",
                               "status": "pending",
                               "payout_transaction_id": "",
@@ -6277,7 +7066,7 @@
                                 "collection": "transactions",
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -6314,8 +7103,8 @@
                                 },
                                 "select": {
                                   "cycle_id": "cycle_id",
-                                  "amount": "amount",
-                                  "id": "id"
+                                  "total": "total",
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -6336,8 +7125,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "direction": "direction",
-                                  "principal": "principal",
-                                  "interest_charged": "interest_charged"
+                                  "total_due": "total_due"
                                 },
                                 "groupBy": [
                                   {
@@ -6365,7 +7153,7 @@
                                 },
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -6383,7 +7171,7 @@
                                 "collection": "members",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -6401,7 +7189,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -6419,7 +7207,7 @@
                                 "collection": "cycles",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -6748,6 +7536,7 @@
                               "recipient_member_id": "recipient_member_id",
                               "recipient_name": "recipient_name",
                               "due_date": "due_date",
+                              "due_date_label": "due_date_label",
                               "expected_amount": "expected_amount",
                               "status": "status",
                               "payout_transaction_id": "payout_transaction_id",
@@ -6755,7 +7544,7 @@
                             },
                             "orderBy": [
                               {
-                                "cycle_no": "asc"
+                                "cycle_no": "desc"
                               }
                             ],
                             "limit": 50,
@@ -6837,75 +7626,192 @@
                           }
                         },
                         {
-                          "log_id": "after_new_cycle_c1_paid",
+                          "log_id": "after_new_cycle_grid_c1_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc1_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c1",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_1"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 0,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c1_paid_json"
+                              "id": "chama.gc1_id",
+                              "label": "chama.gc1_label",
+                              "status": "chama.gc1_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_new_cycle_c2_paid",
+                          "log_id": "after_new_cycle_grid_c2_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc2_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c2",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_2"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 1,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c2_paid_json"
+                              "id": "chama.gc2_id",
+                              "label": "chama.gc2_label",
+                              "status": "chama.gc2_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_new_cycle_c3_paid",
+                          "log_id": "after_new_cycle_grid_c3_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc3_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c3",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 2,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc3_id",
+                              "label": "chama.gc3_label",
+                              "status": "chama.gc3_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c4_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc4_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c4",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 3,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc4_id",
+                              "label": "chama.gc4_label",
+                              "status": "chama.gc4_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c5_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc5_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_c5",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 4,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc5_id",
+                              "label": "chama.gc5_label",
+                              "status": "chama.gc5_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_new_cycle_grid_paid",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "transactions",
@@ -6920,21 +7826,27 @@
                                   "status": {
                                     "$eq": "posted"
                                   }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_3"
-                                  }
                                 }
                               ]
                             },
                             "select": {
-                              "member_id": "member_id",
+                              "cycle_member": {
+                                "$fn": {
+                                  "name": "concat",
+                                  "args": [
+                                    "cycle_id",
+                                    {
+                                      "@literal": ":"
+                                    },
+                                    "member_id"
+                                  ]
+                                }
+                              },
                               "amount": "amount"
                             },
-                            "limit": 200,
+                            "limit": 500,
                             "output": {
-                              "_json": "chama.c3_paid_json"
+                              "_json": "chama.grid_paid_json"
                             }
                           }
                         },

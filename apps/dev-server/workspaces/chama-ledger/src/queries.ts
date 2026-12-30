@@ -1,4 +1,4 @@
-import { add, agg, query, ref, type Accessor, type Row } from '@apex/query'
+import { add, agg, fn, lit, query, ref, type Accessor, type Row } from '@apex/query'
 import {
   AuditLogs,
   Cycles,
@@ -54,6 +54,7 @@ export const membersSearchQuery = (term: string) =>
     .limit(100)
     .toJSON()
 
+/** The rotation, newest cycle first: the register reads top-down from the cycle being run. */
 export const cyclesListQuery = () =>
   query(Cycles)
     .select((c) => ({
@@ -63,22 +64,45 @@ export const cyclesListQuery = () =>
       recipient_member_id: c.recipient_member_id,
       recipient_name: c.recipient_name,
       due_date: c.due_date,
+      due_date_label: c.due_date_label,
       expected_amount: c.expected_amount,
       status: c.status,
       payout_transaction_id: c.payout_transaction_id,
       paid_date: c.paid_date,
     }))
-    .orderBy((c) => c.cycle_no.asc())
+    .orderBy((c) => c.cycle_no.desc())
     .limit(50)
     .toJSON()
 
-export const cyclePaidRowsQuery = (cycleId: string) =>
+/**
+ * One contributions-grid column: the `offset`-th newest cycle, so column 1 is the latest cycle
+ * and older cycles follow. The card binds `offset` 0..n-1 to a column each.
+ */
+export const gridCycleColumnQuery = (offset: number) => ({
+  ...query(Cycles)
+    // `cycle_no` is selected because the preview sorts the projected row: an unselected
+    // ordering key would leave every column on the store's default order.
+    .select((c) => ({ id: c.id, cycle_no: c.cycle_no, label: c.label, status: c.status }))
+    .orderBy((c) => c.cycle_no.desc())
+    .limit(1)
+    .offset(offset)
+    .toJSON(),
+  // One column reads one cycle: `single` is what makes the output mapping scalar.
+  single: true,
+})
+
+/**
+ * Every posted contribution keyed `cycle_id:member_id`, which is what a grid cell tests. One
+ * query for the whole grid: a cell is paid when its key is in this list.
+ */
+export const gridPaidRowsQuery = () =>
   query(Transactions)
-    .select((t) => ({ member_id: t.member_id, amount: t.amount }))
-    .filter((t) =>
-      t.type.eq('Contribution').and(t.status.eq('posted')).and(t.cycle_id.eq(cycleId)),
-    )
-    .limit(200)
+    .select((t) => ({
+      cycle_member: fn('concat', t.cycle_id, lit(':'), t.member_id),
+      amount: t.amount,
+    }))
+    .filter((t) => t.type.eq('Contribution').and(t.status.eq('posted')))
+    .limit(500)
     .toJSON()
 
 /** Active members with no posted Contribution for the given cycle. */
@@ -289,12 +313,14 @@ export const loanBalanceSummaryQuery = (loanIdExpr: string) => ({
 export const dashboardSummaryQuery = (cycleIdExpr: string) => ({
   queries: {
     anchor: { '@values': { columns: ['k'], rows: [['summary']] } },
+    // A grouped query must re-select after `group`, naming the aggregates: a projection
+    // written before the group is applied to the grouped row and drops every aggregate, so
+    // the correlated `@query` below reads nothing and the tiles render zero.
     cash_by_dir: query(Transactions)
-      .select((t) => ({ direction: t.direction, amount: t.amount }))
       .group({ by: { direction: (t) => t.direction }, aggregate: { total: agg.sum((t) => t.amount) } })
+      .select((g) => ({ direction: g.direction, total: g.total }))
       .toJSON(),
     cycle_contrib: query(Transactions)
-      .select((t) => ({ cycle_id: t.cycle_id, amount: t.amount, id: t.id }))
       .filter((t) =>
         t.type.eq('Contribution').and(t.status.eq('posted')).and(t.cycle_id.eq(cycleIdExpr)),
       )
@@ -302,30 +328,31 @@ export const dashboardSummaryQuery = (cycleIdExpr: string) => ({
         by: { cycle_id: (t) => t.cycle_id },
         aggregate: { total: agg.sum((t) => t.amount), cnt: agg.count((t) => t.id) },
       })
+      .select((g) => ({ cycle_id: g.cycle_id, total: g.total, cnt: g.cnt }))
       .toJSON(),
     loans_by_dir: query(Loans)
-      .select((l) => ({ direction: l.direction, principal: l.principal, interest_charged: l.interest_charged }))
       .group({
         by: { direction: (l) => l.direction },
         aggregate: { total_due: agg.sum((l) => add(l.principal, l.interest_charged)) },
       })
+      .select((g) => ({ direction: g.direction, total_due: g.total_due }))
       .toJSON(),
     repay_by_dir: query(LoanRepayments)
-      .select((r) => ({ direction: r.direction, amount: r.amount }))
       .filter((r) => r.status.ne('reversed'))
       .group({ by: { direction: (r) => r.direction }, aggregate: { total: agg.sum((r) => r.amount) } })
+      .select((g) => ({ direction: g.direction, total: g.total }))
       .toJSON(),
     member_counts: query(Members)
-      .select((m) => ({ status: m.status, id: m.id }))
       .group({ by: { status: (m) => m.status }, aggregate: { cnt: agg.count((m) => m.id) } })
+      .select((g) => ({ status: g.status, cnt: g.cnt }))
       .toJSON(),
     overdue_counts: query(Loans)
-      .select((l) => ({ status: l.status, id: l.id }))
       .group({ by: { status: (l) => l.status }, aggregate: { cnt: agg.count((l) => l.id) } })
+      .select((g) => ({ status: g.status, cnt: g.cnt }))
       .toJSON(),
     pending_cycles: query(Cycles)
-      .select((c) => ({ status: c.status, id: c.id }))
       .group({ by: { status: (c) => c.status }, aggregate: { cnt: agg.count((c) => c.id) } })
+      .select((g) => ({ status: g.status, cnt: g.cnt }))
       .toJSON(),
   },
   collection: { '@ref': 'anchor' },

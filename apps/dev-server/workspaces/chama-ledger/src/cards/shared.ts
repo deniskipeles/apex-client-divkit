@@ -25,14 +25,18 @@ export const rowDayExpr = (field: string): string =>
 import {
   auditLogsListQuery,
   cycleDefaultersQuery,
-  cyclePaidRowsQuery,
   cyclesListQuery,
   dashboardSummaryQuery,
+  gridCycleColumnQuery,
+  gridPaidRowsQuery,
   groupGetQuery,
   loansListQuery,
   membersListQuery,
   transactionsListQuery,
 } from '../queries.ts'
+
+/** The contributions grid renders one column per cycle, newest first. */
+export const GRID_COLUMNS = 5
 
 export const container = (props: any) => new DivContainer(props as any)
 
@@ -257,20 +261,30 @@ export const refreshAllActionSet = (prefix: string) => [
       output: { _json: 'chama.defaulters_json', _count: 'chama.defaulters_count' },
     },
   },
+  // The grid's columns are the newest cycles, one column each. A column whose cycle no longer
+  // exists clears its id first, so the card hides it instead of showing the previous cycle.
+  ...Array.from({ length: GRID_COLUMNS }, (_, index) => {
+    const column = index + 1
+    return [
+      setVar(`${prefix}_grid_c${column}_clear`, `chama.gc${column}_id`, ''),
+      {
+        log_id: `${prefix}_grid_c${column}`,
+        url: 'local-db://op/db.query',
+        payload: {
+          ...gridCycleColumnQuery(index),
+          output: {
+            id: `chama.gc${column}_id`,
+            label: `chama.gc${column}_label`,
+            status: `chama.gc${column}_status`,
+          },
+        },
+      },
+    ]
+  }).flat(),
   {
-    log_id: `${prefix}_c1_paid`,
+    log_id: `${prefix}_grid_paid`,
     url: 'local-db://op/db.query',
-    payload: { ...cyclePaidRowsQuery('cyc_1'), output: { _json: 'chama.c1_paid_json' } },
-  },
-  {
-    log_id: `${prefix}_c2_paid`,
-    url: 'local-db://op/db.query',
-    payload: { ...cyclePaidRowsQuery('cyc_2'), output: { _json: 'chama.c2_paid_json' } },
-  },
-  {
-    log_id: `${prefix}_c3_paid`,
-    url: 'local-db://op/db.query',
-    payload: { ...cyclePaidRowsQuery('cyc_3'), output: { _json: 'chama.c3_paid_json' } },
+    payload: { ...gridPaidRowsQuery(), output: { _json: 'chama.grid_paid_json' } },
   },
   {
     log_id: `${prefix}_loans_out`,

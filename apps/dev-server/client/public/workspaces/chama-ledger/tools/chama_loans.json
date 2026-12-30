@@ -2031,7 +2031,7 @@
                                 "collection": "transactions",
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -2068,8 +2068,8 @@
                                 },
                                 "select": {
                                   "cycle_id": "cycle_id",
-                                  "amount": "amount",
-                                  "id": "id"
+                                  "total": "total",
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -2090,8 +2090,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "direction": "direction",
-                                  "principal": "principal",
-                                  "interest_charged": "interest_charged"
+                                  "total_due": "total_due"
                                 },
                                 "groupBy": [
                                   {
@@ -2119,7 +2118,7 @@
                                 },
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -2137,7 +2136,7 @@
                                 "collection": "members",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -2155,7 +2154,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -2173,7 +2172,7 @@
                                 "collection": "cycles",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -2502,6 +2501,7 @@
                               "recipient_member_id": "recipient_member_id",
                               "recipient_name": "recipient_name",
                               "due_date": "due_date",
+                              "due_date_label": "due_date_label",
                               "expected_amount": "expected_amount",
                               "status": "status",
                               "payout_transaction_id": "payout_transaction_id",
@@ -2509,7 +2509,7 @@
                             },
                             "orderBy": [
                               {
-                                "cycle_no": "asc"
+                                "cycle_no": "desc"
                               }
                             ],
                             "limit": 50,
@@ -2591,75 +2591,192 @@
                           }
                         },
                         {
-                          "log_id": "after_loan_new_c1_paid",
+                          "log_id": "after_loan_new_grid_c1_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc1_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c1",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_1"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 0,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c1_paid_json"
+                              "id": "chama.gc1_id",
+                              "label": "chama.gc1_label",
+                              "status": "chama.gc1_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_loan_new_c2_paid",
+                          "log_id": "after_loan_new_grid_c2_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc2_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c2",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_2"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 1,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c2_paid_json"
+                              "id": "chama.gc2_id",
+                              "label": "chama.gc2_label",
+                              "status": "chama.gc2_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_loan_new_c3_paid",
+                          "log_id": "after_loan_new_grid_c3_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc3_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c3",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 2,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc3_id",
+                              "label": "chama.gc3_label",
+                              "status": "chama.gc3_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c4_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc4_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c4",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 3,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc4_id",
+                              "label": "chama.gc4_label",
+                              "status": "chama.gc4_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c5_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc5_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_c5",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 4,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc5_id",
+                              "label": "chama.gc5_label",
+                              "status": "chama.gc5_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_loan_new_grid_paid",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "transactions",
@@ -2674,21 +2791,27 @@
                                   "status": {
                                     "$eq": "posted"
                                   }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_3"
-                                  }
                                 }
                               ]
                             },
                             "select": {
-                              "member_id": "member_id",
+                              "cycle_member": {
+                                "$fn": {
+                                  "name": "concat",
+                                  "args": [
+                                    "cycle_id",
+                                    {
+                                      "@literal": ":"
+                                    },
+                                    "member_id"
+                                  ]
+                                }
+                              },
                               "amount": "amount"
                             },
-                            "limit": 200,
+                            "limit": 500,
                             "output": {
-                              "_json": "chama.c3_paid_json"
+                              "_json": "chama.grid_paid_json"
                             }
                           }
                         },
@@ -3518,7 +3641,7 @@
                                 "collection": "transactions",
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -3555,8 +3678,8 @@
                                 },
                                 "select": {
                                   "cycle_id": "cycle_id",
-                                  "amount": "amount",
-                                  "id": "id"
+                                  "total": "total",
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3577,8 +3700,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "direction": "direction",
-                                  "principal": "principal",
-                                  "interest_charged": "interest_charged"
+                                  "total_due": "total_due"
                                 },
                                 "groupBy": [
                                   {
@@ -3606,7 +3728,7 @@
                                 },
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -3624,7 +3746,7 @@
                                 "collection": "members",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3642,7 +3764,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3660,7 +3782,7 @@
                                 "collection": "cycles",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -3989,6 +4111,7 @@
                               "recipient_member_id": "recipient_member_id",
                               "recipient_name": "recipient_name",
                               "due_date": "due_date",
+                              "due_date_label": "due_date_label",
                               "expected_amount": "expected_amount",
                               "status": "status",
                               "payout_transaction_id": "payout_transaction_id",
@@ -3996,7 +4119,7 @@
                             },
                             "orderBy": [
                               {
-                                "cycle_no": "asc"
+                                "cycle_no": "desc"
                               }
                             ],
                             "limit": 50,
@@ -4078,75 +4201,192 @@
                           }
                         },
                         {
-                          "log_id": "after_overdue_c1_paid",
+                          "log_id": "after_overdue_grid_c1_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc1_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c1",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_1"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 0,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c1_paid_json"
+                              "id": "chama.gc1_id",
+                              "label": "chama.gc1_label",
+                              "status": "chama.gc1_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_overdue_c2_paid",
+                          "log_id": "after_overdue_grid_c2_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc2_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c2",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_2"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 1,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c2_paid_json"
+                              "id": "chama.gc2_id",
+                              "label": "chama.gc2_label",
+                              "status": "chama.gc2_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_overdue_c3_paid",
+                          "log_id": "after_overdue_grid_c3_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc3_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c3",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 2,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc3_id",
+                              "label": "chama.gc3_label",
+                              "status": "chama.gc3_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c4_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc4_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c4",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 3,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc4_id",
+                              "label": "chama.gc4_label",
+                              "status": "chama.gc4_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c5_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc5_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_c5",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 4,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc5_id",
+                              "label": "chama.gc5_label",
+                              "status": "chama.gc5_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_overdue_grid_paid",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "transactions",
@@ -4161,21 +4401,27 @@
                                   "status": {
                                     "$eq": "posted"
                                   }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_3"
-                                  }
                                 }
                               ]
                             },
                             "select": {
-                              "member_id": "member_id",
+                              "cycle_member": {
+                                "$fn": {
+                                  "name": "concat",
+                                  "args": [
+                                    "cycle_id",
+                                    {
+                                      "@literal": ":"
+                                    },
+                                    "member_id"
+                                  ]
+                                }
+                              },
                               "amount": "amount"
                             },
-                            "limit": 200,
+                            "limit": 500,
                             "output": {
-                              "_json": "chama.c3_paid_json"
+                              "_json": "chama.grid_paid_json"
                             }
                           }
                         },
@@ -4808,7 +5054,7 @@
                                 "collection": "transactions",
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -4845,8 +5091,8 @@
                                 },
                                 "select": {
                                   "cycle_id": "cycle_id",
-                                  "amount": "amount",
-                                  "id": "id"
+                                  "total": "total",
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -4867,8 +5113,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "direction": "direction",
-                                  "principal": "principal",
-                                  "interest_charged": "interest_charged"
+                                  "total_due": "total_due"
                                 },
                                 "groupBy": [
                                   {
@@ -4896,7 +5141,7 @@
                                 },
                                 "select": {
                                   "direction": "direction",
-                                  "amount": "amount"
+                                  "total": "total"
                                 },
                                 "groupBy": [
                                   {
@@ -4914,7 +5159,7 @@
                                 "collection": "members",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -4932,7 +5177,7 @@
                                 "collection": "loans",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -4950,7 +5195,7 @@
                                 "collection": "cycles",
                                 "select": {
                                   "status": "status",
-                                  "id": "id"
+                                  "cnt": "cnt"
                                 },
                                 "groupBy": [
                                   {
@@ -5279,6 +5524,7 @@
                               "recipient_member_id": "recipient_member_id",
                               "recipient_name": "recipient_name",
                               "due_date": "due_date",
+                              "due_date_label": "due_date_label",
                               "expected_amount": "expected_amount",
                               "status": "status",
                               "payout_transaction_id": "payout_transaction_id",
@@ -5286,7 +5532,7 @@
                             },
                             "orderBy": [
                               {
-                                "cycle_no": "asc"
+                                "cycle_no": "desc"
                               }
                             ],
                             "limit": 50,
@@ -5368,75 +5614,192 @@
                           }
                         },
                         {
-                          "log_id": "after_repay_c1_paid",
+                          "log_id": "after_repay_grid_c1_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc1_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c1",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_1"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 0,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c1_paid_json"
+                              "id": "chama.gc1_id",
+                              "label": "chama.gc1_label",
+                              "status": "chama.gc1_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_repay_c2_paid",
+                          "log_id": "after_repay_grid_c2_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc2_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c2",
                           "url": "local-db://op/db.query",
                           "payload": {
-                            "collection": "transactions",
-                            "filter": {
-                              "$and": [
-                                {
-                                  "type": {
-                                    "$eq": "Contribution"
-                                  }
-                                },
-                                {
-                                  "status": {
-                                    "$eq": "posted"
-                                  }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_2"
-                                  }
-                                }
-                              ]
-                            },
+                            "collection": "cycles",
                             "select": {
-                              "member_id": "member_id",
-                              "amount": "amount"
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
                             },
-                            "limit": 200,
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 1,
+                            "single": true,
                             "output": {
-                              "_json": "chama.c2_paid_json"
+                              "id": "chama.gc2_id",
+                              "label": "chama.gc2_label",
+                              "status": "chama.gc2_status"
                             }
                           }
                         },
                         {
-                          "log_id": "after_repay_c3_paid",
+                          "log_id": "after_repay_grid_c3_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc3_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c3",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 2,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc3_id",
+                              "label": "chama.gc3_label",
+                              "status": "chama.gc3_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c4_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc4_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c4",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 3,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc4_id",
+                              "label": "chama.gc4_label",
+                              "status": "chama.gc4_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c5_clear",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": ""
+                            },
+                            "variable_name": "chama.gc5_id"
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_c5",
+                          "url": "local-db://op/db.query",
+                          "payload": {
+                            "collection": "cycles",
+                            "select": {
+                              "id": "id",
+                              "cycle_no": "cycle_no",
+                              "label": "label",
+                              "status": "status"
+                            },
+                            "orderBy": [
+                              {
+                                "cycle_no": "desc"
+                              }
+                            ],
+                            "limit": 1,
+                            "offset": 4,
+                            "single": true,
+                            "output": {
+                              "id": "chama.gc5_id",
+                              "label": "chama.gc5_label",
+                              "status": "chama.gc5_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "after_repay_grid_paid",
                           "url": "local-db://op/db.query",
                           "payload": {
                             "collection": "transactions",
@@ -5451,21 +5814,27 @@
                                   "status": {
                                     "$eq": "posted"
                                   }
-                                },
-                                {
-                                  "cycle_id": {
-                                    "$eq": "cyc_3"
-                                  }
                                 }
                               ]
                             },
                             "select": {
-                              "member_id": "member_id",
+                              "cycle_member": {
+                                "$fn": {
+                                  "name": "concat",
+                                  "args": [
+                                    "cycle_id",
+                                    {
+                                      "@literal": ":"
+                                    },
+                                    "member_id"
+                                  ]
+                                }
+                              },
                               "amount": "amount"
                             },
-                            "limit": 200,
+                            "limit": 500,
                             "output": {
-                              "_json": "chama.c3_paid_json"
+                              "_json": "chama.grid_paid_json"
                             }
                           }
                         },

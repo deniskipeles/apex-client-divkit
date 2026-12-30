@@ -137,13 +137,15 @@ export const Cycles = defineCollection(
     recipient_member_id: field.ref(Members),
     recipient_name: field.text({ required: true }),
     due_date: field.text({ required: true }),
+    // What the operator reads (`31 Oct 2026`); `due_date` stays `yyyy-MM-dd` for comparisons.
+    due_date_label: field.text(),
     expected_amount: field.number({ required: true, min: 0 }),
     status: field.enum('pending', 'paid', 'locked'),
     payout_transaction_id: field.text(),
     paid_date: field.text(),
   },
   {
-    id: 3,
+    id: 4,
     seed: [
       {
         id: 'cyc_1',
@@ -153,6 +155,7 @@ export const Cycles = defineCollection(
         recipient_member_id: 'mem_1',
         recipient_name: 'Grace Wanjiku',
         due_date: '2026-10-31',
+        due_date_label: labelDay('2026-10-31'),
         expected_amount: 10000,
         status: 'locked',
         payout_transaction_id: 'tx_6',
@@ -166,6 +169,7 @@ export const Cycles = defineCollection(
         recipient_member_id: 'mem_2',
         recipient_name: 'Daniel Kiprop',
         due_date: '2026-11-30',
+        due_date_label: labelDay('2026-11-30'),
         expected_amount: 10000,
         status: 'paid',
         payout_transaction_id: 'tx_10',
@@ -179,6 +183,7 @@ export const Cycles = defineCollection(
         recipient_member_id: 'mem_3',
         recipient_name: 'Amina Hassan',
         due_date: '2026-12-31',
+        due_date_label: labelDay('2026-12-31'),
         expected_amount: 10000,
         status: 'pending',
         payout_transaction_id: '',

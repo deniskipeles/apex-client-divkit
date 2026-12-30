@@ -14,6 +14,7 @@ import {
   wrapContent,
 } from '@divkitframework/jsonbuilder'
 import {
+  GRID_COLUMNS,
   auditAction,
   container,
   filterPill,
@@ -30,13 +31,28 @@ import { dateInput } from '../../../core/kit/custom.ts'
 import { pickDay, todayInto } from '../../../core/kit/actions.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
 
+const GRID_NAME_WIDTH = 92
+const GRID_CELL_WIDTH = 78
+const GRID_GAP = 6
+const GRID_PADDING = 12
+/** The grid is as wide as its columns, so the page scrolls sideways instead of squeezing them. */
+const GRID_WIDTH = GRID_PADDING * 2 + GRID_NAME_WIDTH + GRID_COLUMNS * (GRID_CELL_WIDTH + GRID_GAP)
+
+const gridColumnVariables = Array.from({ length: GRID_COLUMNS }, (_, index) => {
+  const column = index + 1
+  return [
+    new StringVariable({ name: `chama.gc${column}_id`, value: '' }),
+    new StringVariable({ name: `chama.gc${column}_label`, value: '' }),
+    new StringVariable({ name: `chama.gc${column}_status`, value: 'pending' }),
+  ]
+}).flat()
+
 const variables = [
   new StringVariable({ name: 'chama.reg_view', value: 'contributions' }),
   new StringVariable({ name: 'chama.cycles_json', value: '[]' }),
   new NumberVariable({ name: 'chama.cycles_count', value: 0 }),
-  new StringVariable({ name: 'chama.c1_paid_json', value: '[]' }),
-  new StringVariable({ name: 'chama.c2_paid_json', value: '[]' }),
-  new StringVariable({ name: 'chama.c3_paid_json', value: '[]' }),
+  new StringVariable({ name: 'chama.grid_paid_json', value: '[]' }),
+  ...gridColumnVariables,
   // Contribution modal
   new StringVariable({ name: 'chama.show_contrib_modal', value: 'closed' }),
   new StringVariable({ name: 'chama.contrib_member_id', value: '' }),
@@ -74,71 +90,85 @@ const variables = [
   new BooleanVariable({ name: 'chama.cycle_save_ok', value: false }),
 ]
 
-const openContribCell = (cycleId: string, cycleLabel: string, paidVar: string, statusText: string, paidColor: string, unpaidColor: string, unpaidFg: string) => {
-  const isPaidCond = `contains(${paidVar}, '"member_id":"' + item.id + '"')`
+/**
+ * One grid cell: whether `item` (the member row) has paid the column's cycle. A column with no
+ * cycle behind it is `gone`, so a workspace with fewer cycles than columns shows fewer cells
+ * instead of empty ones.
+ */
+const gridCell = (column: number) => {
+  const id = `chama.gc${column}_id`
+  const paid = `contains(chama.grid_paid_json, '"cycle_member":"' + ${id} + ':' + item.id + '"')`
+  const pending = `chama.gc${column}_status == 'pending'`
   return container({
-    width: weighted(1),
+    width: { type: 'fixed', value: GRID_CELL_WIDTH },
     height: { type: 'fixed', value: 38 },
-    background: [new DivSolidBackground({ color: expression(`@{${isPaidCond} ? '#DCFCE7' : '${unpaidColor}'}`) })],
+    visibility: expression(`@{${id} != '' ? 'visible' : 'gone'}`),
+    background: [new DivSolidBackground({ color: expression(`@{${paid} ? '#DCFCE7' : (${pending} ? '#FEF3C7' : '#FEE2E2')}`) })],
     border: {
       corner_radius: 8,
-      stroke: { color: expression(`@{${isPaidCond} ? '#86EFAC' : '#E2E8F0'}`), width: 1 },
+      stroke: { color: expression(`@{${paid} ? '#86EFAC' : '#E2E8F0'}`), width: 1 },
     },
     content_alignment_horizontal: 'center',
     content_alignment_vertical: 'center',
     actions: [
-      setVar(`c_mid_${cycleId}`, 'chama.contrib_member_id', expression('@{item.id}')),
-      setVar(`c_mname_${cycleId}`, 'chama.contrib_member_name', expression('@{item.name}')),
-      setVar(`c_cid_${cycleId}`, 'chama.contrib_cycle_id', cycleId),
-      setVar(`c_clbl_${cycleId}`, 'chama.contrib_cycle_label', cycleLabel),
-      setVar(`c_amt_${cycleId}`, 'chama.contrib_amount', expression('@{toString(toInteger(chama.contribution_amount))}')),
-      setVar(`c_dt_${cycleId}`, 'chama.contrib_date', expression("@{format_date(now(), 'yyyy-MM-dd')}")),
-      setVar(`c_dtl_${cycleId}`, 'chama.contrib_date_label', ''),
-      setVar(`c_ref_${cycleId}`, 'chama.contrib_ref', ''),
-      setVar(`c_notes_${cycleId}`, 'chama.contrib_notes', ''),
-      setVar(`c_photo_${cycleId}`, 'chama.contrib_photo', ''),
-      setVar(`c_open_${cycleId}`, 'chama.show_contrib_modal', 'open'),
+      setVar(`c_mid_${column}`, 'chama.contrib_member_id', expression('@{item.id}')),
+      setVar(`c_mname_${column}`, 'chama.contrib_member_name', expression('@{item.name}')),
+      setVar(`c_cid_${column}`, 'chama.contrib_cycle_id', expression(`@{${id}}`)),
+      setVar(`c_clbl_${column}`, 'chama.contrib_cycle_label', expression(`@{chama.gc${column}_label}`)),
+      setVar(`c_amt_${column}`, 'chama.contrib_amount', expression('@{toString(toInteger(chama.contribution_amount))}')),
+      setVar(`c_dt_${column}`, 'chama.contrib_date', expression("@{format_date(now(), 'yyyy-MM-dd')}")),
+      setVar(`c_dtl_${column}`, 'chama.contrib_date_label', ''),
+      setVar(`c_ref_${column}`, 'chama.contrib_ref', ''),
+      setVar(`c_notes_${column}`, 'chama.contrib_notes', ''),
+      setVar(`c_photo_${column}`, 'chama.contrib_photo', ''),
+      setVar(`c_open_${column}`, 'chama.show_contrib_modal', 'open'),
     ],
     items: [
       new DivText({
-        text: expression(`@{${isPaidCond} ? 'PAID' : '${statusText}'}`),
+        text: expression(`@{${paid} ? 'PAID' : (${pending} ? 'PENDING' : 'LATE')}`),
         font_size: 11,
         font_weight: 'bold',
-        text_color: expression(`@{${isPaidCond} ? '${paidColor}' : '${unpaidFg}'}`),
+        text_color: expression(`@{${paid} ? '#15803D' : (${pending} ? '#B45309' : '#DC2626')}`),
         text_alignment_horizontal: 'center',
       }),
     ],
   })
 }
 
+const gridColumnHeader = (column: number) =>
+  container({
+    width: { type: 'fixed', value: GRID_CELL_WIDTH },
+    visibility: expression(`@{chama.gc${column}_id != '' ? 'visible' : 'gone'}`),
+    items: [
+      new DivText({
+        text: expression(`@{chama.gc${column}_label}`),
+        font_size: 10,
+        font_weight: 'bold',
+        text_color: '#64748B',
+        text_alignment_horizontal: 'center',
+        max_lines: 2,
+      }),
+    ],
+  })
+
 const registerRowCard = container({
-  orientation: 'vertical',
+  orientation: 'horizontal',
   width: matchParent(),
+  item_spacing: GRID_GAP,
   background: [new DivSolidBackground({ color: '#FFFFFF' })],
   border: { corner_radius: 14, stroke: { color: '#E2E8F0', width: 1 } },
-  paddings: { top: 10, bottom: 10, left: 12, right: 12 },
+  paddings: { top: 10, bottom: 10, left: GRID_PADDING, right: GRID_PADDING },
+  content_alignment_vertical: 'center',
   items: [
     container({
-      orientation: 'horizontal',
-      width: matchParent(),
-      content_alignment_vertical: 'center',
-      margins: { bottom: 8 },
+      orientation: 'vertical',
+      width: { type: 'fixed', value: GRID_NAME_WIDTH },
       items: [
-        new DivText({ text: expression('@{item.name}'), font_size: 13, font_weight: 'bold', text_color: '#0F172A', width: weighted(1), max_lines: 1 }),
+        new DivText({ text: expression('@{item.name}'), font_size: 13, font_weight: 'bold', text_color: '#0F172A', max_lines: 1 }),
         new DivText({ text: expression('@{item.member_no}'), font_size: 11, text_color: '#64748B' }),
       ],
     }),
-    container({
-      orientation: 'horizontal',
-      width: matchParent(),
-      items: [
-        openContribCell('cyc_1', 'Cycle 1 · Oct 2026', 'chama.c1_paid_json', 'LATE', '#15803D', '#FEE2E2', '#DC2626'),
-        container({ width: { type: 'fixed', value: 6 } }),
-        openContribCell('cyc_2', 'Cycle 2 · Nov 2026', 'chama.c2_paid_json', 'LATE', '#15803D', '#FEE2E2', '#DC2626'),
-        container({ width: { type: 'fixed', value: 6 } }),
-        openContribCell('cyc_3', 'Cycle 3 · Dec 2026', 'chama.c3_paid_json', 'PENDING', '#15803D', '#FEF3C7', '#B45309'),
-      ],
-    }),
+    ...Array.from({ length: GRID_COLUMNS }, (_, index) => gridCell(index + 1)),
   ],
 })
 
@@ -553,6 +583,7 @@ const cycleModalLayer = container({
                       recipient_member_id: '@{chama.cycle_recipient_id}',
                       recipient_name: '@{chama.cycle_recipient_name}',
                       due_date: '@{chama.cycle_due_date}',
+                      due_date_label: '@{chama.cycle_due_label}',
                       expected_amount: '@{toNumber(chama.cycle_amount)}',
                       status: 'pending',
                       payout_transaction_id: '',
@@ -724,25 +755,54 @@ date_label: "@{format_date(now(), 'dd MMM yyyy')}",
   ],
 })
 
+const gridHeaderRow = container({
+  orientation: 'horizontal',
+  width: matchParent(),
+  item_spacing: GRID_GAP,
+  paddings: { left: GRID_PADDING, right: GRID_PADDING, bottom: 8 },
+  items: [
+    new DivText({
+      text: 'MEMBER',
+      width: { type: 'fixed', value: GRID_NAME_WIDTH },
+      font_size: 10,
+      font_weight: 'bold',
+      letter_spacing: 1,
+      text_color: '#94A3B8',
+    }),
+    ...Array.from({ length: GRID_COLUMNS }, (_, index) => gridColumnHeader(index + 1)),
+  ],
+})
+
+/**
+ * The grid is one wide sheet: the member column plus one column per cycle, newest cycle first.
+ * It is wider than the screen on purpose, so the page scrolls sideways and the columns stay
+ * lined up with their headers instead of each row scrolling on its own.
+ */
 const contributionsTabView = new DivGallery({
   orientation: 'vertical',
   width: matchParent(),
   height: matchParent(),
   paddings: { top: 8, bottom: 12, left: 12, right: 12 },
   items: [
-    container({
+    new DivGallery({
       orientation: 'horizontal',
       width: matchParent(),
-      paddings: { left: 12, right: 12, bottom: 8 },
+      height: wrapContent(),
       items: [
-        new DivText({ text: 'Cycle 1', font_size: 11, font_weight: 'bold', text_color: '#64748B', width: weighted(1), text_alignment_horizontal: 'center' }),
-        container({ width: { type: 'fixed', value: 6 } }),
-        new DivText({ text: 'Cycle 2', font_size: 11, font_weight: 'bold', text_color: '#64748B', width: weighted(1), text_alignment_horizontal: 'center' }),
-        container({ width: { type: 'fixed', value: 6 } }),
-        new DivText({ text: 'Cycle 3', font_size: 11, font_weight: 'bold', text_color: '#64748B', width: weighted(1), text_alignment_horizontal: 'center' }),
+        container({
+          orientation: 'vertical',
+          width: { type: 'fixed', value: GRID_WIDTH },
+          items: [gridHeaderRow, listBlock('chama.members_json', registerRowCard, 10, 'No members registered')],
+        }),
       ],
     }),
-    listBlock('chama.members_json', registerRowCard, 10, 'No members registered'),
+    new DivText({
+      text: 'Swipe sideways for earlier cycles — the newest is first',
+      font_size: 11,
+      text_color: '#64748B',
+      margins: { top: 8 },
+      visibility: expression(`@{chama.cycles_count > ${GRID_COLUMNS} ? 'visible' : 'gone'}`),
+    }),
   ],
 })
 
