@@ -1072,6 +1072,42 @@ Five engine rules make those blocks usable on a device — each was a shipped bu
   reached `DateOps` as text and fell back to `now()`. `dateAction()` percent-encodes everything
   except the expression spans.
 
+### Motorbike (`motorbike`) route management
+
+- **"Recently used" is a stamp, not the lifetime count.** `routes.last_used` is a sortable
+  `yyyy-MM-dd HH:mm:ss` (`lastUsedExpr`), bumped when a route is picked, when a trip is logged and
+  when a route is created; `topRoutesQuery` orders `last_used desc, use_count desc, label asc`, so
+  the two preview rows are what the rider is doing now and a picked route is always on screen
+  (the seeded routes carry no stamp and fall back to the count).
+- **Delete is armed by a long press.** A route row's `longtap_actions` write
+  `user.route_arm_delete = @{item.id}`; that row then shows a Delete chip (and hides its check
+  mark) and only the chip runs `db.delete`. A tap on the row still picks the route, so nothing is
+  removed by accident, and deleting the selected route clears the selection instead of leaving a
+  dead id in the form.
+
+### Chama register: a cycle is added in a panel
+
+The register's payouts tab carries **New cycle** (next `cycle_no` and a name derived from the list
+it already holds), and the panel takes the name, the payee (a `json_list` over `members_json`, so
+a typo'd name cannot be saved), the due date (`date_input`) and the expected pot. The card refuses
+a half-filled form itself — DivKit's `is_enabled` on the upsert plus a message in the panel — and
+the engine's own `errors_json` replaces that message when a write really is rejected. `db.upsert` reports `{}`
+for an empty error list, so success clears the message rather than showing `{}`.
+
+Both flows are verified on a device (`emulator-5554`, dev APK): the trip tab renders the two
+most-used routes with the selected one check-marked, a long press swaps that row's check mark for
+a Delete chip and the delete leaves four `routes` rows in `workspace_motorbike.db`, and the cycle
+panel opens with `Cycle 4 of the rotation` pre-filled, highlights the picked payee, and refuses
+the save with `Name, recipient, due date and pot are required` without writing a `cycles` row.
+
+- **Injected taps do not reach a Compose `DatePickerDialog` window under TCG.** With no
+  `/dev/kvm` the emulator runs software-rendered, and `adb shell input tap` on the picker's
+  `OK` is accepted by `dumpsys window` (the app keeps focus) yet the dialog never dismisses, so
+  `date_input` cannot be completed from the CLI there. The block itself is fine — the tap that
+  opens the picker works, and `DatePickBridgeTest` covers the `date://pick` sink. Drive a
+  date-entry flow on a hardware-accelerated device, or assert the write path through the
+  dev-server test instead of the picker.
+
 ### Kiosk (`owner_pos`) card idioms
 
 - **A scan always reports.** The scanned-item banner follows `owner.scan_state`
@@ -1079,6 +1115,18 @@ Five engine rules make those blocks usable on a device — each was a shipped bu
   reading, a miss renders an amber card naming the code (no `+ Add`), and a cancelled scan
   explains itself through `owner.sale_status`. Gating the banner on the lookup hit alone made an
   unknown barcode look like the Scan button had done nothing.
+- **A conditional action is DivKit's `is_enabled`, not a second card and not a payload key.**
+  `DivActionPerformer` evaluates `DivAction.isEnabled` before any handler runs, so a false value
+  skips that action — whatever its scheme, `local-db://` included — and the rest of the chain
+  still runs. The terminal needs no support for it: `EngineRouter` never sees a disabled action.
+  It is what lets a scan append its line in the same chain
+  (`is_enabled: "@{owner.scan_found && owner.scan_add == 'auto'}"`) and write nothing on a miss,
+  and what keeps a half-filled form from reaching `db.upsert`. A payload key such as `only_if`
+  would be engine surface that only Android understands — the preview (`runActions`) and the iOS
+  host dispatch a card's actions themselves and read `is_enabled` instead, and
+  `ConditionalActionTest` fails the build when a card guards with anything else. Guard the
+  *local* writes too (as an expression that keeps the current value), and order them so a guard
+  that reads a flag is evaluated before that flag is cleared.
 - **A workspace setting is a `preferences` row, not a card variable.** A card's variables are
   re-seeded on every open, so an operator choice has to be data: `preferences` (`key` unique,
   `value` text) holds one row per setting and the card reads it *before* the action that uses it

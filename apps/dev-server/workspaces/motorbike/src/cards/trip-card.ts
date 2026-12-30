@@ -26,6 +26,7 @@ import {
   sectionHeader,
   setVar,
   solid,
+  lastUsedExpr,
   stampExpr,
   todayExpr,
   tripCountExpr,
@@ -48,6 +49,8 @@ const variables = [
   new StringVariable({ name: 'user.route_search', value: '' }),
   new StringVariable({ name: 'user.show_routes_modal', value: 'closed' }),
   new StringVariable({ name: 'user.trip_route_id', value: '' }),
+  // The route whose row was long-pressed; that row shows its Delete chip until another is armed.
+  new StringVariable({ name: 'user.route_arm_delete', value: '' }),
   new StringVariable({ name: 'user.trip_route_label', value: 'Select a route' }),
   new NumberVariable({ name: 'user.trip_route_uses', value: 0 }),
   new NumberVariable({ name: 'user.trip_fare', value: 0 }),
@@ -97,7 +100,21 @@ const routeRowCard = box({
     ),
     setVar('pick_route_status', 'user.trip_status', expression("@{'Route: ' + item.label}")),
     setVar('pick_route_close_modal', 'user.show_routes_modal', 'closed'),
+    // Picking a route is using it: the stamp makes it the first of the two preview rows, so the
+    // selection is always on screen instead of ranked below the fold.
+    {
+      log_id: 'pick_route_touch',
+      url: 'local-db://op/db.update',
+      payload: {
+        collection: 'routes',
+        id: '@{item.id}',
+        data: { last_used: lastUsedExpr },
+      },
+    },
+    ...refreshRouteListsActions('pick_route_touch'),
   ],
+  // A long press arms this row's Delete chip; nothing is removed until it is tapped.
+  longtap_actions: [setVar('arm_route_delete', 'user.route_arm_delete', expression('@{item.id}'))],
   items: [
     box({
       width: fixed(34),
@@ -134,7 +151,44 @@ const routeRowCard = box({
         }),
       ],
     }),
-    icon('check', expression("@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}"), 18),
+    box({
+      width: fixed(72),
+      height: fixed(30),
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      visibility: expression("@{user.route_arm_delete == item.id ? 'visible' : 'gone'}"),
+      background: [solid(expression("@{'#FEE2E2'}"))],
+      border: { corner_radius: 8, stroke: { color: '#FCA5A5', width: 1 } },
+      actions: [
+        {
+          log_id: 'delete_route',
+          url: 'local-db://op/db.delete',
+          payload: { collection: 'routes', id: '@{item.id}' },
+        },
+        setVar('clear_route_arm', 'user.route_arm_delete', ''),
+        setVar(
+          'clear_deleted_route_selection',
+          'user.trip_route_label',
+          expression("@{user.trip_route_id == item.id ? 'Select a route' : user.trip_route_label}"),
+        ),
+        setVar(
+          'clear_deleted_route_id',
+          'user.trip_route_id',
+          expression("@{user.trip_route_id == item.id ? '' : user.trip_route_id}"),
+        ),
+        setVar('deleted_route_status', 'user.trip_status', expression("@{'Removed ' + item.label}")),
+        ...refreshRouteListsActions('delete_route_refresh'),
+      ],
+      items: [txt({ width: wrapContent(), text: 'Delete', font_size: 12, font_weight: 'bold', text_color: '#B91C1C' })],
+    }),
+    box({
+      width: fixed(24),
+      height: fixed(30),
+      content_alignment_horizontal: 'center',
+      content_alignment_vertical: 'center',
+      visibility: expression("@{user.route_arm_delete == item.id ? 'gone' : 'visible'}"),
+      items: [icon('check', expression("@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}"), 18)],
+    }),
   ],
 })
 
@@ -398,6 +452,7 @@ const recordButton = (enabled: boolean) =>
                 data: {
                   use_count: '@{toInteger(user.trip_route_uses) + 1}',
                   last_fare: '@{toInteger(user.trip_fare)}',
+                  last_used: lastUsedExpr,
                 },
               },
             },
@@ -645,6 +700,7 @@ const addRouteModalLayer = box({
                       label: '@{user.new_route_label}',
                       use_count: 1,
                       last_fare: '@{toInteger(user.new_route_fare)}',
+                      last_used: lastUsedExpr,
                       created_at: stampExpr,
                     },
                     output: {

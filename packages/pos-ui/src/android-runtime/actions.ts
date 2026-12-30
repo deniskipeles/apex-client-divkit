@@ -170,6 +170,12 @@ export async function runActions(actions: RenderAction[], host: ActionHost): Pro
   let current = { ...host.getVariables() }
 
   for (const { node, row } of actions) {
+    // DivKit skips an action whose `is_enabled` resolves false, whatever its kind
+    // (`DivActionPerformer` answers before any handler runs), so the preview skips it here or a
+    // guarded form saves in the browser and not on the device.
+    if (node.is_enabled !== undefined && !actionTruthy(resolveJsonExpressions(node.is_enabled, current, row))) {
+      continue
+    }
     const type = typeof node.type === 'string' ? node.type : null
     const name = typeof node.variable_name === 'string' ? node.variable_name : null
 

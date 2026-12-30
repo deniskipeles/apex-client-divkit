@@ -29,13 +29,20 @@ const routeRow = (r: Accessor<Row<typeof Routes>>) => ({
   label: r.label,
   use_count: r.use_count,
   last_fare: r.last_fare,
+  last_used: r.last_used,
 })
 
-/** Top N most-used saved routes, ordered by usage count descending. */
+/**
+ * Top N saved routes, most recently used first.
+ *
+ * `use_count` is the lifetime tally; the two preview rows are what the rider is doing *now*, so
+ * the order is the last-used stamp and the count only breaks ties (and ranks the seeded routes,
+ * which carry no stamp).
+ */
 export const topRoutesQuery = (limit = 5) =>
   query(Routes)
     .select(routeRow)
-    .orderBy((r) => r.use_count.desc(), (r) => r.label.asc())
+    .orderBy((r) => r.last_used.desc(), (r) => r.use_count.desc(), (r) => r.label.asc())
     .limit(limit)
     .toJSON()
 
@@ -47,7 +54,7 @@ export const routesSearch = (term: string, limit = 50) =>
   query(Routes)
     .select(routeRow)
     .filter((r) => r.label.contains(term))
-    .orderBy((r) => r.use_count.desc(), (r) => r.label.asc())
+    .orderBy((r) => r.last_used.desc(), (r) => r.use_count.desc(), (r) => r.label.asc())
     .limit(limit)
     .toJSON()
 

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { WorkspaceMemoryDb } from '@apex/pos-ui/android-runtime'
 import { dispatchWorkspaceUrl } from '../client/src/workspace/toolRuntime'
+import { runActions, toRenderActions } from '@apex/pos-ui/android-runtime'
 import { ROUTE_PREVIEW_LIMIT } from '../workspaces/motorbike/src/cards/shared.ts'
 import { expenses, routes, trips } from '../workspaces/motorbike/src/collections.ts'
 import {
@@ -240,5 +241,97 @@ describe('trip card route lists', () => {
     expect(more?.visibility).toBe(
       `@{toInteger(user.top_routes_count) > ${ROUTE_PREVIEW_LIMIT} ? 'visible' : 'gone'}`,
     )
+  })
+})
+
+describe('trip card route management', () => {
+  const card = JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, '..', 'client', 'public', 'workspaces', 'motorbike', 'tools', 'trip.json'),
+      'utf8',
+    ),
+  ) as Record<string, unknown>
+
+  const collect = (node: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] => {
+    if (Array.isArray(node)) {
+      node.forEach((child) => collect(child, out))
+    } else if (node && typeof node === 'object') {
+      out.push(node as Record<string, unknown>)
+      Object.values(node as Record<string, unknown>).forEach((child) => collect(child, out))
+    }
+    return out
+  }
+  const nodes = collect(card)
+  /** A node's actions — `longtap_actions` included, which is how a route arms Delete. */
+  const actionsFor = (logId: string, row: Record<string, unknown>) => {
+    for (const node of nodes) {
+      const long = (node.longtap_actions as Record<string, unknown>[] | undefined) ?? []
+      if (long.some((action) => action.log_id === logId)) {
+        return toRenderActions({ actions: long }, row as never)
+      }
+      if (toRenderActions(node, row as never).some(({ node: action }) => action.log_id === logId)) {
+        return toRenderActions(node, row as never)
+      }
+    }
+    return undefined
+  }
+
+  const cardRun = async (
+    db: WorkspaceMemoryDb,
+    logId: string,
+    variables: Record<string, unknown>,
+    row: Record<string, unknown>,
+  ) =>
+    runActions(actionsFor(logId, row) as never, {
+      getVariables: () => variables,
+      setVariable(name: string, value: unknown) {
+        variables[name] = value
+      },
+      async dispatchUrl(url: string, payload: unknown) {
+        const result = await run(db, url, (payload ?? {}) as Record<string, unknown>)
+        Object.assign(variables, result.updates)
+      },
+    } as never)
+
+  it('orders the two preview rows by last use, not by the lifetime count', async () => {
+    const db = riderDb()
+    // The least-used route is the one just used, so it has to come first.
+    await run(db, 'local-db://op/db.update', {
+      collection: 'routes',
+      id: '5',
+      data: { last_used: '2026-12-28 09:41:00' },
+    })
+    const preview = await query(db, topRoutesQuery(ROUTE_PREVIEW_LIMIT), { _json: 'user.route_preview_json' })
+    const rows = JSON.parse(String(preview.updates['user.route_preview_json'])) as Array<{ label: string }>
+    expect(rows[0].label).toBe('Parcel Delivery')
+  })
+
+  it('arms a Delete chip on a long press and deletes only when it is tapped', async () => {
+    const db = riderDb()
+    const variables: Record<string, unknown> = {
+      'user.route_arm_delete': '',
+      'user.trip_route_id': '2',
+      'user.trip_route_label': 'Town -> Estate',
+      'user.trip_status': '',
+      'user.route_preview_json': '[]',
+      'user.route_preview_count': 0,
+      'user.top_routes_json': '[]',
+      'user.top_routes_count': 0,
+    }
+
+    expect(db.query('routes')).toHaveLength(5)
+    const row = { id: '2', label: 'Town -> Estate' }
+    await cardRun(db, 'arm_route_delete', variables, row)
+    expect(variables['user.route_arm_delete']).toBe('2')
+    // Arming reports nothing and removes nothing.
+    expect(db.query('routes')).toHaveLength(5)
+
+    await cardRun(db, 'delete_route', variables, row)
+    expect(db.query('routes').map((r) => String(r.id))).not.toContain('2')
+    expect(variables['user.route_arm_delete']).toBe('')
+    // The deleted route was the selection, so the form says so instead of keeping a dead id.
+    expect(variables['user.trip_route_id']).toBe('')
+    expect(variables['user.trip_route_label']).toBe('Select a route')
+    expect(variables['user.trip_status']).toBe('Removed Town -> Estate')
   })
 })

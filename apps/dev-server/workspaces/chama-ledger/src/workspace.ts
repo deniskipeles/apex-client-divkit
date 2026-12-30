@@ -58,7 +58,7 @@ const meta: WorkspaceMeta = {
     lan: 'http://192.168.1.25:8089',
     updates: { slug: 'chama-ledger' },
   },
-  version: { major: 1, minor: 0, patch: 0 },
+  version: { major: 1, minor: 1, patch: 0 },
   unread: 0,
 }
 

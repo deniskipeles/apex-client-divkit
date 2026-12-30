@@ -119,7 +119,7 @@ const meta: WorkspaceMeta = {
   mode: 'HYBRID',
   capabilities: ['haptics', 'clipboard'],
   tools: { hapticVibration: true, clipboardAccess: true, offlinePageCaching: true },
-  version: { major: 1, minor: 1, patch: 0 },
+  version: { major: 1, minor: 2, patch: 0 },
   unread: 0,
 }
 

@@ -234,7 +234,10 @@ export const Preferences = defineCollection(
     value: field.text(),
   },
   {
-    seed: [{ key: 'scan_view', value: 'cart' }],
+    seed: [
+      { key: 'scan_view', value: 'cart' },
+      { key: 'scan_add', value: 'auto' },
+    ],
   },
 )
 

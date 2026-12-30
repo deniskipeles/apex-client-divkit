@@ -892,6 +892,13 @@ final class CardRenderer: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func dispatch(_ action: JsonValue) {
+        // DivKit answers `is_enabled` before any handler runs, so the host must skip a disabled
+        // action itself: this renderer dispatches the card's actions, not DivKit. A literal
+        // boolean and an `@{…}` expression both arrive here, so resolve the raw text either way.
+        if let enabled = action["is_enabled"]?.contentOrNull {
+            let resolved = DivExpression.resolve(enabled, variables: variables)
+            if !(resolved == "true" || resolved == "1") { return }
+        }
         // A typed `set_variable` is a card action, not a text edit: it has to travel the same
         // path as every other action so the host writes it *and* redraws. Routing it to
         // `onInput` wrote the variable and drew nothing, which is why the Kinyozi walk-in panel's

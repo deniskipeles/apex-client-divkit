@@ -1,4 +1,5 @@
 import {
+  BooleanVariable,
   DivGallery,
   DivImage,
   DivSolidBackground,
@@ -59,6 +60,18 @@ const variables = [
   new StringVariable({ name: 'chama.pay_ref', value: '' }),
   new StringVariable({ name: 'chama.pay_notes', value: '' }),
   new StringVariable({ name: 'chama.last_tx_id', value: '' }),
+  // Cycle modal
+  new StringVariable({ name: 'chama.show_cycle_modal', value: 'closed' }),
+  new NumberVariable({ name: 'chama.cycle_no', value: 1 }),
+  new StringVariable({ name: 'chama.cycle_label', value: '' }),
+  new StringVariable({ name: 'chama.cycle_recipient_id', value: '' }),
+  new StringVariable({ name: 'chama.cycle_recipient_name', value: '' }),
+  new StringVariable({ name: 'chama.cycle_due_date', value: '' }),
+  new StringVariable({ name: 'chama.cycle_due_label', value: '' }),
+  new StringVariable({ name: 'chama.cycle_amount', value: '10000' }),
+  new StringVariable({ name: 'chama.cycle_error', value: '' }),
+  new StringVariable({ name: 'chama.cycle_errors_json', value: '' }),
+  new BooleanVariable({ name: 'chama.cycle_save_ok', value: false }),
 ]
 
 const openContribCell = (cycleId: string, cycleLabel: string, paidVar: string, statusText: string, paidColor: string, unpaidColor: string, unpaidFg: string) => {
@@ -393,6 +406,202 @@ const contribModalLayer = container({
   ],
 })
 
+
+/** One member the cycle can pay out to; tapping it is the recipient choice. */
+const cycleRecipientCard = container({
+  orientation: 'horizontal',
+  width: matchParent(),
+  background: [new DivSolidBackground({ color: expression("@{chama.cycle_recipient_id == item.id ? '#DCFCE7' : '#F8FAFC'}") })],
+  border: {
+    corner_radius: 10,
+    stroke: {
+      color: expression("@{chama.cycle_recipient_id == item.id ? '#059669' : '#E2E8F0'}"),
+      width: 1.5,
+    },
+  },
+  paddings: { left: 10, right: 10, top: 8, bottom: 8 },
+  content_alignment_vertical: 'center',
+  actions: [
+    setVar('pick_cycle_recipient_id', 'chama.cycle_recipient_id', expression('@{item.id}')),
+    setVar('pick_cycle_recipient_name', 'chama.cycle_recipient_name', expression('@{item.name}')),
+  ],
+  items: [
+    icon('person', expression("@{chama.cycle_recipient_id == item.id ? '#047857' : '#64748B'}"), 16, { right: 8 }),
+    new DivText({
+      width: weighted(1),
+      text: expression('@{item.name}'),
+      font_size: 13,
+      font_weight: 'bold',
+      text_color: expression("@{chama.cycle_recipient_id == item.id ? '#047857' : '#0F172A'}"),
+      max_lines: 1,
+    }),
+    new DivText({
+      width: wrapContent(),
+      text: expression('@{item.member_no}'),
+      font_size: 11,
+      text_color: '#64748B',
+    }),
+  ],
+})
+
+/** What a cycle needs before it is worth storing: a name, a payee, a due date and a pot. */
+const CYCLE_FORM_OK =
+  "chama.cycle_label != '' && chama.cycle_recipient_id != '' && chama.cycle_due_date != '' && toNumber(chama.cycle_amount) > 0.0"
+
+/**
+ * Add the next cycle: who it pays, when it is due, and the expected pot.
+ *
+ * The cycle number is the next one after the stored list, the recipient comes from the members
+ * the register already loaded (a typo'd name cannot be saved), and the due date goes through the
+ * same `date_input` block as every other date in the workspace.
+ */
+const cycleModalLayer = container({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [new DivSolidBackground({ color: '#990F172A' })],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 18, right: 18, top: 20, bottom: 20 },
+  visibility: expression("@{chama.show_cycle_modal == 'open' ? 'visible' : 'gone'}"),
+  actions: [{ log_id: 'cycle_scrim_noop', url: 'app://noop' }],
+  items: [
+    scrollPanel({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [new DivSolidBackground({ color: '#FFFFFF' })],
+      border: { corner_radius: 18 },
+      paddings: { top: 18, bottom: 18, left: 16, right: 16 },
+      actions: [{ log_id: 'cycle_panel_noop', url: 'app://noop' }],
+      items: [
+        new DivText({ text: 'New Cycle', font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
+        new DivText({
+          text: expression("@{'Cycle ' + toString(toInteger(chama.cycle_no)) + ' of the rotation'}"),
+          font_size: 12,
+          text_color: '#059669',
+          font_weight: 'bold',
+          margins: { top: 2, bottom: 12 },
+        }),
+        new DivText({ text: 'CYCLE NAME', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8' }),
+        formInput('cycle_label_input', 'chama.cycle_label', 'e.g. Cycle 4 · Jan 2027', 'single_line_text', matchParent()),
+        new DivText({ text: 'PAYS OUT TO', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8', margins: { top: 12 } }),
+        listBlock('chama.members_json', cycleRecipientCard, 6, 'Add members before creating a cycle'),
+        new DivText({ text: 'DUE DATE', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8', margins: { top: 12 } }),
+        dateInput({
+          variable: 'chama.cycle_due_date',
+          id: 'in_cycle_due',
+          placeholder: 'Pick the due date',
+          on_change: pickDay('chama.cycle_due_date', 'chama.cycle_due_label'),
+          width: matchParent(),
+        }),
+        new DivText({ text: 'EXPECTED POT', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8', margins: { top: 12 } }),
+        formInput('cycle_amount_input', 'chama.cycle_amount', '10000', 'number', matchParent()),
+        new DivText({
+          text: expression('@{chama.cycle_error}'),
+          font_size: 11,
+          font_weight: 'bold',
+          text_color: '#B91C1C',
+          visibility: expression("@{chama.cycle_error == '' ? 'gone' : 'visible'}"),
+          margins: { top: 8 },
+        }),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          margins: { top: 14 },
+          items: [
+            container({
+              width: weighted(1),
+              height: { type: 'fixed', value: 42 },
+              background: [new DivSolidBackground({ color: '#F1F5F9' })],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('close_cycle_modal', 'chama.show_cycle_modal', 'closed')],
+              items: [new DivText({ text: 'Cancel', font_size: 13, font_weight: 'bold', text_color: '#475569', text_alignment_horizontal: 'center' })],
+            }),
+            container({ width: { type: 'fixed', value: 10 } }),
+            container({
+              width: weighted(1),
+              height: { type: 'fixed', value: 42 },
+              background: [new DivSolidBackground({ color: '#059669' })],
+              border: { corner_radius: 10 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [
+                // DivInput writes into DivKit's controller only; mirror the typed text first.
+                setVar('sync_cycle_label', 'chama.cycle_label', expression('@{chama.cycle_label}')),
+                setVar('sync_cycle_amount', 'chama.cycle_amount', expression('@{chama.cycle_amount}')),
+                setVar('reset_cycle_save_ok', 'chama.cycle_save_ok', false, 'boolean'),
+                // A half-filled form is answered in the panel, not stored: the upsert is skipped
+                // and the modal stays open because `cycle_save_ok` never flips.
+                setVar(
+                  'cycle_validate',
+                  'chama.cycle_error',
+                  expression(`@{${CYCLE_FORM_OK} ? '' : 'Name, recipient, due date and pot are required'}`),
+                ),
+                {
+                  log_id: 'save_cycle_upsert',
+                  url: 'local-db://op/db.upsert',
+                  // DivKit's own `is_enabled`: a half-filled form never reaches the engine.
+                  is_enabled: `@{${CYCLE_FORM_OK}}`,
+                  payload: {
+                    collection: 'cycles',
+                    data: {
+                      group_id: 'grp_default',
+                      cycle_no: '@{toInteger(chama.cycle_no)}',
+                      label: '@{chama.cycle_label}',
+                      recipient_member_id: '@{chama.cycle_recipient_id}',
+                      recipient_name: '@{chama.cycle_recipient_name}',
+                      due_date: '@{chama.cycle_due_date}',
+                      expected_amount: '@{toNumber(chama.cycle_amount)}',
+                      status: 'pending',
+                      payout_transaction_id: '',
+                      paid_date: '',
+                    },
+                    output: {
+                      id: 'chama.last_cycle_id',
+                      ok: 'chama.cycle_save_ok',
+                      errors_json: 'chama.cycle_errors_json',
+                    },
+                  },
+                },
+                // The engine's own rejection replaces the panel's message; a stored row reports
+                // `{}` for its (empty) error list, which is not a message, so success clears it.
+                setVar(
+                  'cycle_error_from_engine',
+                  'chama.cycle_error',
+                  expression(
+                    "@{chama.cycle_save_ok || chama.cycle_errors_json == '' ? chama.cycle_error : chama.cycle_errors_json}",
+                  ),
+                ),
+                auditAction(
+                  'aud_new_cycle',
+                  'CREATE_CYCLE',
+                  'cycle',
+                  '@{chama.last_cycle_id}',
+                  "@{chama.cycle_label + ' • ' + chama.cycle_recipient_name}",
+                ),
+                ...refreshAllActionSet('after_new_cycle'),
+                setVar(
+                  'clear_cycle_error_on_ok',
+                  'chama.cycle_error',
+                  expression("@{chama.cycle_save_ok ? '' : chama.cycle_error}"),
+                ),
+                setVar(
+                  'close_cycle_modal_on_ok',
+                  'chama.show_cycle_modal',
+                  expression("@{chama.cycle_save_ok ? 'closed' : 'open'}"),
+                ),
+              ],
+              items: [new DivText({ text: 'Create Cycle', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', text_alignment_horizontal: 'center' })],
+            }),
+          ],
+        }),
+      ],
+    }),
+  ],
+})
+
 const payoutModalLayer = container({
   orientation: 'vertical',
   width: matchParent(),
@@ -542,7 +751,59 @@ const payoutsTabView = new DivGallery({
   width: matchParent(),
   height: matchParent(),
   paddings: { top: 8, bottom: 12, left: 12, right: 12 },
-  items: [listBlock('chama.cycles_json', cycleRowCard, 10, 'No cycles configured')],
+  items: [
+    container({
+      orientation: 'horizontal',
+      width: matchParent(),
+      content_alignment_vertical: 'center',
+      margins: { bottom: 8 },
+      items: [
+        new DivText({
+          width: weighted(1),
+          text: 'ROTATION',
+          font_size: 10,
+          font_weight: 'bold',
+          letter_spacing: 1,
+          text_color: '#94A3B8',
+        }),
+        container({
+          orientation: 'horizontal',
+          width: wrapContent(),
+          height: { type: 'fixed', value: 34 },
+          paddings: { left: 12, right: 12 },
+          background: [new DivSolidBackground({ color: '#059669' })],
+          border: { corner_radius: 10 },
+          content_alignment_vertical: 'center',
+          actions: [
+            // The next cycle number is one past the list the register already holds, and the
+            // name follows it, so the operator only picks the recipient and the date.
+            setVar(
+              'cycle_next_no',
+              'chama.cycle_no',
+              expression('@{toInteger(chama.cycles_count) + 1.0}'),
+              'number',
+            ),
+            setVar(
+              'cycle_next_label',
+              'chama.cycle_label',
+              expression("@{'Cycle ' + toString(toInteger(chama.cycles_count) + 1)}"),
+            ),
+            setVar('cycle_clear_recipient', 'chama.cycle_recipient_id', ''),
+            setVar('cycle_clear_recipient_name', 'chama.cycle_recipient_name', ''),
+            setVar('cycle_clear_due', 'chama.cycle_due_date', ''),
+            setVar('cycle_clear_due_label', 'chama.cycle_due_label', ''),
+            setVar('cycle_clear_error', 'chama.cycle_error', ''),
+            setVar('open_cycle_modal', 'chama.show_cycle_modal', 'open'),
+          ],
+          items: [
+            icon('add', '#FFFFFF', 14, { right: 4 }),
+            new DivText({ text: 'New cycle', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' }),
+          ],
+        }),
+      ],
+    }),
+    listBlock('chama.cycles_json', cycleRowCard, 10, 'No cycles configured'),
+  ],
 })
 
 export const registerCard = divCard({}, {
@@ -598,6 +859,7 @@ export const registerCard = divCard({}, {
           }),
           contribModalLayer,
           payoutModalLayer,
+          cycleModalLayer,
         ],
       }),
     },

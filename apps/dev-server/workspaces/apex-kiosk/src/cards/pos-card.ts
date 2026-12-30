@@ -45,6 +45,9 @@ const variables = [
   // workspace database before every scan so it survives a restart.
   new StringVariable({ name: 'owner.scan_view', value: 'cart' }),
   new StringVariable({ name: 'owner.pref_scan_view_id', value: '' }),
+  // `auto` adds the scanned item straight to the ticket; `manual` shows the banner and waits.
+  new StringVariable({ name: 'owner.scan_add', value: 'auto' }),
+  new StringVariable({ name: 'owner.pref_scan_add_id', value: '' }),
   new StringVariable({ name: 'owner.show_scan_settings', value: 'closed' }),
   new StringVariable({ name: 'owner.settings_status', value: '' }),
   new StringVariable({ name: 'owner.show_handoff_modal', value: 'closed' }),
@@ -72,9 +75,11 @@ const queryCatalogAction = (logId: string, withSearch = false) => ({
   },
 })
 
-const upsertDraftOrderAction = (logId: string) => ({
+const upsertDraftOrderAction = (logId: string, enabled?: string) => ({
   log_id: logId,
   url: 'local-db://op/db.upsert',
+  // DivKit's own `is_enabled` decides whether an action runs; the app never sees a disabled one.
+  ...(enabled ? { is_enabled: enabled } : {}),
   payload: {
     collection: 'orders',
     id: '@{owner.cart_id}',
@@ -88,9 +93,16 @@ const upsertDraftOrderAction = (logId: string) => ({
   },
 })
 
-const appendLineAction = (logId: string, skuExpr: string, nameExpr: string, priceExpr: string) => ({
+const appendLineAction = (
+  logId: string,
+  skuExpr: string,
+  nameExpr: string,
+  priceExpr: string,
+  enabled?: string,
+) => ({
   log_id: logId,
   url: 'local-db://op/db.append_child',
+  ...(enabled ? { is_enabled: enabled } : {}),
   payload: {
     collection: 'order_lines',
     parent_id: '@{owner.cart_id}',
@@ -133,30 +145,69 @@ const resetScanActions = (prefix: string) => [
  * variable: a card's variables are re-seeded on every open, so the operator's choice has to be
  * data. `id` comes back with it, which is what makes the write below an update.
  */
-const readScanViewAction = (prefix: string) => ({
-  log_id: `${prefix}_pref_view`,
+const readPrefAction = (prefix: string, key: string, outVar: string, idVar: string) => ({
+  log_id: `${prefix}_pref`,
   url: 'local-db://op/db.query_one',
   payload: {
     collection: 'preferences',
-    where: [{ field: 'key', op: '=', value: 'scan_view' }],
-    output: { id: 'owner.pref_scan_view_id', value: 'owner.scan_view' },
+    where: [{ field: 'key', op: '=', value: key }],
+    output: { id: idVar, value: outVar },
   },
 })
 
-const setScanViewActions = (prefix: string, view: string) => [
-  setVar(`${prefix}_view`, 'owner.scan_view', view),
+const readScanViewAction = (prefix: string) =>
+  readPrefAction(`${prefix}_view`, 'scan_view', 'owner.scan_view', 'owner.pref_scan_view_id')
+
+const readScanAddAction = (prefix: string) =>
+  readPrefAction(`${prefix}_add`, 'scan_add', 'owner.scan_add', 'owner.pref_scan_add_id')
+
+/** Both scanner settings, read before the scan acts on them. */
+const readScanPrefsActions = (prefix: string) => [
+  readScanViewAction(prefix),
+  readScanAddAction(prefix),
+]
+
+const setPrefActions = (
+  prefix: string,
+  key: string,
+  value: string,
+  outVar: string,
+  idVar: string,
+  status: string,
+) => [
+  setVar(`${prefix}_set`, outVar, value),
   {
     log_id: `${prefix}_pref_save`,
     url: 'local-db://op/db.upsert',
     payload: {
       collection: 'preferences',
-      id: '@{owner.pref_scan_view_id}',
-      data: { key: 'scan_view', value: view },
-      output: { id: 'owner.pref_scan_view_id', value: 'owner.scan_view' },
+      id: `@{${idVar}}`,
+      data: { key, value },
+      output: { id: idVar, value: outVar },
     },
   },
-  setVar(`${prefix}_saved`, 'owner.settings_status', `Scans open ${view === 'cart' ? 'the cart' : 'Quick Items'}`),
+  setVar(`${prefix}_saved`, 'owner.settings_status', status),
 ]
+
+const setScanViewActions = (prefix: string, view: string) =>
+  setPrefActions(
+    prefix,
+    'scan_view',
+    view,
+    'owner.scan_view',
+    'owner.pref_scan_view_id',
+    `Scans open ${view === 'cart' ? 'the cart' : 'Quick Items'}`,
+  )
+
+const setScanAddActions = (prefix: string, mode: string) =>
+  setPrefActions(
+    prefix,
+    'scan_add',
+    mode,
+    'owner.scan_add',
+    'owner.pref_scan_add_id',
+    mode === 'auto' ? 'A scan adds to the ticket' : 'A scan waits on the banner',
+  )
 
 const closeHandoffActions = (prefix: string) => [
   setVar(`${prefix}_close`, 'owner.show_handoff_modal', 'closed'),
@@ -271,20 +322,43 @@ const scannedItemCard = (prefix: string) =>
         content_alignment_horizontal: 'center',
         content_alignment_vertical: 'center',
         visibility: expression("@{owner.scan_state == 'found' ? 'visible' : 'gone'}"),
-        actions: [
-          upsertDraftOrderAction(`${prefix}_scan_add_upsert`),
-          appendLineAction(`${prefix}_scan_add_line`, '@{owner.scan_sku}', '@{owner.scan_name}', '@{owner.scan_price}'),
-          setVar(`${prefix}_scan_add_status`, 'owner.sale_status', expression("@{'Added ' + owner.scan_name}")),
-          setVar(`${prefix}_scan_clear_found`, 'owner.scan_found', false, 'boolean'),
-          setVar(`${prefix}_scan_clear_state`, 'owner.scan_state', 'idle'),
-          // The ticket is what the operator asked for by scanning: show it. A scan therefore
-          // never leaves the added line behind a view the operator has to toggle into.
-          setVar(`${prefix}_scan_show_cart`, 'owner.pos_view', 'cart'),
-        ],
+        actions: addScannedItemActions(`${prefix}_scan_add`),
         items: [new DivText({ text: '+ Add', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
       }),
     ],
   })
+
+/**
+ * Put the scanned item on the ticket: create the draft order if this is the first line, append
+ * (or merge by sku) the line, clear the banner and show the cart.
+ *
+ * The guard rides on each remote action as DivKit's `is_enabled`, and every local write is an
+ * expression that keeps the current value when the guard is false. A scan in `auto`
+ * mode passes the guard, so the item lands on the ticket without a second tap; a miss, or a
+ * workspace set to `manual`, skips the chain and leaves the banner for the operator.
+ */
+const addScannedItemActions = (prefix: string, guard?: string) => {
+  const enabled = guard ? `@{${guard}}` : undefined
+  const when = (applied: string, otherwise: string) =>
+    `@{${guard ? `${guard} ? ` : ''}${applied}${guard ? ` : ${otherwise}` : ''}}`
+  return [
+    upsertDraftOrderAction(`${prefix}_upsert`, enabled),
+    appendLineAction(
+      `${prefix}_append`,
+      '@{owner.scan_sku}',
+      '@{owner.scan_name}',
+      '@{owner.scan_price}',
+      enabled,
+    ),
+    setVar(`${prefix}_status`, 'owner.sale_status', expression(when(`'Added ' + owner.scan_name`, 'owner.sale_status'))),
+    // The ticket is what the operator asked for by scanning: show it.
+    setVar(`${prefix}_show_cart`, 'owner.pos_view', expression(when(`'cart'`, 'owner.pos_view'))),
+    setVar(`${prefix}_clear_state`, 'owner.scan_state', expression(when(`'idle'`, 'owner.scan_state'))),
+    // Last: the guard itself reads `scan_found`, so clearing it first would flip every later
+    // guarded write onto its "keep the value" branch.
+    setVar(`${prefix}_clear_found`, 'owner.scan_found', expression(when('false', 'owner.scan_found')), 'boolean'),
+  ]
+}
 
 // `owner.cart_lines_json` is the cart's canonical child list, so a catalogue row can ask it
 // whether this SKU is already on the ticket — that is what switches `+ Add` for `Remove`.
@@ -942,6 +1016,9 @@ const handoffModalLayer = container({
   ],
 })
 
+/** The condition a scan uses to add the item itself: a hit, in `auto` mode. */
+const AUTO_ADD = "owner.scan_found && owner.scan_add == 'auto'"
+
 /**
  * Scan: read a barcode, resolve it against the catalogue, and land on the view the workspace's
  * `preferences.scan_view` names. The stored view is read first, so the setting is applied before
@@ -955,7 +1032,7 @@ const scanButton = container({
   paddings: { left: 10, right: 10, top: 8, bottom: 8 },
   content_alignment_vertical: 'center',
   actions: [
-    readScanViewAction('pos_scan'),
+    ...readScanPrefsActions('pos_scan'),
     // A new scan owns the banner: clear the previous code first, so a cancelled scan can
     // never present the last item as if it had just been read.
     setVar('pos_scan_reset_state', 'owner.scan_state', 'idle'),
@@ -993,6 +1070,9 @@ const scanButton = container({
       'owner.scan_state',
       expression("@{owner.scan_found ? 'found' : (owner.scanned_code != '' ? 'missing' : 'idle')}"),
     ),
+    // A scan in `auto` adds the item here, in the same chain: the lookup has already written
+    // the sku/name/price, so the append is one more action, not a second tap.
+    ...addScannedItemActions('pos_scan_auto', AUTO_ADD),
     // A scan that read something lands where the operator configured it to; a cancelled scan
     // leaves the view alone, so a stray tap never switches the tab.
     setVar(
@@ -1027,7 +1107,7 @@ const scanSettingsButton = container({
   content_alignment_horizontal: 'center',
   content_alignment_vertical: 'center',
   actions: [
-    readScanViewAction('pos_settings_open'),
+    ...readScanPrefsActions('pos_settings'),
     setVar('pos_settings_show', 'owner.show_scan_settings', 'open'),
     setVar('pos_settings_clear', 'owner.settings_status', ''),
   ],
@@ -1189,19 +1269,15 @@ const mainPosLayer = container({
 })
 
 /** One choice in the scanner settings modal; the active value is filled in. */
-const settingsOption = (label: string, view: string, logId: string) =>
+const settingsOption = (label: string, activeExpr: string, actions: any[], logId: string) =>
   container({
     width: weighted(1),
     height: { type: 'fixed', value: 40 },
     border: { corner_radius: 10 },
-    background: [
-      new DivSolidBackground({ color: expression(`@{owner.scan_view == '${view}' ? '#0F172A' : '#E2E8F0'}`) }),
-    ],
+    background: [new DivSolidBackground({ color: expression(`@{${activeExpr} ? '#0F172A' : '#E2E8F0'}`) })],
     content_alignment_horizontal: 'center',
     content_alignment_vertical: 'center',
-    // The stored row's id is read here, not inherited from the gear that opened the modal: a
-    // write with a blank id would insert a second `scan_view` row and the unique key rejects it.
-    actions: [readScanViewAction(logId), ...setScanViewActions(logId, view)],
+    actions,
     items: [
       new DivText({
         text: label,
@@ -1209,10 +1285,26 @@ const settingsOption = (label: string, view: string, logId: string) =>
         font_weight: 'bold',
         width: matchParent(),
         text_alignment_horizontal: 'center',
-        text_color: expression(`@{owner.scan_view == '${view}' ? '#FFFFFF' : '#475569'}`),
+        text_color: expression(`@{${activeExpr} ? '#FFFFFF' : '#475569'}`),
       }),
     ],
   })
+
+/**
+ * A stored preference pill.
+ *
+ * The row's id is read in the pill's own chain, not inherited from the gear that opened the
+ * modal: a write with a blank id would insert a second row for the same key, and the unique key
+ * rejects it.
+ */
+const prefOption = (opts: {
+  label: string
+  activeExpr: string
+  read: (logId: string) => any
+  write: (logId: string) => any[]
+  logId: string
+}) =>
+  settingsOption(opts.label, opts.activeExpr, [opts.read(opts.logId), ...opts.write(opts.logId)], opts.logId)
 
 /**
  * Scanner settings — the workspace's own preference, not the terminal's.
@@ -1278,13 +1370,53 @@ const scanSettingsLayer = container({
           orientation: 'horizontal',
           width: matchParent(),
           items: [
-            settingsOption('Quick Items', 'quick_items', 'scan_settings_quick'),
+            prefOption({
+              label: 'Quick Items',
+              activeExpr: "owner.scan_view == 'quick_items'",
+              read: readScanViewAction,
+              write: (id) => setScanViewActions(id, 'quick_items'),
+              logId: 'scan_settings_quick',
+            }),
             container({ width: { type: 'fixed', value: 8 } }),
-            settingsOption('Cart', 'cart', 'scan_settings_cart'),
+            prefOption({
+              label: 'Cart',
+              activeExpr: "owner.scan_view == 'cart'",
+              read: readScanViewAction,
+              write: (id) => setScanViewActions(id, 'cart'),
+              logId: 'scan_settings_cart',
+            }),
           ],
         }),
         new DivText({
-          text: 'A scan always shows what it read first — tap + Add to put it on the ticket.',
+          text: 'After a scan',
+          font_size: 12,
+          font_weight: 'bold',
+          text_color: '#334155',
+          margins: { top: 14, bottom: 6 },
+        }),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          items: [
+            prefOption({
+              label: 'Add to ticket',
+              activeExpr: "owner.scan_add == 'auto'",
+              read: readScanAddAction,
+              write: (id) => setScanAddActions(id, 'auto'),
+              logId: 'scan_settings_auto',
+            }),
+            container({ width: { type: 'fixed', value: 8 } }),
+            prefOption({
+              label: 'Review first',
+              activeExpr: "owner.scan_add == 'manual'",
+              read: readScanAddAction,
+              write: (id) => setScanAddActions(id, 'manual'),
+              logId: 'scan_settings_manual',
+            }),
+          ],
+        }),
+        new DivText({
+          text: 'Add to ticket puts a hit straight on the ticket and opens the cart; Review first waits for + Add on the banner.',
           font_size: 11,
           text_color: '#64748B',
           margins: { top: 10 },

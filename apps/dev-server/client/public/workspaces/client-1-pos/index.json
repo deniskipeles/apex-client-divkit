@@ -198,6 +198,16 @@
         },
         {
           "type": "string",
+          "name": "owner.scan_add",
+          "value": "auto"
+        },
+        {
+          "type": "string",
+          "name": "owner.pref_scan_add_id",
+          "value": ""
+        },
+        {
+          "type": "string",
           "name": "owner.show_scan_settings",
           "value": "closed"
         },
@@ -1229,7 +1239,7 @@
                                         "type": "container",
                                         "actions": [
                                           {
-                                            "log_id": "pos_scan_pref_view",
+                                            "log_id": "pos_scan_view_pref",
                                             "url": "local-db://op/db.query_one",
                                             "payload": {
                                               "collection": "preferences",
@@ -1243,6 +1253,24 @@
                                               "output": {
                                                 "id": "owner.pref_scan_view_id",
                                                 "value": "owner.scan_view"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_scan_add_pref",
+                                            "url": "local-db://op/db.query_one",
+                                            "payload": {
+                                              "collection": "preferences",
+                                              "where": [
+                                                {
+                                                  "field": "key",
+                                                  "op": "=",
+                                                  "value": "scan_add"
+                                                }
+                                              ],
+                                              "output": {
+                                                "id": "owner.pref_scan_add_id",
+                                                "value": "owner.scan_add"
                                               }
                                             }
                                           },
@@ -1363,6 +1391,90 @@
                                             }
                                           },
                                           {
+                                            "log_id": "pos_scan_auto_upsert",
+                                            "url": "local-db://op/db.upsert",
+                                            "is_enabled": "@{owner.scan_found && owner.scan_add == 'auto'}",
+                                            "payload": {
+                                              "collection": "orders",
+                                              "id": "@{owner.cart_id}",
+                                              "data": {
+                                                "status": "draft",
+                                                "shop_name": "APEX Market",
+                                                "shop_terminal": "POS-001",
+                                                "payment_method": "@{owner.pay_method}"
+                                              },
+                                              "output": {
+                                                "id": "owner.cart_id",
+                                                "status": "owner.cart_status"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_scan_auto_append",
+                                            "url": "local-db://op/db.append_child",
+                                            "is_enabled": "@{owner.scan_found && owner.scan_add == 'auto'}",
+                                            "payload": {
+                                              "collection": "order_lines",
+                                              "parent_id": "@{owner.cart_id}",
+                                              "data": {
+                                                "sku": "@{owner.scan_sku}",
+                                                "item_name": "@{owner.scan_name}",
+                                                "unit_price": "@{owner.scan_price}",
+                                                "quantity": 1
+                                              },
+                                              "output": {
+                                                "item_count": "owner.cart_items",
+                                                "total": "owner.cart_total_value",
+                                                "total_display": "owner.cart_total",
+                                                "lines_json": "owner.cart_lines_json"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_scan_auto_status",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{owner.scan_found && owner.scan_add == 'auto' ? 'Added ' + owner.scan_name : owner.sale_status}"
+                                              },
+                                              "variable_name": "owner.sale_status"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_scan_auto_show_cart",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{owner.scan_found && owner.scan_add == 'auto' ? 'cart' : owner.pos_view}"
+                                              },
+                                              "variable_name": "owner.pos_view"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_scan_auto_clear_state",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{owner.scan_found && owner.scan_add == 'auto' ? 'idle' : owner.scan_state}"
+                                              },
+                                              "variable_name": "owner.scan_state"
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_scan_auto_clear_found",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "boolean",
+                                                "value": "@{owner.scan_found && owner.scan_add == 'auto' ? false : owner.scan_found}"
+                                              },
+                                              "variable_name": "owner.scan_found"
+                                            }
+                                          },
+                                          {
                                             "log_id": "pos_scan_land",
                                             "typed": {
                                               "type": "set_variable",
@@ -1437,7 +1549,7 @@
                                         "type": "container",
                                         "actions": [
                                           {
-                                            "log_id": "pos_settings_open_pref_view",
+                                            "log_id": "pos_settings_view_pref",
                                             "url": "local-db://op/db.query_one",
                                             "payload": {
                                               "collection": "preferences",
@@ -1451,6 +1563,24 @@
                                               "output": {
                                                 "id": "owner.pref_scan_view_id",
                                                 "value": "owner.scan_view"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pos_settings_add_pref",
+                                            "url": "local-db://op/db.query_one",
+                                            "payload": {
+                                              "collection": "preferences",
+                                              "where": [
+                                                {
+                                                  "field": "key",
+                                                  "op": "=",
+                                                  "value": "scan_add"
+                                                }
+                                              ],
+                                              "output": {
+                                                "id": "owner.pref_scan_add_id",
+                                                "value": "owner.scan_add"
                                               }
                                             }
                                           },
@@ -2051,7 +2181,7 @@
                                                       }
                                                     },
                                                     {
-                                                      "log_id": "quick_scan_add_line",
+                                                      "log_id": "quick_scan_add_append",
                                                       "url": "local-db://op/db.append_child",
                                                       "payload": {
                                                         "collection": "order_lines",
@@ -2082,36 +2212,36 @@
                                                       }
                                                     },
                                                     {
-                                                      "log_id": "quick_scan_clear_found",
-                                                      "typed": {
-                                                        "type": "set_variable",
-                                                        "value": {
-                                                          "type": "boolean",
-                                                          "value": false
-                                                        },
-                                                        "variable_name": "owner.scan_found"
-                                                      }
-                                                    },
-                                                    {
-                                                      "log_id": "quick_scan_clear_state",
+                                                      "log_id": "quick_scan_add_show_cart",
                                                       "typed": {
                                                         "type": "set_variable",
                                                         "value": {
                                                           "type": "string",
-                                                          "value": "idle"
+                                                          "value": "@{'cart'}"
+                                                        },
+                                                        "variable_name": "owner.pos_view"
+                                                      }
+                                                    },
+                                                    {
+                                                      "log_id": "quick_scan_add_clear_state",
+                                                      "typed": {
+                                                        "type": "set_variable",
+                                                        "value": {
+                                                          "type": "string",
+                                                          "value": "@{'idle'}"
                                                         },
                                                         "variable_name": "owner.scan_state"
                                                       }
                                                     },
                                                     {
-                                                      "log_id": "quick_scan_show_cart",
+                                                      "log_id": "quick_scan_add_clear_found",
                                                       "typed": {
                                                         "type": "set_variable",
                                                         "value": {
-                                                          "type": "string",
-                                                          "value": "cart"
+                                                          "type": "boolean",
+                                                          "value": "@{false}"
                                                         },
-                                                        "variable_name": "owner.pos_view"
+                                                        "variable_name": "owner.scan_found"
                                                       }
                                                     }
                                                   ],
@@ -2599,7 +2729,7 @@
                                                       }
                                                     },
                                                     {
-                                                      "log_id": "cart_scan_add_line",
+                                                      "log_id": "cart_scan_add_append",
                                                       "url": "local-db://op/db.append_child",
                                                       "payload": {
                                                         "collection": "order_lines",
@@ -2630,36 +2760,36 @@
                                                       }
                                                     },
                                                     {
-                                                      "log_id": "cart_scan_clear_found",
-                                                      "typed": {
-                                                        "type": "set_variable",
-                                                        "value": {
-                                                          "type": "boolean",
-                                                          "value": false
-                                                        },
-                                                        "variable_name": "owner.scan_found"
-                                                      }
-                                                    },
-                                                    {
-                                                      "log_id": "cart_scan_clear_state",
+                                                      "log_id": "cart_scan_add_show_cart",
                                                       "typed": {
                                                         "type": "set_variable",
                                                         "value": {
                                                           "type": "string",
-                                                          "value": "idle"
+                                                          "value": "@{'cart'}"
+                                                        },
+                                                        "variable_name": "owner.pos_view"
+                                                      }
+                                                    },
+                                                    {
+                                                      "log_id": "cart_scan_add_clear_state",
+                                                      "typed": {
+                                                        "type": "set_variable",
+                                                        "value": {
+                                                          "type": "string",
+                                                          "value": "@{'idle'}"
                                                         },
                                                         "variable_name": "owner.scan_state"
                                                       }
                                                     },
                                                     {
-                                                      "log_id": "cart_scan_show_cart",
+                                                      "log_id": "cart_scan_add_clear_found",
                                                       "typed": {
                                                         "type": "set_variable",
                                                         "value": {
-                                                          "type": "string",
-                                                          "value": "cart"
+                                                          "type": "boolean",
+                                                          "value": "@{false}"
                                                         },
-                                                        "variable_name": "owner.pos_view"
+                                                        "variable_name": "owner.scan_found"
                                                       }
                                                     }
                                                   ],
@@ -6799,7 +6929,7 @@
                                             "type": "container",
                                             "actions": [
                                               {
-                                                "log_id": "scan_settings_quick_pref_view",
+                                                "log_id": "scan_settings_quick_view_pref",
                                                 "url": "local-db://op/db.query_one",
                                                 "payload": {
                                                   "collection": "preferences",
@@ -6817,7 +6947,7 @@
                                                 }
                                               },
                                               {
-                                                "log_id": "scan_settings_quick_view",
+                                                "log_id": "scan_settings_quick_set",
                                                 "typed": {
                                                   "type": "set_variable",
                                                   "value": {
@@ -6902,7 +7032,7 @@
                                             "type": "container",
                                             "actions": [
                                               {
-                                                "log_id": "scan_settings_cart_pref_view",
+                                                "log_id": "scan_settings_cart_view_pref",
                                                 "url": "local-db://op/db.query_one",
                                                 "payload": {
                                                   "collection": "preferences",
@@ -6920,7 +7050,7 @@
                                                 }
                                               },
                                               {
-                                                "log_id": "scan_settings_cart_view",
+                                                "log_id": "scan_settings_cart_set",
                                                 "typed": {
                                                   "type": "set_variable",
                                                   "value": {
@@ -7002,11 +7132,230 @@
                                       },
                                       {
                                         "type": "text",
+                                        "font_size": 12,
+                                        "font_weight": "bold",
+                                        "margins": {
+                                          "top": 14,
+                                          "bottom": 6
+                                        },
+                                        "text": "After a scan",
+                                        "text_color": "#334155"
+                                      },
+                                      {
+                                        "type": "container",
+                                        "items": [
+                                          {
+                                            "type": "container",
+                                            "actions": [
+                                              {
+                                                "log_id": "scan_settings_auto_add_pref",
+                                                "url": "local-db://op/db.query_one",
+                                                "payload": {
+                                                  "collection": "preferences",
+                                                  "where": [
+                                                    {
+                                                      "field": "key",
+                                                      "op": "=",
+                                                      "value": "scan_add"
+                                                    }
+                                                  ],
+                                                  "output": {
+                                                    "id": "owner.pref_scan_add_id",
+                                                    "value": "owner.scan_add"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "scan_settings_auto_set",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "auto"
+                                                  },
+                                                  "variable_name": "owner.scan_add"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "scan_settings_auto_pref_save",
+                                                "url": "local-db://op/db.upsert",
+                                                "payload": {
+                                                  "collection": "preferences",
+                                                  "id": "@{owner.pref_scan_add_id}",
+                                                  "data": {
+                                                    "key": "scan_add",
+                                                    "value": "auto"
+                                                  },
+                                                  "output": {
+                                                    "id": "owner.pref_scan_add_id",
+                                                    "value": "owner.scan_add"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "scan_settings_auto_saved",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "A scan adds to the ticket"
+                                                  },
+                                                  "variable_name": "owner.settings_status"
+                                                }
+                                              }
+                                            ],
+                                            "background": [
+                                              {
+                                                "type": "solid",
+                                                "color": "@{owner.scan_add == 'auto' ? '#0F172A' : '#E2E8F0'}"
+                                              }
+                                            ],
+                                            "border": {
+                                              "corner_radius": 10,
+                                              "border": {
+                                                "corner_radius": 10
+                                              }
+                                            },
+                                            "content_alignment_horizontal": "center",
+                                            "content_alignment_vertical": "center",
+                                            "height": {
+                                              "type": "fixed",
+                                              "value": 40
+                                            },
+                                            "items": [
+                                              {
+                                                "type": "text",
+                                                "font_size": 13,
+                                                "font_weight": "bold",
+                                                "text": "Add to ticket",
+                                                "text_alignment_horizontal": "center",
+                                                "text_color": "@{owner.scan_add == 'auto' ? '#FFFFFF' : '#475569'}",
+                                                "width": {
+                                                  "type": "match_parent"
+                                                }
+                                              }
+                                            ],
+                                            "width": {
+                                              "type": "match_parent",
+                                              "weight": 1
+                                            }
+                                          },
+                                          {
+                                            "type": "container",
+                                            "width": {
+                                              "type": "fixed",
+                                              "value": 8
+                                            }
+                                          },
+                                          {
+                                            "type": "container",
+                                            "actions": [
+                                              {
+                                                "log_id": "scan_settings_manual_add_pref",
+                                                "url": "local-db://op/db.query_one",
+                                                "payload": {
+                                                  "collection": "preferences",
+                                                  "where": [
+                                                    {
+                                                      "field": "key",
+                                                      "op": "=",
+                                                      "value": "scan_add"
+                                                    }
+                                                  ],
+                                                  "output": {
+                                                    "id": "owner.pref_scan_add_id",
+                                                    "value": "owner.scan_add"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "scan_settings_manual_set",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "manual"
+                                                  },
+                                                  "variable_name": "owner.scan_add"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "scan_settings_manual_pref_save",
+                                                "url": "local-db://op/db.upsert",
+                                                "payload": {
+                                                  "collection": "preferences",
+                                                  "id": "@{owner.pref_scan_add_id}",
+                                                  "data": {
+                                                    "key": "scan_add",
+                                                    "value": "manual"
+                                                  },
+                                                  "output": {
+                                                    "id": "owner.pref_scan_add_id",
+                                                    "value": "owner.scan_add"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "scan_settings_manual_saved",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "A scan waits on the banner"
+                                                  },
+                                                  "variable_name": "owner.settings_status"
+                                                }
+                                              }
+                                            ],
+                                            "background": [
+                                              {
+                                                "type": "solid",
+                                                "color": "@{owner.scan_add == 'manual' ? '#0F172A' : '#E2E8F0'}"
+                                              }
+                                            ],
+                                            "border": {
+                                              "corner_radius": 10,
+                                              "border": {
+                                                "corner_radius": 10
+                                              }
+                                            },
+                                            "content_alignment_horizontal": "center",
+                                            "content_alignment_vertical": "center",
+                                            "height": {
+                                              "type": "fixed",
+                                              "value": 40
+                                            },
+                                            "items": [
+                                              {
+                                                "type": "text",
+                                                "font_size": 13,
+                                                "font_weight": "bold",
+                                                "text": "Review first",
+                                                "text_alignment_horizontal": "center",
+                                                "text_color": "@{owner.scan_add == 'manual' ? '#FFFFFF' : '#475569'}",
+                                                "width": {
+                                                  "type": "match_parent"
+                                                }
+                                              }
+                                            ],
+                                            "width": {
+                                              "type": "match_parent",
+                                              "weight": 1
+                                            }
+                                          }
+                                        ],
+                                        "orientation": "horizontal",
+                                        "width": {
+                                          "type": "match_parent"
+                                        }
+                                      },
+                                      {
+                                        "type": "text",
                                         "font_size": 11,
                                         "margins": {
                                           "top": 10
                                         },
-                                        "text": "A scan always shows what it read first — tap + Add to put it on the ticket.",
+                                        "text": "Add to ticket puts a hit straight on the ticket and opens the cart; Review first waits for + Add on the banner.",
                                         "text_color": "#64748B"
                                       },
                                       {
@@ -13912,6 +14261,10 @@
         {
           "key": "scan_view",
           "value": "cart"
+        },
+        {
+          "key": "scan_add",
+          "value": "auto"
         }
       ],
       "id": 4
@@ -13985,7 +14338,7 @@
                       "type": "container",
                       "actions": [
                         {
-                          "log_id": "pos_scan_pref_view",
+                          "log_id": "pos_scan_view_pref",
                           "url": "local-db://op/db.query_one",
                           "payload": {
                             "collection": "preferences",
@@ -13999,6 +14352,24 @@
                             "output": {
                               "id": "owner.pref_scan_view_id",
                               "value": "owner.scan_view"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pos_scan_add_pref",
+                          "url": "local-db://op/db.query_one",
+                          "payload": {
+                            "collection": "preferences",
+                            "where": [
+                              {
+                                "field": "key",
+                                "op": "=",
+                                "value": "scan_add"
+                              }
+                            ],
+                            "output": {
+                              "id": "owner.pref_scan_add_id",
+                              "value": "owner.scan_add"
                             }
                           }
                         },
@@ -14119,6 +14490,90 @@
                           }
                         },
                         {
+                          "log_id": "pos_scan_auto_upsert",
+                          "url": "local-db://op/db.upsert",
+                          "is_enabled": "@{owner.scan_found && owner.scan_add == 'auto'}",
+                          "payload": {
+                            "collection": "orders",
+                            "id": "@{owner.cart_id}",
+                            "data": {
+                              "status": "draft",
+                              "shop_name": "APEX Market",
+                              "shop_terminal": "POS-001",
+                              "payment_method": "@{owner.pay_method}"
+                            },
+                            "output": {
+                              "id": "owner.cart_id",
+                              "status": "owner.cart_status"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pos_scan_auto_append",
+                          "url": "local-db://op/db.append_child",
+                          "is_enabled": "@{owner.scan_found && owner.scan_add == 'auto'}",
+                          "payload": {
+                            "collection": "order_lines",
+                            "parent_id": "@{owner.cart_id}",
+                            "data": {
+                              "sku": "@{owner.scan_sku}",
+                              "item_name": "@{owner.scan_name}",
+                              "unit_price": "@{owner.scan_price}",
+                              "quantity": 1
+                            },
+                            "output": {
+                              "item_count": "owner.cart_items",
+                              "total": "owner.cart_total_value",
+                              "total_display": "owner.cart_total",
+                              "lines_json": "owner.cart_lines_json"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pos_scan_auto_status",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.scan_found && owner.scan_add == 'auto' ? 'Added ' + owner.scan_name : owner.sale_status}"
+                            },
+                            "variable_name": "owner.sale_status"
+                          }
+                        },
+                        {
+                          "log_id": "pos_scan_auto_show_cart",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.scan_found && owner.scan_add == 'auto' ? 'cart' : owner.pos_view}"
+                            },
+                            "variable_name": "owner.pos_view"
+                          }
+                        },
+                        {
+                          "log_id": "pos_scan_auto_clear_state",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "@{owner.scan_found && owner.scan_add == 'auto' ? 'idle' : owner.scan_state}"
+                            },
+                            "variable_name": "owner.scan_state"
+                          }
+                        },
+                        {
+                          "log_id": "pos_scan_auto_clear_found",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "boolean",
+                              "value": "@{owner.scan_found && owner.scan_add == 'auto' ? false : owner.scan_found}"
+                            },
+                            "variable_name": "owner.scan_found"
+                          }
+                        },
+                        {
                           "log_id": "pos_scan_land",
                           "typed": {
                             "type": "set_variable",
@@ -14193,7 +14648,7 @@
                       "type": "container",
                       "actions": [
                         {
-                          "log_id": "pos_settings_open_pref_view",
+                          "log_id": "pos_settings_view_pref",
                           "url": "local-db://op/db.query_one",
                           "payload": {
                             "collection": "preferences",
@@ -14207,6 +14662,24 @@
                             "output": {
                               "id": "owner.pref_scan_view_id",
                               "value": "owner.scan_view"
+                            }
+                          }
+                        },
+                        {
+                          "log_id": "pos_settings_add_pref",
+                          "url": "local-db://op/db.query_one",
+                          "payload": {
+                            "collection": "preferences",
+                            "where": [
+                              {
+                                "field": "key",
+                                "op": "=",
+                                "value": "scan_add"
+                              }
+                            ],
+                            "output": {
+                              "id": "owner.pref_scan_add_id",
+                              "value": "owner.scan_add"
                             }
                           }
                         },
@@ -14807,7 +15280,7 @@
                                     }
                                   },
                                   {
-                                    "log_id": "quick_scan_add_line",
+                                    "log_id": "quick_scan_add_append",
                                     "url": "local-db://op/db.append_child",
                                     "payload": {
                                       "collection": "order_lines",
@@ -14838,36 +15311,36 @@
                                     }
                                   },
                                   {
-                                    "log_id": "quick_scan_clear_found",
-                                    "typed": {
-                                      "type": "set_variable",
-                                      "value": {
-                                        "type": "boolean",
-                                        "value": false
-                                      },
-                                      "variable_name": "owner.scan_found"
-                                    }
-                                  },
-                                  {
-                                    "log_id": "quick_scan_clear_state",
+                                    "log_id": "quick_scan_add_show_cart",
                                     "typed": {
                                       "type": "set_variable",
                                       "value": {
                                         "type": "string",
-                                        "value": "idle"
+                                        "value": "@{'cart'}"
+                                      },
+                                      "variable_name": "owner.pos_view"
+                                    }
+                                  },
+                                  {
+                                    "log_id": "quick_scan_add_clear_state",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "value": {
+                                        "type": "string",
+                                        "value": "@{'idle'}"
                                       },
                                       "variable_name": "owner.scan_state"
                                     }
                                   },
                                   {
-                                    "log_id": "quick_scan_show_cart",
+                                    "log_id": "quick_scan_add_clear_found",
                                     "typed": {
                                       "type": "set_variable",
                                       "value": {
-                                        "type": "string",
-                                        "value": "cart"
+                                        "type": "boolean",
+                                        "value": "@{false}"
                                       },
-                                      "variable_name": "owner.pos_view"
+                                      "variable_name": "owner.scan_found"
                                     }
                                   }
                                 ],
@@ -15355,7 +15828,7 @@
                                     }
                                   },
                                   {
-                                    "log_id": "cart_scan_add_line",
+                                    "log_id": "cart_scan_add_append",
                                     "url": "local-db://op/db.append_child",
                                     "payload": {
                                       "collection": "order_lines",
@@ -15386,36 +15859,36 @@
                                     }
                                   },
                                   {
-                                    "log_id": "cart_scan_clear_found",
-                                    "typed": {
-                                      "type": "set_variable",
-                                      "value": {
-                                        "type": "boolean",
-                                        "value": false
-                                      },
-                                      "variable_name": "owner.scan_found"
-                                    }
-                                  },
-                                  {
-                                    "log_id": "cart_scan_clear_state",
+                                    "log_id": "cart_scan_add_show_cart",
                                     "typed": {
                                       "type": "set_variable",
                                       "value": {
                                         "type": "string",
-                                        "value": "idle"
+                                        "value": "@{'cart'}"
+                                      },
+                                      "variable_name": "owner.pos_view"
+                                    }
+                                  },
+                                  {
+                                    "log_id": "cart_scan_add_clear_state",
+                                    "typed": {
+                                      "type": "set_variable",
+                                      "value": {
+                                        "type": "string",
+                                        "value": "@{'idle'}"
                                       },
                                       "variable_name": "owner.scan_state"
                                     }
                                   },
                                   {
-                                    "log_id": "cart_scan_show_cart",
+                                    "log_id": "cart_scan_add_clear_found",
                                     "typed": {
                                       "type": "set_variable",
                                       "value": {
-                                        "type": "string",
-                                        "value": "cart"
+                                        "type": "boolean",
+                                        "value": "@{false}"
                                       },
-                                      "variable_name": "owner.pos_view"
+                                      "variable_name": "owner.scan_found"
                                     }
                                   }
                                 ],
@@ -19555,7 +20028,7 @@
                           "type": "container",
                           "actions": [
                             {
-                              "log_id": "scan_settings_quick_pref_view",
+                              "log_id": "scan_settings_quick_view_pref",
                               "url": "local-db://op/db.query_one",
                               "payload": {
                                 "collection": "preferences",
@@ -19573,7 +20046,7 @@
                               }
                             },
                             {
-                              "log_id": "scan_settings_quick_view",
+                              "log_id": "scan_settings_quick_set",
                               "typed": {
                                 "type": "set_variable",
                                 "value": {
@@ -19658,7 +20131,7 @@
                           "type": "container",
                           "actions": [
                             {
-                              "log_id": "scan_settings_cart_pref_view",
+                              "log_id": "scan_settings_cart_view_pref",
                               "url": "local-db://op/db.query_one",
                               "payload": {
                                 "collection": "preferences",
@@ -19676,7 +20149,7 @@
                               }
                             },
                             {
-                              "log_id": "scan_settings_cart_view",
+                              "log_id": "scan_settings_cart_set",
                               "typed": {
                                 "type": "set_variable",
                                 "value": {
@@ -19758,11 +20231,230 @@
                     },
                     {
                       "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "margins": {
+                        "top": 14,
+                        "bottom": 6
+                      },
+                      "text": "After a scan",
+                      "text_color": "#334155"
+                    },
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "scan_settings_auto_add_pref",
+                              "url": "local-db://op/db.query_one",
+                              "payload": {
+                                "collection": "preferences",
+                                "where": [
+                                  {
+                                    "field": "key",
+                                    "op": "=",
+                                    "value": "scan_add"
+                                  }
+                                ],
+                                "output": {
+                                  "id": "owner.pref_scan_add_id",
+                                  "value": "owner.scan_add"
+                                }
+                              }
+                            },
+                            {
+                              "log_id": "scan_settings_auto_set",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "auto"
+                                },
+                                "variable_name": "owner.scan_add"
+                              }
+                            },
+                            {
+                              "log_id": "scan_settings_auto_pref_save",
+                              "url": "local-db://op/db.upsert",
+                              "payload": {
+                                "collection": "preferences",
+                                "id": "@{owner.pref_scan_add_id}",
+                                "data": {
+                                  "key": "scan_add",
+                                  "value": "auto"
+                                },
+                                "output": {
+                                  "id": "owner.pref_scan_add_id",
+                                  "value": "owner.scan_add"
+                                }
+                              }
+                            },
+                            {
+                              "log_id": "scan_settings_auto_saved",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "A scan adds to the ticket"
+                                },
+                                "variable_name": "owner.settings_status"
+                              }
+                            }
+                          ],
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "@{owner.scan_add == 'auto' ? '#0F172A' : '#E2E8F0'}"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 10,
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 40
+                          },
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 13,
+                              "font_weight": "bold",
+                              "text": "Add to ticket",
+                              "text_alignment_horizontal": "center",
+                              "text_color": "@{owner.scan_add == 'auto' ? '#FFFFFF' : '#475569'}",
+                              "width": {
+                                "type": "match_parent"
+                              }
+                            }
+                          ],
+                          "width": {
+                            "type": "match_parent",
+                            "weight": 1
+                          }
+                        },
+                        {
+                          "type": "container",
+                          "width": {
+                            "type": "fixed",
+                            "value": 8
+                          }
+                        },
+                        {
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "scan_settings_manual_add_pref",
+                              "url": "local-db://op/db.query_one",
+                              "payload": {
+                                "collection": "preferences",
+                                "where": [
+                                  {
+                                    "field": "key",
+                                    "op": "=",
+                                    "value": "scan_add"
+                                  }
+                                ],
+                                "output": {
+                                  "id": "owner.pref_scan_add_id",
+                                  "value": "owner.scan_add"
+                                }
+                              }
+                            },
+                            {
+                              "log_id": "scan_settings_manual_set",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "manual"
+                                },
+                                "variable_name": "owner.scan_add"
+                              }
+                            },
+                            {
+                              "log_id": "scan_settings_manual_pref_save",
+                              "url": "local-db://op/db.upsert",
+                              "payload": {
+                                "collection": "preferences",
+                                "id": "@{owner.pref_scan_add_id}",
+                                "data": {
+                                  "key": "scan_add",
+                                  "value": "manual"
+                                },
+                                "output": {
+                                  "id": "owner.pref_scan_add_id",
+                                  "value": "owner.scan_add"
+                                }
+                              }
+                            },
+                            {
+                              "log_id": "scan_settings_manual_saved",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "A scan waits on the banner"
+                                },
+                                "variable_name": "owner.settings_status"
+                              }
+                            }
+                          ],
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "@{owner.scan_add == 'manual' ? '#0F172A' : '#E2E8F0'}"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 10,
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "height": {
+                            "type": "fixed",
+                            "value": 40
+                          },
+                          "items": [
+                            {
+                              "type": "text",
+                              "font_size": 13,
+                              "font_weight": "bold",
+                              "text": "Review first",
+                              "text_alignment_horizontal": "center",
+                              "text_color": "@{owner.scan_add == 'manual' ? '#FFFFFF' : '#475569'}",
+                              "width": {
+                                "type": "match_parent"
+                              }
+                            }
+                          ],
+                          "width": {
+                            "type": "match_parent",
+                            "weight": 1
+                          }
+                        }
+                      ],
+                      "orientation": "horizontal",
+                      "width": {
+                        "type": "match_parent"
+                      }
+                    },
+                    {
+                      "type": "text",
                       "font_size": 11,
                       "margins": {
                         "top": 10
                       },
-                      "text": "A scan always shows what it read first — tap + Add to put it on the ticket.",
+                      "text": "Add to ticket puts a hit straight on the ticket and opens the cart; Review first waits for + Add on the banner.",
                       "text_color": "#64748B"
                     },
                     {

@@ -16,6 +16,10 @@
         "min": 0,
         "uid": "routes_use_count"
       },
+      "last_used": {
+        "type": "string",
+        "uid": "routes_last_used"
+      },
       "last_fare": {
         "type": "number",
         "min": 0,

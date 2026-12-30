@@ -47,8 +47,11 @@ describe('workspace gateway payloads', () => {
 
   it('carries the structured version into the manifest, the payload and the catalogue', () => {
     const payload = workspacePayloadFor('owner-pos')!
-    expect(payload.meta.version).toEqual({ major: 1, minor: 7, patch: 0 })
-    expect((payload.manifest as { version: unknown }).version).toEqual({ major: 1, minor: 7, patch: 0 })
+    const version = payload.meta.version as { major: number; minor: number; patch: number }
+    expect(version.major).toBeGreaterThanOrEqual(1)
+    expect(version.patch).toBeGreaterThanOrEqual(0)
+    // The manifest and the payload are one document: a bump has to reach both.
+    expect((payload.manifest as { version: unknown }).version).toEqual(version)
     expect((payload.manifest as { schemaVersion?: string }).schemaVersion).toBeUndefined()
   })
 

@@ -55,6 +55,10 @@ function chain(logId: string): Record<string, unknown>[] {
 }
 
 const SCANNED_CODE = '0123456789036' // Blueberry Muffin
+const UNKNOWN_CODE = '0000000000000'
+
+/** The scan is the one thing a test cannot do, so the injected answer is what it "reads". */
+let nextScan = SCANNED_CODE
 
 /**
  * A stand-in for `NativeToolsSuite.executeScan`: the camera is the one thing a test cannot have,
@@ -70,7 +74,10 @@ function scanHost(db: WorkspaceMemoryDb, variables: Record<string, DivValue>) {
     async dispatchUrl(url: string, payload: unknown) {
       const args = (payload ?? {}) as Record<string, unknown>
       if (url.startsWith('tools://scan/scan')) {
-        Object.assign(variables, applyOutputMapping({ raw_value: SCANNED_CODE, status: 'SUCCESS' }, args.output as Record<string, string>))
+        Object.assign(
+          variables,
+          applyOutputMapping({ raw_value: nextScan, status: 'SUCCESS' }, args.output as Record<string, string>),
+        )
         return
       }
       const result = await dispatchWorkspaceUrl(url, args, {}, { db })
@@ -85,6 +92,8 @@ const ownerDb = () => new WorkspaceMemoryDb([inventory, orderLines, orders, pref
 const seedVariables = (): Record<string, DivValue> => ({
   'owner.pos_view': 'quick_items',
   'owner.scan_view': 'cart',
+  'owner.scan_add': 'auto',
+  'owner.pref_scan_add_id': '',
   'owner.pref_scan_view_id': '',
   'owner.scan_state': 'idle',
   'owner.scan_found': false,
@@ -111,12 +120,55 @@ async function run(actions: Record<string, unknown>[], db: WorkspaceMemoryDb, va
 }
 
 describe('kiosk scan flow (owner_pos card)', () => {
+  it('adds a hit straight to the ticket in auto mode, with no second tap', async () => {
+    nextScan = SCANNED_CODE
+    const db = ownerDb()
+    const vars = await run(chain('pos_scan_barcode'), db, seedVariables())
+
+    expect(vars['owner.cart_items']).toBe(1)
+    expect(String(vars['owner.cart_lines_json'])).toContain('"sku":"MUF-01"')
+    expect(vars['owner.sale_status']).toBe('Added Blueberry Muffin')
+    expect(vars['owner.pos_view']).toBe('cart')
+    expect(vars['owner.scan_state']).toBe('idle')
+    expect(vars['user.engine_error']).toBe('')
+    expect(db.query('order_lines')).toHaveLength(1)
+  })
+
+  it('writes nothing on a miss, and leaves the banner to explain it', async () => {
+    nextScan = UNKNOWN_CODE
+    const db = ownerDb()
+    const vars = await run(chain('pos_scan_barcode'), db, seedVariables())
+
+    expect(vars['owner.cart_items']).toBe(0)
+    expect(db.query('order_lines')).toHaveLength(0)
+    expect(vars['owner.scan_state']).toBe('missing')
+    expect(vars['owner.sale_status']).toBe('No match for 0000000000000')
+    expect(vars['user.engine_error']).toBe('')
+  })
+
+  it('waits on the banner in manual mode, then adds from it', async () => {
+    nextScan = SCANNED_CODE
+    const db = ownerDb()
+    const vars = seedVariables()
+    // The workspace setting is the database row, which is what the scan reads.
+    await run(chain('scan_settings_manual_set'), db, vars)
+
+    await run(chain('pos_scan_barcode'), db, vars)
+    expect(vars['owner.cart_items']).toBe(0)
+    expect(vars['owner.scan_state']).toBe('found')
+
+    await run(chain('cart_scan_add_append'), db, vars)
+    expect(vars['owner.cart_items']).toBe(1)
+    expect(db.query('order_lines')).toHaveLength(1)
+  })
+
   it('reads the barcode, resolves it and lands on the stored view', async () => {
     const db = ownerDb()
     const vars = await run(chain('pos_scan_barcode'), db, seedVariables())
 
-    expect(vars['owner.scan_state']).toBe('found')
+    // The scan resolved the code, and auto mode consumed the banner by adding the line.
     expect(vars['owner.scan_sku']).toBe('MUF-01')
+    expect(vars['owner.scan_state']).toBe('idle')
     // `preferences.scan_view` seeds to `cart`, so the scan lands on the ticket.
     expect(vars['owner.pos_view']).toBe('cart')
   })
@@ -125,7 +177,7 @@ describe('kiosk scan flow (owner_pos card)', () => {
     const db = ownerDb()
     const vars = seedVariables()
 
-    await run(chain('scan_settings_quick_view'), db, vars)
+    await run(chain('scan_settings_quick_set'), db, vars)
     expect(vars['owner.scan_view']).toBe('quick_items')
 
     const stored = db.query('preferences', { where: { key: 'scan_view' } })
@@ -141,7 +193,7 @@ describe('kiosk scan flow (owner_pos card)', () => {
     const db = ownerDb()
     const vars = await run(chain('pos_scan_barcode'), db, seedVariables())
 
-    await run(chain('cart_scan_add_line'), db, vars)
+    await run(chain('cart_scan_add_append'), db, vars)
 
     expect(vars['owner.cart_items']).toBe(1)
     expect(String(vars['owner.cart_lines_json'])).toContain('"sku":"MUF-01"')

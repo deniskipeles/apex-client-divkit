@@ -25,6 +25,10 @@
     {
       "key": "scan_view",
       "value": "cart"
+    },
+    {
+      "key": "scan_add",
+      "value": "auto"
     }
   ],
   "id": 4

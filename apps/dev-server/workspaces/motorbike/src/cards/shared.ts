@@ -113,6 +113,12 @@ export const todayExpr = "@{format_date(now(), 'yyyy-MM-dd')}"
 /** What a logged trip or expense shows for its timestamp. */
 export const stampExpr = `@{format_date(now(), '${DATE_TIME_LABEL_FORMAT}')}`
 
+/**
+ * A route's last-used stamp: `yyyy-MM-dd HH:mm:ss`, which sorts correctly as text — the display
+ * label does not — and reads as "2026-12-28 09:41" if a card ever shows it.
+ */
+export const lastUsedExpr = "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
+
 /** A `json_list` over `dataVar`; the row card reads `@{item.<field>}`. */
 export function listBlock(dataVar: string, rowCard: any, spacing: number, emptyText: string) {
   const node = jsonList({ dataVar, rowCard, emptyText })

@@ -9,7 +9,7 @@
     "android": true,
     "version": {
       "major": 1,
-      "minor": 1,
+      "minor": 2,
       "patch": 0
     }
   },
@@ -32,7 +32,7 @@
     },
     "version": {
       "major": 1,
-      "minor": 1,
+      "minor": 2,
       "patch": 0
     },
     "unread": 0,
@@ -152,6 +152,11 @@
         },
         {
           "type": "string",
+          "name": "user.route_arm_delete",
+          "value": ""
+        },
+        {
+          "type": "string",
           "name": "user.trip_route_label",
           "value": "Select a route"
         },
@@ -256,9 +261,13 @@
               "id": "id",
               "label": "label",
               "use_count": "use_count",
-              "last_fare": "last_fare"
+              "last_fare": "last_fare",
+              "last_used": "last_used"
             },
             "orderBy": [
+              {
+                "last_used": "desc"
+              },
               {
                 "use_count": "desc"
               },
@@ -282,9 +291,13 @@
               "id": "id",
               "label": "label",
               "use_count": "use_count",
-              "last_fare": "last_fare"
+              "last_fare": "last_fare",
+              "last_used": "last_used"
             },
             "orderBy": [
+              {
+                "last_used": "desc"
+              },
               {
                 "use_count": "desc"
               },
@@ -308,9 +321,13 @@
               "id": "id",
               "label": "label",
               "use_count": "use_count",
-              "last_fare": "last_fare"
+              "last_fare": "last_fare",
+              "last_used": "last_used"
             },
             "orderBy": [
+              {
+                "last_used": "desc"
+              },
               {
                 "use_count": "desc"
               },
@@ -2481,6 +2498,77 @@
                                               },
                                               "variable_name": "user.show_routes_modal"
                                             }
+                                          },
+                                          {
+                                            "log_id": "pick_route_touch",
+                                            "url": "local-db://op/db.update",
+                                            "payload": {
+                                              "collection": "routes",
+                                              "id": "@{item.id}",
+                                              "data": {
+                                                "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pick_route_touch_route_preview",
+                                            "url": "local-db://op/db.query",
+                                            "payload": {
+                                              "collection": "routes",
+                                              "select": {
+                                                "id": "id",
+                                                "label": "label",
+                                                "use_count": "use_count",
+                                                "last_fare": "last_fare",
+                                                "last_used": "last_used"
+                                              },
+                                              "orderBy": [
+                                                {
+                                                  "last_used": "desc"
+                                                },
+                                                {
+                                                  "use_count": "desc"
+                                                },
+                                                {
+                                                  "label": "asc"
+                                                }
+                                              ],
+                                              "limit": 2,
+                                              "output": {
+                                                "_json": "user.route_preview_json",
+                                                "_count": "user.route_preview_count"
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "log_id": "pick_route_touch_routes",
+                                            "url": "local-db://op/db.query",
+                                            "payload": {
+                                              "collection": "routes",
+                                              "select": {
+                                                "id": "id",
+                                                "label": "label",
+                                                "use_count": "use_count",
+                                                "last_fare": "last_fare",
+                                                "last_used": "last_used"
+                                              },
+                                              "orderBy": [
+                                                {
+                                                  "last_used": "desc"
+                                                },
+                                                {
+                                                  "use_count": "desc"
+                                                },
+                                                {
+                                                  "label": "asc"
+                                                }
+                                              ],
+                                              "limit": 20,
+                                              "output": {
+                                                "_json": "user.top_routes_json",
+                                                "_count": "user.top_routes_count"
+                                              }
+                                            }
                                           }
                                         ],
                                         "background": [
@@ -2576,16 +2664,201 @@
                                             }
                                           },
                                           {
-                                            "type": "image",
+                                            "type": "container",
+                                            "actions": [
+                                              {
+                                                "log_id": "delete_route",
+                                                "url": "local-db://op/db.delete",
+                                                "payload": {
+                                                  "collection": "routes",
+                                                  "id": "@{item.id}"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "clear_route_arm",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": ""
+                                                  },
+                                                  "variable_name": "user.route_arm_delete"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "clear_deleted_route_selection",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "@{user.trip_route_id == item.id ? 'Select a route' : user.trip_route_label}"
+                                                  },
+                                                  "variable_name": "user.trip_route_label"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "clear_deleted_route_id",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "@{user.trip_route_id == item.id ? '' : user.trip_route_id}"
+                                                  },
+                                                  "variable_name": "user.trip_route_id"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "deleted_route_status",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "@{'Removed ' + item.label}"
+                                                  },
+                                                  "variable_name": "user.trip_status"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "delete_route_refresh_route_preview",
+                                                "url": "local-db://op/db.query",
+                                                "payload": {
+                                                  "collection": "routes",
+                                                  "select": {
+                                                    "id": "id",
+                                                    "label": "label",
+                                                    "use_count": "use_count",
+                                                    "last_fare": "last_fare",
+                                                    "last_used": "last_used"
+                                                  },
+                                                  "orderBy": [
+                                                    {
+                                                      "last_used": "desc"
+                                                    },
+                                                    {
+                                                      "use_count": "desc"
+                                                    },
+                                                    {
+                                                      "label": "asc"
+                                                    }
+                                                  ],
+                                                  "limit": 2,
+                                                  "output": {
+                                                    "_json": "user.route_preview_json",
+                                                    "_count": "user.route_preview_count"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "delete_route_refresh_routes",
+                                                "url": "local-db://op/db.query",
+                                                "payload": {
+                                                  "collection": "routes",
+                                                  "select": {
+                                                    "id": "id",
+                                                    "label": "label",
+                                                    "use_count": "use_count",
+                                                    "last_fare": "last_fare",
+                                                    "last_used": "last_used"
+                                                  },
+                                                  "orderBy": [
+                                                    {
+                                                      "last_used": "desc"
+                                                    },
+                                                    {
+                                                      "use_count": "desc"
+                                                    },
+                                                    {
+                                                      "label": "asc"
+                                                    }
+                                                  ],
+                                                  "limit": 20,
+                                                  "output": {
+                                                    "_json": "user.top_routes_json",
+                                                    "_count": "user.top_routes_count"
+                                                  }
+                                                }
+                                              }
+                                            ],
+                                            "background": [
+                                              {
+                                                "type": "solid",
+                                                "color": "@{'#FEE2E2'}"
+                                              }
+                                            ],
+                                            "border": {
+                                              "corner_radius": 8,
+                                              "stroke": {
+                                                "color": "#FCA5A5",
+                                                "width": 1
+                                              },
+                                              "border": {
+                                                "corner_radius": 8
+                                              }
+                                            },
+                                            "content_alignment_horizontal": "center",
+                                            "content_alignment_vertical": "center",
                                             "height": {
                                               "type": "fixed",
-                                              "value": 18
+                                              "value": 30
                                             },
-                                            "image_url": "icons://native/check",
-                                            "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                            "items": [
+                                              {
+                                                "type": "text",
+                                                "font_size": 12,
+                                                "font_weight": "bold",
+                                                "text": "Delete",
+                                                "text_color": "#B91C1C",
+                                                "width": {
+                                                  "type": "wrap_content"
+                                                }
+                                              }
+                                            ],
+                                            "visibility": "@{user.route_arm_delete == item.id ? 'visible' : 'gone'}",
                                             "width": {
                                               "type": "fixed",
-                                              "value": 18
+                                              "value": 72
+                                            }
+                                          },
+                                          {
+                                            "type": "container",
+                                            "content_alignment_horizontal": "center",
+                                            "content_alignment_vertical": "center",
+                                            "height": {
+                                              "type": "fixed",
+                                              "value": 30
+                                            },
+                                            "items": [
+                                              {
+                                                "type": "image",
+                                                "height": {
+                                                  "type": "fixed",
+                                                  "value": 18
+                                                },
+                                                "image_url": "icons://native/check",
+                                                "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                                "width": {
+                                                  "type": "fixed",
+                                                  "value": 18
+                                                }
+                                              }
+                                            ],
+                                            "visibility": "@{user.route_arm_delete == item.id ? 'gone' : 'visible'}",
+                                            "width": {
+                                              "type": "fixed",
+                                              "value": 24
+                                            }
+                                          }
+                                        ],
+                                        "longtap_actions": [
+                                          {
+                                            "log_id": "arm_route_delete",
+                                            "typed": {
+                                              "type": "set_variable",
+                                              "value": {
+                                                "type": "string",
+                                                "value": "@{item.id}"
+                                              },
+                                              "variable_name": "user.route_arm_delete"
                                             }
                                           }
                                         ],
@@ -2626,9 +2899,13 @@
                                             "id": "id",
                                             "label": "label",
                                             "use_count": "use_count",
-                                            "last_fare": "last_fare"
+                                            "last_fare": "last_fare",
+                                            "last_used": "last_used"
                                           },
                                           "orderBy": [
+                                            {
+                                              "last_used": "desc"
+                                            },
                                             {
                                               "use_count": "desc"
                                             },
@@ -3528,7 +3805,8 @@
                                       "id": "@{user.trip_route_id}",
                                       "data": {
                                         "use_count": "@{toInteger(user.trip_route_uses) + 1}",
-                                        "last_fare": "@{toInteger(user.trip_fare)}"
+                                        "last_fare": "@{toInteger(user.trip_fare)}",
+                                        "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
                                       }
                                     }
                                   },
@@ -3585,9 +3863,13 @@
                                         "id": "id",
                                         "label": "label",
                                         "use_count": "use_count",
-                                        "last_fare": "last_fare"
+                                        "last_fare": "last_fare",
+                                        "last_used": "last_used"
                                       },
                                       "orderBy": [
+                                        {
+                                          "last_used": "desc"
+                                        },
                                         {
                                           "use_count": "desc"
                                         },
@@ -3611,9 +3893,13 @@
                                         "id": "id",
                                         "label": "label",
                                         "use_count": "use_count",
-                                        "last_fare": "last_fare"
+                                        "last_fare": "last_fare",
+                                        "last_used": "last_used"
                                       },
                                       "orderBy": [
+                                        {
+                                          "last_used": "desc"
+                                        },
                                         {
                                           "use_count": "desc"
                                         },
@@ -4391,6 +4677,7 @@
                                                 "label": "@{user.new_route_label}",
                                                 "use_count": 1,
                                                 "last_fare": "@{toInteger(user.new_route_fare)}",
+                                                "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}",
                                                 "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                               },
                                               "output": {
@@ -4453,9 +4740,13 @@
                                                 "id": "id",
                                                 "label": "label",
                                                 "use_count": "use_count",
-                                                "last_fare": "last_fare"
+                                                "last_fare": "last_fare",
+                                                "last_used": "last_used"
                                               },
                                               "orderBy": [
+                                                {
+                                                  "last_used": "desc"
+                                                },
                                                 {
                                                   "use_count": "desc"
                                                 },
@@ -4479,9 +4770,13 @@
                                                 "id": "id",
                                                 "label": "label",
                                                 "use_count": "use_count",
-                                                "last_fare": "last_fare"
+                                                "last_fare": "last_fare",
+                                                "last_used": "last_used"
                                               },
                                               "orderBy": [
+                                                {
+                                                  "last_used": "desc"
+                                                },
                                                 {
                                                   "use_count": "desc"
                                                 },
@@ -5155,9 +5450,13 @@
                                                 "id": "id",
                                                 "label": "label",
                                                 "use_count": "use_count",
-                                                "last_fare": "last_fare"
+                                                "last_fare": "last_fare",
+                                                "last_used": "last_used"
                                               },
                                               "orderBy": [
+                                                {
+                                                  "last_used": "desc"
+                                                },
                                                 {
                                                   "use_count": "desc"
                                                 },
@@ -5252,6 +5551,77 @@
                                                     "value": "closed"
                                                   },
                                                   "variable_name": "user.show_routes_modal"
+                                                }
+                                              },
+                                              {
+                                                "log_id": "pick_route_touch",
+                                                "url": "local-db://op/db.update",
+                                                "payload": {
+                                                  "collection": "routes",
+                                                  "id": "@{item.id}",
+                                                  "data": {
+                                                    "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "pick_route_touch_route_preview",
+                                                "url": "local-db://op/db.query",
+                                                "payload": {
+                                                  "collection": "routes",
+                                                  "select": {
+                                                    "id": "id",
+                                                    "label": "label",
+                                                    "use_count": "use_count",
+                                                    "last_fare": "last_fare",
+                                                    "last_used": "last_used"
+                                                  },
+                                                  "orderBy": [
+                                                    {
+                                                      "last_used": "desc"
+                                                    },
+                                                    {
+                                                      "use_count": "desc"
+                                                    },
+                                                    {
+                                                      "label": "asc"
+                                                    }
+                                                  ],
+                                                  "limit": 2,
+                                                  "output": {
+                                                    "_json": "user.route_preview_json",
+                                                    "_count": "user.route_preview_count"
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "log_id": "pick_route_touch_routes",
+                                                "url": "local-db://op/db.query",
+                                                "payload": {
+                                                  "collection": "routes",
+                                                  "select": {
+                                                    "id": "id",
+                                                    "label": "label",
+                                                    "use_count": "use_count",
+                                                    "last_fare": "last_fare",
+                                                    "last_used": "last_used"
+                                                  },
+                                                  "orderBy": [
+                                                    {
+                                                      "last_used": "desc"
+                                                    },
+                                                    {
+                                                      "use_count": "desc"
+                                                    },
+                                                    {
+                                                      "label": "asc"
+                                                    }
+                                                  ],
+                                                  "limit": 20,
+                                                  "output": {
+                                                    "_json": "user.top_routes_json",
+                                                    "_count": "user.top_routes_count"
+                                                  }
                                                 }
                                               }
                                             ],
@@ -5348,16 +5718,201 @@
                                                 }
                                               },
                                               {
-                                                "type": "image",
+                                                "type": "container",
+                                                "actions": [
+                                                  {
+                                                    "log_id": "delete_route",
+                                                    "url": "local-db://op/db.delete",
+                                                    "payload": {
+                                                      "collection": "routes",
+                                                      "id": "@{item.id}"
+                                                    }
+                                                  },
+                                                  {
+                                                    "log_id": "clear_route_arm",
+                                                    "typed": {
+                                                      "type": "set_variable",
+                                                      "value": {
+                                                        "type": "string",
+                                                        "value": ""
+                                                      },
+                                                      "variable_name": "user.route_arm_delete"
+                                                    }
+                                                  },
+                                                  {
+                                                    "log_id": "clear_deleted_route_selection",
+                                                    "typed": {
+                                                      "type": "set_variable",
+                                                      "value": {
+                                                        "type": "string",
+                                                        "value": "@{user.trip_route_id == item.id ? 'Select a route' : user.trip_route_label}"
+                                                      },
+                                                      "variable_name": "user.trip_route_label"
+                                                    }
+                                                  },
+                                                  {
+                                                    "log_id": "clear_deleted_route_id",
+                                                    "typed": {
+                                                      "type": "set_variable",
+                                                      "value": {
+                                                        "type": "string",
+                                                        "value": "@{user.trip_route_id == item.id ? '' : user.trip_route_id}"
+                                                      },
+                                                      "variable_name": "user.trip_route_id"
+                                                    }
+                                                  },
+                                                  {
+                                                    "log_id": "deleted_route_status",
+                                                    "typed": {
+                                                      "type": "set_variable",
+                                                      "value": {
+                                                        "type": "string",
+                                                        "value": "@{'Removed ' + item.label}"
+                                                      },
+                                                      "variable_name": "user.trip_status"
+                                                    }
+                                                  },
+                                                  {
+                                                    "log_id": "delete_route_refresh_route_preview",
+                                                    "url": "local-db://op/db.query",
+                                                    "payload": {
+                                                      "collection": "routes",
+                                                      "select": {
+                                                        "id": "id",
+                                                        "label": "label",
+                                                        "use_count": "use_count",
+                                                        "last_fare": "last_fare",
+                                                        "last_used": "last_used"
+                                                      },
+                                                      "orderBy": [
+                                                        {
+                                                          "last_used": "desc"
+                                                        },
+                                                        {
+                                                          "use_count": "desc"
+                                                        },
+                                                        {
+                                                          "label": "asc"
+                                                        }
+                                                      ],
+                                                      "limit": 2,
+                                                      "output": {
+                                                        "_json": "user.route_preview_json",
+                                                        "_count": "user.route_preview_count"
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "log_id": "delete_route_refresh_routes",
+                                                    "url": "local-db://op/db.query",
+                                                    "payload": {
+                                                      "collection": "routes",
+                                                      "select": {
+                                                        "id": "id",
+                                                        "label": "label",
+                                                        "use_count": "use_count",
+                                                        "last_fare": "last_fare",
+                                                        "last_used": "last_used"
+                                                      },
+                                                      "orderBy": [
+                                                        {
+                                                          "last_used": "desc"
+                                                        },
+                                                        {
+                                                          "use_count": "desc"
+                                                        },
+                                                        {
+                                                          "label": "asc"
+                                                        }
+                                                      ],
+                                                      "limit": 20,
+                                                      "output": {
+                                                        "_json": "user.top_routes_json",
+                                                        "_count": "user.top_routes_count"
+                                                      }
+                                                    }
+                                                  }
+                                                ],
+                                                "background": [
+                                                  {
+                                                    "type": "solid",
+                                                    "color": "@{'#FEE2E2'}"
+                                                  }
+                                                ],
+                                                "border": {
+                                                  "corner_radius": 8,
+                                                  "stroke": {
+                                                    "color": "#FCA5A5",
+                                                    "width": 1
+                                                  },
+                                                  "border": {
+                                                    "corner_radius": 8
+                                                  }
+                                                },
+                                                "content_alignment_horizontal": "center",
+                                                "content_alignment_vertical": "center",
                                                 "height": {
                                                   "type": "fixed",
-                                                  "value": 18
+                                                  "value": 30
                                                 },
-                                                "image_url": "icons://native/check",
-                                                "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                                "items": [
+                                                  {
+                                                    "type": "text",
+                                                    "font_size": 12,
+                                                    "font_weight": "bold",
+                                                    "text": "Delete",
+                                                    "text_color": "#B91C1C",
+                                                    "width": {
+                                                      "type": "wrap_content"
+                                                    }
+                                                  }
+                                                ],
+                                                "visibility": "@{user.route_arm_delete == item.id ? 'visible' : 'gone'}",
                                                 "width": {
                                                   "type": "fixed",
-                                                  "value": 18
+                                                  "value": 72
+                                                }
+                                              },
+                                              {
+                                                "type": "container",
+                                                "content_alignment_horizontal": "center",
+                                                "content_alignment_vertical": "center",
+                                                "height": {
+                                                  "type": "fixed",
+                                                  "value": 30
+                                                },
+                                                "items": [
+                                                  {
+                                                    "type": "image",
+                                                    "height": {
+                                                      "type": "fixed",
+                                                      "value": 18
+                                                    },
+                                                    "image_url": "icons://native/check",
+                                                    "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                                    "width": {
+                                                      "type": "fixed",
+                                                      "value": 18
+                                                    }
+                                                  }
+                                                ],
+                                                "visibility": "@{user.route_arm_delete == item.id ? 'gone' : 'visible'}",
+                                                "width": {
+                                                  "type": "fixed",
+                                                  "value": 24
+                                                }
+                                              }
+                                            ],
+                                            "longtap_actions": [
+                                              {
+                                                "log_id": "arm_route_delete",
+                                                "typed": {
+                                                  "type": "set_variable",
+                                                  "value": {
+                                                    "type": "string",
+                                                    "value": "@{item.id}"
+                                                  },
+                                                  "variable_name": "user.route_arm_delete"
                                                 }
                                               }
                                             ],
@@ -13894,9 +14449,13 @@
                           "id": "id",
                           "label": "label",
                           "use_count": "use_count",
-                          "last_fare": "last_fare"
+                          "last_fare": "last_fare",
+                          "last_used": "last_used"
                         },
                         "orderBy": [
+                          {
+                            "last_used": "desc"
+                          },
                           {
                             "use_count": "desc"
                           },
@@ -13920,9 +14479,13 @@
                           "id": "id",
                           "label": "label",
                           "use_count": "use_count",
-                          "last_fare": "last_fare"
+                          "last_fare": "last_fare",
+                          "last_used": "last_used"
                         },
                         "orderBy": [
+                          {
+                            "last_used": "desc"
+                          },
                           {
                             "use_count": "desc"
                           },
@@ -14627,9 +15190,13 @@
                           "id": "id",
                           "label": "label",
                           "use_count": "use_count",
-                          "last_fare": "last_fare"
+                          "last_fare": "last_fare",
+                          "last_used": "last_used"
                         },
                         "orderBy": [
+                          {
+                            "last_used": "desc"
+                          },
                           {
                             "use_count": "desc"
                           },
@@ -14653,9 +15220,13 @@
                           "id": "id",
                           "label": "label",
                           "use_count": "use_count",
-                          "last_fare": "last_fare"
+                          "last_fare": "last_fare",
+                          "last_used": "last_used"
                         },
                         "orderBy": [
+                          {
+                            "last_used": "desc"
+                          },
                           {
                             "use_count": "desc"
                           },
@@ -16099,6 +16670,10 @@
             "type": "number",
             "min": 0,
             "uid": "routes_use_count"
+          },
+          "last_used": {
+            "type": "string",
+            "uid": "routes_last_used"
           },
           "last_fare": {
             "type": "number",
@@ -17706,6 +18281,77 @@
                                 },
                                 "variable_name": "user.show_routes_modal"
                               }
+                            },
+                            {
+                              "log_id": "pick_route_touch",
+                              "url": "local-db://op/db.update",
+                              "payload": {
+                                "collection": "routes",
+                                "id": "@{item.id}",
+                                "data": {
+                                  "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
+                                }
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_touch_route_preview",
+                              "url": "local-db://op/db.query",
+                              "payload": {
+                                "collection": "routes",
+                                "select": {
+                                  "id": "id",
+                                  "label": "label",
+                                  "use_count": "use_count",
+                                  "last_fare": "last_fare",
+                                  "last_used": "last_used"
+                                },
+                                "orderBy": [
+                                  {
+                                    "last_used": "desc"
+                                  },
+                                  {
+                                    "use_count": "desc"
+                                  },
+                                  {
+                                    "label": "asc"
+                                  }
+                                ],
+                                "limit": 2,
+                                "output": {
+                                  "_json": "user.route_preview_json",
+                                  "_count": "user.route_preview_count"
+                                }
+                              }
+                            },
+                            {
+                              "log_id": "pick_route_touch_routes",
+                              "url": "local-db://op/db.query",
+                              "payload": {
+                                "collection": "routes",
+                                "select": {
+                                  "id": "id",
+                                  "label": "label",
+                                  "use_count": "use_count",
+                                  "last_fare": "last_fare",
+                                  "last_used": "last_used"
+                                },
+                                "orderBy": [
+                                  {
+                                    "last_used": "desc"
+                                  },
+                                  {
+                                    "use_count": "desc"
+                                  },
+                                  {
+                                    "label": "asc"
+                                  }
+                                ],
+                                "limit": 20,
+                                "output": {
+                                  "_json": "user.top_routes_json",
+                                  "_count": "user.top_routes_count"
+                                }
+                              }
                             }
                           ],
                           "background": [
@@ -17801,16 +18447,201 @@
                               }
                             },
                             {
-                              "type": "image",
+                              "type": "container",
+                              "actions": [
+                                {
+                                  "log_id": "delete_route",
+                                  "url": "local-db://op/db.delete",
+                                  "payload": {
+                                    "collection": "routes",
+                                    "id": "@{item.id}"
+                                  }
+                                },
+                                {
+                                  "log_id": "clear_route_arm",
+                                  "typed": {
+                                    "type": "set_variable",
+                                    "value": {
+                                      "type": "string",
+                                      "value": ""
+                                    },
+                                    "variable_name": "user.route_arm_delete"
+                                  }
+                                },
+                                {
+                                  "log_id": "clear_deleted_route_selection",
+                                  "typed": {
+                                    "type": "set_variable",
+                                    "value": {
+                                      "type": "string",
+                                      "value": "@{user.trip_route_id == item.id ? 'Select a route' : user.trip_route_label}"
+                                    },
+                                    "variable_name": "user.trip_route_label"
+                                  }
+                                },
+                                {
+                                  "log_id": "clear_deleted_route_id",
+                                  "typed": {
+                                    "type": "set_variable",
+                                    "value": {
+                                      "type": "string",
+                                      "value": "@{user.trip_route_id == item.id ? '' : user.trip_route_id}"
+                                    },
+                                    "variable_name": "user.trip_route_id"
+                                  }
+                                },
+                                {
+                                  "log_id": "deleted_route_status",
+                                  "typed": {
+                                    "type": "set_variable",
+                                    "value": {
+                                      "type": "string",
+                                      "value": "@{'Removed ' + item.label}"
+                                    },
+                                    "variable_name": "user.trip_status"
+                                  }
+                                },
+                                {
+                                  "log_id": "delete_route_refresh_route_preview",
+                                  "url": "local-db://op/db.query",
+                                  "payload": {
+                                    "collection": "routes",
+                                    "select": {
+                                      "id": "id",
+                                      "label": "label",
+                                      "use_count": "use_count",
+                                      "last_fare": "last_fare",
+                                      "last_used": "last_used"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "last_used": "desc"
+                                      },
+                                      {
+                                        "use_count": "desc"
+                                      },
+                                      {
+                                        "label": "asc"
+                                      }
+                                    ],
+                                    "limit": 2,
+                                    "output": {
+                                      "_json": "user.route_preview_json",
+                                      "_count": "user.route_preview_count"
+                                    }
+                                  }
+                                },
+                                {
+                                  "log_id": "delete_route_refresh_routes",
+                                  "url": "local-db://op/db.query",
+                                  "payload": {
+                                    "collection": "routes",
+                                    "select": {
+                                      "id": "id",
+                                      "label": "label",
+                                      "use_count": "use_count",
+                                      "last_fare": "last_fare",
+                                      "last_used": "last_used"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "last_used": "desc"
+                                      },
+                                      {
+                                        "use_count": "desc"
+                                      },
+                                      {
+                                        "label": "asc"
+                                      }
+                                    ],
+                                    "limit": 20,
+                                    "output": {
+                                      "_json": "user.top_routes_json",
+                                      "_count": "user.top_routes_count"
+                                    }
+                                  }
+                                }
+                              ],
+                              "background": [
+                                {
+                                  "type": "solid",
+                                  "color": "@{'#FEE2E2'}"
+                                }
+                              ],
+                              "border": {
+                                "corner_radius": 8,
+                                "stroke": {
+                                  "color": "#FCA5A5",
+                                  "width": 1
+                                },
+                                "border": {
+                                  "corner_radius": 8
+                                }
+                              },
+                              "content_alignment_horizontal": "center",
+                              "content_alignment_vertical": "center",
                               "height": {
                                 "type": "fixed",
-                                "value": 18
+                                "value": 30
                               },
-                              "image_url": "icons://native/check",
-                              "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                              "items": [
+                                {
+                                  "type": "text",
+                                  "font_size": 12,
+                                  "font_weight": "bold",
+                                  "text": "Delete",
+                                  "text_color": "#B91C1C",
+                                  "width": {
+                                    "type": "wrap_content"
+                                  }
+                                }
+                              ],
+                              "visibility": "@{user.route_arm_delete == item.id ? 'visible' : 'gone'}",
                               "width": {
                                 "type": "fixed",
-                                "value": 18
+                                "value": 72
+                              }
+                            },
+                            {
+                              "type": "container",
+                              "content_alignment_horizontal": "center",
+                              "content_alignment_vertical": "center",
+                              "height": {
+                                "type": "fixed",
+                                "value": 30
+                              },
+                              "items": [
+                                {
+                                  "type": "image",
+                                  "height": {
+                                    "type": "fixed",
+                                    "value": 18
+                                  },
+                                  "image_url": "icons://native/check",
+                                  "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                  "width": {
+                                    "type": "fixed",
+                                    "value": 18
+                                  }
+                                }
+                              ],
+                              "visibility": "@{user.route_arm_delete == item.id ? 'gone' : 'visible'}",
+                              "width": {
+                                "type": "fixed",
+                                "value": 24
+                              }
+                            }
+                          ],
+                          "longtap_actions": [
+                            {
+                              "log_id": "arm_route_delete",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "@{item.id}"
+                                },
+                                "variable_name": "user.route_arm_delete"
                               }
                             }
                           ],
@@ -17851,9 +18682,13 @@
                               "id": "id",
                               "label": "label",
                               "use_count": "use_count",
-                              "last_fare": "last_fare"
+                              "last_fare": "last_fare",
+                              "last_used": "last_used"
                             },
                             "orderBy": [
+                              {
+                                "last_used": "desc"
+                              },
                               {
                                 "use_count": "desc"
                               },
@@ -18753,7 +19588,8 @@
                         "id": "@{user.trip_route_id}",
                         "data": {
                           "use_count": "@{toInteger(user.trip_route_uses) + 1}",
-                          "last_fare": "@{toInteger(user.trip_fare)}"
+                          "last_fare": "@{toInteger(user.trip_fare)}",
+                          "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
                         }
                       }
                     },
@@ -18810,9 +19646,13 @@
                           "id": "id",
                           "label": "label",
                           "use_count": "use_count",
-                          "last_fare": "last_fare"
+                          "last_fare": "last_fare",
+                          "last_used": "last_used"
                         },
                         "orderBy": [
+                          {
+                            "last_used": "desc"
+                          },
                           {
                             "use_count": "desc"
                           },
@@ -18836,9 +19676,13 @@
                           "id": "id",
                           "label": "label",
                           "use_count": "use_count",
-                          "last_fare": "last_fare"
+                          "last_fare": "last_fare",
+                          "last_used": "last_used"
                         },
                         "orderBy": [
+                          {
+                            "last_used": "desc"
+                          },
                           {
                             "use_count": "desc"
                           },
@@ -19616,6 +20460,7 @@
                                   "label": "@{user.new_route_label}",
                                   "use_count": 1,
                                   "last_fare": "@{toInteger(user.new_route_fare)}",
+                                  "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}",
                                   "created_at": "@{format_date(now(), 'dd MMM yyyy HH:mm')}"
                                 },
                                 "output": {
@@ -19678,9 +20523,13 @@
                                   "id": "id",
                                   "label": "label",
                                   "use_count": "use_count",
-                                  "last_fare": "last_fare"
+                                  "last_fare": "last_fare",
+                                  "last_used": "last_used"
                                 },
                                 "orderBy": [
+                                  {
+                                    "last_used": "desc"
+                                  },
                                   {
                                     "use_count": "desc"
                                   },
@@ -19704,9 +20553,13 @@
                                   "id": "id",
                                   "label": "label",
                                   "use_count": "use_count",
-                                  "last_fare": "last_fare"
+                                  "last_fare": "last_fare",
+                                  "last_used": "last_used"
                                 },
                                 "orderBy": [
+                                  {
+                                    "last_used": "desc"
+                                  },
                                   {
                                     "use_count": "desc"
                                   },
@@ -20380,9 +21233,13 @@
                                   "id": "id",
                                   "label": "label",
                                   "use_count": "use_count",
-                                  "last_fare": "last_fare"
+                                  "last_fare": "last_fare",
+                                  "last_used": "last_used"
                                 },
                                 "orderBy": [
+                                  {
+                                    "last_used": "desc"
+                                  },
                                   {
                                     "use_count": "desc"
                                   },
@@ -20477,6 +21334,77 @@
                                       "value": "closed"
                                     },
                                     "variable_name": "user.show_routes_modal"
+                                  }
+                                },
+                                {
+                                  "log_id": "pick_route_touch",
+                                  "url": "local-db://op/db.update",
+                                  "payload": {
+                                    "collection": "routes",
+                                    "id": "@{item.id}",
+                                    "data": {
+                                      "last_used": "@{format_date(now(), 'yyyy-MM-dd HH:mm:ss')}"
+                                    }
+                                  }
+                                },
+                                {
+                                  "log_id": "pick_route_touch_route_preview",
+                                  "url": "local-db://op/db.query",
+                                  "payload": {
+                                    "collection": "routes",
+                                    "select": {
+                                      "id": "id",
+                                      "label": "label",
+                                      "use_count": "use_count",
+                                      "last_fare": "last_fare",
+                                      "last_used": "last_used"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "last_used": "desc"
+                                      },
+                                      {
+                                        "use_count": "desc"
+                                      },
+                                      {
+                                        "label": "asc"
+                                      }
+                                    ],
+                                    "limit": 2,
+                                    "output": {
+                                      "_json": "user.route_preview_json",
+                                      "_count": "user.route_preview_count"
+                                    }
+                                  }
+                                },
+                                {
+                                  "log_id": "pick_route_touch_routes",
+                                  "url": "local-db://op/db.query",
+                                  "payload": {
+                                    "collection": "routes",
+                                    "select": {
+                                      "id": "id",
+                                      "label": "label",
+                                      "use_count": "use_count",
+                                      "last_fare": "last_fare",
+                                      "last_used": "last_used"
+                                    },
+                                    "orderBy": [
+                                      {
+                                        "last_used": "desc"
+                                      },
+                                      {
+                                        "use_count": "desc"
+                                      },
+                                      {
+                                        "label": "asc"
+                                      }
+                                    ],
+                                    "limit": 20,
+                                    "output": {
+                                      "_json": "user.top_routes_json",
+                                      "_count": "user.top_routes_count"
+                                    }
                                   }
                                 }
                               ],
@@ -20573,16 +21501,201 @@
                                   }
                                 },
                                 {
-                                  "type": "image",
+                                  "type": "container",
+                                  "actions": [
+                                    {
+                                      "log_id": "delete_route",
+                                      "url": "local-db://op/db.delete",
+                                      "payload": {
+                                        "collection": "routes",
+                                        "id": "@{item.id}"
+                                      }
+                                    },
+                                    {
+                                      "log_id": "clear_route_arm",
+                                      "typed": {
+                                        "type": "set_variable",
+                                        "value": {
+                                          "type": "string",
+                                          "value": ""
+                                        },
+                                        "variable_name": "user.route_arm_delete"
+                                      }
+                                    },
+                                    {
+                                      "log_id": "clear_deleted_route_selection",
+                                      "typed": {
+                                        "type": "set_variable",
+                                        "value": {
+                                          "type": "string",
+                                          "value": "@{user.trip_route_id == item.id ? 'Select a route' : user.trip_route_label}"
+                                        },
+                                        "variable_name": "user.trip_route_label"
+                                      }
+                                    },
+                                    {
+                                      "log_id": "clear_deleted_route_id",
+                                      "typed": {
+                                        "type": "set_variable",
+                                        "value": {
+                                          "type": "string",
+                                          "value": "@{user.trip_route_id == item.id ? '' : user.trip_route_id}"
+                                        },
+                                        "variable_name": "user.trip_route_id"
+                                      }
+                                    },
+                                    {
+                                      "log_id": "deleted_route_status",
+                                      "typed": {
+                                        "type": "set_variable",
+                                        "value": {
+                                          "type": "string",
+                                          "value": "@{'Removed ' + item.label}"
+                                        },
+                                        "variable_name": "user.trip_status"
+                                      }
+                                    },
+                                    {
+                                      "log_id": "delete_route_refresh_route_preview",
+                                      "url": "local-db://op/db.query",
+                                      "payload": {
+                                        "collection": "routes",
+                                        "select": {
+                                          "id": "id",
+                                          "label": "label",
+                                          "use_count": "use_count",
+                                          "last_fare": "last_fare",
+                                          "last_used": "last_used"
+                                        },
+                                        "orderBy": [
+                                          {
+                                            "last_used": "desc"
+                                          },
+                                          {
+                                            "use_count": "desc"
+                                          },
+                                          {
+                                            "label": "asc"
+                                          }
+                                        ],
+                                        "limit": 2,
+                                        "output": {
+                                          "_json": "user.route_preview_json",
+                                          "_count": "user.route_preview_count"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "log_id": "delete_route_refresh_routes",
+                                      "url": "local-db://op/db.query",
+                                      "payload": {
+                                        "collection": "routes",
+                                        "select": {
+                                          "id": "id",
+                                          "label": "label",
+                                          "use_count": "use_count",
+                                          "last_fare": "last_fare",
+                                          "last_used": "last_used"
+                                        },
+                                        "orderBy": [
+                                          {
+                                            "last_used": "desc"
+                                          },
+                                          {
+                                            "use_count": "desc"
+                                          },
+                                          {
+                                            "label": "asc"
+                                          }
+                                        ],
+                                        "limit": 20,
+                                        "output": {
+                                          "_json": "user.top_routes_json",
+                                          "_count": "user.top_routes_count"
+                                        }
+                                      }
+                                    }
+                                  ],
+                                  "background": [
+                                    {
+                                      "type": "solid",
+                                      "color": "@{'#FEE2E2'}"
+                                    }
+                                  ],
+                                  "border": {
+                                    "corner_radius": 8,
+                                    "stroke": {
+                                      "color": "#FCA5A5",
+                                      "width": 1
+                                    },
+                                    "border": {
+                                      "corner_radius": 8
+                                    }
+                                  },
+                                  "content_alignment_horizontal": "center",
+                                  "content_alignment_vertical": "center",
                                   "height": {
                                     "type": "fixed",
-                                    "value": 18
+                                    "value": 30
                                   },
-                                  "image_url": "icons://native/check",
-                                  "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                  "items": [
+                                    {
+                                      "type": "text",
+                                      "font_size": 12,
+                                      "font_weight": "bold",
+                                      "text": "Delete",
+                                      "text_color": "#B91C1C",
+                                      "width": {
+                                        "type": "wrap_content"
+                                      }
+                                    }
+                                  ],
+                                  "visibility": "@{user.route_arm_delete == item.id ? 'visible' : 'gone'}",
                                   "width": {
                                     "type": "fixed",
-                                    "value": 18
+                                    "value": 72
+                                  }
+                                },
+                                {
+                                  "type": "container",
+                                  "content_alignment_horizontal": "center",
+                                  "content_alignment_vertical": "center",
+                                  "height": {
+                                    "type": "fixed",
+                                    "value": 30
+                                  },
+                                  "items": [
+                                    {
+                                      "type": "image",
+                                      "height": {
+                                        "type": "fixed",
+                                        "value": 18
+                                      },
+                                      "image_url": "icons://native/check",
+                                      "tint_color": "@{user.trip_route_id == item.id ? '#059669' : '#CBD5E1'}",
+                                      "width": {
+                                        "type": "fixed",
+                                        "value": 18
+                                      }
+                                    }
+                                  ],
+                                  "visibility": "@{user.route_arm_delete == item.id ? 'gone' : 'visible'}",
+                                  "width": {
+                                    "type": "fixed",
+                                    "value": 24
+                                  }
+                                }
+                              ],
+                              "longtap_actions": [
+                                {
+                                  "log_id": "arm_route_delete",
+                                  "typed": {
+                                    "type": "set_variable",
+                                    "value": {
+                                      "type": "string",
+                                      "value": "@{item.id}"
+                                    },
+                                    "variable_name": "user.route_arm_delete"
                                   }
                                 }
                               ],

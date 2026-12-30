@@ -15,6 +15,9 @@ export const Routes = defineCollection(
     // and the Add Route modal stays open instead of silently accepting a blank name.
     label: field.text({ required: true, unique: true, minLength: 1, maxLength: 80 }),
     use_count: field.number({ min: 0 }),
+    // Sortable `yyyy-MM-dd HH:mm:ss` stamp, so "recently used" is real ordering rather than
+    // the lifetime count. Empty on the seeded routes, which fall back to `use_count`.
+    last_used: field.text(),
     last_fare: field.number({ min: 0 }),
     created_at: field.text(),
   },
