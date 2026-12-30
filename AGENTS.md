@@ -1079,6 +1079,12 @@ Five engine rules make those blocks usable on a device — each was a shipped bu
   reading, a miss renders an amber card naming the code (no `+ Add`), and a cancelled scan
   explains itself through `owner.sale_status`. Gating the banner on the lookup hit alone made an
   unknown barcode look like the Scan button had done nothing.
+- **A workspace setting is a `preferences` row, not a card variable.** A card's variables are
+  re-seeded on every open, so an operator choice has to be data: `preferences` (`key` unique,
+  `value` text) holds one row per setting and the card reads it *before* the action that uses it
+  (`readScanViewAction`), then writes it back by the row id it just read. The scan's landing view
+  is `scan_view` (`quick_items | cart`), chosen in the gear beside Scan; the read also means a scan
+  lands on the stored view immediately instead of one scan late.
 - **A fixed tile over an aggregate needs a row even when the aggregate is empty.**
   `aggregate` requires a `groupBy`, and a grouped aggregate emits no row for a group with no
   data. `paymentMethodTotal(method)` solves it with a one-row `@values` method table as the

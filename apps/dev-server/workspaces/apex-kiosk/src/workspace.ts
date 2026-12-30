@@ -6,7 +6,7 @@ import { salesHistoryCard, salesLedgerActions, salesTotalsActions } from './card
 import { zReportBottomSheet, zReportTimers, zReportVariableTriggers } from './cards/z-report-sheet.ts'
 import { container } from './cards/shared.ts'
 import { matchParent } from '@divkitframework/jsonbuilder'
-import { inventory, orderLines, orders } from './collections.ts'
+import { inventory, orderLines, orders, preferences } from './collections.ts'
 import { inventoryList, inventoryLowCount, inventoryStockValue } from './queries.ts'
 
 const body = (card: any) => card.card.states[0].div
@@ -186,7 +186,7 @@ export const ownerPos: WorkspaceDefinition = {
       },
     ],
   },
-  collections: [inventory, orders, orderLines].map((collection) => ({
+  collections: [inventory, orders, orderLines, preferences].map((collection) => ({
     file: `${collection.name}.json`,
     json: collection,
   })),

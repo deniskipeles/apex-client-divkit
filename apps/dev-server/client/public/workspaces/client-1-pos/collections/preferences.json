@@ -1,0 +1,31 @@
+{
+  "name": "preferences",
+  "schema": {
+    "fields": {
+      "key": {
+        "type": "string",
+        "required": true,
+        "unique": true,
+        "uid": "preferences_key"
+      },
+      "value": {
+        "type": "string",
+        "uid": "preferences_value"
+      }
+    },
+    "relations": {},
+    "policies": {
+      "read": "public",
+      "create": "public",
+      "update": "public",
+      "delete": "public"
+    }
+  },
+  "seed": [
+    {
+      "key": "scan_view",
+      "value": "cart"
+    }
+  ],
+  "id": 4
+}

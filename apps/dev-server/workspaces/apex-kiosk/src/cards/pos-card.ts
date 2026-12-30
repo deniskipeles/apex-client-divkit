@@ -41,6 +41,12 @@ const variables = [
   new StringVariable({ name: 'owner.scan_sku', value: '' }),
   new StringVariable({ name: 'owner.scan_name', value: '' }),
   new NumberVariable({ name: 'owner.scan_price', value: 0 }),
+  // Where a scan lands (`preferences.scan_view`): the operator's own choice, read from the
+  // workspace database before every scan so it survives a restart.
+  new StringVariable({ name: 'owner.scan_view', value: 'cart' }),
+  new StringVariable({ name: 'owner.pref_scan_view_id', value: '' }),
+  new StringVariable({ name: 'owner.show_scan_settings', value: 'closed' }),
+  new StringVariable({ name: 'owner.settings_status', value: '' }),
   new StringVariable({ name: 'owner.show_handoff_modal', value: 'closed' }),
   new StringVariable({ name: 'owner.confirm_time', value: '' }),
   new StringVariable({ name: 'owner.last_receipt_id', value: '' }),
@@ -118,6 +124,38 @@ const resetScanActions = (prefix: string) => [
   setVar(`${prefix}_scan_idle`, 'owner.scan_state', 'idle'),
   setVar(`${prefix}_scan_miss`, 'owner.scan_found', false, 'boolean'),
   setVar(`${prefix}_scan_code`, 'owner.scanned_code', ''),
+]
+
+/**
+ * The workspace's stored scanner setting, read before the scan runs.
+ *
+ * The value lives in the tenant database (`preferences`, one row per key), not in a card
+ * variable: a card's variables are re-seeded on every open, so the operator's choice has to be
+ * data. `id` comes back with it, which is what makes the write below an update.
+ */
+const readScanViewAction = (prefix: string) => ({
+  log_id: `${prefix}_pref_view`,
+  url: 'local-db://op/db.query_one',
+  payload: {
+    collection: 'preferences',
+    where: [{ field: 'key', op: '=', value: 'scan_view' }],
+    output: { id: 'owner.pref_scan_view_id', value: 'owner.scan_view' },
+  },
+})
+
+const setScanViewActions = (prefix: string, view: string) => [
+  setVar(`${prefix}_view`, 'owner.scan_view', view),
+  {
+    log_id: `${prefix}_pref_save`,
+    url: 'local-db://op/db.upsert',
+    payload: {
+      collection: 'preferences',
+      id: '@{owner.pref_scan_view_id}',
+      data: { key: 'scan_view', value: view },
+      output: { id: 'owner.pref_scan_view_id', value: 'owner.scan_view' },
+    },
+  },
+  setVar(`${prefix}_saved`, 'owner.settings_status', `Scans open ${view === 'cart' ? 'the cart' : 'Quick Items'}`),
 ]
 
 const closeHandoffActions = (prefix: string) => [
@@ -239,6 +277,9 @@ const scannedItemCard = (prefix: string) =>
           setVar(`${prefix}_scan_add_status`, 'owner.sale_status', expression("@{'Added ' + owner.scan_name}")),
           setVar(`${prefix}_scan_clear_found`, 'owner.scan_found', false, 'boolean'),
           setVar(`${prefix}_scan_clear_state`, 'owner.scan_state', 'idle'),
+          // The ticket is what the operator asked for by scanning: show it. A scan therefore
+          // never leaves the added line behind a view the operator has to toggle into.
+          setVar(`${prefix}_scan_show_cart`, 'owner.pos_view', 'cart'),
         ],
         items: [new DivText({ text: '+ Add', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
       }),
@@ -901,6 +942,105 @@ const handoffModalLayer = container({
   ],
 })
 
+/**
+ * Scan: read a barcode, resolve it against the catalogue, and land on the view the workspace's
+ * `preferences.scan_view` names. The stored view is read first, so the setting is applied before
+ * the scan acts on it rather than one scan late.
+ */
+const scanButton = container({
+  orientation: 'horizontal',
+  width: { type: 'wrap_content' },
+  background: [new DivSolidBackground({ color: '#2563EB' })],
+  border: { corner_radius: 10 },
+  paddings: { left: 10, right: 10, top: 8, bottom: 8 },
+  content_alignment_vertical: 'center',
+  actions: [
+    readScanViewAction('pos_scan'),
+    // A new scan owns the banner: clear the previous code first, so a cancelled scan can
+    // never present the last item as if it had just been read.
+    setVar('pos_scan_reset_state', 'owner.scan_state', 'idle'),
+    setVar('pos_scan_reset_found', 'owner.scan_found', false, 'boolean'),
+    setVar('pos_scan_reset_code', 'owner.scanned_code', ''),
+    setVar('pos_scan_reset_name', 'owner.scan_name', ''),
+    setVar('pos_scan_reset_sku', 'owner.scan_sku', ''),
+    setVar('pos_scan_reset_price', 'owner.scan_price', 0, 'number'),
+    {
+      log_id: 'pos_scan_barcode',
+      url: 'tools://scan/scan?out=owner.scanned_code',
+      payload: {
+        options: { target_format: 'both', camera: 'true' },
+        output: { raw_value: 'owner.scanned_code', status: 'owner.scan_status' },
+      },
+    },
+    {
+      log_id: 'pos_lookup_scanned',
+      url: 'local-db://op/lookup.resolve',
+      payload: {
+        collection: 'inventory',
+        value: '@{owner.scanned_code}',
+        output: { ok: 'owner.scan_found', sku: 'owner.scan_sku', name: 'owner.scan_name', price: 'owner.scan_price' },
+      },
+    },
+    setVar(
+      'pos_scan_feedback',
+      'owner.sale_status',
+      expression(
+        "@{owner.scan_found ? 'Matched ' + owner.scan_name : (owner.scanned_code != '' ? 'No match for ' + owner.scanned_code : 'Scan cancelled (' + owner.scan_status + ')')}",
+      ),
+    ),
+    setVar(
+      'pos_scan_banner',
+      'owner.scan_state',
+      expression("@{owner.scan_found ? 'found' : (owner.scanned_code != '' ? 'missing' : 'idle')}"),
+    ),
+    // A scan that read something lands where the operator configured it to; a cancelled scan
+    // leaves the view alone, so a stray tap never switches the tab.
+    setVar(
+      'pos_scan_land',
+      'owner.pos_view',
+      expression("@{owner.scanned_code != '' ? owner.scan_view : owner.pos_view}"),
+    ),
+  ],
+  items: [
+    new DivImage({
+      image_url: 'icons://native/scan',
+      tint_color: '#FFFFFF',
+      width: { type: 'fixed', value: 18 },
+      height: { type: 'fixed', value: 18 },
+      margins: { right: 6 },
+    }),
+    new DivText({ text: 'Scan', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', width: { type: 'wrap_content' } }),
+  ],
+})
+
+/**
+ * The scanner's settings entry: a gear beside Scan, opening the same modal a long-press on Scan
+ * would. The mode is a workspace preference (`preferences.scan_view`), so it is read from the
+ * tenant database as the modal opens and written back when the operator picks one.
+ */
+const scanSettingsButton = container({
+  width: { type: 'fixed', value: 34 },
+  height: { type: 'fixed', value: 34 },
+  margins: { left: 6 },
+  background: [new DivSolidBackground({ color: '#1E293B' })],
+  border: { corner_radius: 10 },
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  actions: [
+    readScanViewAction('pos_settings_open'),
+    setVar('pos_settings_show', 'owner.show_scan_settings', 'open'),
+    setVar('pos_settings_clear', 'owner.settings_status', ''),
+  ],
+  items: [
+    new DivImage({
+      image_url: 'icons://native/settings',
+      tint_color: '#FFFFFF',
+      width: { type: 'fixed', value: 18 },
+      height: { type: 'fixed', value: 18 },
+    }),
+  ],
+})
+
 const mainPosLayer = container({
   orientation: 'vertical',
   width: matchParent(),
@@ -913,52 +1053,11 @@ const mainPosLayer = container({
       container({
         orientation: 'horizontal',
         width: { type: 'wrap_content' },
-        background: [new DivSolidBackground({ color: '#2563EB' })],
-        border: { corner_radius: 10 },
-        paddings: { left: 10, right: 10, top: 8, bottom: 8 },
         content_alignment_vertical: 'center',
-        actions: [
-          // A new scan owns the banner: clear the previous code first, so a cancelled scan can
-          // never present the last item as if it had just been read.
-          setVar('pos_scan_reset_state', 'owner.scan_state', 'idle'),
-          setVar('pos_scan_reset_found', 'owner.scan_found', false, 'boolean'),
-          setVar('pos_scan_reset_code', 'owner.scanned_code', ''),
-          setVar('pos_scan_reset_name', 'owner.scan_name', ''),
-          setVar('pos_scan_reset_sku', 'owner.scan_sku', ''),
-          setVar('pos_scan_reset_price', 'owner.scan_price', 0, 'number'),
-          {
-            log_id: 'pos_scan_barcode',
-            url: 'tools://scan/scan?out=owner.scanned_code',
-            payload: {
-              options: { target_format: 'both', camera: 'true' },
-              output: { raw_value: 'owner.scanned_code', status: 'owner.scan_status' },
-            },
-          },
-          {
-            log_id: 'pos_lookup_scanned',
-            url: 'local-db://op/lookup.resolve',
-            payload: {
-              collection: 'inventory',
-              value: '@{owner.scanned_code}',
-              output: { ok: 'owner.scan_found', sku: 'owner.scan_sku', name: 'owner.scan_name', price: 'owner.scan_price' },
-            },
-          },
-          setVar(
-            'pos_scan_feedback',
-            'owner.sale_status',
-            expression(
-              "@{owner.scan_found ? 'Matched ' + owner.scan_name : (owner.scanned_code != '' ? 'No match for ' + owner.scanned_code : 'Scan cancelled (' + owner.scan_status + ')')}",
-            ),
-          ),
-          setVar(
-            'pos_scan_banner',
-            'owner.scan_state',
-            expression("@{owner.scan_found ? 'found' : (owner.scanned_code != '' ? 'missing' : 'idle')}"),
-          ),
-        ],
         items: [
-          new DivImage({ image_url: 'icons://native/scan', tint_color: '#FFFFFF', width: { type: 'fixed', value: 18 }, height: { type: 'fixed', value: 18 }, margins: { right: 6 } }),
-          new DivText({ text: 'Scan', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', width: { type: 'wrap_content' } }),
+          scanButton,
+          container({ width: { type: 'fixed', value: 6 } }),
+          scanSettingsButton,
         ],
       }),
     ),
@@ -1089,8 +1188,132 @@ const mainPosLayer = container({
   ],
 })
 
+/** One choice in the scanner settings modal; the active value is filled in. */
+const settingsOption = (label: string, view: string, logId: string) =>
+  container({
+    width: weighted(1),
+    height: { type: 'fixed', value: 40 },
+    border: { corner_radius: 10 },
+    background: [
+      new DivSolidBackground({ color: expression(`@{owner.scan_view == '${view}' ? '#0F172A' : '#E2E8F0'}`) }),
+    ],
+    content_alignment_horizontal: 'center',
+    content_alignment_vertical: 'center',
+    // The stored row's id is read here, not inherited from the gear that opened the modal: a
+    // write with a blank id would insert a second `scan_view` row and the unique key rejects it.
+    actions: [readScanViewAction(logId), ...setScanViewActions(logId, view)],
+    items: [
+      new DivText({
+        text: label,
+        font_size: 13,
+        font_weight: 'bold',
+        width: matchParent(),
+        text_alignment_horizontal: 'center',
+        text_color: expression(`@{owner.scan_view == '${view}' ? '#FFFFFF' : '#475569'}`),
+      }),
+    ],
+  })
+
+/**
+ * Scanner settings — the workspace's own preference, not the terminal's.
+ *
+ * The setting is stored in the tenant database (`preferences.scan_view`), so it travels with the
+ * workspace and survives a restart; `settings_option_*` are the two values the card can act on.
+ */
+const scanSettingsLayer = container({
+  orientation: 'vertical',
+  width: matchParent(),
+  height: matchParent(),
+  background: [new DivSolidBackground({ color: '#990F172A' })],
+  content_alignment_horizontal: 'center',
+  content_alignment_vertical: 'center',
+  paddings: { left: 18, right: 18, top: 20, bottom: 20 },
+  visibility: expression("@{owner.show_scan_settings == 'open' ? 'visible' : 'gone'}"),
+  items: [
+    scrollPanel({
+      orientation: 'vertical',
+      width: matchParent(),
+      background: [new DivSolidBackground({ color: '#FFFFFF' })],
+      border: { corner_radius: 18 },
+      paddings: { top: 18, bottom: 14, left: 16, right: 16 },
+      content_constraint: { type: 'wrap_content' },
+      items: [
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          content_alignment_vertical: 'center',
+          margins: { bottom: 12 },
+          items: [
+            container({
+              orientation: 'vertical',
+              width: weighted(1),
+              items: [
+                new DivText({ text: 'Scanner settings', font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
+                new DivText({ text: 'Applies to this workspace', font_size: 11, text_color: '#64748B', margins: { top: 2 } }),
+              ],
+            }),
+            container({
+              width: { type: 'fixed', value: 30 },
+              height: { type: 'fixed', value: 30 },
+              background: [new DivSolidBackground({ color: '#F1F5F9' })],
+              border: { corner_radius: 15 },
+              content_alignment_horizontal: 'center',
+              content_alignment_vertical: 'center',
+              actions: [setVar('scan_settings_close', 'owner.show_scan_settings', 'closed')],
+              items: [
+                new DivText({
+                  text: '✕',
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: '#475569',
+                  width: matchParent(),
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
+            }),
+          ],
+        }),
+        new DivText({ text: 'Where a scan lands', font_size: 12, font_weight: 'bold', text_color: '#334155', margins: { bottom: 6 } }),
+        container({
+          orientation: 'horizontal',
+          width: matchParent(),
+          items: [
+            settingsOption('Quick Items', 'quick_items', 'scan_settings_quick'),
+            container({ width: { type: 'fixed', value: 8 } }),
+            settingsOption('Cart', 'cart', 'scan_settings_cart'),
+          ],
+        }),
+        new DivText({
+          text: 'A scan always shows what it read first — tap + Add to put it on the ticket.',
+          font_size: 11,
+          text_color: '#64748B',
+          margins: { top: 10 },
+        }),
+        new DivText({
+          text: expression('@{owner.settings_status}'),
+          font_size: 11,
+          font_weight: 'bold',
+          text_color: '#059669',
+          margins: { top: 8 },
+          visibility: expression("@{owner.settings_status != '' ? 'visible' : 'gone'}"),
+        }),
+      ],
+    }),
+  ],
+})
+
 export const posCard = divCard({}, {
   log_id: 'styled_pos_card',
   variables,
-  states: [{ state_id: 0, div: container({ orientation: 'overlap', width: matchParent(), height: matchParent(), items: [mainPosLayer, handoffModalLayer] }) }],
+  states: [
+    {
+      state_id: 0,
+      div: container({
+        orientation: 'overlap',
+        width: matchParent(),
+        height: matchParent(),
+        items: [mainPosLayer, handoffModalLayer, scanSettingsLayer],
+      }),
+    },
+  ],
 })

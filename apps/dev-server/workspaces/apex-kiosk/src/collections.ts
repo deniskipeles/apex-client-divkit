@@ -222,6 +222,23 @@ export const OrderLines = defineCollection(
   },
 )
 
+/**
+ * The workspace's own settings. A row per key, so a card reads and writes one setting without a
+ * whole document: the scanner's landing view is `scan_view` (`quick_items` | `cart`), and a
+ * workspace that a handset imports fresh ships the default row with it.
+ */
+export const Preferences = defineCollection(
+  'preferences',
+  {
+    key: field.text({ required: true, unique: true }),
+    value: field.text(),
+  },
+  {
+    seed: [{ key: 'scan_view', value: 'cart' }],
+  },
+)
+
 export const inventory = Inventory.toJSON()
 export const orders = Orders.toJSON()
 export const orderLines = OrderLines.toJSON()
+export const preferences = Preferences.toJSON()

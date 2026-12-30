@@ -3,6 +3,7 @@
   "collections": [
     "inventory.json",
     "orders.json",
-    "order_lines.json"
+    "order_lines.json",
+    "preferences.json"
   ]
 }
