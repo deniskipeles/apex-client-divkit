@@ -10,10 +10,10 @@ plugins {
   alias(libs.plugins.google.services)
 }
 
-// The release tag is the version: `v0.1.0-dev.3` ships an APK whose About sheet reads
-// `0.1.0-dev.3`. Read it from a local, because `versionName` is not populated yet when the
+// The release tag is the version: `v0.1.0-dev.4` ships an APK whose About sheet reads
+// `0.1.0-dev.4`. Read it from a local, because `versionName` is not populated yet when the
 // product flavors below are configured (`versionName!!` there is a NullPointerException).
-val apexVersionName = "0.1.0-dev.3"
+val apexVersionName = "0.1.0-dev.4"
 
 android {
   namespace = "com.example"
@@ -23,7 +23,7 @@ android {
     applicationId = "io.apexkit.client.terminal"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
+    versionCode = 4
     versionName = apexVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -99,7 +99,7 @@ android {
     create("dev") {
       dimension = "channel"
       // The name already carries the channel for a `-dev` line; suffixing again would read
-      // `0.1.0-dev.3-dev`.
+      // `0.1.0-dev.4-dev`.
       versionNameSuffix = if (apexVersionName.contains("-dev")) "" else "-dev"
       buildConfigField("String", "WORKSPACE_MODE", "\"dev\"")
       buildConfigField("String", "WORKSPACE_KEY", "\"\"")
