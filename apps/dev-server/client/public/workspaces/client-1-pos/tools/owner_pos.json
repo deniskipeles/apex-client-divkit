@@ -219,8 +219,8 @@
                     {
                       "log_id": "pos_scan_auto_upsert",
                       "url": "local-db://op/db.upsert",
-                      "is_enabled": "@{owner.scan_found && owner.scan_add == 'auto'}",
                       "payload": {
+                        "when": "@{owner.scan_found && owner.scan_add == 'auto'}",
                         "collection": "orders",
                         "id": "@{owner.cart_id}",
                         "data": {
@@ -238,8 +238,8 @@
                     {
                       "log_id": "pos_scan_auto_append",
                       "url": "local-db://op/db.append_child",
-                      "is_enabled": "@{owner.scan_found && owner.scan_add == 'auto'}",
                       "payload": {
+                        "when": "@{owner.scan_found && owner.scan_add == 'auto'}",
                         "collection": "order_lines",
                         "parent_id": "@{owner.cart_id}",
                         "data": {

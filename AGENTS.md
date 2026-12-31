@@ -1356,6 +1356,18 @@ app state instead of authoring defaults:
   the customer scan viewfinder showed a dark frame, and a Workspace Settings save only "fixed" it
   because a workspace switch clears the mirror. `TypedSetVariableActivationTest` clicks the
   shipped customer card's Scan QR button.
+- **A guard on a value the same chain writes is `when`, not `is_enabled`.** DivKit answers
+  `is_enabled` before it calls the app's handler, so an action guarded on what an earlier
+  `local-db://` action produces (the kiosk scan: lookup writes `owner.scan_found`, the upsert and
+  append depend on it) is dropped at tap time and the engine never sees it — the cart stayed
+  empty while the banner said "Added Blueberry Muffin". `engine/router/ActionGuard.kt` and
+  `Sources/Engine/Router/ActionGuard.swift` read a payload `when`, which the handler resolves
+  **after** the previous action ran and strips before the op; `packages/pos-ui/…/actions.ts`
+  (`gateActionPayload`) and `toolRuntime.ts` mirror it. A false `when` answers `Skipped` /
+  `skipped` — no write, no banner. A typed `set_variable` is different: DivKit applies it itself,
+  so guarding on one still works. `ActionGuardTest` (both platforms) plus
+  `tools/ios_ui_debug/tests/test_workspace_bundles.py` pin it, the latter failing any bundle
+  whose `is_enabled` reads a variable an earlier URL action in the same list writes.
 - **`div-action://` is DivKit's.** `EngineActionSchemes` owns only
   `div-action://terminal.tool.invoke`; owning the whole scheme meant `set_variable` never reached
   DivKit and every tab, filter and modal stayed inert. The URL form is evaluated in

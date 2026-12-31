@@ -1,6 +1,7 @@
 import {
   applyOutputMapping,
   codec,
+  gateActionPayload,
   isValidVariableName,
   outputMappingOf,
   resolveJsonExpressions,
@@ -35,7 +36,7 @@ export { applyOutputMapping } from '@apex/pos-ui/android-runtime'
 // A fabricated success is exactly the failure mode a preview must not have.
 // ---------------------------------------------------------------------------
 
-export type ToolRuntimeStatus = 'ok' | 'failed' | 'unavailable'
+export type ToolRuntimeStatus = 'ok' | 'failed' | 'unavailable' | 'skipped'
 export type ToolExecutionMode = 'local' | 'server'
 
 export interface ToolRuntimeReport {
@@ -84,24 +85,31 @@ export async function dispatchWorkspaceUrl(
 ): Promise<ToolRuntimeReport> {
   const body = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>
   const resolved = resolveJsonExpressions(body, variables, {}) as Record<string, unknown>
+  // The device's EngineRouter answers a false payload guard before the op runs; mirror that
+  // here so a card cannot act on a guard that the preview ignores.
+  const gated = gateActionPayload(resolved)
+  if (!gated.run) {
+    return { url, status: 'skipped', message: 'when is false', updates: {} }
+  }
+  const args = (gated.payload ?? {}) as Record<string, unknown>
 
   if (url.startsWith('tools://')) {
     const rest = url.slice('tools://'.length)
     const slash = rest.indexOf('/')
     const tool = slash === -1 ? rest : rest.slice(0, slash)
     const operation = slash === -1 ? '' : rest.slice(slash + 1)
-    return runTool(tool, operation, resolved, url, context)
+    return runTool(tool, operation, args, url, context)
   }
 
   if (url.startsWith('div-action://terminal.tool.invoke')) {
     const query = new URLSearchParams(url.slice(url.indexOf('?') + 1))
     const tool = query.get('tool') ?? ''
     const operation = query.get('op') ?? ''
-    return runTool(tool, operation, resolved, url, context)
+    return runTool(tool, operation, args, url, context)
   }
 
   if (url.startsWith('local-db://')) {
-    const report = await dispatchLocalDb(url, resolved, variables, context.db ?? null)
+    const report = await dispatchLocalDb(url, args, variables, context.db ?? null)
     return {
       url,
       tool: 'local-db',

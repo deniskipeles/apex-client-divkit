@@ -49,23 +49,33 @@ class EngineRouter(
     sealed class ActionOutcome {
         object Handled : ActionOutcome()
         object Unhandled : ActionOutcome()
+
+        /** The action's payload guard (`when`) was false, so nothing ran. */
+        object Skipped : ActionOutcome()
         data class Error(val message: String) : ActionOutcome()
     }
 
     /**
      * Entry point invoked by the platform DivKit action handler adapter.
      * All engine work runs on Dispatchers.Default / IO inside the caller.
+     *
+     * A payload-level `when` is honoured here rather than in the card as DivKit's `is_enabled`:
+     * DivKit checks that before it calls the handler, so it cannot see a value an earlier action
+     * in the same chain produced. See [ActionGuard].
      */
-    suspend fun handle(url: String, payload: JsonObject?): ActionOutcome = when {
-        url.startsWith("div-action://") -> handleDivAction(url, payload)
-        url.startsWith("local-db://op/") -> handleLocalDb(url, payload ?: JsonObject(emptyMap()))
-        url.startsWith("hardware://") -> handleHardware(url, payload)
-        url.startsWith("tools://") -> handleTools(url, payload ?: JsonObject(emptyMap()))
-        url.startsWith("icons://") -> handleIcons(url, payload)
-        url.startsWith("date://") -> handleDate(url, payload)
-        url.startsWith("nav://") || url.startsWith("sheet://") -> handleNavigation(url)
-        url == "workspace://clear_all" -> handleClearAll()
-        else -> ActionOutcome.Unhandled
+    suspend fun handle(url: String, payload: JsonObject?): ActionOutcome {
+        val body = if (payload == null) null else ActionGuard.gate(payload) ?: return ActionOutcome.Skipped
+        return when {
+            url.startsWith("div-action://") -> handleDivAction(url, body)
+            url.startsWith("local-db://op/") -> handleLocalDb(url, body ?: JsonObject(emptyMap()))
+            url.startsWith("hardware://") -> handleHardware(url, body)
+            url.startsWith("tools://") -> handleTools(url, body ?: JsonObject(emptyMap()))
+            url.startsWith("icons://") -> handleIcons(url, body)
+            url.startsWith("date://") -> handleDate(url, body)
+            url.startsWith("nav://") || url.startsWith("sheet://") -> handleNavigation(url)
+            url == "workspace://clear_all" -> handleClearAll()
+            else -> ActionOutcome.Unhandled
+        }
     }
 
     /**

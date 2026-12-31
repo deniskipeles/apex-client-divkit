@@ -60,6 +60,88 @@ def expressions(text: str) -> list[str]:
     return re.findall(r"@\{([^}]*)\}", text or "")
 
 
+# `owner.scan_found`, `chama.cycle_amount` — a dotted variable path, not a bare word or a literal.
+ACTION_IDENTIFIER = re.compile(r"(?<![\w.])([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)")
+QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
+
+
+def unwrap_action(action: dict) -> dict:
+    typed = action.get("typed")
+    return typed if isinstance(typed, dict) else action
+
+
+def action_writes(action: dict) -> set[str]:
+    """The variables an action publishes: its typed name, its `output` map and any `out=`."""
+    body = unwrap_action(action)
+    names: set[str] = set()
+    name = body.get("variable_name")
+    if isinstance(name, str) and name:
+        names.add(name)
+    payload = body.get("payload")
+    output = payload.get("output") if isinstance(payload, dict) else None
+    if isinstance(output, dict):
+        names.update(value for value in output.values() if isinstance(value, str) and value)
+    url = body.get("url")
+    if isinstance(url, str) and "?" in url:
+        for pair in url.split("?", 1)[1].split("&"):
+            key, _, value = pair.partition("=")
+            if key == "out" and value:
+                names.add(value)
+    return names
+
+
+def action_lists(node, out: list[list[dict]] | None = None) -> list[list[dict]]:
+    """Every `action`/`actions` list in a document, in document order."""
+    out = [] if out is None else out
+    if isinstance(node, dict):
+        actions: list[dict] = []
+        if isinstance(node.get("action"), dict):
+            actions.append(node["action"])
+        for item in node.get("actions") or []:
+            if isinstance(item, dict):
+                actions.append(item)
+        if actions:
+            out.append(actions)
+        for value in node.values():
+            action_lists(value, out)
+    elif isinstance(node, list):
+        for value in node:
+            action_lists(value, out)
+    return out
+
+
+def chained_guard_problems(name: str, document: dict) -> list[str]:
+    """An `is_enabled` must not read a value a URL action earlier in the same list writes.
+
+    DivKit checks `is_enabled` before it calls the host handler, so an app-dispatched
+    (`local-db://`, `tools://`) action has not run yet: the guard is still its seed value, the
+    action is dropped, and the engine never sees it. A typed `set_variable` is applied
+    synchronously by DivKit, so guarding on one is fine.
+    """
+    problems: list[str] = []
+    for actions in action_lists(document):
+        written: set[str] = set()
+        for action in actions:
+            guard = action.get("is_enabled")
+            if isinstance(guard, str):
+                for reference in ACTION_IDENTIFIER.findall(QUOTED.sub("''", guard)):
+                    if any(
+                        reference == variable
+                        or reference.startswith(variable + ".")
+                        or variable.startswith(reference + ".")
+                        for variable in written
+                    ):
+                        problems.append(
+                            f"{name}: {action.get('log_id') or action.get('url')} guards on "
+                            f"{reference}, which an earlier URL action in the same list writes "
+                            "after DivKit has already evaluated is_enabled"
+                        )
+            body = unwrap_action(action)
+            if isinstance(body.get("url"), str) and body.get("url"):
+                written |= action_writes(action)
+    return problems
+
+
 def audit(slug: Path) -> list[str]:
     problems: list[str] = []
     workspace = json.loads((slug / "workspace.json").read_text())
@@ -104,6 +186,7 @@ def audit(slug: Path) -> list[str]:
     blocks = set(json.loads(CONTRACT.read_text())["blocks"])
 
     for name, document in documents.items():
+        problems.extend(chained_guard_problems(name, document))
         body = document.get("card", document)
         nodes = div_nodes(body.get("div", body) if isinstance(body, dict) else {})
         for node in nodes:
@@ -158,6 +241,34 @@ class WorkspaceBundleTest(unittest.TestCase):
         finally:
             catalogue.write_text(original)
         self.assertTrue(any("ghost_card" in problem for problem in problems), problems)
+
+
+    def test_the_audit_catches_a_guard_on_a_chained_url_write(self):
+        """`is_enabled` cannot see what a URL action earlier in the same list writes."""
+        document = {
+            "card": {
+                "div": {
+                    "type": "container",
+                    "actions": [
+                        {
+                            "log_id": "lookup",
+                            "url": "local-db://op/lookup.resolve",
+                            "payload": {"output": {"ok": "owner.scan_found"}},
+                        },
+                        {"log_id": "append", "url": "local-db://op/db.append_child", "is_enabled": "@{owner.scan_found}"},
+                    ],
+                }
+            }
+        }
+        problems = chained_guard_problems("probe", document)
+        self.assertTrue(any("owner.scan_found" in problem for problem in problems), problems)
+
+        # DivKit applies a typed `set_variable` itself, so a guard on one is not this defect.
+        document["card"]["div"]["actions"][0] = {
+            "log_id": "mark",
+            "typed": {"type": "set_variable", "variable_name": "owner.scan_found"},
+        }
+        self.assertEqual(chained_guard_problems("probe", document), [])
 
 
 if __name__ == "__main__":

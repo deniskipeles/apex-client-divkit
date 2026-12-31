@@ -63,6 +63,39 @@ the block existed keeps working unchanged. The block is enforced on the handset 
 Because the licence travels inside the AES-GCM-sealed `APXW` container, changing it requires
 `APEX_WORKSPACE_KEY` — the same secret that protects the workspace itself.
 
+## Card actions: `is_enabled` vs `when`
+
+A card's `actions` list is a program: an earlier action writes a value the next one reads (scan
+→ look up the code → append the line). An action can be conditional in two ways, and they are
+not interchangeable:
+
+- **`is_enabled`** is DivKit's. DivKit evaluates it **before** it calls the app's handler, so it
+  only sees values the operator already holds — a form field, a tab, a stored preference. It is
+  the right guard for "this button is disabled until the form is filled".
+- **`when`** is the payload-level guard. The engine resolves it **at dispatch time**, after the
+  previous action in the same chain has run, so it can depend on what that action produced:
+
+  ```jsonc
+  {
+    "log_id": "pos_scan_auto_append",
+    "url": "local-db://op/db.append_child",
+    "payload": {
+      "when": "@{owner.scan_found && owner.scan_add == 'auto'}",
+      "collection": "order_lines",
+      …
+    }
+  }
+  ```
+
+  A false `when` answers `Skipped`: nothing runs, no output is mapped and no error is raised.
+  The key never reaches the op.
+
+An `is_enabled` that reads a variable written earlier in the same list by a **URL action**
+(`local-db://`, `tools://`, …) is always false at tap time: DivKit drops the action and the
+engine never sees it. `tools/ios_ui_debug/tests/test_workspace_bundles.py` fails the bundle when
+one appears. A typed `set_variable` is different — DivKit applies it synchronously, so guarding
+on it works.
+
 
 ## Build channels
 

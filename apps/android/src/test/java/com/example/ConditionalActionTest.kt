@@ -13,13 +13,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A conditional action is DivKit's own `is_enabled`, not a key the terminal invents.
+ * Two guard forms, one rule: a guard is evaluated against the variables the action will see.
  *
- * `DivActionPerformer` answers a false `is_enabled` before any handler runs, so a card guards a
- * `local-db://` and a `tools://` action alike with no engine support — the engine would only see
- * a payload key it has no business knowing. The runtimes that dispatch a card's actions
- * themselves (the dev-server preview, the iOS host) read the same field, so the bundle is the
- * contract, and this test is what keeps a bespoke key from creeping back in.
+ * `is_enabled` is DivKit's own field, and it is the right guard for state the operator already
+ * holds (a form field, a tab, a stored preference). DivKit answers it before it calls the app's
+ * handler, so it is the wrong guard for a value an earlier action in the same list produces: the
+ * action is dropped and the engine never sees it. Those use the payload `when` the engine
+ * resolves at dispatch time (`ActionGuard`), which the preview mirrors.
+ *
+ * `tools/ios_ui_debug/tests/test_workspace_bundles.py` fails the bundle when an `is_enabled`
+ * reads a variable an earlier URL action in the same list writes.
  */
 class ConditionalActionTest {
 
@@ -53,7 +56,7 @@ class ConditionalActionTest {
     }
 
     @Test
-    fun noCardGuardsWithAPayloadKey() {
+    fun noCardUsesABespokeGuardKey() {
         val offenders = everyAction()
             .filter { (_, action) ->
                 val payload = action["payload"] as? JsonObject ?: return@filter false
@@ -62,7 +65,7 @@ class ConditionalActionTest {
             .map { (name, action) -> "$name: ${action["log_id"] ?: action["url"]}" }
 
         assertEquals(
-            "a guard belongs on the action as DivKit's `is_enabled`, not in the payload: $offenders",
+            "a guard is DivKit's `is_enabled` or the engine's payload `when`, not a bespoke key: $offenders",
             emptyList<String>(),
             offenders,
         )
@@ -70,17 +73,18 @@ class ConditionalActionTest {
 
     @Test
     fun theShippedCardsStillGuardSomething() {
-        val guarded = everyAction().filter { (_, action) -> action.containsKey("is_enabled") }
+        val guarded = everyAction().filter { (_, action) ->
+            action.containsKey("is_enabled") ||
+                (action["payload"] as? JsonObject)?.containsKey("when") == true
+        }
 
         assertFalse("no card guards an action any more — did a guard get dropped?", guarded.isEmpty())
         guarded.forEach { (name, action) ->
-            val value = action["is_enabled"] as? JsonPrimitive
-            assertTrue("$name: is_enabled is not a primitive", value != null)
-            val primitive = value!!
-            val literal = primitive.booleanOrNull != null
+            val value = action["is_enabled"] as? JsonPrimitive ?: return@forEach
+            val literal = value.booleanOrNull != null
             assertTrue(
-                "$name: is_enabled must be a boolean or an @{…} expression, was ${primitive.content}",
-                literal || (primitive.isString && primitive.content.startsWith("@{")),
+                "$name: is_enabled must be a boolean or an @{…} expression, was ${value.content}",
+                literal || (value.isString && value.content.startsWith("@{")),
             )
         }
     }

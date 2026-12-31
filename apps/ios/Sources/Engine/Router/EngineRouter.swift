@@ -66,6 +66,8 @@ public final class EngineRouter {
     public enum ActionOutcome: Sendable, Equatable {
         case handled
         case unhandled
+        /// The action's payload guard (`when`) was false, so nothing ran.
+        case skipped
         case error(String)
     }
 
@@ -93,12 +95,19 @@ public final class EngineRouter {
     }
 
     public func handle(url: String, payload: JsonValue?) async -> ActionOutcome {
-        if url.hasPrefix("div-action://") { return await handleDivAction(url: url, payload: payload) }
-        if url.hasPrefix("local-db://op/") { return handleLocalDb(url: url, payload: payload ?? .object([])) }
-        if url.hasPrefix("hardware://") { return handleHardware(url: url, payload: payload) }
-        if url.hasPrefix("tools://") { return await handleTools(url: url, payload: payload ?? .object([])) }
-        if url.hasPrefix("icons://") { return handleIcons(url: url, payload: payload) }
-        if url.hasPrefix("date://") { return await handleDate(url: url, payload: payload) }
+        let body: JsonValue?
+        if let payload {
+            guard let gated = ActionGuard.gate(payload) else { return .skipped }
+            body = gated
+        } else {
+            body = nil
+        }
+        if url.hasPrefix("div-action://") { return await handleDivAction(url: url, payload: body) }
+        if url.hasPrefix("local-db://op/") { return handleLocalDb(url: url, payload: body ?? .object([])) }
+        if url.hasPrefix("hardware://") { return handleHardware(url: url, payload: body) }
+        if url.hasPrefix("tools://") { return await handleTools(url: url, payload: body ?? .object([])) }
+        if url.hasPrefix("icons://") { return handleIcons(url: url, payload: body) }
+        if url.hasPrefix("date://") { return await handleDate(url: url, payload: body) }
         if url == "workspace://clear_all" { return handleClearAll() }
         return .unhandled
     }

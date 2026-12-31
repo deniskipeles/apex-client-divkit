@@ -205,4 +205,32 @@ describe('kiosk scan flow (owner_pos card)', () => {
     const lines = db.query('order_lines', { where: { order_id: String(vars['owner.cart_id']) } })
     expect(lines).toHaveLength(1)
   })
+
+  it('guards the auto-add in the payload, not with DivKit is_enabled', () => {
+    // DivKit evaluates `is_enabled` before the host handler, so a guard on `owner.scan_found`
+    // (written by the lookup earlier in this chain) is still false and the action is dropped.
+    // The guard has to ride in the payload, which the engine resolves at dispatch time.
+    const remote = chain('pos_scan_barcode').filter(
+      (action) => String(action.log_id ?? '').startsWith('pos_scan_auto_') && typeof action.url === 'string',
+    )
+    expect(remote.map((action) => action.log_id)).toEqual(['pos_scan_auto_upsert', 'pos_scan_auto_append'])
+    for (const action of remote) {
+      expect(action.is_enabled).toBeUndefined()
+      expect((action.payload as Record<string, unknown>).when).toBe(
+        "@{owner.scan_found && owner.scan_add == 'auto'}",
+      )
+    }
+  })
+
+  it('answers a false payload guard without running the op', async () => {
+    const db = ownerDb()
+    const report = await dispatchWorkspaceUrl(
+      'local-db://op/db.append_child',
+      { when: false, collection: 'order_lines', parent_id: '', data: { sku: 'MUF-01' } },
+      {},
+      { db },
+    )
+    expect(report.status).toBe('skipped')
+    expect(db.query('order_lines')).toHaveLength(0)
+  })
 })

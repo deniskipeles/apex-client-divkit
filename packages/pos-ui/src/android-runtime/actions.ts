@@ -196,10 +196,29 @@ export async function runActions(actions: RenderAction[], host: ActionHost): Pro
     const rawUrl = typeof node.url === 'string' ? node.url : null
     if (!rawUrl) continue
     const url = evalExpr(rawUrl, current, row)
-    const payload = node.payload === undefined ? undefined : resolveJsonExpressions(node.payload, current, row)
-    await host.dispatchUrl(url, payload)
+    const resolved = node.payload === undefined ? undefined : resolveJsonExpressions(node.payload, current, row)
+    // `when` is the payload-level guard the engine honours at dispatch time. It is resolved
+    // here, with the chain's live variables, so it can depend on what the previous action wrote.
+    const gated = gateActionPayload(resolved)
+    if (!gated.run) continue
+    await host.dispatchUrl(url, gated.payload)
     current = { ...host.getVariables() }
   }
+}
+
+/**
+ * Kotlin `ActionGuard.gate`: a payload `when` decides whether the action runs.
+ *
+ * DivKit evaluates `is_enabled` before the host handler, so an action guarded on a value an
+ * earlier action in the same chain produces is dropped before the engine sees it. `when` rides
+ * in the payload, which is resolved at dispatch time, and is stripped before the op runs.
+ */
+export function gateActionPayload(payload: unknown): { payload: unknown; run: boolean } {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return { payload, run: true }
+  const body = payload as Record<string, unknown>
+  if (!('when' in body)) return { payload, run: true }
+  const { when: guard, ...rest } = body
+  return { payload: rest, run: actionTruthy(guard) }
 }
 
 /** Kotlin `variableValueFromAction` treats `"TRUE "` differently: it compares the text. */

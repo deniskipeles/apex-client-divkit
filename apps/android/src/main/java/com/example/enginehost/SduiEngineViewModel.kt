@@ -1020,6 +1020,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
             is EngineRouter.ActionOutcome.Handled -> "Executed $url on workspace_${spec.tenantId}.db"
             is EngineRouter.ActionOutcome.Error -> "Blocked ($url): ${outcome.message}"
             is EngineRouter.ActionOutcome.Unhandled -> "Unhandled scheme: $url"
+            // A payload guard said no: nothing ran, so there is nothing to report or re-scan.
+            is EngineRouter.ActionOutcome.Skipped -> return
         }
         _uiState.update { it.copy(statusBannerMessage = banner) }
         if (touchesDatabase) refreshDatabaseTelemetry(spec.tenantId)
@@ -1284,6 +1286,8 @@ class SduiEngineViewModel(appContext: Context) : ViewModel() {
                 is EngineRouter.ActionOutcome.Handled -> "Tool executed: $toolUrl"
                 is EngineRouter.ActionOutcome.Error -> "Tool blocked ($toolUrl): ${outcome.message}"
                 is EngineRouter.ActionOutcome.Unhandled -> "Unhandled tool scheme: $toolUrl"
+                // A payload guard said no: nothing ran, so there is nothing to report.
+                is EngineRouter.ActionOutcome.Skipped -> return@launch
             }
             _uiState.update { it.copy(statusBannerMessage = banner) }
         }

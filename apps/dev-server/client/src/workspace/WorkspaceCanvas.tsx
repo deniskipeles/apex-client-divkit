@@ -392,7 +392,7 @@ export function WorkspaceCanvas({
       onToolReport?.(report)
       onEvent({
         t: Date.now(),
-        kind: report.status === 'ok' ? 'action' : 'error',
+        kind: report.status === 'ok' || report.status === 'skipped' ? 'action' : 'error',
         text: `${url} → ${report.status}${report.message ? ` (${report.message})` : ''}`,
       })
     },

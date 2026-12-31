@@ -63,7 +63,7 @@ final class WorkspaceBundleTests: XCTestCase {
         XCTAssertEqual(bundle.id, "owner_pos")
         XCTAssertEqual(bundle.title, "APEX Owner")
         XCTAssertEqual(bundle.cardNames, ["owner_pos", "owner_inventory", "owner_sales"])
-        XCTAssertEqual(bundle.collections.count, 3)
+        XCTAssertEqual(bundle.collections.count, 4)
         XCTAssertNotNil(bundle.version)
         XCTAssertNotNil(bundle.hubCard?["log_id"]?.stringOrNull)
     }

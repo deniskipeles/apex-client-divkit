@@ -75,12 +75,14 @@ const queryCatalogAction = (logId: string, withSearch = false) => ({
   },
 })
 
-const upsertDraftOrderAction = (logId: string, enabled?: string) => ({
+const upsertDraftOrderAction = (logId: string, guard?: string) => ({
   log_id: logId,
   url: 'local-db://op/db.upsert',
-  // DivKit's own `is_enabled` decides whether an action runs; the app never sees a disabled one.
-  ...(enabled ? { is_enabled: enabled } : {}),
   payload: {
+    // The guard rides in the payload, not DivKit's `is_enabled`: DivKit checks that before it
+    // calls the handler, so a guard on `owner.scan_found` (written by an earlier action in the
+    // same tap chain) is still false and the action is dropped. `when` is resolved at dispatch.
+    ...(guard ? { when: `@{${guard}}` } : {}),
     collection: 'orders',
     id: '@{owner.cart_id}',
     data: {
@@ -98,12 +100,12 @@ const appendLineAction = (
   skuExpr: string,
   nameExpr: string,
   priceExpr: string,
-  enabled?: string,
+  guard?: string,
 ) => ({
   log_id: logId,
   url: 'local-db://op/db.append_child',
-  ...(enabled ? { is_enabled: enabled } : {}),
   payload: {
+    ...(guard ? { when: `@{${guard}}` } : {}),
     collection: 'order_lines',
     parent_id: '@{owner.cart_id}',
     data: { sku: skuExpr, item_name: nameExpr, unit_price: priceExpr, quantity: 1 },
@@ -332,23 +334,24 @@ const scannedItemCard = (prefix: string) =>
  * Put the scanned item on the ticket: create the draft order if this is the first line, append
  * (or merge by sku) the line, clear the banner and show the cart.
  *
- * The guard rides on each remote action as DivKit's `is_enabled`, and every local write is an
- * expression that keeps the current value when the guard is false. A scan in `auto`
- * mode passes the guard, so the item lands on the ticket without a second tap; a miss, or a
- * workspace set to `manual`, skips the chain and leaves the banner for the operator.
+ * The guard rides in each remote action's payload (`when`), not DivKit's `is_enabled`: DivKit
+ * checks that before the handler runs, so a guard on `owner.scan_found` — written by the lookup
+ * earlier in this same chain — is still false and the action is dropped. Every local write is an
+ * expression that keeps the current value when the guard is false. A scan in `auto` mode passes
+ * the guard, so the item lands on the ticket without a second tap; a miss, or a workspace set to
+ * `manual`, skips the remote actions and leaves the banner for the operator.
  */
 const addScannedItemActions = (prefix: string, guard?: string) => {
-  const enabled = guard ? `@{${guard}}` : undefined
   const when = (applied: string, otherwise: string) =>
     `@{${guard ? `${guard} ? ` : ''}${applied}${guard ? ` : ${otherwise}` : ''}}`
   return [
-    upsertDraftOrderAction(`${prefix}_upsert`, enabled),
+    upsertDraftOrderAction(`${prefix}_upsert`, guard),
     appendLineAction(
       `${prefix}_append`,
       '@{owner.scan_sku}',
       '@{owner.scan_name}',
       '@{owner.scan_price}',
-      enabled,
+      guard,
     ),
     setVar(`${prefix}_status`, 'owner.sale_status', expression(when(`'Added ' + owner.scan_name`, 'owner.sale_status'))),
     // The ticket is what the operator asked for by scanning: show it.

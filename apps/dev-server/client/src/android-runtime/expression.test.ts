@@ -195,6 +195,50 @@ describe('runActions', () => {
   })
 })
 
+describe('payload when guard', () => {
+  const actions = (when: string): RenderAction[] => [
+    { node: { url: 'local-db://op/db.count', payload: { collection: 'orders', when } }, row: {} },
+  ]
+
+  it('skips a guarded action whose when is false, and strips the key when it runs', async () => {
+    const seen: unknown[] = []
+    const host = (state: DivVars) => ({
+      getVariables: () => state,
+      setVariable: () => {},
+      dispatchUrl: (url: string, payload: unknown) => {
+        seen.push({ url, payload })
+      },
+    })
+
+    await runActions(actions('@{user.ready}'), host({ 'user.ready': false }))
+    expect(seen).toEqual([])
+
+    await runActions(actions('@{user.ready}'), host({ 'user.ready': true }))
+    expect(seen).toEqual([{ url: 'local-db://op/db.count', payload: { collection: 'orders' } }])
+  })
+
+  it('sees a value the previous action in the same chain wrote', async () => {
+    const state: DivVars = { 'user.found': false }
+    const seen: string[] = []
+    await runActions(
+      [
+        { node: { type: 'set_variable', variable_name: 'user.found', value: { type: 'boolean', value: true } }, row: {} },
+        { node: { url: 'local-db://op/db.append_child', payload: { when: '@{user.found}' } }, row: {} },
+      ],
+      {
+        getVariables: () => state,
+        setVariable: (name, value) => {
+          state[name] = value
+        },
+        dispatchUrl: (url) => {
+          seen.push(url)
+        },
+      },
+    )
+    expect(seen).toEqual(['local-db://op/db.append_child'])
+  })
+})
+
 describe('seedVariables', () => {
   it('coerces declared types and never overwrites a live value', () => {
     const card = {
