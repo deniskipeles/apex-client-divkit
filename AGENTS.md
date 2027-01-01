@@ -2459,6 +2459,25 @@ Wired through:
    bundle parses with DivKit. There is no hand-maintained DivKit schema: the subset schema
    and its generator were deleted.
 
+### Previewing a card exactly as the device draws it
+
+`#/workspace?ws=<slug>&bare=1` renders the card at the viewport with no playground chrome, and
+`tools/ui_parity/devserver.py` screenshots that route headlessly and lays it beside the committed
+Android frame (`side-<label>.png`, `diff-<label>.png`, `report.json` under
+`.agent_tmp/ui_parity/devserver`). See `docs/testing/dev-server-parity.md`.
+
+- The preview must keep the device's layout model, not a browser approximation of it: the card
+  owns the viewport (no host padding/scroller), an `overlap` container stacks its children, a
+  `match_parent` child of a row takes what is left (a flex basis, never `width: 100%`), `image`
+  draws a photo for any source except `icons://`, `separator` draws `delimiter_style`, and text
+  uses the font's own metrics unless the card authors `line_height`.
+- `sdui_nav` takes the page's own surface unless the card authors chrome, so a light page never
+  gets a dark tab bar; the preview bundles Roboto (`@fontsource/roboto`) because the device draws
+  cards in it, and an icon the catalog does not know draws the device's own `FlashOn` bolt rather
+  than a labelled chip.
+- `sweep` deletes each target before capturing: a Chromium that fails to load writes nothing, and a
+  leftover PNG otherwise compares as if it were this run's frame.
+
 Behaviour that bites:
 
 - **The playground serves the *built* SPA, so a renderer change needs a rebuild.** `pnpm dev`

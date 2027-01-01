@@ -37,6 +37,10 @@ export function WorkspaceView() {
   const [slug, setSlug] = useHashQueryParam('ws')
   const [deviceId, setDeviceId] = useHashQueryParam('device')
   const [rotatedParam, setRotatedParam] = useHashQueryParam('rotate')
+  // `?bare=1` drops the frame, the chrome and the inspector, so a headless screenshot of the
+  // page is the card at exactly the viewport size — what a pixel comparison against a device
+  // screenshot needs.
+  const [bareParam] = useHashQueryParam('bare')
 
   const [index, setIndex] = useState<WorkspaceIndex | null>(null)
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null)
@@ -151,6 +155,25 @@ export function WorkspaceView() {
       sizeKb: Math.round((text.length / 1024) * 10) / 10,
     }
   }, [workspace, route.cardId])
+
+  if (bareParam === '1') {
+    return (
+      <div className="h-screen w-screen overflow-hidden">
+        {workspace ? (
+          <WorkspaceCanvas
+            workspace={workspace}
+            restartKey={restartKey}
+            mode={mode}
+            openRequest={openRequest}
+            backRequest={backRequest}
+            onEvent={onEvent}
+            onVariables={onVariables}
+            onRoute={onRoute}
+          />
+        ) : null}
+      </div>
+    )
+  }
 
   return (
     <main className="relative mx-auto flex w-full max-w-[1500px] flex-col gap-4 px-4 pb-10 pt-5">

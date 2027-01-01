@@ -383,6 +383,92 @@ describe('render model: normalized DivKit custom blocks', () => {
     expect(model.rows[0]).toMatchObject({ kind: 'text', text: 'Tea' })
   })
 
+  it('stacks an `overlap` container and keeps each child\'s own alignment', () => {
+    const model = buildCardModel(
+      card({
+        type: 'container',
+        orientation: 'overlap',
+        items: [
+          {
+            type: 'container',
+            orientation: 'horizontal',
+            items: [{ type: 'text', text: 'page' }],
+          },
+          {
+            type: 'container',
+            width: { type: 'fixed', unit: 'dp', value: 200 },
+            alignment_horizontal: 'right',
+            alignment_vertical: 'bottom',
+            items: [{ type: 'text', text: 'panel' }],
+          },
+        ],
+      }),
+      {},
+    )
+    expect(model?.kind).toBe('container')
+    if (model?.kind !== 'container') throw new Error('expected a container')
+    expect(model.layout).toBe('overlap')
+    expect(model.children[1].box).toMatchObject({ selfHorizontal: 'end', selfVertical: 'end' })
+  })
+
+  it('draws an `icons://` reference as a glyph and every other source as a bitmap', () => {
+    const icon = buildCardModel(card({ type: 'image', image_url: 'icons://native/cart' }), {})
+    expect(icon).toMatchObject({ kind: 'image', bitmap: false })
+    const photo = buildCardModel(
+      card({
+        type: 'image',
+        image_url: 'https://cdn.example/tea.jpg',
+        scale: 'crop',
+        placeholder_color: '#E2E8F0',
+      }),
+      {},
+    )
+    expect(photo).toMatchObject({ kind: 'image', bitmap: true, scale: 'crop', placeholderColor: '#E2E8F0' })
+  })
+
+  it('reads the authored separator style', () => {
+    const model = buildCardModel(
+      card({ type: 'separator', delimiter_style: { color: '#334155', width: 2, orientation: 'vertical' } }),
+      {},
+    )
+    expect(model).toMatchObject({ kind: 'separator', color: '#334155', thickness: 2, orientation: 'vertical' })
+  })
+
+  it('carries the nav bar chrome a card authors', () => {
+    const model = buildCardModel(
+      card({
+        type: 'custom',
+        custom_type: 'sdui_nav',
+        custom_props: {
+          initial: 'pos',
+          cards: [{ id: 'pos', div: { type: 'text', text: 'Point of Sale' } }],
+          tabs: [{ id: 'pos', label: 'POS', icon: 'pos' }],
+          background_color: '#F8FAFC',
+          tab_active_color: '#0F172A',
+          tab_inactive_color: '#64748B',
+          tab_indicator_color: '#E2E8F0',
+          tab_bar_elevation: 0,
+          tab_label_size: 11,
+        },
+      }),
+      {},
+    )
+    expect(model).toMatchObject({
+      kind: 'nav',
+      surface: '#F8FAFC',
+      activeColor: '#0F172A',
+      inactiveColor: '#64748B',
+      indicatorColor: '#E2E8F0',
+      elevation: 0,
+      labelSize: 11,
+    })
+  })
+
+  it('honours `line_height` and `max_lines` on text', () => {
+    const model = buildCardModel(card({ type: 'text', text: 'A long label', line_height: 22, max_lines: 2 }), {})
+    expect(model).toMatchObject({ kind: 'text', lineHeight: 22, maxLines: 2 })
+  })
+
   it('reads standard DivKit image tint and accessibility fields', () => {
     const model = buildCardModel(
       card({

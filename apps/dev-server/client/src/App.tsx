@@ -6,6 +6,13 @@ import { useRoute } from './lib/router'
 
 export default function App() {
   const route = useRoute()
+  // `?bare=1` is the parity surface: the card at the viewport, with none of this shell around
+  // it, so a headless screenshot is comparable with a device frame.
+  const bare = /(?:^|[?&])bare=1(?:&|$)/.test(window.location.hash)
+
+  if (bare) {
+    return route.path === '/workspace' ? <WorkspaceView /> : null
+  }
 
   return (
     <div className="relative flex min-h-screen flex-col bg-canvas text-ink">

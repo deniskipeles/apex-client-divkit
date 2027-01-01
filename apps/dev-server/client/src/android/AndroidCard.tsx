@@ -39,7 +39,7 @@ export interface AndroidCardProps {
   onEvent?: (text: string) => void
 }
 
-const WEIGHT: Record<string, number> = { light: 300, regular: 400, medium: 600, bold: 700 }
+const WEIGHT: Record<string, number> = { light: 300, regular: 400, medium: 500, bold: 700 }
 
 export function AndroidCard({ card, variables, getVariables, isDark = true, onAction, onSetVariable, onEvent }: AndroidCardProps) {
   const model = useMemo(() => buildCardModel(card, variables), [card, variables])
@@ -66,7 +66,7 @@ export function AndroidCard({ card, variables, getVariables, isDark = true, onAc
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto px-3 py-3" style={{ position: 'relative' }}>
+    <div className="android-card h-full w-full overflow-hidden" style={{ position: 'relative' }}>
       <NodeView node={model} variables={variables} isDark={isDark} fire={fire} host={host} onSetVariable={onSetVariable} />
     </div>
   )
@@ -74,6 +74,8 @@ export function AndroidCard({ card, variables, getVariables, isDark = true, onAc
 
 interface NodeProps {
   node: RenderNode
+  /** The parent flex axis, so a `match_parent` child fills what is left instead of a full 100%. */
+  parentLayout?: 'horizontal' | 'vertical'
   variables: DivVars
   isDark: boolean
   surfaceHex?: string
@@ -122,10 +124,31 @@ function boxStyle(box: BoxStyle, isDark: boolean): CSSProperties {
   return style
 }
 
-function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariable }: NodeProps): ReactNode {
+function NodeView({
+  node,
+  parentLayout,
+  variables,
+  isDark,
+  surfaceHex,
+  fire,
+  host,
+  onSetVariable,
+}: NodeProps): ReactNode {
   if (node.kind === 'nothing') return null
   const nodeSurface = node.box.background ?? surfaceHex
   const style = boxStyle(node.box, isDark)
+  // A row's `match_parent` child shares the row with its siblings (the device measures it against
+  // what is left), so it flexes instead of claiming the whole width and pushing them off the card.
+  if (parentLayout === 'horizontal' && node.box.width?.type === 'match_parent') {
+    delete style.width
+    style.flex = '1 1 0%'
+    style.minWidth = 0
+  }
+  if (parentLayout === 'vertical' && node.box.height?.type === 'match_parent') {
+    delete style.height
+    style.flex = '1 1 0%'
+    style.minHeight = 0
+  }
 
   switch (node.kind) {
     case 'container':
@@ -133,8 +156,11 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
     case 'grid': {
       const grid = node.kind === 'grid' ? { display: 'grid', gridTemplateColumns: `repeat(${node.columnCount}, minmax(0, 1fr))` } : {}
       const horizontal = node.kind === 'grid' ? false : node.layout === 'horizontal'
+      const overlap = node.kind === 'container' && node.layout === 'overlap'
       const flow =
-        node.kind === 'container'
+        overlap
+          ? { display: 'grid', gridTemplateAreas: '"stack"', gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)' }
+          : node.kind === 'container'
           ? { display: 'flex', flexDirection: horizontal ? 'row' : 'column' }
           : node.kind === 'gallery'
             ? node.layout === 'vertical'
@@ -160,18 +186,44 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             } as CSSProperties
           }
         >
-          {node.children.map((child) => (
-            <NodeView
-              key={child.key}
-              node={child}
-              variables={variables}
-              isDark={isDark}
-              surfaceHex={nodeSurface}
-              fire={fire}
-              host={host}
-              onSetVariable={onSetVariable}
-            />
-          ))}
+          {node.children.map((child) =>
+            overlap ? (
+              <div
+                key={child.key}
+                style={{
+                  gridArea: 'stack',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minWidth: 0,
+                  minHeight: 0,
+                  justifySelf: child.box.selfHorizontal ?? 'stretch',
+                  alignSelf: child.box.selfVertical ?? 'stretch',
+                }}
+              >
+                <NodeView
+                  node={child}
+                  variables={variables}
+                  isDark={isDark}
+                  surfaceHex={nodeSurface}
+                  fire={fire}
+                  host={host}
+                  onSetVariable={onSetVariable}
+                />
+              </div>
+            ) : (
+              <NodeView
+                key={child.key}
+                node={child}
+                parentLayout={horizontal ? 'horizontal' : 'vertical'}
+                variables={variables}
+                isDark={isDark}
+                surfaceHex={nodeSurface}
+                fire={fire}
+                host={host}
+                onSetVariable={onSetVariable}
+              />
+            ),
+          )}
         </div>
       )
     }
@@ -187,9 +239,16 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             textAlign: node.align,
             fontFamily: node.monospace ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : undefined,
             whiteSpace: 'pre-wrap',
-            lineHeight: 1.35,
+            lineHeight: node.lineHeight ? `${node.lineHeight}px` : 1.2,
             overflow: 'hidden',
             cursor: node.actions.length > 0 ? 'pointer' : undefined,
+            ...(node.maxLines
+              ? {
+                  display: '-webkit-box',
+                  WebkitLineClamp: node.maxLines,
+                  WebkitBoxOrient: 'vertical' as const,
+                }
+              : {}),
           }}
         >
           {node.text}
@@ -212,7 +271,8 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             alignItems: 'center',
             justifyContent: node.align === 'left' ? 'flex-start' : 'center',
             gap: 8,
-            padding: style.padding ?? '12px 14px',
+            padding: style.padding ?? '10px 14px',
+            minHeight: 48,
             cursor: 'pointer',
             width: node.box.width ? undefined : '100%',
             textAlign: 'left',
@@ -300,9 +360,16 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
       }
       const inputSurface = color(node.backgroundColor ?? nodeSurface ?? (isDark ? '#0F172A' : '#FFFFFF'))
       const onLight = luminance(parseHexColor(inputSurface)) > 0.5
+      // The block's own colours, defaulted exactly like `SduiCustomBlocks`' `search_input`
+      // branch, so a card that authors none still draws a light field on a light card.
+      const textInk = color(node.textColor ?? '#0F172A')
+      const hintInk = color(node.placeholderColor ?? '#94A3B8')
+      const iconInk = color('#64748B')
       return (
         <div style={{ ...style, position: 'relative', display: 'flex', alignItems: 'center' }}>
-          <span style={{ position: 'absolute', left: 10, opacity: 0.55, fontSize: 13 }}>⌕</span>
+          <span style={{ position: 'absolute', left: 12, display: 'flex' }}>
+            <IconGlyph reference="icons://native/search" size={20} color={iconInk} />
+          </span>
           <input
             type="search"
             value={value}
@@ -316,13 +383,15 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
             }}
             style={{
               width: '100%',
-              borderRadius: 10,
-              border: `1px solid ${color(node.borderColor ?? (onLight ? '#E6E8EF' : '#334155'))}`,
+              minHeight: 52,
+              borderRadius: 12,
+              border: `1px solid ${color(node.borderColor ?? '#CBD5E1')}`,
               background: inputSurface,
-              color: color(node.textColor ?? (onLight ? '#111319' : '#F8FAFC')),
-              padding: '10px 12px 10px 30px',
-              fontSize: 14,
-            }}
+              color: textInk,
+              padding: '12px 12px 12px 42px',
+              fontSize: 15,
+              ['--apex-placeholder' as string]: hintInk,
+            } as CSSProperties}
           />
           {value ? (
             <button
@@ -341,21 +410,43 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
       )
     }
     case 'separator':
-      return <div style={{ ...style, height: 1, background: color('#1E293B') }} />
-    case 'image':
+      return (
+        <div
+          style={{
+            ...style,
+            background: color(node.color),
+            ...(node.orientation === 'vertical'
+              ? { width: node.thickness, height: style.height ?? '100%' }
+              : { height: node.thickness, width: style.width ?? '100%' }),
+          }}
+        />
+      )
+    case 'image': {
+      const sized = node.box.width || node.box.height
+      const box = {
+        width: node.box.width ? undefined : node.size,
+        height: node.box.height ? undefined : node.size,
+      }
       return (
         <div
           style={{
             ...style,
             display: 'flex',
             justifyContent: node.align === 'left' ? 'flex-start' : node.align === 'right' ? 'flex-end' : 'center',
+            overflow: 'hidden',
           }}
         >
           {node.bitmap ? (
             <img
               src={node.source}
               alt={node.contentDescription ?? ''}
-              style={{ width: node.size, height: node.size, objectFit: 'contain' }}
+              style={{
+                ...box,
+                borderRadius: node.box.border?.radius ?? node.box.radius ?? 0,
+                objectFit: node.scale === 'fill' ? 'fill' : node.scale === 'crop' ? 'cover' : 'contain',
+                background: node.placeholderColor ? color(node.placeholderColor) : undefined,
+                ...(sized ? { flex: 1, minWidth: 0, minHeight: 0 } : {}),
+              }}
             />
           ) : (
             <IconGlyph
@@ -366,6 +457,7 @@ function NodeView({ node, variables, isDark, surfaceHex, fire, host, onSetVariab
           )}
         </div>
       )
+    }
     case 'json_list':
       return (
         <div style={{ ...style, display: 'flex', flexDirection: 'column', gap: `${node.itemSpacing}px` }}>
@@ -504,6 +596,16 @@ function NavView({
   const onTab = node.tabs.some((tab) => tab.id === activeId)
   // Tabs are the card's: a page the card did not declare as a tab renders without a footer.
   const showTabs = onTab
+  // The bar is part of the card: it takes the page's own surface unless the card styles it, so a
+  // light page never gets a dark strip pinned to it (`SduiCustomBlocks.SduiNavBlock`).
+  const pageSurface = pageSurfaceOf(active) ?? surfaceHex
+  const barSurface = node.surface ?? pageSurface ?? '#152033'
+  const onLightBar = luminance(parseHexColor(color(barSurface))) > 0.5
+  const barSelected = node.activeColor ?? (onLightBar ? '#0F172A' : '#38BDF8')
+  const barUnselected = node.inactiveColor ?? (onLightBar ? '#64748B' : '#94A3B8')
+  const barIndicator = node.indicatorColor ?? (onLightBar ? '#E2E8F0' : 'rgba(56,189,248,0.16)')
+  const barElevation = node.elevation ?? (onLightBar ? 0 : 4)
+  const tabLabelSize = node.labelSize ?? 11
   return (
     <div
       style={{
@@ -528,16 +630,17 @@ function NavView({
         <div
           style={{
             display: 'flex',
-            gap: 4,
-            padding: '6px 4px',
-            minHeight: 56,
-            borderTop: `1px solid ${color('#1E293B')}`,
-            background: color('#152033'),
+            alignItems: 'stretch',
+            minHeight: 80,
+            paddingTop: 8,
+            paddingBottom: 10,
+            background: color(barSurface),
+            boxShadow: barElevation > 0 ? '0 -2px 10px rgba(15,23,42,0.28)' : undefined,
           }}
         >
           {node.tabs.map((tab) => {
             const selected = tab.id === activeId
-            const tabColor = selected ? color('#38BDF8') : color('#94A3B8')
+            const tabColor = selected ? color(barSelected) : color(barUnselected)
             return (
               <button
                 key={tab.id}
@@ -551,17 +654,32 @@ function NavView({
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 2,
-                  padding: '6px 2px',
+                  gap: 3,
+                  padding: '0 2px',
                   border: 'none',
                   background: 'transparent',
                   color: tabColor,
-                  fontSize: 11,
-                  fontWeight: selected ? 700 : 500,
+                  fontSize: tabLabelSize,
+                  fontWeight: 500,
+                  cursor: 'pointer',
                 }}
               >
-                <IconGlyph reference={tab.icon} size={20} color={tabColor} />
-                <span>{tab.label}</span>
+                <span
+                  style={{
+                    width: 64,
+                    height: 32,
+                    borderRadius: 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: selected ? color(barIndicator) : 'transparent',
+                  }}
+                >
+                  <IconGlyph reference={tab.icon} size={24} color={tabColor} />
+                </span>
+                <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {tab.label}
+                </span>
               </button>
             )
           })}
@@ -569,6 +687,25 @@ function NavView({
       ) : null}
     </div>
   )
+}
+
+/** The surface a page paints, looked for in its children — `SduiCustomBlocks.pageSurfaceColor`. */
+function pageSurfaceOf(node: RenderNode, depth = 0): string | undefined {
+  if (depth > 3) return undefined
+  if (node.box.background) return node.box.background
+  const kids =
+    node.kind === 'container' || node.kind === 'gallery' || node.kind === 'grid'
+      ? node.children
+      : node.kind === 'json_list'
+        ? node.rows
+        : node.kind === 'state'
+          ? [node.child]
+          : []
+  for (const child of kids) {
+    const found = pageSurfaceOf(child, depth + 1)
+    if (found) return found
+  }
+  return undefined
 }
 
 function BlockView({

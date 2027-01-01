@@ -69,6 +69,18 @@ const PATHS: Record<string, string> = {
   functions: 'M6 4h4v2H7.5a.5.5 0 0 0-.5.5v3c0 .6-.2 1.1-.5 1.5.3.4.5.9.5 1.5v3c0 .3.2.5.5.5H10v2H6a2 2 0 0 1-2-2v-3l-1.5-2L4 9V6a2 2 0 0 1 2-2Zm8 0h4a2 2 0 0 1 2 2v3l1.5 2L20 13v3a2 2 0 0 1-2 2h-4v-2h2.5a.5.5 0 0 0 .5-.5v-3c0-.6.2-1.1.5-1.5-.3-.4-.5-.9-.5-1.5v-3a.5.5 0 0 0-.5-.5H14V4Z',
   signal: 'M2 22h4v-8H2v8Zm6.5 0h4V8h-4v14ZM15 22h4V3h-4v19Z',
   navigation: 'M12 2 4 20.3l.7.7L12 17.9l7.3 3.1.7-.7L12 2Z',
+  point_of_sale: 'M6 2h12a2 2 0 0 1 2 2v8H4V4a2 2 0 0 1 2-2Zm1 3v2h4V5H7Zm6 0v2h4V5h-4ZM7 9v1h4V9H7Zm6 0v1h4V9h-4ZM2 14h20v2H2v-2Zm1 4h18v4H3v-4Z',
+  close: 'M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5Z',
+  cash: 'M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4Z',
+  location: 'M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z',
+  delete: 'M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM8 9h8v10H8V9Zm7.5-5-1-1h-5l-1 1H5v2h14V4h-3.5Z',
+  photo: 'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2ZM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5Z',
+  clear: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm5 13.6L15.6 17 12 13.4 8.4 17 7 15.6 10.6 12 7 8.4 8.4 7 12 10.6 15.6 7 17 8.4 13.4 12 17 15.6Z',
+  list: 'M3 5h2v2H3V5Zm4 0h14v2H7V5ZM3 11h2v2H3v-2Zm4 0h14v2H7v-2ZM3 17h2v2H3v-2Zm4 0h14v2H7v-2Z',
+  edit: 'M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25ZM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z',
+  calendar: 'M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V8h14v11Z',
+  sync: 'M12 4V1L8 5l4 4V6a6 6 0 0 1 5.2 9l1.5 1.5A8 8 0 0 0 12 4Zm0 14a6 6 0 0 1-5.2-9L5.3 7.5A8 8 0 0 0 12 20v3l4-4-4-4v3Z',
+  group: 'M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4Zm8 0c-.3 0-.7 0-1.1.1 1.3.9 2.1 2.1 2.1 3.9v3h7v-3c0-2.7-5.3-4-8-4Z',
 }
 
 const NAME_BY_MATERIAL: Record<string, string> = {
@@ -129,6 +141,18 @@ const NAME_BY_MATERIAL: Record<string, string> = {
   Qr2: 'qr',
   Functions: 'functions',
   SignalCellularAlt: 'signal',
+  PointOfSale: 'point_of_sale',
+  Close: 'close',
+  AttachMoney: 'cash',
+  LocationOn: 'location',
+  DeleteOutline: 'delete',
+  Image: 'photo',
+  Clear: 'clear',
+  ViewList: 'list',
+  Edit: 'edit',
+  CalendarMonth: 'calendar',
+  Sync: 'sync',
+  Groups: 'group',
 }
 
 export function IconGlyph({ reference, size = 20, color }: { reference: string; size?: number; color?: string }) {
@@ -137,34 +161,20 @@ export function IconGlyph({ reference, size = 20, color }: { reference: string; 
   const path = icon ? (PATHS[icon.name] ?? PATHS[NAME_BY_MATERIAL[icon.material] ?? '']) : undefined
   const label = (icon?.name ?? reference.replace(/^icons:\/\/(native\/)?/, '')).slice(0, 2).toUpperCase()
 
-  if (path) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill={tone} aria-label={icon?.name} data-icon={icon?.name} data-material={icon?.material}>
-        <path d={path} />
-      </svg>
-    )
-  }
-
+  // The device answers an unresolved reference with `Icons.Default.FlashOn`, so a glyph the
+  // preview does not draw is a bolt too — never a labelled chip the device would not show.
   return (
-    <span
-      title={icon ? `${icon.name} · ${icon.material} · ${icon.categoryLabel}` : `unknown icon "${reference}"`}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={tone}
+      aria-label={icon?.name ?? label}
       data-icon={icon?.name ?? ''}
       data-material={icon?.material ?? ''}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: size,
-        height: size,
-        borderRadius: 6,
-        fontSize: Math.max(8, size * 0.42),
-        fontWeight: 700,
-        color: tone,
-        border: `1px solid ${tone}55`,
-        fontFamily: 'ui-monospace, monospace',
-      }}
     >
-      {label || '?'}
-    </span>
+      <title>{icon ? `${icon.name} · ${icon.material}` : `unknown icon "${reference}"`}</title>
+      <path d={path ?? PATHS.bolt} />
+    </svg>
   )
 }

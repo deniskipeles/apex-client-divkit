@@ -65,6 +65,9 @@ importers:
       '@divkitframework/jsonbuilder':
         specifier: ^33.10.0
         version: 33.13.0
+      '@fontsource/roboto':
+        specifier: ^6.0.1
+        version: 6.0.1
       devices.css:
         specifier: 0.2.0
         version: 0.2.0
@@ -816,6 +819,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/roboto@6.0.1':
+    resolution: {integrity: sha512-vdcvuq21Y9QqxGDDIbS/vMvTO/XtuaTmDawxeHVno6xX2gTKclNu6JFJZchD+PIgaja1Gh+LUezJVy9A0xLAZA==}
 
   '@ioredis/commands@1.10.0':
     resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
@@ -3601,6 +3607,8 @@ snapshots:
     optional: true
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource/roboto@6.0.1': {}
 
   '@ioredis/commands@1.10.0': {}
 

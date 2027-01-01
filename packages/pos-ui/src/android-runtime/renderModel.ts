@@ -49,6 +49,10 @@ export interface BoxStyle {
   alignHorizontal?: 'flex-start' | 'center' | 'flex-end'
   /** DivKit `content_alignment_vertical`, resolved for CSS. */
   alignVertical?: 'flex-start' | 'center' | 'flex-end'
+  /** DivKit `alignment_horizontal` — the node's own placement inside an `overlap` parent. */
+  selfHorizontal?: 'start' | 'center' | 'end' | 'stretch'
+  /** DivKit `alignment_vertical` — the node's own placement inside an `overlap` parent. */
+  selfVertical?: 'start' | 'center' | 'end' | 'stretch'
 }
 
 interface NodeBase {
@@ -66,7 +70,7 @@ export interface NothingNode extends NodeBase {
 
 export interface ContainerNode extends NodeBase {
   kind: 'container'
-  layout: 'vertical' | 'horizontal'
+  layout: 'vertical' | 'horizontal' | 'overlap'
   spacing: number
   children: RenderNode[]
 }
@@ -95,6 +99,8 @@ export interface TextNode extends NodeBase {
   align: 'left' | 'center' | 'right'
   monospace: boolean
   maxLines?: number
+  /** DivKit `line_height` in dp; the device falls back to the font's own metrics. */
+  lineHeight?: number
 }
 
 export interface ButtonNode extends NodeBase {
@@ -118,12 +124,18 @@ export interface InputNode extends NodeBase {
 
 export interface SeparatorNode extends NodeBase {
   kind: 'separator'
+  color: string
+  thickness: number
+  orientation: 'horizontal' | 'vertical'
 }
 
 export interface ImageNode extends NodeBase {
   kind: 'image'
   source: string
   bitmap: boolean
+  /** DivKit `scale`: `fill` stretches, `fit` contains, `crop` covers. */
+  scale: string
+  placeholderColor?: string
   size: number
   tint?: string
   align: 'left' | 'center' | 'right'
@@ -195,6 +207,13 @@ export interface NavNode extends NodeBase {
   initial: string
   pages: NavPage[]
   tabs: NavTab[]
+  /** Chrome the card authors in `custom_props`; the device falls back to the page's own surface. */
+  surface?: string
+  activeColor?: string
+  inactiveColor?: string
+  indicatorColor?: string
+  elevation?: number
+  labelSize?: number
 }
 
 export interface ChartNode extends NodeBase {
@@ -422,7 +441,19 @@ function buildNode(
         icon: str(entry.icon) ?? 'home',
         actions: toRenderActions(entry, row),
       }))
-    return { ...base, kind: 'nav', initial: str(props.initial) ?? pages[0]?.id ?? '', pages, tabs }
+    return {
+      ...base,
+      kind: 'nav',
+      initial: str(props.initial) ?? pages[0]?.id ?? '',
+      pages,
+      tabs,
+      surface: str(props.background_color) ?? undefined,
+      activeColor: str(props.tab_active_color) ?? undefined,
+      inactiveColor: str(props.tab_inactive_color) ?? undefined,
+      indicatorColor: str(props.tab_indicator_color) ?? undefined,
+      elevation: int(props.tab_bar_elevation) ?? undefined,
+      labelSize: int(props.tab_label_size) ?? undefined,
+    }
   }
   if (BLOCK_TYPES.has(customType)) {
     return { ...base, kind: 'block', block: blockProps(customType, node, vars, row, path) }
@@ -434,7 +465,7 @@ function buildNode(
       return {
         ...base,
         kind: 'container',
-        layout: orientation === 'horizontal' ? 'horizontal' : 'vertical',
+        layout: orientation === 'horizontal' ? 'horizontal' : orientation === 'overlap' ? 'overlap' : 'vertical',
         spacing: int(node.item_spacing) ?? 0,
         children: children(node.items, vars, row, path),
       }
@@ -467,8 +498,16 @@ function buildNode(
         value: display(vars[variable] ?? ''),
       }
     }
-    case 'separator':
-      return { ...base, kind: 'separator' }
+    case 'separator': {
+      const delimiter = (node.delimiter_style as Record<string, unknown>) ?? {}
+      return {
+        ...base,
+        kind: 'separator',
+        color: evalExpr(str(delimiter.color) ?? '#1E293B', vars, row),
+        thickness: int(delimiter.width) ?? 1,
+        orientation: str(delimiter.orientation) === 'vertical' ? 'vertical' : 'horizontal',
+      }
+    }
     case 'image': {
       const source = str(node.image_url) ?? str(node.icon) ?? str((node.custom_props as Record<string, unknown>)?.icon)
       const resolved = source ? evalExpr(source, vars, row) : ''
@@ -477,7 +516,9 @@ function buildNode(
         ...base,
         kind: 'image',
         source: resolved,
-        bitmap: /^(file:|content:|data:)/.test(resolved),
+        bitmap: !/^icons:\/\//.test(resolved),
+        scale: str(node.scale) ?? 'fit',
+        placeholderColor: str(node.placeholder_color) ?? undefined,
         size: int((node.width as Record<string, unknown>)?.value) ?? int((node.height as Record<string, unknown>)?.value) ?? int(node.size) ?? 24,
         tint: str(node.tint) ?? str(node.tint_color) ?? str(node.text_color) ?? undefined,
         align: alignOf(str(node.alignment_horizontal), ['left', 'start'], ['right', 'end']),
@@ -564,6 +605,7 @@ function textProps(node: Record<string, unknown>, vars: DivVars, row: RowContext
     align: alignOf(str(node.alignment_horizontal), ['center', 'middle'], ['right', 'end']),
     monospace: str(node.font_family) === 'monospace',
     maxLines: int(node.max_lines) ?? undefined,
+    lineHeight: int(node.line_height) ?? undefined,
   }
 }
 
@@ -741,6 +783,23 @@ function boxStyle(node: Record<string, unknown>, vars: DivVars, row: RowContext)
     height: size(node.height),
     weight: numberOrNull(node.weight) ?? undefined,
     ...contentAlignment(node, vars, row),
+    ...alignmentSelf(node, vars, row),
+  }
+}
+
+/** DivKit `alignment_*` on a node positions that node inside an `overlap` container. */
+function alignmentSelf(node: Record<string, unknown>, vars: DivVars, row: RowContext) {
+  const horizontal = evalExpr(str(node.alignment_horizontal) ?? '', vars, row)
+  const vertical = evalExpr(str(node.alignment_vertical) ?? '', vars, row)
+  const selfHorizontal = { left: 'start', start: 'start', center: 'center', right: 'end', end: 'end', stretch: 'stretch' }[
+    horizontal.trim()
+  ] as 'start' | 'center' | 'end' | 'stretch' | undefined
+  const selfVertical = { top: 'start', start: 'start', center: 'center', bottom: 'end', end: 'end', stretch: 'stretch' }[
+    vertical.trim()
+  ] as 'start' | 'center' | 'end' | 'stretch' | undefined
+  return {
+    ...(selfHorizontal ? { selfHorizontal } : {}),
+    ...(selfVertical ? { selfVertical } : {}),
   }
 }
 

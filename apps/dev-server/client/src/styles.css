@@ -151,3 +151,15 @@ body {
 .fade-up {
   animation: fade-up 0.28s ease both;
 }
+
+/* A block's authored placeholder colour, the way `SduiLayoutBlocks.BlockColors` applies it. */
+.android-card input::placeholder {
+  color: var(--apex-placeholder, #94a3b8);
+}
+
+/* A card is drawn by the device in Roboto; the preview's own shell font would wrap it differently. */
+.android-card,
+.android-card input,
+.android-card button {
+  font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
