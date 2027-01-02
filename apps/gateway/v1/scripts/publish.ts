@@ -2,7 +2,7 @@
 /**
  * Uploads a workspace to the gateway and, unless told otherwise, publishes it.
  *
- *   node apps/gateway/v1/scripts/publish.mjs \
+ *   node apps/gateway/v1/scripts/publish.ts \
  *     --app owner-pos \
  *     --bundle apps/dev-server/client/public/workspaces/owner-pos \
  *     --verify
@@ -18,7 +18,7 @@ import { basename, join, relative, resolve, sep } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 
 const args = process.argv.slice(2)
-const flag = (name, fallback) => {
+const flag = (name: string, fallback?: unknown): unknown => {
   const index = args.indexOf(`--${name}`)
   if (index === -1) return fallback
   const value = args[index + 1]
@@ -39,7 +39,7 @@ if (!token) {
   process.exit(2)
 }
 if (!bundleSource || bundleSource === true) {
-  console.error('usage: publish.mjs --app <uid> --bundle <dir|zip|url> [--version v] [--verify] [--notes text]')
+  console.error('usage: publish.ts --app <uid> --bundle <dir|zip|url> [--version v] [--verify] [--notes text]')
   process.exit(2)
 }
 
@@ -57,7 +57,7 @@ async function readFolder(root) {
   return files
 }
 
-async function load(source) {
+async function load(source: string) {
   if (/^https?:\/\//.test(source)) {
     const response = await fetch(source)
     if (!response.ok) throw new Error(`${source} answered ${response.status}`)
@@ -72,7 +72,11 @@ async function load(source) {
     const prefix = basename(root)
     const files = await readFolder(root)
     return {
-      bytes: zipSync(Object.fromEntries(Object.entries(files).map(([name, bytes]) => [`${prefix}/${name}`, bytes]))),
+      bytes: zipSync(
+        Object.fromEntries(
+          Object.entries(files).map(([name, bytes]) => [`${prefix}/${name}`, bytes]),
+        ) as Record<string, Uint8Array>,
+      ),
       kind: 'zip',
     }
   }
@@ -94,7 +98,7 @@ function manifestOf({ bytes, kind }) {
   try {
     entries = unzipSync(bytes)
   } catch (cause) {
-    console.error(`bundle is not a readable zip: ${cause.message}`)
+    console.error(`bundle is not a readable zip: ${(cause as Error).message}`)
     process.exit(2)
   }
   const name = Object.keys(entries).find((entry) => entry.split('/').pop() === 'workspace.json')
@@ -105,7 +109,7 @@ function manifestOf({ bytes, kind }) {
   try {
     return JSON.parse(decode(entries[name])) ?? {}
   } catch (cause) {
-    console.error(`workspace.json is not JSON: ${cause.message}`)
+    console.error(`workspace.json is not JSON: ${(cause as Error).message}`)
     process.exit(2)
   }
 }
@@ -127,7 +131,7 @@ if (!uid || !version) {
   process.exit(2)
 }
 
-const admin = (path, init = {}) =>
+const admin = (path: string, init: RequestInit = {}) =>
   fetch(`${gateway}${path}`, {
     ...init,
     headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) },

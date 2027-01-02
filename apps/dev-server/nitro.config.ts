@@ -11,8 +11,8 @@ import { resolve } from 'node:path'
 //                                                  Tauri, nginx, any static host)
 //
 // The SPA client (built by Vite into ./public) is served statically by every
-// preset; /api/schemas/* routes run live on node/workers and are prerendered
-// to plain files for the static preset.
+// preset; the /api/workspaces/* routes run live on node/workers and the two the
+// static build needs are prerendered to plain files.
 // ---------------------------------------------------------------------------
 export default defineNitroConfig({
   srcDir: 'server',
@@ -25,21 +25,10 @@ export default defineNitroConfig({
     crawlLinks: false,
     autoSubfolderIndex: false,
     failOnError: false,
-    // NOTE: /api/schemas (the collection) is intentionally NOT prerendered —
-    // a file named `api/schemas` would collide with the `api/schemas/`
-    // directory of the per-card routes. The SPA falls back to the static
-    // snapshot ./schemas/index.json for the catalog in static builds.
-    routes: [
-      '/api/health',
-      '/api/schemas/boda-driver',
-      '/api/schemas/waiter-terminal',
-      '/api/schemas/custom-components-demo',
-      // NOTE: /api/workspaces (the collection) is not prerendered for the same
-      // reason as /api/schemas — a file would collide with the route directory.
-      // The SPA falls back to ./workspaces/index.json in static builds.
-      '/api/workspaces/motorbike',
-      '/api/workspaces/owner-pos',
-      '/api/workspaces/customer-pos',
-    ],
+    // NOTE: /api/workspaces (the collection) is intentionally NOT prerendered —
+    // a file named `api/workspaces` would collide with the `api/workspaces/`
+    // directory of the per-bundle routes. The SPA falls back to the generated
+    // snapshot ./workspaces/index.json in static builds.
+    routes: ['/api/health', '/api/workspaces/motorbike', '/api/workspaces/owner-pos', '/api/workspaces/customer-pos'],
   },
 })

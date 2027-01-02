@@ -6,7 +6,7 @@
  * the APK was built with — decrypts it and prints the manifest, so a mismatch is visible here
  * instead of on a phone that only says "rejected".
  *
- *   node apps/gateway/scripts/probe-workspace-bin.mjs <url|--file path> [--key <text>]
+ *   node apps/gateway/scripts/probe-workspace-bin.ts <url|--file path> [--key <text>]
  *        [--app-key <APP_KEY> --app-id app_… | --device-id <android id>]
  *
  * The key accepts what `WorkspaceCipher.keyFrom` accepts: 64 hex chars, 32-byte base64
@@ -173,7 +173,7 @@ function verdictOf(document, options) {
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   if (options.help) {
-    console.log('usage: probe-workspace-bin.mjs <url|--file path> [--key <text>] [--app-id app_…]')
+    console.log('usage: probe-workspace-bin.ts <url|--file path> [--key <text>] [--app-id app_…]')
     return 0
   }
   const loaded = await load(options)

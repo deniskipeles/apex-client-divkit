@@ -5,7 +5,7 @@ script executed by **ApexKit**'s runtime, plus a static dashboard. There is noth
 containerise, no platform preset and no Node process on the request path.
 
 Two generations ship the same contract: [`v1`](../../apps/gateway/v1) (a pre-bundled
-`gateway.mjs` for the older sandbox) and [`v2`](../../apps/gateway/v2) (one `gateway.ts` that
+`gateway.js` for the older sandbox) and [`v2`](../../apps/gateway/v2) (one `gateway.ts` that
 ApexKit transpiles, built on Hono and `node:crypto`). Use v2 on ApexKit `v0.1.0-beta.3` or newer;
 the steps below are identical apart from which deploy script you run.
 
@@ -18,7 +18,7 @@ browser ──▶ static dashboard (any host)          handset
               ├── collections: apps, json_schemas, workspace_requests, complaints
               ├── storage:     uploaded bundle documents
               ├── users:       dashboard accounts (passwords never leave ApexKit)
-              └── script:      gateway  ← edge/dist/gateway.mjs
+              └── script:      gateway  ← edge/dist/gateway.js
                      GET /api/v1/run/gateway/api/workspaces/...
 ```
 
@@ -49,7 +49,7 @@ v2 — no build step, the source is what ships:
 ```bash
 APEXKIT_URL=https://apexkit.example.com \
 APEXKIT_EMAIL=admin@example.com APEXKIT_PASSWORD=… \
-  node apps/gateway/v2/deploy.mjs
+  node apps/gateway/v2/deploy.ts
 ```
 
 v1 — bundle first, then upload:
@@ -58,10 +58,10 @@ v1 — bundle first, then upload:
 pnpm -C apps/gateway run v1:build     # vite build + edge bundle + smoke test
 APEXKIT_URL=https://apexkit.example.com \
 APEXKIT_EMAIL=admin@example.com APEXKIT_PASSWORD=… \
-  node apps/gateway/v1/scripts/deploy.mjs
+  node apps/gateway/v1/scripts/deploy.ts
 ```
 
-`deploy.mjs` creates the four collections (idempotent), then creates or updates the script named
+`deploy.ts` creates the four collections (idempotent), then creates or updates the script named
 `gateway` (`GATEWAY_SCRIPT_NAME` overrides). It prints both bases:
 
 ```
@@ -70,11 +70,11 @@ deployed script gateway (id 24) to https://apexkit.example.com
   handset URL   : https://apexkit.example.com/api/v1/run/gateway/api/workspaces
 ```
 
-`pnpm -C apps/gateway run v1:build` also runs `v1/scripts/smoke-edge.mjs`, which imports the
+`pnpm -C apps/gateway run v1:build` also runs `v1/scripts/smoke-edge.ts`, which imports the
 built bundle with stubbed sandbox globals and drives publish → verify → serve → decrypt, so a
 broken bundle fails the build instead of the deployment.
 
-v2 has no bundle to smoke: `node apps/gateway/v2/e2e.mjs` starts its own ApexKit on a scratch
+v2 has no bundle to smoke: `node apps/gateway/v2/e2e.ts` starts its own ApexKit on a scratch
 data directory, deploys `gateway.ts` and drives the same flow over real HTTP — including
 decrypting the served `workspace.bin`. Run it after any change to the function; it is also the
 `gateway-v2` CI job.
@@ -279,7 +279,7 @@ be served for it:
 The App Studio's version row opens it with **structure**, so an operator confirms the tree and the
 licence the gateway will attach before a handset installs anything.
 
-`publish.mjs` reads `GATEWAY_URL` as the **edge base** (`…/api/v1/run/gateway`), not the
+`publish.ts` reads `GATEWAY_URL` as the **edge base** (`…/api/v1/run/gateway`), not the
 workspace base.
 
 ## 7. Verify the deployment
@@ -307,11 +307,11 @@ reached the gateway, the gateway sealed with a different key, or the licence pin
 
 ```bash
 # what the handset fetches: container only
-node apps/gateway/scripts/probe-workspace-bin.mjs \
+node apps/gateway/scripts/probe-workspace-bin.ts \
   https://<origin>/api/v1/run/gateway/api/workspaces/<slug>/workspace.bin
 
 # prove the APK opens it: same key as -PapexWorkspaceKey / APEX_WORKSPACE_KEY
-node apps/gateway/scripts/probe-workspace-bin.mjs <url|--file path> \
+node apps/gateway/scripts/probe-workspace-bin.ts <url|--file path> \
   --key <64 hex | base64 | passphrase> [--app-key <APP_KEY> --device-id <android id>]
 ```
 
@@ -353,7 +353,7 @@ spaced `id`, a foreign `format` or a non-array `capabilities` is a `422` at uplo
 "Scan failed" on every phone. Licence, expiry and identity are never taken from the upload: they
 are stamped at read time from the app row (`injectWorkspaceControls`).
 
-`node --test apps/gateway/scripts/probe-workspace-bin.test.mjs` runs the probe's own tests.
+`node --test apps/gateway/scripts/probe-workspace-bin.test.ts` runs the probe's own tests.
 
 ## Local development
 
@@ -368,7 +368,7 @@ script under test is always the one on disk.
 
 ## Upgrading
 
-- **Script change** — `node apps/gateway/v2/deploy.mjs` (v2) or `pnpm -C apps/gateway run v1:deploy` (v1). The upload
+- **Script change** — `node apps/gateway/v2/deploy.ts` (v2) or `pnpm -C apps/gateway run v1:deploy` (v1). The upload
   replaces the script in place; ApexKit keeps its collections and documents.
 - **Key rotation** — set the new `APEX_WORKSPACE_KEY` on ApexKit and rebuild the APK with the same
   value. `workspace.bin` is sealed on read, so nothing needs re-uploading.

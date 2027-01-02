@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import type { SchemaPayload } from '../lib/api'
+import type { CardJson } from '../lib/api'
 
 // ---------------------------------------------------------------------------
-// CodeViewer — pretty-printed schema JSON with lightweight token coloring,
+// CodeViewer — pretty-printed card JSON with lightweight token coloring,
 // copy and download. No heavy editor dependency: the SPA stays lean.
 // ---------------------------------------------------------------------------
 
@@ -28,7 +28,7 @@ function highlight(json: string): string {
   )
 }
 
-export function CodeViewer({ payload }: { payload: SchemaPayload | null }) {
+export function CodeViewer({ payload }: { payload: CardJson | null }) {
   const text = useMemo(() => (payload ? JSON.stringify(payload.schema, null, 2) : ''), [payload])
   const html = useMemo(() => (text ? highlight(text) : ''), [text])
   const [copied, setCopied] = useState(false)
@@ -55,7 +55,7 @@ export function CodeViewer({ payload }: { payload: SchemaPayload | null }) {
     URL.revokeObjectURL(url)
   }
 
-  if (!payload) return <p className="text-xs text-ink-faint">Load a schema to inspect its JSON.</p>
+  if (!payload) return <p className="text-xs text-ink-faint">Open a workspace to inspect its card JSON.</p>
 
   return (
     <div className="flex min-h-0 flex-col gap-2">
@@ -75,7 +75,7 @@ export function CodeViewer({ payload }: { payload: SchemaPayload | null }) {
           ⬇ Download
         </button>
         <span className="font-mono text-[10px] text-ink-faint">
-          {payload.sizeKb} KB · envelope: templates + card
+          {payload.sizeKb} KB · {payload.meta.id}.json
         </span>
       </div>
       <pre

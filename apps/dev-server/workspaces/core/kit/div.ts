@@ -144,7 +144,7 @@ export interface ButtonOptions {
  * A styled action button: a `DivCustom` block so the JSON stays valid DivKit.
  *
  * The actions sit on the DivBase node root, not inside `custom_props` — that is
- * the placement `divkit-normalize.mjs`, the preview render model and its tests
+ * the placement `divkit-normalize.ts`, the preview render model and its tests
  * all expect (`DivBase.actions` is what DivKit dispatches on tap; the device's
  * button block reads `custom_props.actions` only as a block-level override).
  */

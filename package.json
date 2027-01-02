@@ -12,7 +12,7 @@
     "test:desktop": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib",
     "check:desktop": "cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "workspaces:build": "pnpm -C apps/dev-server run workspaces:build",
-    "schemas:build": "pnpm workspaces:build && pnpm toolcases:build && pnpm icons:build && pnpm -C apps/dev-server run schemas:build",
+    "schemas:build": "pnpm workspaces:build && pnpm toolcases:build && pnpm icons:build",
     "schemas:check": "pnpm workspaces:check && pnpm toolcases:check && pnpm icons:check",
     "test:dev-server": "pnpm -C apps/dev-server run test",
     "dev:gateway": "pnpm -C apps/gateway run v1:dev",
@@ -21,14 +21,14 @@
     "typecheck:gateway": "pnpm -C apps/gateway run typecheck",
     "apexkit:fetch": "bash apps/gateway/v1/scripts/fetch-apexkit.sh",
     "apexkit:dev": "bash apps/gateway/v1/scripts/apexkit-dev.sh",
-    "gateway:publish": "node apps/gateway/v1/scripts/publish.mjs",
+    "gateway:publish": "node apps/gateway/v1/scripts/publish.ts",
     "toolcases:build": "pnpm -C apps/dev-server run toolcases:build",
     "toolcases:check": "pnpm -C apps/dev-server run toolcases:check",
     "icons:build": "pnpm -C apps/dev-server run icons:build",
     "icons:check": "pnpm -C apps/dev-server run icons:check",
     "workspaces:check": "pnpm -C apps/dev-server run workspaces:check",
-    "gateway:v2:deploy": "node apps/gateway/v2/deploy.mjs",
-    "gateway:v2:e2e": "node apps/gateway/v2/e2e.mjs",
-    "gateway:v2:check": "node apps/gateway/v2/check.mjs"
+    "gateway:v2:deploy": "node apps/gateway/v2/deploy.ts",
+    "gateway:v2:e2e": "node apps/gateway/v2/e2e.ts",
+    "gateway:v2:check": "node apps/gateway/v2/check.ts"
   }
 }

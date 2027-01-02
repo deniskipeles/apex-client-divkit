@@ -2,7 +2,7 @@
 /**
  * End-to-end check of `gateway.ts` against a real ApexKit instance.
  *
- *   node apps/gateway/v2/e2e.mjs                 # starts a scratch ApexKit, deploys, checks
+ *   node apps/gateway/v2/e2e.ts                 # starts a scratch ApexKit, deploys, checks
  *   APEXKIT_URL=http://127.0.0.1:8090 node ...   # reuse a running instance (it gets redeployed)
  *
  * The point of the run is the whole promise: a workspace folder zip is scanned, is NOT served while
@@ -194,7 +194,7 @@ try {
 
   const apexToken = await adminLogin()
   console.log(`deploying ${scriptName} to ${origin}`)
-  const deploy = spawnSync(process.execPath, [join(here, 'deploy.mjs')], {
+  const deploy = spawnSync(process.execPath, [join(here, 'deploy.ts')], {
     env: { ...process.env, APEXKIT_URL: origin, APEXKIT_TOKEN: apexToken, GATEWAY_SCRIPT_NAME: scriptName },
     stdio: 'inherit',
   })

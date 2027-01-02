@@ -7,8 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   root: 'client',
   plugins: [react(), tailwindcss()],
-  // Ignore the legacy root postcss.config.mjs (Next.js scaffold) — Tailwind
-  // is applied through the @tailwindcss/vite plugin instead.
+  // Tailwind is applied through the @tailwindcss/vite plugin, so Vite's own
+  // PostCSS lookup (which would pick up a config outside this root) is off.
   css: { postcss: { plugins: [] } },
   build: {
     outDir: '../public',

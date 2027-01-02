@@ -108,7 +108,7 @@ jobs:
       - name: Unit tests
         run: pnpm -C apps/gateway run test
 
-      # Builds the dashboard, bundles `edge/dist/gateway.mjs` and drives the bundle with stubbed
+      # Builds the dashboard, bundles `edge/dist/gateway.js` and drives the bundle with stubbed
       # ApexKit globals, so a sandbox-incompatible import fails here instead of at deploy time.
       - name: Build edge bundle + smoke test
         run: pnpm -C apps/gateway run build

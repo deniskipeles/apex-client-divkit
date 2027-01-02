@@ -7,7 +7,7 @@
 // `client/public/toolcases/` for the playground. `--check` fails on drift so a
 // hand-edited fixture cannot masquerade as a passing contract.
 //
-//   node scripts/build-tool-cases.mjs [--check] [--only <slug>] [--no-android]
+//   node scripts/build-tool-cases.ts [--check] [--only <slug>] [--no-android]
 // ---------------------------------------------------------------------------
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -29,7 +29,7 @@ const noAndroid = args.includes('--no-android')
 const onlyIndex = args.indexOf('--only')
 const only = onlyIndex >= 0 ? args[onlyIndex + 1] : null
 
-const GENERATED = 'apps/dev-server/scripts/build-tool-cases.mjs'
+const GENERATED = 'apps/dev-server/scripts/build-tool-cases.ts'
 
 function serialize(value) {
   return `${JSON.stringify(value, null, 2)}\n`
@@ -97,8 +97,8 @@ if (problems.length > 0) {
   process.exit(1)
 }
 
-const changed = []
-const index = []
+const changed: string[] = []
+const index: { slug: string; toolId: string; caseCount: number }[] = []
 for (const module of selected) {
   const contents = serialize(fixture(module))
   index.push({ slug: module.slug, toolId: module.toolId, caseCount: module.cases.length })

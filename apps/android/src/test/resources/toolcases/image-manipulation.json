@@ -1,5 +1,5 @@
 {
-  "_generated": "apps/dev-server/scripts/build-tool-cases.mjs",
+  "_generated": "apps/dev-server/scripts/build-tool-cases.ts",
   "_doNotEdit": "Edit apps/dev-server/tests/tools/definitions.ts and rerun `pnpm tool-cases:build`.",
   "toolId": "image-manipulation",
   "slug": "image-manipulation",

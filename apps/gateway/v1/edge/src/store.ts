@@ -128,7 +128,7 @@ export class EdgeRepository implements AppRepository {
   }
 
   async ensure(): Promise<void> {
-    // Collections are created by `scripts/deploy.mjs`; a request never pays for schema work.
+    // Collections are created by `scripts/deploy.ts`; a request never pays for schema work.
   }
 
   async listApps(): Promise<AppRecord[]> {

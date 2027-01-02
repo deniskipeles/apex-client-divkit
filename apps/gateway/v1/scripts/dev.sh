@@ -23,7 +23,7 @@ done
 
 export APEXKIT_URL="$BASE"
 pnpm -C "$ROOT/apps/gateway" edge:build
-node "$ROOT/apps/gateway/v1/scripts/deploy.mjs"
+node "$ROOT/apps/gateway/v1/scripts/deploy.ts"
 
 echo
 echo "gateway script deployed; dashboard API base is $BASE/api/v1/run/gateway"

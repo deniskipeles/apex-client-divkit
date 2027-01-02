@@ -2,7 +2,7 @@
 // Expected outcomes for every conformance case, keyed `<slug>/<case>`.
 //
 // They live beside the cases rather than inside them so the table stays readable
-// and so `build-tool-cases.mjs` can fail when a case has no expectation. Every
+// and so `build-tool-cases.ts` can fail when a case has no expectation. Every
 // entry asserts `success` and the exact `status`; the matchers below pin the
 // payload values a user actually reads off the card.
 //

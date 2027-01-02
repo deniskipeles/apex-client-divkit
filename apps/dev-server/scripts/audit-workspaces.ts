@@ -17,7 +17,7 @@
  *   - `nav://` / `sheet://`       the bundle's own card files, `tool_<file>` aliases and
  *                                 `sdui_nav` pages
  *
- * Usage: node scripts/audit-workspaces.mjs [--json] [--only <slug>]
+ * Usage: node scripts/audit-workspaces.ts [--json] [--only <slug>]
  * Exits 1 when an Android-targeted workspace has an error; a workspace that does not target
  * Android (`android: false`) reports the same findings as warnings.
  */
@@ -129,11 +129,23 @@ function walk(node, path, visit) {
   }
 }
 
+interface Finding {
+  slug: string
+  cardId: string
+  path: string
+  area: string
+  level: 'strict' | 'warn'
+  message: string
+}
+
+/** A bundle is read off disk, so it is JSON: the audit narrows as it walks. */
+type Bundle = { manifest: any; hub: any; cards: Record<string, any> }
+
 const isActionPath = (path) => path.endsWith('.action') || /\.actions\[\d+\]$/.test(path)
 
-function readBundle(dir) {
+function readBundle(dir): Bundle {
   const read = (name) => (existsSync(join(dir, name)) ? JSON.parse(readFileSync(join(dir, name), 'utf8')) : null)
-  const cards = {}
+  const cards: Record<string, any> = {}
   const toolDir = join(dir, 'tools')
   if (existsSync(toolDir)) {
     for (const entry of readdirSync(toolDir)) {
@@ -144,7 +156,7 @@ function readBundle(dir) {
 }
 
 /** Every id a `nav://` / `sheet://` action may legitimately push. */
-function navigableIds(bundle) {
+function navigableIds(bundle: Bundle) {
   // Host-registered cards are keyed `tool_<file>` (DemoCardRepository.toolCardId) while an
   // authored hub links them by file name; CardRegistry.card() resolves both spellings.
   const ids = new Set(['card', 'hub'])
@@ -169,9 +181,9 @@ function navigableIds(bundle) {
   return ids
 }
 
-function declaredVariables(bundle) {
+function declaredVariables(bundle: Bundle) {
   const root = bundle.hub?.card ?? bundle.hub ?? {}
-  const names = new Set()
+  const names = new Set<string>()
   for (const entry of root.variables ?? []) {
     if (entry && typeof entry.name === 'string') names.add(entry.name)
   }
@@ -183,16 +195,16 @@ function declaredVariables(bundle) {
   return names
 }
 
-function auditBundle(slug) {
+function auditBundle(slug: string) {
   const dir = join(bundleRoot, slug)
   const bundle = readBundle(dir)
   const manifest = bundle.manifest ?? {}
   const strict = manifest.cards !== undefined || Object.keys(bundle.cards).length > 0
-  const findings = []
+  const findings: Finding[] = []
   const add = (level, cardId, path, area, message) => findings.push({ slug, cardId, path, area, level, message })
 
   const declared = declaredVariables(bundle)
-  const scopes = new Set([...declared].map((name) => name.split('.')[0]).filter((scope) => !UI_SCOPES.has(scope)))
+  const scopes = new Set([...declared].map((name: string) => name.split('.')[0]).filter((scope) => !UI_SCOPES.has(scope)))
   const ops = engineOps()
   const targets = navigableIds(bundle)
 
@@ -227,7 +239,7 @@ function auditBundle(slug) {
     const rest = match[3] ?? ''
     const query = match[4] ?? ''
 
-    if (!URL_SCHEMES.includes(scheme)) {
+    if (!(URL_SCHEMES as readonly string[]).includes(scheme)) {
       add('strict', cardId, path, 'scheme', `${scheme}:// is not dispatched by EngineRouter`)
       return
     }
@@ -249,6 +261,12 @@ function auditBundle(slug) {
             return [decodeURIComponent(key), decodeURIComponent(value)]
           }),
       )
+      // A v2 document names its collection inside each query, so the v1 argument list does not
+      // apply to it (V2Compiler is detected by presence, not by a `from` key).
+      const isV2 = ['select', 'queries', 'unionAll', 'union', 'values', 'recursive'].some(
+        (key) => payload[key] !== undefined,
+      )
+      if (isV2) return
       for (const group of REQUIRED_ARGS[op] ?? []) {
         const supplied = group.some((key) => payload[key] !== undefined || fromQuery.has(key))
         if (!supplied) add('strict', cardId, path, 'args', `${op} needs ${group.join(' or ')}`)
@@ -324,8 +342,8 @@ const slugs = readdirSync(bundleRoot, { withFileTypes: true })
   .sort()
 
 const reports = slugs.map(auditBundle)
-const errors = []
-const warnings = []
+const errors: Finding[] = []
+const warnings: Finding[] = []
 
 for (const report of reports) {
   for (const finding of report.findings) {

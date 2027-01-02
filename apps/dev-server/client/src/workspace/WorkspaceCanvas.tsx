@@ -14,7 +14,7 @@ import {
   type DivValue,
   type DivVars,
 } from '@apex/pos-ui/android-runtime'
-import type { PlaygroundEvent, VarSnapshot } from '../divkit/DivKitScreen'
+import type { PreviewEvent, VarSnapshot } from '../lib/events'
 import { AndroidCard } from '../android/AndroidCard'
 import { dispatchWorkspaceUrl, type ToolExecutionMode, type ToolRuntimeReport } from './toolRuntime'
 import { invokeServerTool } from '../lib/api'
@@ -39,7 +39,7 @@ export interface WorkspaceCanvasProps {
   openRequest?: { cardId: string; nonce: number } | null
   /** Imperative pop used by the previewer chrome for cards without their own Back button. */
   backRequest?: { nonce: number } | null
-  onEvent: (event: PlaygroundEvent) => void
+  onEvent: (event: PreviewEvent) => void
   onVariables: (cardId: string, vars: VarSnapshot[]) => void
   onRoute: (cardId: string, depth: number) => void
   onToolReport?: (report: ToolRuntimeReport) => void

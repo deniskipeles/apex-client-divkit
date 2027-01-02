@@ -7,12 +7,12 @@ which one answered.
 | | [`v1/`](v1) | [`v2/`](v2) |
 | :--- | :--- | :--- |
 | Target | ApexKit `v0.1.0-beta.1`-era sandbox | ApexKit `v0.1.0-beta.3`+ (LLRT primitives) |
-| Ships as | `edge/dist/gateway.mjs`, esbuild-inlined | `gateway.ts` — ApexKit transpiles it |
+| Ships as | `edge/dist/gateway.js`, esbuild-inlined | `gateway.ts` — ApexKit transpiles it |
 | Routing | hand-written `if`/`segments` router | Hono from `https://esm.sh/hono` |
 | Crypto | hand-rolled SHA-256, `$wasm` AES cipher | `node:crypto` + `@noble/ciphers` |
 | gzip | `$zip`'s deflate + a hand-written gzip header | `fflate` |
 | Dashboard | [`client/`](client) — the one Vite SPA | the same bundle; the API is identical |
-| Tests | 50 vitest unit tests + a stubbed smoke test | 56 real-stack checks in `v2/e2e.mjs` |
+| Tests | 50 vitest unit tests + a stubbed smoke test | 56 real-stack checks in `v2/e2e.ts` |
 
 `v2` is the target for new work; `v1` stays until every deployment runs the newer binary.
 

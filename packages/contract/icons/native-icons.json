@@ -1,5 +1,5 @@
 {
-  "_generated": "apps/dev-server/scripts/build-icon-catalog.mjs",
+  "_generated": "apps/dev-server/scripts/build-icon-catalog.ts",
   "_doNotEdit": "Edit apps/android/src/main/java/engine/icons/NativeIconCatalog.kt and rerun `pnpm icons:build`.",
   "count": 297,
   "icons": [

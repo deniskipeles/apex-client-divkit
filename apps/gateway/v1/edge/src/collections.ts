@@ -1,7 +1,7 @@
 /**
  * The four collections the gateway stores its catalogue in.
  *
- * Data, not code: `scripts/deploy.mjs` creates them (and adds fields a stored schema predates)
+ * Data, not code: `scripts/deploy.ts` creates them (and adds fields a stored schema predates)
  * before it uploads the script, and the tests read the same definition.
  */
 export interface FieldDefinition {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { VarSnapshot } from '../divkit/DivKitScreen'
+import type { VarSnapshot } from '../lib/events'
 
 // ---------------------------------------------------------------------------
 // VariableInspector — live card variables from getDebugAllVariables().

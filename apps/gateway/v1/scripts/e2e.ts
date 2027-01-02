@@ -5,7 +5,7 @@
  *   GATEWAY_URL=http://127.0.0.1:8090/api/v1/run/gateway \
  *   GATEWAY_ADMIN_TOKEN=dev-token \
  *   APEX_WORKSPACE_KEY=<64 hex> \
- *   node apps/gateway/v1/scripts/e2e.mjs
+ *   node apps/gateway/v1/scripts/e2e.ts
  *
  * Proves the whole promise: a workspace folder zip is scanned and stored, is NOT served while
  * unverified, is served as an APXW bundle once verified, and fires a signed webhook. The served
@@ -55,7 +55,7 @@ const packedOk = (document) => {
 }
 
 let failures = 0
-const check = (label, condition, detail = '') => {
+const check = (label: string, condition: boolean, detail = '') => {
   if (condition) console.log(`  ok   ${label}`)
   else {
     failures += 1
@@ -63,7 +63,7 @@ const check = (label, condition, detail = '') => {
   }
 }
 
-async function call(path, init = {}, expected = 200) {
+async function call(path: string, init: RequestInit = {}, expected: number | undefined = 200) {
   const response = await fetch(`${gateway}${path}`, {
     ...init,
     headers: { authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
@@ -75,9 +75,10 @@ async function call(path, init = {}, expected = 200) {
   return { status: response.status, text, headers: response.headers }
 }
 
-const received = []
+interface HookDelivery { event?: string | string[]; signature?: string | string[]; body: string }
+const received: HookDelivery[] = []
 const hook = createServer((req, res) => {
-  const chunks = []
+  const chunks: Buffer[] = []
   req.on('data', (chunk) => chunks.push(chunk))
   req.on('end', () => {
     received.push({
@@ -88,8 +89,9 @@ const hook = createServer((req, res) => {
     res.writeHead(204).end()
   })
 })
-await new Promise((resolve) => hook.listen(0, '127.0.0.1', resolve))
-const hookUrl = `http://127.0.0.1:${hook.address().port}/hook`
+await new Promise<void>((resolve) => hook.listen(0, '127.0.0.1', () => resolve()))
+const hookPort = (hook.address() as { port: number }).port
+const hookUrl = `http://127.0.0.1:${hookPort}/hook`
 
 try {
   console.log(`gateway ${gateway} · app ${slug}`)

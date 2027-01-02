@@ -7,12 +7,12 @@ import {
   type WorkspaceMeta,
   type WorkspacePayload,
   type WorkspaceShare,
-  type SchemaPayload,
+  type CardJson,
 } from '../lib/api'
 import { navigate, useHashQueryParam } from '../lib/router'
 import { getDevice } from '../simulator/devices'
 import { DeviceSimulator } from '../simulator/DeviceSimulator'
-import type { PlaygroundEvent, VarSnapshot } from '../divkit/DivKitScreen'
+import type { PreviewEvent, VarSnapshot } from '../lib/events'
 import { WorkspaceCanvas } from '../workspace/WorkspaceCanvas'
 import { CodeViewer } from '../components/CodeViewer'
 import { VariableInspector } from '../components/VariableInspector'
@@ -51,7 +51,7 @@ export function WorkspaceView() {
   const [loading, setLoading] = useState(true)
 
   const [vars, setVars] = useState<VarSnapshot[]>([])
-  const [events, setEvents] = useState<PlaygroundEvent[]>([])
+  const [events, setEvents] = useState<PreviewEvent[]>([])
   const [restartKey, setRestartKey] = useState(0)
   const [mode, setMode] = useState<'local' | 'server'>('local')
   const [tab, setTab] = useState<Tab>('about')
@@ -130,7 +130,7 @@ export function WorkspaceView() {
     }
   }, [slug])
 
-  const onEvent = useCallback((event: PlaygroundEvent) => {
+  const onEvent = useCallback((event: PreviewEvent) => {
     setEvents((prev) => [...prev.slice(-119), event])
   }, [])
 
@@ -146,8 +146,8 @@ export function WorkspaceView() {
   const catalog = (workspace?.catalog ?? null) as { title?: string; subtitle?: string } | null
   const cardCount = workspace ? Object.keys(workspace.cards).length : 0
 
-  // CodeViewer takes the schema payload shape; the current card is the schema.
-  const cardPayload: SchemaPayload | null = useMemo(() => {
+  // The JSON viewer prints whichever card is on screen (the hub, or the tool page).
+  const cardPayload: CardJson | null = useMemo(() => {
     if (!workspace) return null
     const json = route.cardId === 'hub' ? workspace.hub : workspace.cards[route.cardId]
     if (!json) return null
@@ -156,12 +156,8 @@ export function WorkspaceView() {
       meta: {
         id: `${workspace.meta.slug}/${route.cardId}`,
         name: `${workspace.meta.title} · ${route.cardId}`,
-        icon: '📦',
         tagline: workspace.meta.subtitle,
-        accent: 'emerald',
         tags: ['apex.workspace/1', workspace.meta.android ? 'android target' : 'dev-server only'],
-        states: [],
-        showcases: [],
       },
       schema: json,
       sizeKb: Math.round((text.length / 1024) * 10) / 10,
@@ -281,7 +277,7 @@ export function WorkspaceView() {
             onClick={() => navigate('/')}
             className="ml-auto rounded-lg border border-panel-line bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-semibold text-ink-dim hover:bg-white/10 hover:text-ink"
           >
-            ← Playground
+            ← Workspaces
           </button>
         </div>
 

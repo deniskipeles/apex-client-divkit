@@ -1,25 +1,32 @@
-# Boda Playground — portable DivKit playground on Nitro
+# Apex Workspaces — the workspace authoring server and gallery
 
-A server-driven-UI playground for the **Boda Boda Driver** DivKit card (plus two
-more cards), built to run **anywhere**: Node, Cloudflare Pages, or as a fully
-static dist you can point **Tauri** (or nginx, or any dumb file server) at.
+The authoring server behind the terminal: it serves the bundles under
+`workspaces/**` and draws them in a device frame exactly as the handset does,
+built to run **anywhere**: Node, Cloudflare Pages, or as a fully static dist you
+can point **Tauri** (or nginx, or any dumb file server) at.
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
 │  Vite SPA (client/)  ──build──▶  public/  ◀── served by ──┐        │
 │                                                           │        │
-│  Nitro server (server/) ── /api/schemas/*  ───────────────┤        │
+│  Nitro server (server/) ── /api/workspaces/* ─────────────┤        │
 │    presets: node-server │ cloudflare_pages │ static       │        │
 └────────────────────────────────────────────────────────────┘
 ```
 
 ## Why Nitro
 
-One codebase, every runtime. The schema generators are pure JS modules — the
+One codebase, every runtime. The bundle builder is a TypeScript module — the
 same module runs live on Node, on Cloudflare Workers (Pages Functions), and at
 prerender time for static builds. The SPA is a hash-routed single page, so it
 works from any static host and inside a Tauri shell with zero server
 fallbacks.
+
+There is **one** renderer: the Compose-semantics port in
+`packages/pos-ui/src/android-runtime`. The schema playground this app was
+imported with (a standalone Bun project with `/api/schemas`, its own DivKit-native
+renderer and a `legacy/` folder) is gone, so a card can only exist as part of a
+workspace bundle.
 
 ## Commands
 
@@ -31,7 +38,7 @@ directory (`pnpm dev`).
 | ---------------------- | ---------------------------------------------------------------- |
 | `pnpm dev`             | Nitro dev server on `:3000` (`PORT` overrides) serving the SPA + live API |
 | `pnpm client:build`    | Rebuild the SPA into `public/` (needed after editing `client/`)  |
-| `pnpm schemas:build`   | Refresh static schema snapshots into `client/public/schemas/`    |
+| `pnpm workspaces:build`| Regenerate the bundles under `client/public/workspaces/`         |
 | `pnpm build`           | SPA + API → `.output/` (node-server preset)                      |
 | `pnpm build:static`    | SPA + prerendered API → `.output/public` — **Tauri-ready dist**  |
 | `pnpm build:pages`     | SPA + `_worker.js` → `dist/` — **Cloudflare Pages**              |
@@ -44,35 +51,25 @@ Unit tests for the render projection run on the workspace's vitest install:
 pnpm test:dev-server        # from the repo root → vitest over client/src/** and tests/**
 ```
 
-They cover the `json_list` row expansion, the Android `if()` → ternary rewrite and the
-custom-block prop resolver, so a card that renders on the device keeps rendering here.
+They cover the `json_list` row expansion, the Android `if()` → ternary rewrite, the
+custom-block prop resolver and the workspace data plane (`localDb.test.ts`), so a card
+that renders on the device keeps rendering here.
 
 ### Deploy targets
 
 - **Node / Docker** — `pnpm build && node .output/server/index.mjs`
 - **Cloudflare Pages** — `pnpm build:pages`, deploy `dist/`
-  (`npx wrangler pages deploy dist`). `/api/schemas/*` become Pages Functions.
+  (`npx wrangler pages deploy dist`). `/api/workspaces/*` become Pages Functions.
 - **Tauri / static host** — `pnpm build:static`, point the app at
   `.output/public`. The API routes are prerendered to plain JSON files, so the
   dist is completely self-contained.
 
 ## Extending
 
-### Add a card schema (server-side)
-
-1. Create `server/utils/schemas/my-card.ts` — a pure JS module built with
-   `@divkitframework/jsonbuilder` (no node builtins, so it prerenders on
-   workers too).
-2. Push `{ meta, build }` into `SCHEMAS` in `server/utils/schemas/registry.ts`.
-3. Run `pnpm schemas:build` to refresh the static snapshots.
-
-`/api/schemas/my-card`, the picker, and the static preset all pick it up
-automatically.
-
 ### Add or edit a workspace (TypeScript-only)
 
 Workspaces are authored under `workspaces/**` as TypeScript. The tree contains no `.json`
-sources and no `.json` imports; `build-workspaces.mjs` fails if either appears.
+sources and no `.json` imports; `build-workspaces.ts` fails if either appears.
 
 - `workspaces/<slug>/index.ts` exports a `WorkspaceDefinition` (`meta`, `hub`, `cards`,
   `catalog`, `collections`, optional `targets.android`).
@@ -115,60 +112,33 @@ has to reach it. `APEX_WORKSPACE_KEY` (any passphrase, or 64 hex chars) addition
 `server/utils/workspaceBin.ts` and decrypted by `WorkspacePackageTest`, so a change to either
 side of the `APXW` format fails a test instead of a handset import.
 
-### Add a custom div component (client-side)
-
-DivKit's web runtime renders `{ type: 'custom', custom_type: '<key>' }` divs
-through a registry passed to `render({ customComponents })`. This playground
-keeps that registry in one file:
-
-`client/src/divkit/customComponents.ts`
-
-- implement the element (a web component host is defined for you via
-  `defineCustomHost`), add a template function that receives
-  `{ props, variables }`
-- register it in `customComponentRegistry`
-- reference it from any card: `{ type: 'custom', custom_type: '<key>',
-  custom_props: { ... } }`
-
-The **Custom Components Demo** card shows both patterns:
-
-- `x-stat-ring` — template snapshot rendered from card variables
-- `x-note-frame` — custom chrome wrapping live DivKit `items` through a
-  `<slot>` (those children stay fully reactive)
-
-Template snapshots are taken at render time; wrapped `items` are regular
-DivKit children and update live with variables.
-
 ## Layout
 
 ```
 client/                 SPA (React + Tailwind 4, hash-routed)
-  src/simulator/        devices.css frames + scale-to-fit simulator
-  src/divkit/           render wrapper + customComponents registry
-  src/views/            Playground + Docs views
-  public/schemas/       static schema snapshots (offline/Tauri fallback)
+  src/simulator/        device frames + scale-to-fit simulator
+  src/android/          the Compose-semantics renderer (workspace cards)
+  src/workspace/        canvas, local-db mirror, tool runtime
+  src/views/            Workspace + Docs views
 server/                 Nitro
-  routes/api/schemas/   catalog + per-card JSON
-  utils/schemas/        generators (boda, waiter, custom demo) + registry
 workspaces/
   core/                 shared types, registry, generator, kit/ and divkit/ builders
   <slug>/index.ts       one WorkspaceDefinition per workspace
   <slug>/src/           cards, collections and variables for that workspace
 scripts/                generators and drift checks
 tests/                  tool contract fixtures + unit tests
-legacy/                 old standalone generators/assets, not used by the build
-public/                 built SPA (generated, gitignored — `pnpm client:build`)
+public/                 built SPA + bundles (generated, gitignored)
 ```
 
 ## Notes
 
-- DivKit runtime: `@divkitframework/divkit` 33.x (client-devtool build for the
-  live variable inspector).
-- Device frames: [devices.css](https://devicescss.xyz) (iPhone 14 Pro / 14 / X / 8,
-  Pixel 6 Pro / Pixel, Galaxy S8, Z Fold4, iPad Pro) with auto scale-to-fit,
-  rotation and a card-restart button.
-- The `db:*` scripts and the legacy `src/` Next.js scaffold remain from the
-  original environment but are unused by the playground.
+- Rendering: the Compose-semantics port in `packages/pos-ui/src/android-runtime`
+  (no `@divkitframework/divkit` in this app — the device and the preview draw the same JSON
+  through the same vocabulary).
+- Device frames: iPhone 14 Pro / 14 / X / 8, Pixel 6 Pro / Pixel, Galaxy S8, Z Fold4,
+  iPad Pro, with auto scale-to-fit, rotation and a card-restart button.
+- Every script is TypeScript run by Node's type stripping, so imports carry explicit `.ts`
+  extensions.
 
 ## Cards are DivKit documents
 
@@ -179,7 +149,7 @@ The list of owned blocks lives in `packages/contract/custom-blocks.json`; each h
 them (Android `DivCustomBlockFactory`, iOS `DivCustomBlockFactory`, web/desktop registry).
 
 `build-workspaces` normalises every card document through
-`scripts/lib/divkit-normalize.mjs`, so a workspace written as plain JSON cannot ship a node
+`scripts/lib/divkit-normalize.ts`, so a workspace written as plain JSON cannot ship a node
 type that DivKit does not parse. Authors keep writing the short spelling; the bundle carries
 the `DivCustom` shape.
 
@@ -219,7 +189,7 @@ time (`syncDemoWorkspaces`) and is gitignored.
 
 Each has a `--check` variant (`icons:check`, `workspaces:check`). Component types are DivKit's
 own and are checked by `tsc` against `@divkitframework/jsonbuilder`, not by a hand-maintained
-schema. `scripts/audit-workspaces.mjs` validates the parts that are ours: action schemes,
+schema. `scripts/audit-workspaces.ts` validates the parts that are ours: action schemes,
 `tools://` operations, `local-db://` operations, navigation targets and required arguments.
 
 ### What the preview can and cannot do

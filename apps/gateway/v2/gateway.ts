@@ -26,7 +26,7 @@
  */
 import { Hono } from 'https://esm.sh/hono@4.6.14'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
-// Inlined into the deployed script by `deploy.mjs`: ApexKit stores one file, so a relative import
+// Inlined into the deployed script by `deploy.ts`: ApexKit stores one file, so a relative import
 // only exists for `tsc` here.
 import {
   WorkspaceBundleError,

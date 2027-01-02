@@ -6,8 +6,7 @@ import { navigate, useRoute } from '../lib/router'
 // ---------------------------------------------------------------------------
 
 const NAV = [
-  { path: '/', label: 'Playground' },
-  { path: '/workspace', label: 'Workspaces' },
+  { path: '/', label: 'Workspaces' },
   { path: '/docs', label: 'Docs' },
 ]
 
@@ -22,7 +21,7 @@ export function TopBar() {
             🛵
           </span>
           <span className="leading-tight">
-            <span className="block text-[15px] font-bold text-white">Boda Playground</span>
+            <span className="block text-[15px] font-bold text-white">Apex Workspaces</span>
             <span className="block text-[10.5px] text-ink-faint">
               DivKit SDUI · Nitro-powered · deploy anywhere
             </span>
@@ -52,9 +51,9 @@ export function TopBar() {
 
         <div className="ml-auto hidden items-center gap-2 sm:flex">
           <a
-            href="/api/schemas"
+            href="/api/workspaces"
             className="rounded-xl border border-panel-line bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-ink-dim transition hover:bg-white/10 hover:text-ink"
-            title="Nitro API — schema catalog"
+            title="Nitro API — workspace catalogue"
           >
             API
           </a>
@@ -64,7 +63,7 @@ export function TopBar() {
             rel="noreferrer"
             className="rounded-xl border border-panel-line bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-ink-dim transition hover:bg-white/10 hover:text-ink"
           >
-            DivKit Playground ↗
+            DivKit ↗
           </a>
         </div>
       </div>

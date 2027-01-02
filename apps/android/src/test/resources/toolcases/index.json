@@ -1,5 +1,5 @@
 {
-  "_generated": "apps/dev-server/scripts/build-tool-cases.mjs",
+  "_generated": "apps/dev-server/scripts/build-tool-cases.ts",
   "tools": [
     {
       "slug": "scan",

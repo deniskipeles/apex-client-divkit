@@ -6,7 +6,7 @@
 // it keeps one list: the device renders it, the playground resolves the same
 // names, and `CardRegistry`-style alias resolution cannot drift.
 //
-//   node scripts/build-icon-catalog.mjs [--check]
+//   node scripts/build-icon-catalog.ts [--check]
 // ---------------------------------------------------------------------------
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
@@ -17,17 +17,17 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..', '..', '..')
 const SOURCE = join(REPO, 'apps/android/src/main/java/engine/icons/NativeIconCatalog.kt')
 const TARGET = join(REPO, 'packages/contract/icons/native-icons.json')
-const GENERATED = 'apps/dev-server/scripts/build-icon-catalog.mjs'
+const GENERATED = 'apps/dev-server/scripts/build-icon-catalog.ts'
 const check = process.argv.includes('--check')
 
 const kotlin = readFileSync(SOURCE, 'utf8')
 
-const categories = new Map()
+const categories = new Map<string, string>()
 for (const match of kotlin.matchAll(new RegExp('([A-Z_]+)\\("([^"]+)"\\)', 'g'))) {
   categories.set(match[1], match[2])
 }
 
-const icons = []
+const icons: { name: string; material: string; category: string; categoryLabel: string; aliases: string[] }[] = []
 const entry = /NativeIcon\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*IconCategory\.([A-Z_]+)\s*(?:,\s*listOf\(([^)]*)\))?\s*\)/g
 for (const match of kotlin.matchAll(entry)) {
   const [, name, material, categoryKey, aliasList = ''] = match

@@ -402,7 +402,7 @@ function buildNode(
 
   if (visibility === 'gone') return { ...base, kind: 'nothing', type: rawType }
 
-  // `divkit-normalize.mjs` moves a block's visual props into `custom_props` and leaves the
+  // `divkit-normalize.ts` moves a block's visual props into `custom_props` and leaves the
   // actions on the outer node. Dispatch on the effective type for both raw and normalized cards.
   if (customType === 'button') {
     return { ...base, kind: 'button', ...buttonProps(node, vars, row) }

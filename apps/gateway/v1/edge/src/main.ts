@@ -1,7 +1,7 @@
 /**
  * The ApexKit edge function behind the workspace gateway.
  *
- * Deployed by `scripts/deploy.mjs` as the `gateway` script and reached at
+ * Deployed by `scripts/deploy.ts` as the `gateway` script and reached at
  * `<origin>/api/v1/run/gateway/<path>`: the handset's `GATEWAY_URL` is
  * `<origin>/api/v1/run/gateway/api/workspaces`, and the dashboard's API base is
  * `<origin>/api/v1/run/gateway`.

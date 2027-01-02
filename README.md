@@ -128,7 +128,7 @@ apps/dev-server/                            # Boda DivKit playground: Nitro API 
 apps/gateway/                               # ApexKit edge function + React dashboard (publish/verify/licence)
   edge/src/                                 # the function: router, service, ApexKit repo, sessions, webhooks, APXW sealer
   client/src/                               # Vite + React dashboard (workspaces, requests, complaints, admin)
-  scripts/deploy.mjs                        # uploads edge/dist/gateway.mjs as the `gateway` script
+  scripts/deploy.ts                        # uploads edge/dist/gateway.js as the `gateway` script
 
 packages/pos-ui/                            # Shared DivKit render layer consumed by both apps
   src/DivKitView.tsx                        # @divkitframework/react wrapper + tools:// dispatch
@@ -145,7 +145,7 @@ packages/contract/                          # Shared contract (no executable cod
 ## Gateway deployment
 
 The workspace publishing gateway lives in `apps/gateway` and is an **ApexKit edge function**
-plus a React dashboard: one `edge/dist/gateway.mjs` bundle is uploaded to ApexKit, which stores
+plus a React dashboard: one `edge/dist/gateway.js` bundle is uploaded to ApexKit, which stores
 the catalogue and serves verified `index.json` bundles to the dev channel and `APXW` sealed
 `workspace.bin` bundles to the prod APK. Nothing runs on a separate server — see
 [`docs/deployment/gateway.md`](docs/deployment/gateway.md).

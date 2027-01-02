@@ -609,11 +609,11 @@ answer (`GET /api/health` → `status`, `runtime`, `collections`, `binKeyConfigu
 | | `apps/gateway/v1` | `apps/gateway/v2` |
 | --- | --- | --- |
 | Target | beta.1-era sandbox | **beta.3+ (current)** |
-| Ships as | `v1/edge/dist/gateway.mjs` (esbuild inlines everything) | `v2/gateway.ts` — ApexKit transpiles it, no build |
+| Ships as | `v1/edge/dist/gateway.js` (esbuild inlines everything) | `v2/gateway.ts` — ApexKit transpiles it, no build |
 | Router | hand-written segment matching | Hono from `https://esm.sh/hono@4.6.14` |
 | Crypto | hand-rolled SHA-256 + a `$wasm` AES module | `node:crypto` + `@noble/ciphers` |
 | gzip | `$zip`'s deflate + a hand-written gzip header | `fflate` |
-| Tests | 50 vitest unit tests + a stubbed smoke test | `v2/e2e.mjs`, 96 checks on a real binary |
+| Tests | 50 vitest unit tests + a stubbed smoke test | `v2/e2e.ts`, 96 checks on a real binary |
 
 v2 is the target for new work; v1 stays until every deployment runs the newer binary.
 
@@ -623,7 +623,7 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
 - Collections: `apps` (uid, name, description, version, schema_id, verified, manifest_id,
   workspace_key, owner_id, owner_email, expires_at, revoked, plan, webhooks, webhook_log,
   published_at), `json_schemas` (app_id, name, version, json_file, sha256, size, verified,
-  verified_at, notes), `workspace_requests` and `complaints`. `deploy.mjs` creates them
+  verified_at, notes), `workspace_requests` and `complaints`. `deploy.ts` creates them
   (`v2/collections.json` is the same definition as data) and adds fields a stored schema
   predates; a field that exists is never rewritten.
 - Verification is the publish gate. `POST /api/apps/:uid/schemas` stores bytes + a row with
@@ -631,7 +631,7 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   answer `404` from `index.json`/`workspace.bin` and are absent from `/api/workspaces/index.json`.
   Rejecting the published version unpublishes the app; a published version cannot be deleted.
 - **The upload is the workspace folder, zipped.** `apps/gateway/shared/workspace-bundle.ts`
-  (inlined into v2 by `deploy.mjs`, imported by v1's esbuild bundle) unzips, locates
+  (inlined into v2 by `deploy.ts`, imported by v1's esbuild bundle) unzips, locates
   `workspace.json` (root or a single folder), scans `card.json`, every `cards.order` entry under
   `tools/` and every `collections.files` entry, rejects a missing/unparseable part, and packs it
   all into one `apex.workspace.bundle/1` document (`manifest`, `hub`, `cards[{name,body}]`,
@@ -640,7 +640,7 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   `decodeUploadEnvelope` unwraps; a raw `application/zip` answers `422` with that instruction. A
   packed `.json` is still accepted (stored byte-for-byte, warned as unverified) so an existing
   publish script keeps working; the dashboard upload dialog and
-  `v1/scripts/publish.mjs --bundle <folder|zip|json|url>` zip a folder for you.
+  `v1/scripts/publish.ts --bundle <folder|zip|json|url>` zip a folder for you.
 - **The gateway stamps the controls, the upload never supplies them.** `workspace.bin` is built
   from the stored document on every read: `manifest.id` becomes the app's manifest id,
   `manifest.access` becomes `{issuedAt, workspaceUid, expiresAt, plan, allowPeerShare}` from the
@@ -650,11 +650,11 @@ v2 is the target for new work; v1 stays until every deployment runs the newer bi
   different bytes and the bin could never answer a 304. The
   sealed bytes therefore differ from `index.json` (which serves the packed document unchanged) and
   carry their own ETag; tests compare with the controls stripped
-  (`v1/tests/workspaceBundle.test.ts`, `v2/e2e.mjs`).
+  (`v1/tests/workspaceBundle.test.ts`, `v2/e2e.ts`).
 - `workspace.bin` is sealed on read (`APXW | 1 | nonce | AES-256-GCM(gzip(json))`, byte-compatible
   with `WorkspaceCipher.kt`), so a key rotation needs no re-upload. An app's own `workspaceKey`
   beats `APEX_WORKSPACE_KEY`. v1 seals through `@apex/workspace-bin` (WebCrypto), v2 through
-  `@noble/ciphers`; `v2/e2e.mjs` decrypts the served bytes with the shared package, which is the
+  `@noble/ciphers`; `v2/e2e.ts` decrypts the served bytes with the shared package, which is the
   same implementation the dev-server and the worker use.
 - **Both served surfaces carry the controls, not just the sealed one.** `injectWorkspaceControls`
   stamps `manifest.access` / `manifest.id` / `manifest.urls.updates` from the **app row** on read,
@@ -750,13 +750,13 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
 ```
 
 - **"The handset rejects my install link" has four causes, and the phone names none of them.**
-  `apps/gateway/scripts/probe-workspace-bin.mjs <url|--file> [--key …] [--app-id …]` separates
+  `apps/gateway/scripts/probe-workspace-bin.ts <url|--file> [--key …] [--app-id …]` separates
   them: a session/auth gate (`401`/`403` — what a `*.studios.litng.ai` studio URL answers once its
   session ends, so the request never reaches the gateway and no key work matters), a script that is
   not deployed (`404 Script not found`), a JSON answer where the sealed file should be, and the
   container's own verdict — `APXW` magic, GCM authentication with the APK's build key, then the
   manifest's `access` block against `--app-id` (`app_<32 hex>` from `APP_KEY` + device id, or pass
-  it directly). Tests: `node --test apps/gateway/scripts/probe-workspace-bin.test.mjs`. Two traps
+  it directly). Tests: `node --test apps/gateway/scripts/probe-workspace-bin.test.ts`. Two traps
   it encodes: Java's `Cipher` emits `ciphertext||tag`, so the last 16 bytes are the auth tag and
   reach `setAuthTag`; and a **dev** APK has an empty `BuildConfig.WORKSPACE_KEY`, so a sealed
   bundle cannot install on it at all — `⋮ → Developer diagnostics` shows whether the running build
@@ -765,7 +765,7 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
   answers `200` where the root answers `403`).
 - **"Rejected" is three different failures, and the size of `workspace.bin` is not one of them.**
   The upload is a folder tree (~106 KB zipped, ~117 KB packed JSON) and the sealed bin is that
-  same JSON gzipped (~18 KB), so a "too small" bin is normal. `apps/gateway/scripts/probe-workspace-bin.mjs`
+  same JSON gzipped (~18 KB), so a "too small" bin is normal. `apps/gateway/scripts/probe-workspace-bin.ts`
   now prints the phone's own verdict — `accepted`, `workspace key expired on …`, `pinned to another
   device (your App ID: …)`, `not a workspace bundle (…)` — by porting `WorkspaceBundleCodec.decodeAny`
   (both shapes: packed `cards` array and dev-server `cards` object + `order`) and
@@ -810,7 +810,7 @@ pnpm -C apps/gateway run v1:e2e               # live v1 flow
   `GET /api/v1/admin/users` with the caller's token.
 - A JSON request body arrives **re-serialised** (sorted keys, compact): `req.arrayBuffer()`
   returns that, so a served `index.json` is content-equal to the upload, not byte-equal. Compare
-  parsed documents in tests (`v1/scripts/e2e.mjs` and `v2/e2e.mjs` do).
+  parsed documents in tests (`v1/scripts/e2e.ts` and `v2/e2e.ts` do).
 - **A binary request body arrives corrupted.** `req.arrayBuffer()` hands back the body after the
   sandbox decoded it as UTF-8 and re-encoded it, so every non-UTF-8 byte becomes `EF BF BD`: a
   276-byte zip arrived as 320 and fflate read one nameless, empty entry, which surfaced as "the
@@ -944,7 +944,7 @@ Both are `DivCustom` blocks in `packages/contract/custom-blocks.json`, with kit 
 `apps/dev-server/workspaces/**` is the single source for `acme-pos`, `apex-kiosk` (manifest
 `owner_pos`), `client-1-pos`, `customer-pos`, `chama-ledger`, `kinyozi-management` and
 `motorbike`. It contains no `.json` sources or imports; the
-`build-workspaces.mjs` guard fails the build if either appears. Shared infrastructure lives in
+`build-workspaces.ts` guard fails the build if either appears. Shared infrastructure lives in
 `workspaces/core/` (`types.ts`, `registry.ts`, `build.ts`, `kit/`, `divkit/`). Each workspace is
 `workspaces/<slug>/index.ts` plus a `src/` tree for its cards, collections and variables.
 Author cards with the `@divkitframework/jsonbuilder` constructors re-exported by
@@ -977,7 +977,7 @@ zero-filled by a one-row `@values` CTE plus a correlated `@query` (`coalesce` ->
 aggregate returns no row for a method that took no money. `apps/dev-server/tests/motorbike.test.ts`
 drives the exact payloads through `WorkspaceMemoryDb`.
 
-`packages/query` is imported directly by `build-workspaces.mjs`, so Node's strip-only TypeScript
+`packages/query` is imported directly by `build-workspaces.ts`, so Node's strip-only TypeScript
 loader reads it: no `enum`, no `namespace`, and no constructor parameter properties
 (`constructor(readonly x: T)`) — those must be declared as fields and assigned in the body.
 
@@ -1489,7 +1489,7 @@ untouched, so a card renders here exactly as it does in the DivKit playground:
   card is exactly the drift that makes the device and the preview disagree.
 - **No node-shorthand rewriting.** `background_color`, `corner_radius`, `item_spacing`,
   `weight`, `size`/`preview_height` and `type: "button"` are authoring shorthands. They are
-  expanded at **bundle build time** by `apps/dev-server/scripts/lib/divkit-normalize.mjs`, so
+  expanded at **bundle build time** by `apps/dev-server/scripts/lib/divkit-normalize.ts`, so
   the shipped JSON is DivKit 33. A card that reaches the device with one of them is a generator
   bug: fix the kit/bundle, not the renderer.
 - **The host adds one overlay: the standout pill.** `PosTerminalTab` renders the card
@@ -1511,7 +1511,7 @@ untouched, so a card renders here exactly as it does in the DivKit playground:
   stack → back to the start tab → `DoubleBackExit` asks for a second press before
   `activity.finish()`. Back never calls `returnToLauncher`.
 
-`apps/dev-server/scripts/build-workspaces.mjs` writes the dev-server bundles
+`apps/dev-server/scripts/build-workspaces.ts` writes the dev-server bundles
 (`client/public/workspaces/<slug>/`) only; Gradle's `syncDemoWorkspaces` derives the APK's
 `demo/<id>/` resources from them, so edit the workspace sources and run
 `pnpm workspaces:build`, never either copy.
@@ -1868,16 +1868,18 @@ modules. None renders another's UI. `apps/android` and `apps/ios` are untouched.
   modules reproduce the same **observable result shapes** so DivKit cards render identically.
   When adding a capability, mirror the mobile change in the matching Rust module and add the
   canonical id + aliases to `tools::route`.
-- `apps/dev-server` — `@apex/dev-server`, the Boda DivKit playground (imported from a standalone
-  Bun project). Nitro (h3) serves `/api/health`, `/api/schemas` and `/api/schemas/[id]`; the
-  Vite SPA in `client/` renders those schemas in a device simulator with a variables inspector
-  and event log. Card generators live in `server/utils/schemas/` and are pure JS, so the same
-  module runs on Node, prerenders for the `static` preset and bundles for Cloudflare Pages.
-  `scripts/build-schemas.mjs` imports `registry.ts` directly, which needs Node's type stripping
-  (Node >= 22.18) and therefore explicit `.ts` extensions in `registry.ts` imports — the
-  extensionless form only resolved under Bun. It has no test runner; `pnpm -C apps/dev-server
-  run typecheck` (`tsc --noEmit`) is the check. It does not depend on `packages/pos-ui` or
-  `packages/contract`; it renders `@divkitframework/divkit` directly.
+- `apps/dev-server` — `@apex/dev-server`, the **workspace** authoring server and gallery. Nitro
+  (h3) serves the bundles under `workspaces/**` (`/api/workspaces`, `/api/workspaces/<slug>`,
+  `…/index.json`, `…/workspace.bin`, `…/share`) plus the server-mode tool routes (`/api/tools`,
+  `/api/tools/invoke`); the Vite SPA in `client/` draws those cards in a device frame with a
+  variables inspector and event log. There is **one** renderer — the Compose-semantics port in
+  `packages/pos-ui/src/android-runtime` — deliberately no DivKit-native schema renderer, so the
+  preview cannot disagree with the handset. The schema playground this app was imported from (a
+  standalone Bun project serving `/api/schemas`, `server/utils/schemas/`, `client/src/divkit/`,
+  `scripts/build-schemas.*` and `legacy/`) is **gone**: a card exists only as part of a workspace
+  bundle. Every script is TypeScript run by Node's type stripping (Node >= 22.18), so imports
+  carry explicit `.ts` extensions and `packages/query` avoids `enum`/`namespace`/parameter
+  properties. `pnpm -C apps/dev-server run typecheck` (`tsc --noEmit`) is the check.
 
 Commands (root `package.json`):
 
@@ -1885,8 +1887,8 @@ Commands (root `package.json`):
 pnpm install                 # pnpm workspace (apps/web, apps/desktop, apps/dev-server, packages/*)
 pnpm test:web                # vitest: contract fixtures, server libs, shared pos-ui
 pnpm build:web               # vite build + nitro build
-pnpm dev:dev-server          # Nitro dev server on :3000 (PORT overrides) + live schema API
-pnpm build:dev-server        # vite build + schema snapshots + nitro build (.output/)
+pnpm dev:dev-server          # Nitro dev server on :3000 (PORT overrides) + live workspace API
+pnpm build:dev-server        # workspaces + vite build + nitro build (.output/)
 pnpm test:desktop            # cargo test (capability-routing guard)
 pnpm apexkit:fetch           # prebuilt ApexKit binary -> artifacts/apexkit/apexkit
 pnpm apexkit:dev             # ApexKit :8090 + workspace gateway :3100
@@ -1918,7 +1920,7 @@ Every `tools://` capability has a declarative case list that three consumers sha
   matchers }` per case, keyed `<slug>/<case>`, plus `STEP_EXPECTATIONS` for intermediate steps.
 - `apps/dev-server/tests/cardkit.ts` — turns each case into one button on the module's card.
 
-`apps/dev-server/scripts/build-tool-cases.mjs` writes `apps/android/src/test/resources/toolcases/*.json`
+`apps/dev-server/scripts/build-tool-cases.ts` writes `apps/android/src/test/resources/toolcases/*.json`
 (consumed by `ToolConformanceTest`) and the playground's tool cards (`pnpm toolcases:build`,
 `pnpm toolcases:check` for drift). `apps/dev-server/tests/toolcases.test.ts` guards the table
 itself. `ToolConformanceTest` has four tests: `everyCaseHolds` (drives `NativeToolsSuite`),
@@ -2481,9 +2483,9 @@ Wired through:
    undeclared writes, `data_var: "@{...}"`). `pnpm workspaces:build` no longer calls it:
    component types are DivKit's own and `tsc` checks them against jsonbuilder.
 6. `packages/contract/icons/native-icons.json` — generated from `NativeIconCatalog.kt` by
-   `apps/dev-server/scripts/build-icon-catalog.mjs` (`pnpm icons:build` / `icons:check`).
+   `apps/dev-server/scripts/build-icon-catalog.ts` (`pnpm icons:build` / `icons:check`).
 7. `packages/contract/custom-blocks.json` — the block names this repo implements as
-   `DivCustom`; `apps/dev-server/scripts/lib/divkit-normalize.mjs` rewrites every card
+   `DivCustom`; `apps/dev-server/scripts/lib/divkit-normalize.ts` rewrites every card
    document in `build-workspaces` to `{type: "custom", custom_type, custom_props}` so the
    bundle parses with DivKit. There is no hand-maintained DivKit schema: the subset schema
    and its generator were deleted.
@@ -2510,7 +2512,7 @@ Android frame (`side-<label>.png`, `diff-<label>.png`, `report.json` under
 Behaviour that bites:
 
 - **The playground serves the *built* SPA, so a renderer change needs a rebuild.** `pnpm dev`
-  runs `ensure-client.mjs` (a one-shot `vite build` into `apps/dev-server/public`) and then
+  runs `ensure-client.ts` (a one-shot `vite build` into `apps/dev-server/public`) and then
   `nitro dev`; there is no Vite dev middleware and no HMR, so editing
   `packages/pos-ui/src/android-runtime/**` or `client/src/android/**` changes nothing in the
   browser until `npx vite build` runs in `apps/dev-server`. Card bundles are live (the SPA

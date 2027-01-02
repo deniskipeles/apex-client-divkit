@@ -12,12 +12,13 @@
  * Flags: --check (exit 1 on drift), --only <slug>
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { isCardDocumentPath, normalizeDivKitDocument } from './lib/divkit-normalize.mjs'
+import { isCardDocumentPath, normalizeDivKitDocument } from './lib/divkit-normalize.ts'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { buildWorkspace, indexEntry, workspacePayload, workspaceReports } from '../workspaces/core/build.ts'
 import { WORKSPACES } from '../workspaces/core/registry.ts'
+import type { WorkspaceIndexEntry } from '../workspaces/core/types.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const appRoot = resolve(here, '..')
@@ -35,7 +36,7 @@ const only = onlyIndex >= 0 ? args[onlyIndex + 1] : null
  */
 function assertTypescriptOnly() {
   const root = join(here, '../workspaces')
-  const offenders = []
+  const offenders: string[] = []
   const visit = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name)
@@ -96,7 +97,7 @@ if (only && selected.length === 0) {
   process.exit(1)
 }
 
-const index = []
+const index: WorkspaceIndexEntry[] = []
 
 for (const definition of selected) {
   let bundle

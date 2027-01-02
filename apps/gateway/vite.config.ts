@@ -12,7 +12,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
  * instead of one copy each.
  *
  * The API base defaults to `/api/v1/run/gateway`, the mount both generations answer on, so the
- * same bundle works whether the deployed script is `v1/edge/dist/gateway.mjs` or `v2/gateway.ts`.
+ * same bundle works whether the deployed script is `v1/edge/dist/gateway.js` or `v2/gateway.ts`.
  * `VITE_APEX_EDGE_URL` overrides it for a script deployed under a different name.
  */
 // The dashboard calls `/api/v1/run/<script>` relative to its own origin, so the dev and preview

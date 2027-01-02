@@ -1,6 +1,6 @@
 /**
  * The probe earns its keep only if it separates "the link is dead" from "the key is wrong".
- * Run with `node --test apps/gateway/scripts/probe-workspace-bin.test.mjs` — no dependencies.
+ * Run with `node --test apps/gateway/scripts/probe-workspace-bin.test.ts` — no dependencies.
  */
 
 import { test } from 'node:test'
@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
-const script = fileURLToPath(new URL('./probe-workspace-bin.mjs', import.meta.url))
+const script = fileURLToPath(new URL('./probe-workspace-bin.ts', import.meta.url))
 
 function run(args) {
   return new Promise((resolve) => {

@@ -14,7 +14,7 @@ apps/dev-server/tests/tools/definitions.ts   contract table: operations, results
 apps/dev-server/tests/tools/expectations.ts  expected outcome per case
 apps/dev-server/tests/cardkit.ts             case -> DivKit card (one button per case)
 apps/dev-server/tests/types.ts               schema + validators (used by vitest and the generator)
-apps/dev-server/scripts/build-tool-cases.mjs writes the Kotlin fixtures
+apps/dev-server/scripts/build-tool-cases.ts writes the Kotlin fixtures
 apps/android/src/test/resources/toolcases/   generated fixtures (do not edit by hand)
 apps/android/src/test/java/com/example/ToolConformanceTest.kt
 ```
@@ -33,7 +33,7 @@ apps/android/src/test/java/com/example/ToolConformanceTest.kt
 - Cases that need a host (`camera`, image source, biometric prompt, websocket transport)
   declare `host: 'fake' | 'none'`. `fake` installs a deterministic stand-in sink; `none`
   asserts the fail-closed path.
-- Add a case before you add a button: `build-tool-cases.mjs` fails when a card action has no
+- Add a case before you add a button: `build-tool-cases.ts` fails when a card action has no
   case, and so does `toolConformance_cardActionsAreCovered`.
 
 ## Adding a capability

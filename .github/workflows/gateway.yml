@@ -68,7 +68,7 @@ jobs:
             fi
           done
 
-      # Builds the shared dashboard, bundles `v1/edge/dist/gateway.mjs` and drives it with stubbed
+      # Builds the shared dashboard, bundles `v1/edge/dist/gateway.js` and drives it with stubbed
       # ApexKit globals, so an import the sandbox cannot resolve fails here instead of at deploy.
       - name: Build dashboard + edge bundle + smoke test
         run: pnpm -C apps/gateway run v1:build
@@ -76,7 +76,7 @@ jobs:
       # v1's sandbox has no `node:` builtins; the build refuses to emit a bundle that mentions one.
       - name: Edge bundle is sandbox-clean
         run: |
-          if grep -qE "require\(['\"]node:|from ['\"]node:" apps/gateway/v1/edge/dist/gateway.mjs; then
+          if grep -qE "require\(['\"]node:|from ['\"]node:" apps/gateway/v1/edge/dist/gateway.js; then
             echo "::error::edge bundle imports a node: builtin, which the ApexKit sandbox cannot resolve"
             exit 1
           fi
@@ -111,4 +111,4 @@ jobs:
       # Starts its own ApexKit on a scratch data directory, deploys gateway.ts, and checks the
       # whole contract — including that `workspace.bin` decrypts with Node's AES-256-GCM.
       - name: End-to-end
-        run: node apps/gateway/v2/e2e.mjs
+        run: node apps/gateway/v2/e2e.ts

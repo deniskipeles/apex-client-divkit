@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import type { PlaygroundEvent } from '../divkit/DivKitScreen'
+import type { PreviewEvent } from '../lib/events'
 
 // ---------------------------------------------------------------------------
 // EventLog — stat / custom action / error events coming from the runtime.
 // ---------------------------------------------------------------------------
 
-const KIND_STYLE: Record<PlaygroundEvent['kind'], string> = {
+const KIND_STYLE: Record<PreviewEvent['kind'], string> = {
   stat: 'border-panel-line bg-black/30 text-ink-dim',
   action: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300',
   error: 'border-red-500/30 bg-red-500/10 text-red-300',
@@ -18,7 +18,7 @@ function clock(t: number): string {
   ).padStart(2, '0')}`
 }
 
-export function EventLog({ events }: { events: PlaygroundEvent[] }) {
+export function EventLog({ events }: { events: PreviewEvent[] }) {
   const boxRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {

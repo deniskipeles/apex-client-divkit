@@ -3,7 +3,7 @@
  * Loads the built bundle the way ApexKit does and drives it through a few routes.
  *
  * The bundle is the artifact that gets uploaded, so this is the last check before deploy:
- * it imports `edge/dist/gateway.mjs`, stubs the sandbox globals, and calls the default export
+ * it imports `edge/dist/gateway.js`, stubs the sandbox globals, and calls the default export
  * with a `Request`. Run it after `pnpm edge:build` (`pnpm build` does).
  */
 import { pathToFileURL } from 'node:url'
@@ -12,11 +12,13 @@ import { fileURLToPath } from 'node:url'
 import { strToU8, zipSync } from 'fflate'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const entry = pathToFileURL(join(here, '../edge/dist/gateway.mjs')).href
+const entry = pathToFileURL(join(here, '../edge/dist/gateway.js')).href
 
-const rows = []
+const rows: ApexRecord[] = []
 let sequence = 0
-const globals = globalThis
+// The bundle reads these off `globalThis`; the sandbox type declares them as bare globals, so
+// the stub installs them through an index signature.
+const globals = globalThis as unknown as Record<string, unknown>
 globals.$env = { get: (name) => ({ APEX_WORKSPACE_KEY: 'a'.repeat(64), GATEWAY_ADMIN_TOKEN: 'smoke' })[name] }
 globals.$util = {
   hash: async (text) => text,
@@ -25,25 +27,26 @@ globals.$util = {
 }
 globals.$db = {
   records: {
-    async list(_collection, options = {}) {
+    async list(_collection, options: ApexQueryOptions = {}) {
       const perPage = options.per_page ?? 30
       const page = options.page ?? 1
       return { items: rows.slice((page - 1) * perPage, page * perPage), total: rows.length }
     },
-    async get(_collection, id) {
+    async get(_collection: string, id: string | number) {
       return rows.find((row) => row.id === Number(id)) ?? null
     },
-    async create(_collection, data) {
+    async create(_collection: string, data: Record<string, unknown>) {
       const id = ++sequence
       rows.push({ id, data, created: '2026-12-18 00:00:00', updated: '2026-12-18 00:00:00' })
       return { id }
     },
-    async update(_collection, id, data) {
+    async update(_collection: string, id: string | number, data: Record<string, unknown>) {
       const row = rows.find((entry) => entry.id === Number(id))
-      Object.assign(row.data, data)
+      if (!row) throw new Error(`no row ${id}`)
+      Object.assign(row.data ?? (row.data = {}), data)
       return row
     },
-    async delete(_collection, id) {
+    async delete(_collection: string, id: string | number) {
       const index = rows.findIndex((row) => row.id === Number(id))
       if (index >= 0) rows.splice(index, 1)
       return index >= 0
@@ -53,11 +56,11 @@ globals.$db = {
 }
 const files = new Map()
 globals.$files = {
-  async save(name, base64) {
+  async save(name: string, base64: string) {
     files.set(name, base64)
     return { id: files.size, filename: name, url: `/api/v1/files/${name}` }
   },
-  async read(name) {
+  async read(name: string) {
     return files.get(name)
   },
 }
@@ -144,7 +147,7 @@ const bytes = new Uint8Array(await bin.arrayBuffer())
 check('workspace.bin is an APXW container', bin.status === 200 && String.fromCharCode(...bytes.slice(0, 4)) === 'APXW')
 
 const { decodeWorkspaceBin, workspaceKeyFrom } = await import('@apex/workspace-bin')
-const decoded = JSON.parse(await decodeWorkspaceBin(bytes, workspaceKeyFrom('a'.repeat(64))))
+const decoded = JSON.parse(await decodeWorkspaceBin(bytes, workspaceKeyFrom('a'.repeat(64))!))
 // The gateway stamps licence controls from its own row, so compare around them.
 const controls = decoded.manifest?.access ?? {}
 check('the handset cipher opens the bundle', Boolean(decoded.manifest?.id), JSON.stringify(controls))

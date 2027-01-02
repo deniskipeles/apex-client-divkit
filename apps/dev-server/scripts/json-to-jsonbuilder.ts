@@ -4,7 +4,7 @@
  * `@divkitframework/jsonbuilder` constructors. Unknown (native) node types stay as plain
  * objects because the builder has no class for them.
  *
- *   node scripts/json-to-jsonbuilder.mjs <module.ts> <exportName> <out.ts>
+ *   node scripts/json-to-jsonbuilder.ts <module.ts> <exportName> <out.ts>
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url'
 
 const [modulePath, exportName, outPath, divNodeImport = '../../core/kit/div.ts'] = process.argv.slice(2)
 if (!modulePath || !exportName || !outPath) {
-  console.error('usage: json-to-jsonbuilder.mjs <module.ts> <exportName> <out.ts>')
+  console.error('usage: json-to-jsonbuilder.ts <module.ts> <exportName> <out.ts>')
   process.exit(2)
 }
 

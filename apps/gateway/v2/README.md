@@ -9,10 +9,10 @@ SHA-256 and gzip, and carry a wasm AES module.
 ```
 apps/gateway/v2/
   gateway.ts        the edge function (Hono + node:crypto)
-  collections.json  the four collections deploy.mjs creates (data, not code)
-  deploy.mjs        upserts collections, then uploads gateway.ts by name
-  e2e.mjs           starts a scratch ApexKit, deploys, checks the whole contract
-  check.mjs         `tsc --noEmit` over gateway.ts (globals.d.ts supplies the sandbox surface)
+  collections.json  the four collections deploy.ts creates (data, not code)
+  deploy.ts        upserts collections, then uploads gateway.ts by name
+  e2e.ts           starts a scratch ApexKit, deploys, checks the whole contract
+  check.ts         `tsc --noEmit` over gateway.ts (globals.d.ts supplies the sandbox surface)
 ```
 
 ## The runtime, as measured
@@ -53,7 +53,7 @@ an unpinned `https://esm.sh/hono` would silently change under a running server.
 
 **Module evaluation is charged to the request that triggers it, against the 1000 ms budget.**
 Hono is fetched on the first request of a cold ApexKit process and that fetch is charged to the
-same request, so a slow network can interrupt it — `deploy.mjs` therefore ends with one tolerated
+same request, so a slow network can interrupt it — `deploy.ts` therefore ends with one tolerated
 `GET /api/health` (three attempts) that warms the module cache; every later request imports in ~5 ms.
 Importing all four at module scope cost ~600 ms on a fast machine (`hono` ~350, `noble` ~145,
 `fflate` ~50, `uqr` ~50) and over the budget on a GitHub runner, where the *first* request died
@@ -142,7 +142,7 @@ revocation are the access control.
 ```
 
 `sealWorkspaceBin` gzips with fflate, encrypts with `@noble/ciphers`' `gcm` (ciphertext‖tag, the
-same layout Java's `Cipher` emits) and prefixes the header. `e2e.mjs` proves the round trip by
+same layout Java's `Cipher` emits) and prefixes the header. `e2e.ts` proves the round trip by
 decrypting the served bytes with `@apex/workspace-bin`, the same implementation the dev-server and
 the Cloudflare worker use.
 
@@ -170,10 +170,10 @@ bash apps/gateway/v1/scripts/apexkit-dev.sh   # ApexKit on :8090
 GATEWAY_ADMIN_TOKEN=dev-token \
 APEX_WORKSPACE_KEY=$(openssl rand -hex 32) \
 GATEWAY_SCRIPT_NAME=gateway-v2 \
-  node apps/gateway/v2/deploy.mjs        # collections + gateway.ts
+  node apps/gateway/v2/deploy.ts        # collections + gateway.ts
 
-node apps/gateway/v2/check.mjs           # tsc --noEmit
-node apps/gateway/v2/e2e.mjs             # its own ApexKit on :8092, 56 checks
+node apps/gateway/v2/check.ts           # tsc --noEmit
+node apps/gateway/v2/e2e.ts             # its own ApexKit on :8092, 56 checks
 ```
 
 Point the handset at `GATEWAY_URL=<origin>/api/v1/run/gateway/api/workspaces`. The dashboard is the
@@ -182,13 +182,13 @@ is a v2 route.
 
 ## Before scanning a QR
 
-`node apps/gateway/scripts/probe-workspace-bin.mjs <url> --key <build key>` fetches a served
+`node apps/gateway/scripts/probe-workspace-bin.ts <url> --key <build key>` fetches a served
 `workspace.bin`, checks the `APXW` container, decrypts it with the APK's key and prints the
 manifest and licence verdict. A dead URL, a wrong key and an expired licence all read as
 "rejected" on a phone; the probe names the one that applies. See
 [`docs/deployment/gateway.md`](../../../docs/deployment/gateway.md#prove-an-install-link-before-a-handset-sees-it).
 
-## What `e2e.mjs` proves
+## What `e2e.ts` proves
 
 Publish → verify → serve → decrypt, plus the parts that are easy to break:
 

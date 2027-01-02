@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 
 // ---------------------------------------------------------------------------
-// Tiny hash router — `#/` (playground), `#/docs`, optional query params.
+// Tiny hash router — `#/` (workspace gallery), `#/docs`, optional query params.
 // Hash routing keeps the SPA portable: it works on plain static hosting and
 // inside Tauri (tauri:// protocol) with zero server-side fallbacks.
 // ---------------------------------------------------------------------------

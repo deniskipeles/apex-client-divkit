@@ -46,9 +46,9 @@ ApexKit scripts are single-file ES modules with a default export:
 export default async function (req) { return new Response('…') }
 ```
 
-`scripts/build-edge.mjs` bundles `edge/src/main.ts` into exactly that — esbuild inlines `uqr`,
+`scripts/build-edge.ts` bundles `edge/src/main.ts` into exactly that — esbuild inlines `uqr`,
 the AES-256-GCM wasm module ships as base64, and the build refuses to write a bundle that
-mentions a `node:` builtin. `scripts/deploy.mjs` creates the four collections and upserts the
+mentions a `node:` builtin. `scripts/deploy.ts` creates the four collections and upserts the
 script by name.
 
 What the sandbox provides — and therefore all the code may use:
@@ -106,7 +106,7 @@ Deploying elsewhere is the same two commands against that ApexKit:
 
 ```bash
 APEXKIT_URL=https://apexkit.example.com APEXKIT_EMAIL=… APEXKIT_PASSWORD=… \
-  node apps/gateway/v1/scripts/deploy.mjs
+  node apps/gateway/v1/scripts/deploy.ts
 ```
 
 The binary is downloaded, never built: `scripts/fetch-apexkit.sh` takes
@@ -152,7 +152,7 @@ Build and deploy variables (not read by the script):
 | Variable | Meaning |
 | --- | --- |
 | `APEXKIT_URL` | ApexKit base URL (default `http://127.0.0.1:8090`) |
-| `APEXKIT_EMAIL` / `APEXKIT_PASSWORD` | admin login for `deploy.mjs` (defaults match ApexKit's first-run admin) |
+| `APEXKIT_EMAIL` / `APEXKIT_PASSWORD` | admin login for `deploy.ts` (defaults match ApexKit's first-run admin) |
 | `APEXKIT_TOKEN` | skip the login round trip |
 | `GATEWAY_SCRIPT_NAME` | script name to upsert (default `gateway`) |
 | `VITE_APEX_EDGE_URL` | dashboard API base, baked in at build time (default `/api/v1/run/gateway`) |
@@ -196,7 +196,7 @@ to flip a flag and an expiry can be undone by clearing the date.
 
 ## Collections
 
-Four collections, created by `deploy.mjs` (and reconciled by `ensureCollections` if a stored
+Four collections, created by `deploy.ts` (and reconciled by `ensureCollections` if a stored
 schema predates a field the gateway now needs):
 
 ### `apps`
@@ -389,13 +389,13 @@ and proxies `/api` to ApexKit on `:8090`.
 ## Deploy
 
 There is no gateway server and no platform preset: the deployable artifact is
-`edge/dist/gateway.mjs` and the host is ApexKit. The full guide — provisioning ApexKit, its
+`edge/dist/gateway.js` and the host is ApexKit. The full guide — provisioning ApexKit, its
 environment, the dashboard host, TLS and the smoke test — is
 [`docs/deployment/gateway.md`](../../docs/deployment/gateway.md).
 
 ```bash
 pnpm -C apps/gateway run build      # vite build + bundle + smoke the bundle
-APEXKIT_URL=… APEXKIT_TOKEN=… node apps/gateway/v1/scripts/deploy.mjs
+APEXKIT_URL=… APEXKIT_TOKEN=… node apps/gateway/v1/scripts/deploy.ts
 ```
 
 ApexKit is the stateful service: its data directory holds the catalogue and the uploaded
@@ -426,9 +426,9 @@ pnpm -C apps/gateway e2e           # against a live ApexKit with the script depl
 `tests/router.test.ts` drives the real `handle()` through every route with an in-memory
 repository, including multipart upload, ETag/304, the catalogue and the share QR.
 `tests/apexw.test.ts` seals with the committed wasm and opens with `@apex/workspace-bin`, and the
-other way round. `scripts/smoke-edge.mjs` imports the **built bundle**, stubs the sandbox globals
+other way round. `scripts/smoke-edge.ts` imports the **built bundle**, stubs the sandbox globals
 and runs publish → verify → serve → decrypt, so the artifact that gets uploaded is covered.
-`scripts/e2e.mjs` does the same over HTTP against a deployed instance.
+`scripts/e2e.ts` does the same over HTTP against a deployed instance.
 
 ## Layout
 
@@ -449,7 +449,7 @@ apps/gateway
 │   └── tools/apexw.c, apexw.wasm  AES-256-GCM for a runtime without crypto.subtle
 ├── client/src/                    React dashboard: pages/ (overview, workspaces, requests,
 │                                  complaints, admin) + components/ (auth, ui, panels)
-├── scripts/                       build-edge.mjs, deploy.mjs, smoke-edge.mjs, dev.sh,
-│                                  apexkit-dev.sh, fetch-apexkit.sh, publish.mjs, e2e.mjs
+├── scripts/                       build-edge.ts, deploy.ts, smoke-edge.ts, dev.sh,
+│                                  apexkit-dev.sh, fetch-apexkit.sh, publish.ts, e2e.ts
 └── tests/                         vitest suites + in-memory repository + wasm sealer
 ```

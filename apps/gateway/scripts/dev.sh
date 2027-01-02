@@ -28,8 +28,8 @@ done
 
 export APEXKIT_URL="$BASE"
 case "$GENERATION" in
-  v1) node "$GATEWAY/v1/scripts/build-edge.mjs" && node "$GATEWAY/v1/scripts/deploy.mjs" ;;
-  v2) node "$GATEWAY/v2/deploy.mjs" ;;
+  v1) node "$GATEWAY/v1/scripts/build-edge.ts" && node "$GATEWAY/v1/scripts/deploy.ts" ;;
+  v2) node "$GATEWAY/v2/deploy.ts" ;;
   *) echo "GATEWAY_GENERATION must be v1 or v2 (got '$GENERATION')" >&2; exit 1 ;;
 esac
 

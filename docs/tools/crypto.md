@@ -274,7 +274,7 @@ operations or X25519 for cross-device flows.
 ## 7. Conformance
 
 - `apps/dev-server/tests/tools/definitions.ts` + `expectations.ts` declare the cases;
-  `apps/dev-server/scripts/build-tool-cases.mjs` writes
+  `apps/dev-server/scripts/build-tool-cases.ts` writes
   `apps/android/src/test/resources/toolcases/crypto.json`.
 - `ToolConformanceTest` drives every case through `NativeToolsSuite` on the JVM.
 - `CryptoEngineTest` pins the RFC vectors (digest, HMAC, HKDF, PBKDF2, AES-GCM round trip,

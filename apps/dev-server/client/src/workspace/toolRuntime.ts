@@ -21,7 +21,7 @@ export {
 export { applyOutputMapping } from '@apex/pos-ui/android-runtime'
 
 // ---------------------------------------------------------------------------
-// Playground tool dispatch.
+// Workspace tool dispatch.
 //
 // Two execution modes, selected by the workspace UI:
 //

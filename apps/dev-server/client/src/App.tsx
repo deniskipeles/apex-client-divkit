@@ -1,5 +1,4 @@
 import { TopBar } from './components/TopBar'
-import { PlaygroundView } from './views/PlaygroundView'
 import { DocsView } from './views/DocsView'
 import { WorkspaceView } from './views/WorkspaceView'
 import { useRoute } from './lib/router'
@@ -24,11 +23,11 @@ export default function App() {
 
       <TopBar />
 
-      {route.path === '/docs' ? <DocsView /> : route.path === '/workspace' ? <WorkspaceView /> : <PlaygroundView />}
+      {route.path === '/docs' ? <DocsView /> : <WorkspaceView />}
 
       <footer className="relative mt-auto border-t border-panel-line py-4 text-center text-[10.5px] text-ink-faint">
-        Boda Playground · DivKit server-driven UI · Nitro + Vite SPA · fares in KES · demo data lives in
-        card variables
+        Apex Client workspaces · DivKit server-driven UI · Nitro + Vite SPA · fares in KES · demo data
+        lives in card variables
       </footer>
     </div>
   )
