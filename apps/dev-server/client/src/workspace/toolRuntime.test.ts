@@ -308,6 +308,20 @@ describe('device.screen@1 in the browser', () => {
     }
   })
 
+  it('answers the separate device.keep_awake@1 capability too', async () => {
+    const { calls, host } = fakeScreenHost()
+    const report = await dispatchWorkspaceUrl(
+      'tools://device.keep_awake/keep-awake',
+      { options: { action: 'enable', level: 'full' } },
+      {},
+      { screenHost: host },
+    )
+    expect(report.status).toBe('ok')
+    expect(report.data?.status).toBe('ENABLED')
+    expect(report.data?.level).toBe('full')
+    expect(calls).toEqual([true])
+  })
+
   it('answers status with the flags a card branches on', async () => {
     const report = await dispatchWorkspaceUrl('tools://screen/status', {}, {}, {})
     expect(report.status).toBe('ok')

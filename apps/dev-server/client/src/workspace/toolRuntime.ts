@@ -138,6 +138,14 @@ export async function dispatchWorkspaceUrl(
 }
 
 const CODEC_ALIASES = new Set(['codec', 'codecs', 'encoding', 'data.codec', 'data.codec@1', 'text.codec', 'text.codec@1', 'json'])
+const KEEP_AWAKE_ALIASES = new Set([
+  'device.keep_awake@1',
+  'keep-awake',
+  'keep_awake',
+  'keepawake',
+  'device.keep_awake',
+  'wakelock',
+])
 const SCREEN_ALIASES = new Set([
   'screen',
   'device.screen',
@@ -188,7 +196,7 @@ async function runTool(
   }
 
   // A page can hold the display awake for real; capture needs a host and answers UNSUPPORTED.
-  if (SCREEN_ALIASES.has(tool)) {
+  if (SCREEN_ALIASES.has(tool) || KEEP_AWAKE_ALIASES.has(tool)) {
     return finish(url, tool, operation, await screen(operation, args, context.screenHost), mapping, args)
   }
 
