@@ -294,8 +294,8 @@ export function WorkspaceView() {
               onRoute={onRoute}
             />
           ) : (
-            <div className="flex h-full items-center justify-center">
-              <Spinner label="Loading workspace…" />
+            <div className="flex h-full items-center justify-center bg-[#F1F5F9] dark:bg-[#111319]">
+              <Spinner label={`Opening ${slug || 'workspace'}…`} />
             </div>
           )}
         </DeviceSimulator>

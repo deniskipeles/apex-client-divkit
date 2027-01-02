@@ -118,6 +118,11 @@ fun PosTerminalTab(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var activeOverlay by remember { mutableStateOf(ActiveHostOverlay.NONE) }
+    // The workspace screen paints the card's own background; until the first card lays out it
+    // shows `WorkspaceCanvas` (near-black by design), which reads as a black screen on open.
+    // The layer lives here, not in the card host: that host can sit inside a scrolling column
+    // where `fillMaxSize()` collapses to its content and the panel became a strip.
+    var cardPainted by remember(uiState.activeWorkspace.tenantId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val spec = uiState.activeWorkspace
@@ -205,6 +210,7 @@ fun PosTerminalTab(
                             divKitDeps = divKitDeps,
                             modifier = Modifier.fillMaxSize(),
                             cardModifier = Modifier.fillMaxSize(),
+                            onFirstPainted = { cardPainted = true },
                             onAction = { url, payload -> viewModel.dispatchDivKitActionAwait(url, payload) },
                         )
                     }
@@ -243,12 +249,15 @@ fun PosTerminalTab(
                             divKitDeps = divKitDeps,
                             modifier = Modifier.fillMaxWidth(),
                             cardModifier = Modifier.fillMaxWidth(),
+                            onFirstPainted = { cardPainted = true },
                             onAction = { url, payload -> viewModel.dispatchDivKitActionAwait(url, payload) },
                         )
                     }
                 }
             }
         }
+
+        if (!cardPainted) WorkspaceLoadingLayer("Opening ${spec.displayName}…")
 
         // 1b. `sheet://` card presented over the workspace. The sheet renders the same DivKit
         //     document the stack would, and dismissing it leaves the stack untouched.
@@ -748,11 +757,16 @@ private fun WorkspaceCardHost(
     divKitDeps: com.yandex.divkit.multiplatform.DivKitDependencies,
     modifier: Modifier = Modifier,
     cardModifier: Modifier = Modifier,
+    onFirstPainted: () -> Unit = {},
     onAction: suspend (String, String?) -> Unit,
 ) {
     val target = remember(schemaVersion, cardId, json) { MountedWorkspaceCard(schemaVersion, cardId, json) }
     val mounted = remember { mutableStateListOf<MountedWorkspaceCard>() }
     var visible by remember { mutableStateOf<MountedWorkspaceCard?>(null) }
+    // The host paints the workspace canvas (near-black by design) until some card lays out, which
+    // is the "black screen on open" an operator reads as a broken app. A spinner says otherwise.
+    // A card switch keeps the outgoing card on screen, so only the first paint needs the layer.
+    var firstCardPainted by remember { mutableStateOf(false) }
 
     LaunchedEffect(target) {
         when {
@@ -779,6 +793,10 @@ private fun WorkspaceCardHost(
                     visible = isVisible,
                     onAction = onAction,
                     onReady = {
+                        if (!firstCardPainted && (card == visible || card == target)) {
+                            firstCardPainted = true
+                            onFirstPainted()
+                        }
                         if (!isVisible && card == target) {
                             visible = card
                             mounted.removeAll { it != card }
@@ -789,6 +807,34 @@ private fun WorkspaceCardHost(
         }
     }
 }
+
+@Composable
+private fun WorkspaceLoadingLayer(label: String) {
+    val colorScheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorScheme.surface.copy(alpha = 0.94f))
+            .testTag("workspace_loading_overlay"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(34.dp),
+                strokeWidth = 3.dp,
+                color = colorScheme.primary,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 
 /** How long the second back press stays armed at the workspace root. */
 private const val BACK_EXIT_WINDOW_MS = 2_000L

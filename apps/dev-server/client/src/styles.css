@@ -163,3 +163,16 @@ body {
 .android-card button {
   font-family: Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
+
+/*
+ * A gallery scrolls its rows; it never squeezes them. DivKit measures every row under the
+ * gallery's AT_MOST height and the gallery scrolls, so a flex child of a vertical gallery must
+ * not shrink to fit (`flex-shrink: 1` squeezed the walk-in form's header to zero height and
+ * overlapped the rows instead of scrolling them into view).
+ */
+.android-card [data-gallery] > * {
+  flex: 0 0 auto;
+}
+.android-card [data-gallery='vertical'] > * {
+  min-height: 0;
+}

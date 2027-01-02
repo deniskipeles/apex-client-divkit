@@ -67,7 +67,12 @@ export function AndroidCard({ card, variables, getVariables, isDark = true, onAc
   }
 
   return (
-    <div className="android-card h-full w-full overflow-hidden" style={{ position: 'relative' }}>
+    <div
+      className="android-card h-full w-full overflow-hidden"
+      // The card viewport is what DivKit measures the document against, so `cqh` inside the
+      // card resolves to the phone screen rather than to a content-derived ancestor.
+      style={{ position: 'relative', containerType: 'size' }}
+    >
       <NodeView node={model} variables={variables} isDark={isDark} fire={fire} host={host} onSetVariable={onSetVariable} />
     </div>
   )
@@ -92,9 +97,12 @@ function applyDimension(size: SizeSpec | undefined, axis: 'width' | 'height', st
   else if (size.type === 'wrap_content') {
     style[axis] = 'fit-content'
     // DivKit measures `wrap_content` under the parent's AT_MOST constraint, so a modal panel
-    // stops at the scrim and its gallery scrolls. `fit-content` alone never clamps, so the
-    // panel would run past the device frame; a percentage max resolves against the scrim.
-    if (axis === 'height') style.maxHeight = '100%'
+    // stops at the scrim and its gallery scrolls. `fit-content` alone never clamps. A
+    // percentage max cannot do it either: inside a `match_parent` overlay the parent's height
+    // is content-derived in CSS, so `100%` resolves to `none` and the panel ran past the
+    // screen (the walk-in form opened mid-scroll with its header and buttons off-screen).
+    // The card viewport is a size container, so `cqh` is the measurement DivKit makes.
+    if (axis === 'height') style.maxHeight = '100cqh'
   }
   else if (size.type === 'weighted') {
     style.flexGrow = size.weight
@@ -165,8 +173,11 @@ function NodeView({
           ? { display: 'flex', flexDirection: horizontal ? 'row' : 'column' }
           : node.kind === 'gallery'
             ? node.layout === 'vertical'
-              ? { display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0 }
-              : { display: 'flex', flexDirection: 'row', overflowX: 'auto' }
+              ? // DivKit measures a wrapping gallery under the parent's AT_MOST height, so a
+                // gallery inside a clamped modal panel scrolls instead of spilling past it.
+                // Shrink-only: a gallery must still hug its rows when the space is there.
+                { display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0, flexShrink: 1, flexBasis: 'auto' }
+              : { display: 'flex', flexDirection: 'row', overflowX: 'auto', minWidth: 0, flexShrink: 1, flexBasis: 'auto' }
             : {}
       // DivKit `content_alignment_*`: the main axis maps to `justifyContent`,
       // the cross axis to `alignItems` — same split the Compose renderer makes.
@@ -175,6 +186,7 @@ function NodeView({
       return (
         <div
           onClick={node.actions.length > 0 ? () => fire(node.actions) : undefined}
+          data-gallery={node.kind === 'gallery' ? (horizontal ? 'horizontal' : 'vertical') : undefined}
           style={
             {
               ...style,
