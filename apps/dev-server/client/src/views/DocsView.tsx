@@ -40,7 +40,7 @@ const ROUTES = [
   {
     method: 'GET',
     path: '/api/health',
-    detail: 'Runtime, preset, DivKit version, latency.',
+    detail: 'Runtime, preset and the card builder version.',
   },
 ]
 

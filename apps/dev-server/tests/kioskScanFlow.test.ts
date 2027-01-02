@@ -134,6 +134,21 @@ describe('kiosk scan flow (owner_pos card)', () => {
     expect(db.query('order_lines')).toHaveLength(1)
   })
 
+  it('adds a second item on a second scan in the same session', async () => {
+    // The first add leaves a draft order and a line behind; the second scan must append to that
+    // ticket rather than decide it already has one and stop.
+    nextScan = SCANNED_CODE
+    const db = ownerDb()
+    const vars = await run(chain('pos_scan_barcode'), db, seedVariables())
+    expect(vars['owner.cart_items']).toBe(1)
+
+    nextScan = '0123456789043'
+    await run(chain('pos_scan_barcode'), db, vars)
+    expect(vars['owner.cart_items']).toBe(2)
+    expect(db.query('order_lines')).toHaveLength(2)
+    expect(vars['user.engine_error']).toBe('')
+  })
+
   it('writes nothing on a miss, and leaves the banner to explain it', async () => {
     nextScan = UNKNOWN_CODE
     const db = ownerDb()
