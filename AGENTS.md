@@ -1472,9 +1472,16 @@ app state instead of authoring defaults:
     `overlap` container), beside the page it dims, so its `match_parent` resolves to the viewport;
   - a panel with a picker list (services, barbers, members, catalog rows) is automatically bounded
     — do not wrap a long form in a bare `container` + gallery to "save space";
-  - the browser preview mirrors both shapes (`applyDimension` maps `match_parent` to `100%` and a
+  - the browser preview mirrors both shapes (`applyDimension` maps `match_parent` to `100%`,
+    clamps a `wrap_content` height with `100cqh` against the card viewport — a percentage max
+    inside a `match_parent` overlay resolves to `none`, so the panel ran off the screen — and a
     vertical gallery keeps `min-height: 0` + `overflow-y: auto`); the iOS host draws galleries as
     a plain stack with no scroller, so a filled panel still clips there rather than scrolling.
+  - **a gallery never squeezes its rows.** Its children are `flex: 0 0 auto`
+    (`[data-gallery] > *` in `apps/dev-server/client/src/styles.css`); with the default
+    `flex-shrink: 1` the kinyozi walk-in panel fitted itself by crushing its header to zero height
+    and overlapping the service rows, so it opened on CLIENT NAME with `Add to Queue` unreachable
+    while the device showed the header and scrolled.
 
 ### A workspace is its own app
 
