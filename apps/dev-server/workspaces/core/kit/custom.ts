@@ -1,6 +1,6 @@
 import type { DivNode, DivSize, DivTextValue } from './div.ts'
 import { palette, radius, space, type as ramp } from './tokens.ts'
-import type { DivAction } from './actions.ts'
+import { todayInto, type DivAction } from './actions.ts'
 
 /**
  * The Android-native block vocabulary.
@@ -226,6 +226,86 @@ export const dateInput = (opts: DateInputOptions): DivNode => {
   if (opts.id) node.id = opts.id
   if (opts.width) node.width = opts.width
   return node
+}
+
+export interface DateFieldOptions extends Omit<DateInputOptions, 'width'> {
+  /** Holds the readable label the picker publishes (`28 Dec 2026`), shown under the row. */
+  labelVariable: string
+  /** Shown under the row until a day is picked. */
+  emptyLabel?: string
+  /**
+   * The trailing quarter: a one-tap shortcut. Defaults to Today, which writes both the ISO value
+   * and its label — the shape every form repeats.
+   */
+  shortcut?: { label: string; actions: DivAction | DivAction[] }
+  /** The shortcut chip's ink, for a card with its own palette. */
+  chipColor?: string
+  chipBackground?: string
+  chipBorder?: string
+  hintColor?: string
+}
+
+/**
+ * A date row: the picker takes three quarters of the width and its shortcut the last quarter.
+ *
+ * `Today` writes the field's own variable (never a workspace-wide `today` stamp), so the day the
+ * operator reads under the row is the day the form will save. The label line stays: a picker
+ * button shows ISO only where the OS formats it, and a row that reads `2026-12-28` is unreadable.
+ */
+export const dateField = (opts: DateFieldOptions): DivNode => {
+  const { labelVariable, emptyLabel, shortcut: custom, chipColor, chipBackground, chipBorder, hintColor, ...field } = opts
+  const shortcut = custom ?? { label: 'Today', actions: todayInto(opts.variable, labelVariable) }
+  // The fallback is an expression string, so a quote in the label would end it early.
+  const empty = (emptyLabel ?? 'No day picked yet').replace(/'/g, "\\'")
+  const chipActions = Array.isArray(shortcut.actions) ? shortcut.actions : [shortcut.actions]
+  return {
+    type: 'container',
+    orientation: 'vertical',
+    width: { type: 'match_parent' },
+    items: [
+      {
+        type: 'container',
+        orientation: 'horizontal',
+        width: { type: 'match_parent' },
+        content_alignment_vertical: 'center',
+        items: [
+          {
+            ...dateInput(field),
+            width: { type: 'weighted', weight: 3 },
+          },
+          {
+            type: 'container',
+            orientation: 'vertical',
+            width: { type: 'weighted', weight: 1 },
+            height: { type: 'fixed', value: 44 },
+            margins: { left: 8 },
+            background: [{ type: 'solid', color: chipBackground ?? '#EFF6FF' }],
+            border: { corner_radius: 10, stroke: { color: chipBorder ?? '#BFDBFE', width: 1 } },
+            content_alignment_horizontal: 'center',
+            content_alignment_vertical: 'center',
+            actions: [...chipActions],
+            items: [
+              {
+                type: 'text',
+                text: shortcut.label,
+                font_size: 12,
+                font_weight: 'bold',
+                text_color: chipColor ?? '#1D4ED8',
+                text_alignment_horizontal: 'center',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'text',
+        text: `@{${labelVariable} != '' ? ${labelVariable} : '${empty}'}`,
+        font_size: 12,
+        text_color: hintColor ?? '#475569',
+        margins: { top: 6 },
+      },
+    ],
+  } as DivNode
 }
 
 export interface SearchInputOptions {

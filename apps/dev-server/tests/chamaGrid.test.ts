@@ -67,6 +67,32 @@ async function refreshGrid(db: WorkspaceMemoryDb, variables: Record<string, any>
   } as never)
 }
 
+
+/** The clickable cell for a column, as the row card renders it for one member. */
+const cellOf = (column: number) => {
+  for (const node of nodes) {
+    const actions = Array.isArray(node.actions) ? (node.actions as Record<string, unknown>[]) : []
+    if (actions.some((action) => action.log_id === `c_open_${column}`)) return node
+  }
+  throw new Error(`the register grid has no cell for column ${column}`)
+}
+
+/** Runs a cell tap with a `json_list` row in scope, the way DivKit dispatches it. */
+async function tapCell(db: WorkspaceMemoryDb, variables: Record<string, any>, column: number, member: { id: string; name: string }) {
+  // `item.x` resolves against the row itself, exactly like the device's row context.
+  await runActions(toRenderActions(cellOf(column) as never, member as never), {
+    getVariables: () => variables,
+    setVariable(name: string, value: unknown) {
+      variables[name] = value
+    },
+    async dispatchUrl(url: string, payload: unknown) {
+      const body = (payload ?? {}) as Record<string, unknown>
+      const result = await dispatchWorkspaceUrl(url, body, {}, { db })
+      Object.assign(variables, result.updates)
+    },
+  } as never)
+}
+
 describe('chama contributions grid', () => {
   it('puts the newest cycle in the first column and older cycles after it', async () => {
     const variables = gridVariables()
@@ -112,6 +138,72 @@ describe('chama contributions grid', () => {
     expect(variables['chama.gc2_id']).toBe('cyc_3')
     expect(variables['chama.gc4_id']).toBe('cyc_1')
     expect(variables['chama.gc5_id']).toBe('')
+  })
+
+  it('opens a paid cell with the contribution it already holds, not an empty form', async () => {
+    const db = chamaDb()
+    const variables: Record<string, any> = { ...gridVariables(), 'chama.contribution_amount': 2000 }
+    await refreshGrid(db, variables)
+
+    // `cyc_3` sits in column 1 (newest first) and `mem_1` posted `tx_13` for it.
+    expect(variables['chama.gc1_id']).toBe('cyc_3')
+    await tapCell(db, variables, 1, { id: 'mem_1', name: 'Grace Wanjiku' })
+
+    expect(variables['chama.contrib_tx_id']).toBe('tx_13')
+    expect(variables['chama.contrib_amount']).toBe(2000)
+    expect(variables['chama.contrib_date']).toBe('2026-12-01')
+    expect(variables['chama.contrib_date_label']).toBe('01 Dec 2026')
+    expect(variables['chama.contrib_ref']).toBe('DEC-001')
+    expect(variables['chama.contrib_notes']).toBe('Dec contribution')
+    expect(variables['chama.show_contrib_modal']).toBe('open')
+  })
+
+  it('opens an unpaid cell blank, ready to record today', async () => {
+    const db = chamaDb()
+    const variables: Record<string, any> = { ...gridVariables(), 'chama.contribution_amount': 2000 }
+    await refreshGrid(db, variables)
+
+    // `mem_5` has no contribution for the newest cycle.
+    await tapCell(db, variables, 1, { id: 'mem_5', name: 'Peter Otieno' })
+
+    expect(variables['chama.contrib_tx_id']).toBe('')
+    expect(variables['chama.contrib_ref']).toBe('')
+    expect(variables['chama.contrib_notes']).toBe('')
+    // The form carries today's day, because recording a payment is the common case.
+    expect(String(variables['chama.contrib_date'])).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('records a contribution through upsert so an edit cannot double-post', async () => {
+    // A blank id inserts, a set one re-writes: two taps on a paid cell must not add a row.
+    const db = chamaDb()
+    const variables: Record<string, any> = { ...gridVariables(), 'chama.contribution_amount': 2000 }
+    await refreshGrid(db, variables)
+    await tapCell(db, variables, 1, { id: 'mem_1', name: 'Grace Wanjiku' })
+
+    const save = nodes.find((node) => {
+      const actions = Array.isArray(node.actions) ? (node.actions as Record<string, unknown>[]) : []
+      return actions.some((action) => action.log_id === 'save_contrib_tx')
+    })
+    expect(save, 'the form saves through one action').toBeDefined()
+    const action = (save!.actions as Record<string, unknown>[]).find((a) => a.log_id === 'save_contrib_tx')!
+    expect(String(action.url)).toBe('local-db://op/db.upsert')
+    expect((action.payload as Record<string, unknown>).id).toBe('chama.contrib_tx_id')
+
+    // Saving the edited form must leave the seeded row count at one, not add a second row.
+    await runActions(toRenderActions(save as never, {} as never), {
+      getVariables: () => variables,
+      setVariable(name: string, value: unknown) {
+        variables[name] = value
+      },
+      async dispatchUrl(url: string, payload: unknown) {
+        const report = await dispatchWorkspaceUrl(url, (payload ?? {}) as Record<string, unknown>, {}, { db })
+        Object.assign(variables, report.updates)
+      },
+    } as never)
+
+    const rows = db.query('transactions', { where: { cycle_id: 'cyc_3', member_id: 'mem_1', type: 'Contribution' } })
+    expect(rows).toHaveLength(1)
+    expect(rows[0].amount).toBe(2000)
   })
 
   it('keys every posted contribution the way a cell looks it up', async () => {

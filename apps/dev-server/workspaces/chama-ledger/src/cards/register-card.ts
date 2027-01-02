@@ -27,8 +27,9 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
-import { dateInput } from '../../../core/kit/custom.ts'
-import { pickDay, todayInto } from '../../../core/kit/actions.ts'
+import { dateField } from '../../../core/kit/custom.ts'
+import { contributionForCellQuery } from '../queries.ts'
+import { pickDay } from '../../../core/kit/actions.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
 
 const GRID_NAME_WIDTH = 92
@@ -56,6 +57,8 @@ const variables = [
   // Contribution modal
   new StringVariable({ name: 'chama.show_contrib_modal', value: 'closed' }),
   new StringVariable({ name: 'chama.contrib_member_id', value: '' }),
+  // Set when the member already posted for the picked cycle: the form edits that row.
+  new StringVariable({ name: 'chama.contrib_tx_id', value: '' }),
   new StringVariable({ name: 'chama.contrib_member_name', value: '' }),
   new StringVariable({ name: 'chama.contrib_cycle_id', value: 'cyc_3' }),
   new StringVariable({ name: 'chama.contrib_cycle_label', value: 'Cycle 3 · Dec 2026' }),
@@ -115,12 +118,33 @@ const gridCell = (column: number) => {
       setVar(`c_mname_${column}`, 'chama.contrib_member_name', expression('@{item.name}')),
       setVar(`c_cid_${column}`, 'chama.contrib_cycle_id', expression(`@{${id}}`)),
       setVar(`c_clbl_${column}`, 'chama.contrib_cycle_label', expression(`@{chama.gc${column}_label}`)),
+      // The form starts blank, then the lookup below fills it when this member already paid.
+      setVar(`c_tx_${column}`, 'chama.contrib_tx_id', ''),
       setVar(`c_amt_${column}`, 'chama.contrib_amount', expression('@{toString(toInteger(chama.contribution_amount))}')),
-      setVar(`c_dt_${column}`, 'chama.contrib_date', expression("@{format_date(now(), 'yyyy-MM-dd')}")),
-      setVar(`c_dtl_${column}`, 'chama.contrib_date_label', ''),
+      // DivKit evaluates a typed `set_variable` itself, so these must be DivKit's own date
+      // functions: `format_date(...)` is an app-only alias and left the field blank.
+      setVar(`c_dt_${column}`, 'chama.contrib_date', expression("@{formatDateAsLocal(nowLocal(), 'yyyy-MM-dd')}")),
+      setVar(`c_dtl_${column}`, 'chama.contrib_date_label', expression("@{formatDateAsLocal(nowLocal(), 'dd MMM yyyy')}")),
       setVar(`c_ref_${column}`, 'chama.contrib_ref', ''),
       setVar(`c_notes_${column}`, 'chama.contrib_notes', ''),
       setVar(`c_photo_${column}`, 'chama.contrib_photo', ''),
+      setVar(`c_photo_st_${column}`, 'chama.contrib_photo_status', 'IDLE'),
+      {
+        log_id: `c_paid_${column}`,
+        url: 'local-db://op/db.query',
+        payload: {
+          ...contributionForCellQuery(`@{${id}}`, '@{item.id}'),
+          output: {
+            id: 'chama.contrib_tx_id',
+            amount: 'chama.contrib_amount',
+            date: 'chama.contrib_date',
+            date_label: 'chama.contrib_date_label',
+            reference: 'chama.contrib_ref',
+            notes: 'chama.contrib_notes',
+            attachment_url: 'chama.contrib_photo',
+          },
+        },
+      },
       setVar(`c_open_${column}`, 'chama.show_contrib_modal', 'open'),
     ],
     items: [
@@ -278,7 +302,12 @@ const contribModalLayer = container({
       paddings: { top: 18, bottom: 18, left: 16, right: 16 },
       actions: [{ log_id: 'contrib_panel_noop', url: 'app://noop' }],
       items: [
-        new DivText({ text: 'Record Contribution', font_size: 17, font_weight: 'bold', text_color: '#0F172A' }),
+        new DivText({
+          text: expression("@{chama.contrib_tx_id != '' ? 'Edit Contribution' : 'Record Contribution'}"),
+          font_size: 17,
+          font_weight: 'bold',
+          text_color: '#0F172A',
+        }),
         new DivText({
           text: expression('@{chama.contrib_member_name} • @{chama.contrib_cycle_label}'),
           font_size: 12,
@@ -289,37 +318,12 @@ const contribModalLayer = container({
         new DivText({ text: 'AMOUNT RECEIVED', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 4 } }),
         formInput('in_contrib_amt', 'chama.contrib_amount', '2000', 'number'),
         new DivText({ text: 'DATE PAID', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
-        dateInput({
+        dateField({
           variable: 'chama.contrib_date',
+          labelVariable: 'chama.contrib_date_label',
           id: 'in_contrib_date',
           placeholder: 'Pick the day paid',
           on_change: pickDay('chama.contrib_date', 'chama.contrib_date_label'),
-          width: matchParent(),
-        }),
-        container({
-          orientation: 'horizontal',
-          width: matchParent(),
-          margins: { top: 6 },
-          content_alignment_vertical: 'center',
-          items: [
-            new DivText({
-              text: expression("@{chama.contrib_date_label != '' ? chama.contrib_date_label : 'No day picked yet'}"),
-              font_size: 12,
-              text_color: '#475569',
-              width: weighted(1),
-            }),
-            container({
-              width: { type: 'wrap_content' },
-              height: { type: 'fixed', value: 30 },
-              paddings: { left: 12, right: 12 },
-              background: [new DivSolidBackground({ color: '#EFF6FF' })],
-              border: { corner_radius: 8, stroke: { color: '#BFDBFE', width: 1 } },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: todayInto('chama.contrib_date', 'chama.contrib_date_label'),
-              items: [new DivText({ text: 'Today', font_size: 11, font_weight: 'bold', text_color: '#1D4ED8' })],
-            }),
-          ],
         }),
         new DivText({ text: 'REFERENCE NUMBER', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
         formInput('in_contrib_ref', 'chama.contrib_ref', 'e.g. CASH-DEC-03 or MPESA-REF'),
@@ -389,9 +393,12 @@ const contribModalLayer = container({
                 setVar('sync_cr', 'chama.contrib_ref', expression('@{chama.contrib_ref}')),
                 setVar('sync_cn', 'chama.contrib_notes', expression('@{chama.contrib_notes}')),
                 {
-                  log_id: 'insert_contrib_tx',
-                  url: 'local-db://op/db.insert',
+                  // A blank `chama.contrib_tx_id` inserts; a set one re-writes the row the cell
+                  // opened, so an edit never posts a second contribution for the same cycle.
+                  log_id: 'save_contrib_tx',
+                  url: 'local-db://op/db.upsert',
                   payload: {
+                    id: 'chama.contrib_tx_id',
                     collection: 'transactions',
                     data: {
                       group_id: 'grp_default',
@@ -427,7 +434,15 @@ const contribModalLayer = container({
                 ...refreshAllActionSet('after_contrib'),
                 setVar('done_contrib_modal', 'chama.show_contrib_modal', 'closed'),
               ],
-              items: [new DivText({ text: 'Record Entry', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF', text_alignment_horizontal: 'center' })],
+              items: [
+                new DivText({
+                  text: expression("@{chama.contrib_tx_id != '' ? 'Save Changes' : 'Record Entry'}"),
+                  font_size: 13,
+                  font_weight: 'bold',
+                  text_color: '#FFFFFF',
+                  text_alignment_horizontal: 'center',
+                }),
+              ],
             }),
           ],
         }),
@@ -517,12 +532,13 @@ const cycleModalLayer = container({
         new DivText({ text: 'PAYS OUT TO', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8', margins: { top: 12 } }),
         listBlock('chama.members_json', cycleRecipientCard, 6, 'Add members before creating a cycle'),
         new DivText({ text: 'DUE DATE', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8', margins: { top: 12 } }),
-        dateInput({
+        dateField({
           variable: 'chama.cycle_due_date',
+          labelVariable: 'chama.cycle_due_label',
           id: 'in_cycle_due',
           placeholder: 'Pick the due date',
+          emptyLabel: 'No due date picked yet',
           on_change: pickDay('chama.cycle_due_date', 'chama.cycle_due_label'),
-          width: matchParent(),
         }),
         new DivText({ text: 'EXPECTED POT', font_size: 10, font_weight: 'bold', letter_spacing: 1, text_color: '#94A3B8', margins: { top: 12 } }),
         formInput('cycle_amount_input', 'chama.cycle_amount', '10000', 'number', matchParent()),

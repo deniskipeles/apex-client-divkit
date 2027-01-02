@@ -1022,10 +1022,27 @@ today, and `date://add` with `days: 30` is the "In 30 days" chip. `dateAction(op
 kit's URL builder: it percent-encodes values, so a format with spaces (`dd MMM yyyy`) survives
 `DivActionUrl`.
 
+A form date is a `dateField`, never a bare `dateInput`: the picker takes three quarters of the row
+and the last quarter is its shortcut chip — `Today` by default, `shortcut: {label, actions}` for
+anything else (`+30 days` is a `date://add`). The readable label sits under the row so a form never
+shows `2026-12-28`, and `dateField` writes the field's **own** variable — never a workspace-wide
+`today` stamp, which would be the day the tab loaded rather than the day the form saves.
+
+A foreign key is a **picker**, never a typed id: the operator cannot know the store's `mem_4`, and a
+typo posts a row against nobody. `chama-ledger`'s `memberPickerField(spec)` renders the closed field
+(`Choose`, the picked name or "Club-wide (no member)") and `memberPickerModal(spec)` the sheet —
+`search_input` over `listBlock(idJson, memberRow, …, 'No member matches this search')`, mounted
+beside the form's own modal in the card root, with `memberPickerVariables(spec)` declaring
+`<key>_open` / `_json` / `_count` / `_search`. A row writes the id **and** the name into the form, so
+the cell a contribution lands on is the member the operator picked. Somewhere a select list of the
+real rows is already the picker: kinyozi's service / barber tiles write the id straight from the
+tapped row.
+
 `apps/dev-server/tests/workspaces.test.ts` walks every bundled card and fails when a `*search`
 variable is bound to a plain input, when a `search_input` has no `debounce_ms`, when a date entry
-is a plain input instead of a `date_input` whose `on_change` formats through `date://`, or when a
-`date://` URL percent-encodes an `@{…}` span.
+is a plain input instead of a `date_input` whose `on_change` formats through `date://`, when a
+`date://` URL percent-encodes an `@{…}` span, when a date picker is not `weighted: 3` beside its
+`weighted: 1` shortcut, or when a free-text input is bound to a `*_id` / `*_member` variable.
 
 Five engine rules make those blocks usable on a device — each was a shipped bug:
 

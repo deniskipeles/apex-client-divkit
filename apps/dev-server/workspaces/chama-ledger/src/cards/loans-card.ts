@@ -23,9 +23,24 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
-import { dateInput } from '../../../core/kit/custom.ts'
+import { dateField } from '../../../core/kit/custom.ts'
 import { dateAction, pickDay } from '../../../core/kit/actions.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
+import {
+  memberPickerField,
+  memberPickerModal,
+  memberPickerVariables,
+  type MemberPickerSpec,
+} from './member-picker.ts'
+
+/** A loan names its member from the register's own list, never a typed `mem_4`. */
+const LOAN_MEMBER_PICKER: MemberPickerSpec = {
+  key: 'loan_member',
+  title: 'Choose member',
+  idVariable: 'chama.form_loan_member_id',
+  nameVariable: 'chama.form_loan_party',
+  emptyLabel: 'No member picked',
+}
 
 /**
  * A loan falls due 30 days out: today, then the offset, then the readable label.
@@ -40,6 +55,7 @@ const dueIn30Days = [
 ]
 
 const variables = [
+  ...memberPickerVariables(LOAN_MEMBER_PICKER),
   new StringVariable({ name: 'chama.loan_tab', value: 'out' }),
   new StringVariable({ name: 'chama.loans_out_json', value: '[]' }),
   new NumberVariable({ name: 'chama.loans_out_count', value: 0 }),
@@ -209,13 +225,13 @@ const newLoanModalLayer = container({
         }),
         formInput('in_loan_party', 'chama.form_loan_party', 'Member or lender full name'),
         new DivText({
-          text: 'MEMBER ID (OPTIONAL, e.g. mem_4)',
+          text: expression("@{chama.form_loan_dir == 'out' ? 'MEMBER (OPTIONAL)' : 'MEMBER (OPTIONAL — LENDER)'}"),
           font_size: 10,
           font_weight: 'bold',
           text_color: '#64748B',
           margins: { top: 8, bottom: 4 },
         }),
-        formInput('in_loan_mid', 'chama.form_loan_member_id', 'mem_4'),
+        memberPickerField(LOAN_MEMBER_PICKER),
         container({
           orientation: 'horizontal',
           width: matchParent(),
@@ -241,37 +257,14 @@ const newLoanModalLayer = container({
           ],
         }),
         new DivText({ text: 'DUE DATE', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
-        dateInput({
+        dateField({
           variable: 'chama.form_loan_due',
+          labelVariable: 'chama.form_loan_due_label',
           id: 'in_loan_due',
           placeholder: 'Pick the due day',
+          emptyLabel: 'No due date picked yet',
           on_change: pickDay('chama.form_loan_due', 'chama.form_loan_due_label'),
-          width: matchParent(),
-        }),
-        container({
-          orientation: 'horizontal',
-          width: matchParent(),
-          margins: { top: 6 },
-          content_alignment_vertical: 'center',
-          items: [
-            new DivText({
-              text: expression("@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : 'No due date picked yet'}"),
-              font_size: 12,
-              text_color: '#475569',
-              width: weighted(1),
-            }),
-            container({
-              width: { type: 'wrap_content' },
-              height: { type: 'fixed', value: 30 },
-              paddings: { left: 12, right: 12 },
-              background: [new DivSolidBackground({ color: '#EFF6FF' })],
-              border: { corner_radius: 8, stroke: { color: '#BFDBFE', width: 1 } },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: dueIn30Days,
-              items: [new DivText({ text: 'In 30 days', font_size: 11, font_weight: 'bold', text_color: '#1D4ED8' })],
-            }),
-          ],
+          shortcut: { label: 'In 30 days', actions: dueIn30Days },
         }),
         new DivText({ text: 'REFERENCE', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 10, bottom: 4 } }),
         formInput('in_loan_ref', 'chama.form_loan_ref', 'e.g. LN-003'),
@@ -641,6 +634,7 @@ export const loansCard = divCard({}, {
           }),
           newLoanModalLayer,
           repayModalLayer,
+          memberPickerModal(LOAN_MEMBER_PICKER),
         ],
       }),
     },

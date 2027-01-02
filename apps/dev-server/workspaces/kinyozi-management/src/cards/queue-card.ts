@@ -9,8 +9,8 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import { dateInput } from '../../../core/kit/custom.ts'
-import { pickDay } from '../../../core/kit/actions.ts'
+import { dateField } from '../../../core/kit/custom.ts'
+import { pickDay, todayInto } from '../../../core/kit/actions.ts'
 import {
   container,
   filterPill,
@@ -24,7 +24,6 @@ import {
   sectionLabel,
   setVar,
   statusBadge,
-  todayAction,
 } from './shared.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
 
@@ -332,37 +331,12 @@ const walkinModal = container({
           ],
         }),
         sectionLabel('SERVICE DATE', { top: 12, bottom: 4 }),
-        dateInput({
+        dateField({
           variable: 'kinyozi.form_service_date',
+          labelVariable: 'kinyozi.form_service_date_label',
           id: 'in_walkin_date',
           placeholder: 'Pick the day of the cut',
           on_change: pickDay('kinyozi.form_service_date', 'kinyozi.form_service_date_label'),
-          width: matchParent(),
-        }),
-        container({
-          orientation: 'horizontal',
-          width: matchParent(),
-          margins: { top: 6 },
-          content_alignment_vertical: 'center',
-          items: [
-            new DivText({
-              text: expression("@{kinyozi.form_service_date_label != '' ? kinyozi.form_service_date_label : 'No day picked yet'}"),
-              font_size: 12,
-              text_color: '#475569',
-              width: weighted(1),
-            }),
-            container({
-              width: { type: 'wrap_content' },
-              height: { type: 'fixed', value: 30 },
-              paddings: { left: 12, right: 12 },
-              background: [new DivSolidBackground({ color: palette.blueSoft })],
-              border: { corner_radius: 8, stroke: { color: '#BFDBFE', width: 1 } },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: [todayAction('walkin_today')],
-              items: [new DivText({ text: 'Today', font_size: 11, font_weight: 'bold', text_color: palette.blue })],
-            }),
-          ],
         }),
         new DivText({
           text: expression('@{kinyozi.queue_errors}'),
@@ -480,7 +454,10 @@ export const queueCard = divCard({}, {
                   background: [new DivSolidBackground({ color: palette.amber })],
                   border: { corner_radius: 10 },
                   paddings: { left: 12, right: 12, top: 8, bottom: 8 },
-                  actions: [todayAction('walkin_open_today'), setVar('walkin_open', 'kinyozi.show_walkin', 'open')],
+                  actions: [
+                    ...todayInto('kinyozi.form_service_date', 'kinyozi.form_service_date_label'),
+                    setVar('walkin_open_today', 'kinyozi.show_walkin', 'open'),
+                  ],
                   items: [new DivText({ text: '+ Walk-in', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF' })],
                 }),
               ),

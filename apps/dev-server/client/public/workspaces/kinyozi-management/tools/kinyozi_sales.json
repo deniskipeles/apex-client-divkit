@@ -61,11 +61,13 @@
               "type": "container",
               "actions": [
                 {
-                  "url": "date://now?format=yyyy-MM-dd&out=kinyozi.today",
-                  "log_id": "exp_open_today"
+                  "url": "date://now?format=yyyy-MM-dd&out=kinyozi.form_expense_date"
                 },
                 {
-                  "log_id": "exp_open",
+                  "url": "date://format?value=@{kinyozi.form_expense_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=kinyozi.form_expense_date_label"
+                },
+                {
+                  "log_id": "exp_open_today",
                   "typed": {
                     "type": "set_variable",
                     "value": {
@@ -1743,95 +1745,105 @@
                   "text_color": "#64748B"
                 },
                 {
-                  "type": "custom",
-                  "id": "in_exp_date",
+                  "type": "container",
+                  "orientation": "vertical",
                   "width": {
                     "type": "match_parent"
                   },
-                  "custom_type": "date_input",
-                  "custom_props": {
-                    "variable": "kinyozi.form_expense_date",
-                    "mode": "date",
-                    "format": "yyyy-MM-dd",
-                    "placeholder": "Pick the day paid",
-                    "on_change": {
-                      "actions": [
-                        {
-                          "url": "date://format?value=@{kinyozi.form_expense_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=kinyozi.form_expense_date_label"
-                        }
-                      ]
-                    }
-                  }
-                },
-                {
-                  "type": "container",
-                  "content_alignment_vertical": "center",
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 12,
-                      "text": "@{kinyozi.form_expense_date_label != '' ? kinyozi.form_expense_date_label : 'No day picked yet'}",
-                      "text_color": "#475569",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
                       "type": "container",
-                      "actions": [
-                        {
-                          "url": "date://now?format=yyyy-MM-dd&out=kinyozi.today",
-                          "log_id": "exp_today"
-                        }
-                      ],
-                      "background": [
-                        {
-                          "type": "solid",
-                          "color": "#EFF6FF"
-                        }
-                      ],
-                      "border": {
-                        "corner_radius": 8,
-                        "stroke": {
-                          "color": "#BFDBFE",
-                          "width": 1
-                        },
-                        "border": {
-                          "corner_radius": 8
-                        }
+                      "orientation": "horizontal",
+                      "width": {
+                        "type": "match_parent"
                       },
-                      "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
-                      "height": {
-                        "type": "fixed",
-                        "value": 30
-                      },
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 11,
-                          "font_weight": "bold",
-                          "text": "Today",
-                          "text_color": "#2563EB"
+                          "type": "custom",
+                          "id": "in_exp_date",
+                          "width": {
+                            "type": "weighted",
+                            "weight": 3
+                          },
+                          "custom_type": "date_input",
+                          "custom_props": {
+                            "variable": "kinyozi.form_expense_date",
+                            "mode": "date",
+                            "format": "yyyy-MM-dd",
+                            "placeholder": "Pick the day paid",
+                            "on_change": {
+                              "actions": [
+                                {
+                                  "url": "date://format?value=@{kinyozi.form_expense_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=kinyozi.form_expense_date_label"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "container",
+                          "orientation": "vertical",
+                          "width": {
+                            "type": "weighted",
+                            "weight": 1
+                          },
+                          "height": {
+                            "type": "fixed",
+                            "value": 44
+                          },
+                          "margins": {
+                            "left": 8
+                          },
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#EFF6FF"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 10,
+                            "stroke": {
+                              "color": "#BFDBFE",
+                              "width": 1
+                            },
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "actions": [
+                            {
+                              "url": "date://now?format=yyyy-MM-dd&out=kinyozi.form_expense_date"
+                            },
+                            {
+                              "url": "date://format?value=@{kinyozi.form_expense_date}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=kinyozi.form_expense_date_label"
+                            }
+                          ],
+                          "items": [
+                            {
+                              "type": "text",
+                              "text": "Today",
+                              "font_size": 12,
+                              "font_weight": "bold",
+                              "text_color": "#1D4ED8",
+                              "text_alignment_horizontal": "center"
+                            }
+                          ]
                         }
-                      ],
-                      "paddings": {
-                        "left": 12,
-                        "right": 12
-                      },
-                      "width": {
-                        "type": "wrap_content"
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "@{kinyozi.form_expense_date_label != '' ? kinyozi.form_expense_date_label : 'No day picked yet'}",
+                      "font_size": 12,
+                      "text_color": "#475569",
+                      "margins": {
+                        "top": 6
                       }
                     }
-                  ],
-                  "margins": {
-                    "top": 6
-                  },
-                  "orientation": "horizontal",
-                  "width": {
-                    "type": "match_parent"
-                  }
+                  ]
                 },
                 {
                   "type": "text",

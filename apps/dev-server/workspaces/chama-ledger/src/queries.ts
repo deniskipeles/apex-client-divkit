@@ -92,6 +92,34 @@ export const gridCycleColumnQuery = (offset: number) => ({
 })
 
 /**
+ * The contribution a member already posted for one cycle, or no row at all.
+ *
+ * A grid cell opens the form filled from this: a paid cell must show its amount, day, reference
+ * and receipt instead of an empty form that invites a second, duplicate contribution. The form
+ * then records through `db.upsert`, so editing re-writes the same row.
+ */
+export const contributionForCellQuery = (cycleId: string, memberId: string) => ({
+  ...query(Transactions)
+    .select((t) => ({
+      id: t.id,
+      amount: t.amount,
+      date: t.date,
+      date_label: t.date_label,
+      reference: t.reference,
+      notes: t.notes,
+      attachment_url: t.attachment_url,
+      party_name: t.party_name,
+    }))
+    .filter((t) =>
+      t.cycle_id.eq(cycleId).and(t.member_id.eq(memberId)).and(t.type.eq('Contribution')).and(t.status.eq('posted')),
+    )
+    .orderBy((t) => t.date.desc())
+    .limit(1)
+    .toJSON(),
+  single: true,
+})
+
+/**
  * Every posted contribution keyed `cycle_id:member_id`, which is what a grid cell tests. One
  * query for the whole grid: a cell is paid when its key is in this list.
  */

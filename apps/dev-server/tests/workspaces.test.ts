@@ -126,6 +126,96 @@ const DATE_INPUT_FORMATS: Record<string, string> = {
   })
 })
 
+describe('a form picks its foreign keys and pairs its date with a shortcut', () => {
+  /** Every node with the parent it sits in, descending into a `json_list` row card as well. */
+  const withParents = (
+    node: unknown,
+    parent: Record<string, unknown> | null = null,
+    out: { node: Record<string, unknown>; parent: Record<string, unknown> | null }[] = [],
+  ) => {
+    if (!node || typeof node !== 'object') return out
+    if (Array.isArray(node)) {
+      node.forEach((child) => withParents(child, parent, out))
+      return out
+    }
+    const record = node as Record<string, unknown>
+    out.push({ node: record, parent })
+    for (const [key, child] of Object.entries(record)) {
+      // A row card is a document DivKit renders, so its typed actions are DivKit's to evaluate
+      // and its layout is a layout: audit it like the card around it.
+      if (key === 'custom_props' && child && typeof child === 'object') {
+        const props = child as Record<string, unknown>
+        if (props.row_card) withParents(props.row_card, null, out)
+        continue
+      }
+      withParents(child, record, out)
+    }
+    return out
+  }
+
+  it('never asks an operator to type a record id', () => {
+    const offenders: string[] = []
+    for (const slug of slugs) {
+      for (const { path, document } of cardsOf(slug)) {
+        for (const { node, parent } of withParents(document)) {
+          if (node.type !== 'input') continue
+          const variable = String(node.text_variable ?? '')
+          // A record id names a row in another collection; a loyalty card number is a business
+          // key the card carries, and stays a text field.
+          const recordId = /(member|customer|item|product|route|cycle|barber|service|loan|staff|supplier|owner)_id$/i
+          if (recordId.test(variable)) offenders.push(`${path.replace(ROOT, '')}: ${variable}`)
+          if (/e\.g\. *mem_\d/i.test(String(node.hint_text ?? ''))) {
+            offenders.push(`${path.replace(ROOT, '')}: ${variable} (hint asks for an id)`)
+          }
+          void parent
+        }
+      }
+    }
+    expect(offenders, 'a foreign key is picked from a modal, never typed').toEqual([])
+  })
+
+  it('gives every date field three quarters of the row and its shortcut the last quarter', () => {
+    const offenders: string[] = []
+    for (const slug of slugs) {
+      for (const { path, document } of cardsOf(slug)) {
+        for (const { node } of withParents(document)) {
+          if (node.custom_type !== 'date_input') continue
+          const props = node.custom_props as Record<string, unknown>
+          if (String(props.mode ?? 'date') !== 'date') continue
+          const width = node.width as { type?: string; weight?: number } | undefined
+          if (width?.type !== 'weighted' || width.weight !== 3) {
+            offenders.push(`${path.replace(ROOT, '')}: ${String(props.variable)} is not weighted 3`)
+          }
+        }
+      }
+    }
+    expect(offenders, 'a date picker takes 3/4 of a row shared with its shortcut').toEqual([])
+  })
+
+  it('writes the field it sits beside when its shortcut says Today', () => {
+    // The kinyozi bug: a Today chip wrote the workspace's `kinyozi.today` stamp, so the form's
+    // own day and its label stayed empty and the operator saw "No day picked yet".
+    const offenders: string[] = []
+    for (const slug of slugs) {
+      for (const { path, document } of cardsOf(slug)) {
+        for (const { node } of withParents(document)) {
+          const url = String(node.url ?? '')
+          if (!url.startsWith('date://')) continue
+          const query = new URLSearchParams(url.slice(url.indexOf('?') + 1))
+          const out = query.get('out')
+          if (!out || !/(^|\.)\w*_date$|_due$/.test(out)) continue
+          const field = out.replace(/_date$|_due$/, '')
+          // A shortcut beside a field must name that field; a stamp (`chama.today`) is fine.
+          if (!new RegExp(`${field.replace('.', '\\.')}(_date|_due)?$`).test(out)) {
+            offenders.push(`${path.replace(ROOT, '')}: ${url}`)
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
 /** The `dismiss` action list of the first `bottom_sheet` in a card document. */
 function findBottomSheet(node: unknown): Array<Record<string, unknown>> | undefined {
   if (Array.isArray(node)) {

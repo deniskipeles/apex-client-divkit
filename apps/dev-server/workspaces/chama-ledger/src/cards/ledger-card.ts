@@ -26,16 +26,37 @@ import {
   setVar,
   statusBadge,
 } from './shared.ts'
-import { searchInput } from '../../../core/kit/custom.ts'
+import { dateField, searchInput } from '../../../core/kit/custom.ts'
+import { dateAction, todayInto } from '../../../core/kit/actions.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
+import {
+  memberPickerField,
+  memberPickerModal,
+  memberPickerVariables,
+  type MemberPickerSpec,
+} from './member-picker.ts'
+
+/** The ledger entry form picks a member; a typed `mem_5` was the thing this replaced. */
+const TX_MEMBER_PICKER: MemberPickerSpec = {
+  key: 'tx_member',
+  title: 'Choose member',
+  idVariable: 'chama.new_tx_member_id',
+  nameVariable: 'chama.new_tx_party',
+  emptyLabel: 'Club-wide (no member)',
+  allowNone: true,
+}
 
 const variables = [
+  ...memberPickerVariables(TX_MEMBER_PICKER),
   new StringVariable({ name: 'chama.tx_filter', value: 'All' }),
   new StringVariable({ name: 'chama.tx_search', value: '' }),
   new StringVariable({ name: 'chama.tx_json', value: '[]' }),
   new NumberVariable({ name: 'chama.tx_count', value: 0 }),
   // Add manual transaction modal
   new StringVariable({ name: 'chama.show_tx_add_modal', value: 'closed' }),
+  // The form opens on today; a backdated entry moves it with the picker.
+  new StringVariable({ name: 'chama.new_tx_date', value: '' }),
+  new StringVariable({ name: 'chama.new_tx_date_label', value: '' }),
   new StringVariable({ name: 'chama.new_tx_type', value: 'Expense' }),
   new StringVariable({ name: 'chama.new_tx_dir', value: 'out' }),
   new StringVariable({ name: 'chama.new_tx_member_id', value: '' }),
@@ -247,8 +268,8 @@ const addTxModalLayer = container({
         }),
         new DivText({ text: 'MEMBER / PAYEE NAME', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { bottom: 4 } }),
         formInput('in_tx_party', 'chama.new_tx_party', 'e.g. Faith Muthoni or Venue Hire'),
-        new DivText({ text: 'MEMBER ID (OPTIONAL, e.g. mem_5)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 8, bottom: 4 } }),
-        formInput('in_tx_mid', 'chama.new_tx_member_id', 'Leave blank for club-wide expense'),
+        new DivText({ text: 'MEMBER (OPTIONAL)', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 8, bottom: 4 } }),
+        memberPickerField(TX_MEMBER_PICKER),
         container({
           orientation: 'horizontal',
           width: matchParent(),
@@ -272,6 +293,22 @@ const addTxModalLayer = container({
               ],
             }),
           ],
+        }),
+        dateField({
+          variable: 'chama.new_tx_date',
+          labelVariable: 'chama.new_tx_date_label',
+          emptyLabel: 'Today',
+          id: 'in_tx_date',
+          placeholder: 'Pick the entry day',
+          on_change: [
+            dateAction('format', {
+              value: '@{chama.new_tx_date}',
+              input_format: 'yyyy-MM-dd',
+              format: 'dd MMM yyyy',
+              out: 'chama.new_tx_date_label',
+            }),
+          ],
+          shortcut: { label: 'Today', actions: todayInto('chama.new_tx_date', 'chama.new_tx_date_label') },
         }),
         new DivText({ text: 'NOTES', font_size: 10, font_weight: 'bold', text_color: '#64748B', margins: { top: 8, bottom: 4 } }),
         formInput('in_tx_notes', 'chama.new_tx_notes', 'Reason / meeting minute ref'),
@@ -338,8 +375,8 @@ const addTxModalLayer = container({
                     collection: 'transactions',
                     data: {
                       group_id: 'grp_default',
-                      date: "@{format_date(now(), 'yyyy-MM-dd')}",
-                      date_label: "@{format_date(now(), 'dd MMM yyyy')}",
+                      date: "@{chama.new_tx_date != '' ? chama.new_tx_date : format_date(now(), 'yyyy-MM-dd')}",
+                      date_label: "@{chama.new_tx_date_label != '' ? chama.new_tx_date_label : format_date(now(), 'dd MMM yyyy')}",
                       type: '@{chama.new_tx_type}',
                       direction: '@{chama.new_tx_dir}',
                       member_id: '@{chama.new_tx_member_id}',
@@ -590,6 +627,9 @@ export const ledgerCard = divCard({}, {
                     setVar('ntx_ref', 'chama.new_tx_ref', ''),
                     setVar('ntx_notes', 'chama.new_tx_notes', ''),
                     setVar('ntx_photo', 'chama.new_tx_photo', ''),
+                    setVar('ntx_date', 'chama.new_tx_date', ''),
+                    setVar('ntx_date_lbl', 'chama.new_tx_date_label', ''),
+                    setVar('ntx_member_open', 'chama.tx_member_open', 'closed'),
                     setVar('ntx_open', 'chama.show_tx_add_modal', 'open'),
                   ],
                   items: [new DivText({ text: '+ Entry', font_size: 12, font_weight: 'bold', text_color: '#FFFFFF' })],
@@ -666,6 +706,7 @@ export const ledgerCard = divCard({}, {
             ],
           }),
           addTxModalLayer,
+          memberPickerModal(TX_MEMBER_PICKER),
           txDetailModalLayer,
         ],
       }),

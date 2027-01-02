@@ -9,8 +9,8 @@ import {
   matchParent,
   weighted,
 } from '@divkitframework/jsonbuilder'
-import { dateInput } from '../../../core/kit/custom.ts'
-import { pickDay } from '../../../core/kit/actions.ts'
+import { dateField } from '../../../core/kit/custom.ts'
+import { pickDay, todayInto } from '../../../core/kit/actions.ts'
 import { completedSalesQuery, expensesListQuery } from '../queries.ts'
 import {
   container,
@@ -25,7 +25,6 @@ import {
   sectionLabel,
   setVar,
   statusBadge,
-  todayAction,
 } from './shared.ts'
 import { scrollPanel } from '../../../core/kit/div.ts'
 
@@ -234,37 +233,12 @@ const expenseModal = container({
         sectionLabel('NOTE', { top: 10, bottom: 4 }),
         formInput('in_exp_note', 'kinyozi.form_expense_note', 'e.g. Razor blades'),
         sectionLabel('DATE PAID', { top: 10, bottom: 4 }),
-        dateInput({
+        dateField({
           variable: 'kinyozi.form_expense_date',
+          labelVariable: 'kinyozi.form_expense_date_label',
           id: 'in_exp_date',
           placeholder: 'Pick the day paid',
           on_change: pickDay('kinyozi.form_expense_date', 'kinyozi.form_expense_date_label'),
-          width: matchParent(),
-        }),
-        container({
-          orientation: 'horizontal',
-          width: matchParent(),
-          margins: { top: 6 },
-          content_alignment_vertical: 'center',
-          items: [
-            new DivText({
-              text: expression("@{kinyozi.form_expense_date_label != '' ? kinyozi.form_expense_date_label : 'No day picked yet'}"),
-              font_size: 12,
-              text_color: '#475569',
-              width: weighted(1),
-            }),
-            container({
-              width: { type: 'wrap_content' },
-              height: { type: 'fixed', value: 30 },
-              paddings: { left: 12, right: 12 },
-              background: [new DivSolidBackground({ color: palette.blueSoft })],
-              border: { corner_radius: 8, stroke: { color: '#BFDBFE', width: 1 } },
-              content_alignment_horizontal: 'center',
-              content_alignment_vertical: 'center',
-              actions: [todayAction('exp_today')],
-              items: [new DivText({ text: 'Today', font_size: 11, font_weight: 'bold', text_color: palette.blue })],
-            }),
-          ],
         }),
         new DivText({
           text: expression('@{kinyozi.expense_errors}'),
@@ -357,7 +331,10 @@ const logExpenseButton = container({
   background: [new DivSolidBackground({ color: palette.red })],
   border: { corner_radius: 10 },
   paddings: { left: 12, right: 12, top: 8, bottom: 8 },
-  actions: [todayAction('exp_open_today'), setVar('exp_open', 'kinyozi.show_expense_modal', 'open')],
+  actions: [
+    ...todayInto('kinyozi.form_expense_date', 'kinyozi.form_expense_date_label'),
+    setVar('exp_open_today', 'kinyozi.show_expense_modal', 'open'),
+  ],
   items: [new DivText({ text: '+ Expense', font_size: 13, font_weight: 'bold', text_color: '#FFFFFF' })],
 })
 

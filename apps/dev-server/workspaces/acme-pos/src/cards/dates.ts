@@ -1,6 +1,6 @@
 import { DivContainer, DivText } from '@divkitframework/jsonbuilder'
-import { dateInput } from '../../../core/kit/custom.ts'
-import { dateAction } from '../../../core/kit/actions.ts'
+import { dateField, dateInput } from '../../../core/kit/custom.ts'
+import { dateAction, todayInto } from '../../../core/kit/actions.ts'
 import type { DivNode } from '../../../core/kit/div.ts'
 
 /**
@@ -64,12 +64,17 @@ export const datesCard: DivNode = new DivContainer({
       "text_color": "#38BDF8",
       "margins": { "top": 10, "bottom": 4 },
     } as any),
-    dateInput({
+    dateField({
       variable: 'user.date_picked',
+      labelVariable: 'user.date_picked_label',
+      emptyLabel: 'No day picked yet',
       id: 'date_pick_day',
       placeholder: 'Pick a day',
-      width: { type: 'match_parent' } as any,
       style: { textColor: '#E0F2FE', placeholderColor: '#7DD3FC', backgroundColor: '#082F49', borderColor: '#0EA5E9' },
+      hintColor: '#7DD3FC',
+      chipColor: '#E0F2FE',
+      chipBackground: '#082F49',
+      chipBorder: '#0EA5E9',
       on_change: [
         dateAction('format', {
           value: '@{user.date_picked}',
@@ -84,6 +89,19 @@ export const datesCard: DivNode = new DivContainer({
           out: 'user.date_weekday_label',
         }),
       ],
+      // The shortcut publishes the same three values `on_change` would, since no picker runs.
+      shortcut: {
+        label: 'Today',
+        actions: [
+          ...todayInto('user.date_picked', 'user.date_picked_label'),
+          dateAction('format', {
+            value: '@{user.date_picked}',
+            input_format: 'yyyy-MM-dd',
+            format: 'EEEE',
+            out: 'user.date_weekday_label',
+          }),
+        ],
+      },
     }),
     readout('Picked', '@{user.date_picked_label}'),
     readout('Weekday', '@{user.date_weekday_label}'),

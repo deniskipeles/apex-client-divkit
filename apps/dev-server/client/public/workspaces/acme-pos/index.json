@@ -8105,32 +8105,115 @@
           "text_color": "#38BDF8"
         },
         {
-          "type": "custom",
-          "id": "date_pick_day",
+          "type": "container",
+          "orientation": "vertical",
           "width": {
             "type": "match_parent"
           },
-          "custom_type": "date_input",
-          "custom_props": {
-            "variable": "user.date_picked",
-            "mode": "date",
-            "format": "yyyy-MM-dd",
-            "placeholder": "Pick a day",
-            "on_change": {
-              "actions": [
+          "items": [
+            {
+              "type": "container",
+              "orientation": "horizontal",
+              "width": {
+                "type": "match_parent"
+              },
+              "content_alignment_vertical": "center",
+              "items": [
                 {
-                  "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=user.date_picked_label"
+                  "type": "custom",
+                  "id": "date_pick_day",
+                  "width": {
+                    "type": "weighted",
+                    "weight": 3
+                  },
+                  "custom_type": "date_input",
+                  "custom_props": {
+                    "variable": "user.date_picked",
+                    "mode": "date",
+                    "format": "yyyy-MM-dd",
+                    "placeholder": "Pick a day",
+                    "on_change": {
+                      "actions": [
+                        {
+                          "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=user.date_picked_label"
+                        },
+                        {
+                          "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=EEEE&out=user.date_weekday_label"
+                        }
+                      ]
+                    },
+                    "text_color": "#E0F2FE",
+                    "placeholder_color": "#7DD3FC",
+                    "background_color": "#082F49",
+                    "border_color": "#0EA5E9"
+                  }
                 },
                 {
-                  "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=EEEE&out=user.date_weekday_label"
+                  "type": "container",
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "weighted",
+                    "weight": 1
+                  },
+                  "height": {
+                    "type": "fixed",
+                    "value": 44
+                  },
+                  "margins": {
+                    "left": 8
+                  },
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#082F49"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "stroke": {
+                      "color": "#0EA5E9",
+                      "width": 1
+                    },
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "actions": [
+                    {
+                      "url": "date://now?format=yyyy-MM-dd&out=user.date_picked"
+                    },
+                    {
+                      "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=user.date_picked_label"
+                    },
+                    {
+                      "url": "date://format?value=@{user.date_picked}&input_format=yyyy-MM-dd&format=EEEE&out=user.date_weekday_label"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "type": "text",
+                      "text": "Today",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text_color": "#E0F2FE",
+                      "text_alignment_horizontal": "center"
+                    }
+                  ]
                 }
               ]
             },
-            "text_color": "#E0F2FE",
-            "placeholder_color": "#7DD3FC",
-            "background_color": "#082F49",
-            "border_color": "#0EA5E9"
-          }
+            {
+              "type": "text",
+              "text": "@{user.date_picked_label != '' ? user.date_picked_label : 'No day picked yet'}",
+              "font_size": 12,
+              "text_color": "#7DD3FC",
+              "margins": {
+                "top": 6
+              }
+            }
+          ]
         },
         {
           "type": "container",

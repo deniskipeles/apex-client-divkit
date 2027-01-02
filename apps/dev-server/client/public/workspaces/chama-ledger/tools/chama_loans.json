@@ -1454,30 +1454,71 @@
                     "top": 8,
                     "bottom": 4
                   },
-                  "text": "MEMBER ID (OPTIONAL, e.g. mem_4)",
+                  "text": "@{chama.form_loan_dir == 'out' ? 'MEMBER (OPTIONAL)' : 'MEMBER (OPTIONAL — LENDER)'}",
                   "text_color": "#64748B"
                 },
                 {
-                  "type": "input",
-                  "id": "in_loan_mid",
-                  "text_variable": "chama.form_loan_member_id",
-                  "hint_text": "mem_4",
-                  "hint_color": "#94A3B8",
-                  "text_color": "#0F172A",
-                  "font_size": 14,
-                  "keyboard_type": "single_line_text",
-                  "native_interface": {
-                    "color": "#00000000"
-                  },
-                  "width": {
-                    "type": "match_parent"
-                  },
-                  "paddings": {
-                    "top": 10,
-                    "bottom": 10,
-                    "left": 12,
-                    "right": 12
-                  },
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "loan_member_clear_search",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": ""
+                        },
+                        "variable_name": "chama.loan_member_search"
+                      }
+                    },
+                    {
+                      "log_id": "loan_member_open_list",
+                      "url": "local-db://op/db.query",
+                      "payload": {
+                        "collection": "members",
+                        "filter": {
+                          "status": {
+                            "$eq": "active"
+                          }
+                        },
+                        "select": {
+                          "id": "id",
+                          "member_no": "member_no",
+                          "name": "name",
+                          "phone": "phone",
+                          "join_date": "join_date",
+                          "join_date_label": "join_date_label",
+                          "status": "status",
+                          "rotation_position": "rotation_position",
+                          "role": "role"
+                        },
+                        "orderBy": [
+                          {
+                            "rotation_position": "asc"
+                          },
+                          {
+                            "member_no": "asc"
+                          }
+                        ],
+                        "limit": 100,
+                        "output": {
+                          "_json": "chama.loan_member_json",
+                          "_count": "chama.loan_member_count"
+                        }
+                      }
+                    },
+                    {
+                      "log_id": "loan_member_open",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "open"
+                        },
+                        "variable_name": "chama.loan_member_open"
+                      }
+                    }
+                  ],
                   "background": [
                     {
                       "type": "solid",
@@ -1493,6 +1534,57 @@
                     "border": {
                       "corner_radius": 10
                     }
+                  },
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 44
+                  },
+                  "items": [
+                    {
+                      "type": "image",
+                      "height": {
+                        "type": "fixed",
+                        "value": 16
+                      },
+                      "image_url": "icons://native/person",
+                      "margins": {
+                        "right": 8
+                      },
+                      "tint_color": "#64748B",
+                      "width": {
+                        "type": "fixed",
+                        "value": 16
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "text": "@{chama.form_loan_member_id != '' ? chama.form_loan_party : 'No member picked'}",
+                      "text_color": "@{chama.form_loan_member_id != '' ? '#0F172A' : '#64748B'}",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "font_size": 12,
+                      "font_weight": "bold",
+                      "text": "Choose",
+                      "text_color": "#059669"
+                    }
+                  ],
+                  "margins": {
+                    "top": 8
+                  },
+                  "orientation": "horizontal",
+                  "paddings": {
+                    "left": 12,
+                    "right": 12
+                  },
+                  "width": {
+                    "type": "match_parent"
                   }
                 },
                 {
@@ -1642,100 +1734,108 @@
                   "text_color": "#64748B"
                 },
                 {
-                  "type": "custom",
-                  "id": "in_loan_due",
+                  "type": "container",
+                  "orientation": "vertical",
                   "width": {
                     "type": "match_parent"
                   },
-                  "custom_type": "date_input",
-                  "custom_props": {
-                    "variable": "chama.form_loan_due",
-                    "mode": "date",
-                    "format": "yyyy-MM-dd",
-                    "placeholder": "Pick the due day",
-                    "on_change": {
-                      "actions": [
-                        {
-                          "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
-                        }
-                      ]
-                    }
-                  }
-                },
-                {
-                  "type": "container",
-                  "content_alignment_vertical": "center",
                   "items": [
                     {
-                      "type": "text",
-                      "font_size": 12,
-                      "text": "@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : 'No due date picked yet'}",
-                      "text_color": "#475569",
-                      "width": {
-                        "type": "match_parent",
-                        "weight": 1
-                      }
-                    },
-                    {
                       "type": "container",
-                      "actions": [
-                        {
-                          "url": "date://now?format=yyyy-MM-dd&out=chama.form_loan_today"
-                        },
-                        {
-                          "url": "date://add?value=@{chama.form_loan_today}&input_format=yyyy-MM-dd&days=30&format=yyyy-MM-dd&out=chama.form_loan_due"
-                        },
-                        {
-                          "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
-                        }
-                      ],
-                      "background": [
-                        {
-                          "type": "solid",
-                          "color": "#EFF6FF"
-                        }
-                      ],
-                      "border": {
-                        "corner_radius": 8,
-                        "stroke": {
-                          "color": "#BFDBFE",
-                          "width": 1
-                        },
-                        "border": {
-                          "corner_radius": 8
-                        }
+                      "orientation": "horizontal",
+                      "width": {
+                        "type": "match_parent"
                       },
-                      "content_alignment_horizontal": "center",
                       "content_alignment_vertical": "center",
-                      "height": {
-                        "type": "fixed",
-                        "value": 30
-                      },
                       "items": [
                         {
-                          "type": "text",
-                          "font_size": 11,
-                          "font_weight": "bold",
-                          "text": "In 30 days",
-                          "text_color": "#1D4ED8"
+                          "type": "custom",
+                          "id": "in_loan_due",
+                          "width": {
+                            "type": "weighted",
+                            "weight": 3
+                          },
+                          "custom_type": "date_input",
+                          "custom_props": {
+                            "variable": "chama.form_loan_due",
+                            "mode": "date",
+                            "format": "yyyy-MM-dd",
+                            "placeholder": "Pick the due day",
+                            "on_change": {
+                              "actions": [
+                                {
+                                  "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "container",
+                          "orientation": "vertical",
+                          "width": {
+                            "type": "weighted",
+                            "weight": 1
+                          },
+                          "height": {
+                            "type": "fixed",
+                            "value": 44
+                          },
+                          "margins": {
+                            "left": 8
+                          },
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "#EFF6FF"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 10,
+                            "stroke": {
+                              "color": "#BFDBFE",
+                              "width": 1
+                            },
+                            "border": {
+                              "corner_radius": 10
+                            }
+                          },
+                          "content_alignment_horizontal": "center",
+                          "content_alignment_vertical": "center",
+                          "actions": [
+                            {
+                              "url": "date://now?format=yyyy-MM-dd&out=chama.form_loan_today"
+                            },
+                            {
+                              "url": "date://add?value=@{chama.form_loan_today}&input_format=yyyy-MM-dd&days=30&format=yyyy-MM-dd&out=chama.form_loan_due"
+                            },
+                            {
+                              "url": "date://format?value=@{chama.form_loan_due}&input_format=yyyy-MM-dd&format=dd%20MMM%20yyyy&out=chama.form_loan_due_label"
+                            }
+                          ],
+                          "items": [
+                            {
+                              "type": "text",
+                              "text": "In 30 days",
+                              "font_size": 12,
+                              "font_weight": "bold",
+                              "text_color": "#1D4ED8",
+                              "text_alignment_horizontal": "center"
+                            }
+                          ]
                         }
-                      ],
-                      "paddings": {
-                        "left": 12,
-                        "right": 12
-                      },
-                      "width": {
-                        "type": "wrap_content"
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "@{chama.form_loan_due_label != '' ? chama.form_loan_due_label : 'No due date picked yet'}",
+                      "font_size": 12,
+                      "text_color": "#475569",
+                      "margins": {
+                        "top": 6
                       }
                     }
-                  ],
-                  "margins": {
-                    "top": 6
-                  },
-                  "orientation": "horizontal",
-                  "width": {
-                    "type": "match_parent"
-                  }
+                  ]
                 },
                 {
                   "type": "text",
@@ -6284,6 +6384,466 @@
         "bottom": 20
       },
       "visibility": "@{chama.show_repay_modal == 'open' ? 'visible' : 'gone'}",
+      "width": {
+        "type": "match_parent"
+      }
+    },
+    {
+      "type": "container",
+      "actions": [
+        {
+          "log_id": "loan_member_scrim_noop",
+          "url": "app://noop"
+        }
+      ],
+      "background": [
+        {
+          "type": "solid",
+          "color": "#990F172A"
+        }
+      ],
+      "content_alignment_horizontal": "center",
+      "content_alignment_vertical": "center",
+      "height": {
+        "type": "match_parent"
+      },
+      "items": [
+        {
+          "type": "container",
+          "actions": [
+            {
+              "log_id": "loan_member_panel_noop",
+              "url": "app://noop"
+            }
+          ],
+          "background": [
+            {
+              "type": "solid",
+              "color": "#FFFFFF"
+            }
+          ],
+          "border": {
+            "corner_radius": 18,
+            "border": {
+              "corner_radius": 18
+            }
+          },
+          "height": {
+            "type": "match_parent"
+          },
+          "items": [
+            {
+              "type": "gallery",
+              "height": {
+                "type": "match_parent"
+              },
+              "items": [
+                {
+                  "type": "container",
+                  "content_alignment_vertical": "center",
+                  "items": [
+                    {
+                      "type": "container",
+                      "items": [
+                        {
+                          "type": "text",
+                          "font_size": 17,
+                          "font_weight": "bold",
+                          "text": "Choose member",
+                          "text_color": "#0F172A"
+                        },
+                        {
+                          "type": "text",
+                          "font_size": 12,
+                          "font_weight": "bold",
+                          "margins": {
+                            "top": 2
+                          },
+                          "text": "@{toString(toInteger(chama.loan_member_count)) + ' member(s)'}",
+                          "text_color": "#059669"
+                        }
+                      ],
+                      "orientation": "vertical",
+                      "width": {
+                        "type": "match_parent",
+                        "weight": 1
+                      }
+                    },
+                    {
+                      "type": "container",
+                      "actions": [
+                        {
+                          "log_id": "loan_member_close_x",
+                          "typed": {
+                            "type": "set_variable",
+                            "value": {
+                              "type": "string",
+                              "value": "closed"
+                            },
+                            "variable_name": "chama.loan_member_open"
+                          }
+                        }
+                      ],
+                      "background": [
+                        {
+                          "type": "solid",
+                          "color": "#F1F5F9"
+                        }
+                      ],
+                      "border": {
+                        "corner_radius": 15,
+                        "border": {
+                          "corner_radius": 15
+                        }
+                      },
+                      "content_alignment_horizontal": "center",
+                      "content_alignment_vertical": "center",
+                      "height": {
+                        "type": "fixed",
+                        "value": 30
+                      },
+                      "items": [
+                        {
+                          "type": "image",
+                          "height": {
+                            "type": "fixed",
+                            "value": 16
+                          },
+                          "image_url": "icons://native/close",
+                          "tint_color": "#0F172A",
+                          "width": {
+                            "type": "fixed",
+                            "value": 16
+                          }
+                        }
+                      ],
+                      "width": {
+                        "type": "fixed",
+                        "value": 30
+                      }
+                    }
+                  ],
+                  "orientation": "horizontal",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "custom",
+                      "id": "loan_member_search",
+                      "custom_type": "search_input",
+                      "custom_props": {
+                        "variable": "chama.loan_member_search",
+                        "placeholder": "Search name, number or phone",
+                        "debounce_ms": 250,
+                        "on_search": {
+                          "actions": [
+                            {
+                              "log_id": "loan_member_typed",
+                              "url": "local-db://op/db.query",
+                              "payload": {
+                                "collection": "members",
+                                "filter": {
+                                  "$or": [
+                                    {
+                                      "name": {
+                                        "$contains": "@{chama.loan_member_search}"
+                                      }
+                                    },
+                                    {
+                                      "member_no": {
+                                        "$contains": "@{chama.loan_member_search}"
+                                      }
+                                    },
+                                    {
+                                      "phone": {
+                                        "$contains": "@{chama.loan_member_search}"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "select": {
+                                  "id": "id",
+                                  "member_no": "member_no",
+                                  "name": "name",
+                                  "phone": "phone",
+                                  "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
+                                  "status": "status",
+                                  "rotation_position": "rotation_position",
+                                  "role": "role"
+                                },
+                                "orderBy": [
+                                  {
+                                    "rotation_position": "asc"
+                                  }
+                                ],
+                                "limit": 100,
+                                "output": {
+                                  "_json": "chama.loan_member_json",
+                                  "_count": "chama.loan_member_count"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "on_clear": {
+                          "actions": [
+                            {
+                              "log_id": "loan_member_cleared",
+                              "url": "local-db://op/db.query",
+                              "payload": {
+                                "collection": "members",
+                                "filter": {
+                                  "status": {
+                                    "$eq": "active"
+                                  }
+                                },
+                                "select": {
+                                  "id": "id",
+                                  "member_no": "member_no",
+                                  "name": "name",
+                                  "phone": "phone",
+                                  "join_date": "join_date",
+                                  "join_date_label": "join_date_label",
+                                  "status": "status",
+                                  "rotation_position": "rotation_position",
+                                  "role": "role"
+                                },
+                                "orderBy": [
+                                  {
+                                    "rotation_position": "asc"
+                                  },
+                                  {
+                                    "member_no": "asc"
+                                  }
+                                ],
+                                "limit": 100,
+                                "output": {
+                                  "_json": "chama.loan_member_json",
+                                  "_count": "chama.loan_member_count"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 10
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "items": [
+                    {
+                      "type": "custom",
+                      "custom_type": "json_list",
+                      "custom_props": {
+                        "data_var": "chama.loan_member_json",
+                        "empty_text": "No member matches this search",
+                        "row_card": {
+                          "type": "container",
+                          "actions": [
+                            {
+                              "log_id": "loan_member_pick_id",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "@{item.id}"
+                                },
+                                "variable_name": "chama.form_loan_member_id"
+                              }
+                            },
+                            {
+                              "log_id": "loan_member_pick_name",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "@{item.name}"
+                                },
+                                "variable_name": "chama.form_loan_party"
+                              }
+                            },
+                            {
+                              "log_id": "loan_member_pick_close",
+                              "typed": {
+                                "type": "set_variable",
+                                "value": {
+                                  "type": "string",
+                                  "value": "closed"
+                                },
+                                "variable_name": "chama.loan_member_open"
+                              }
+                            }
+                          ],
+                          "background": [
+                            {
+                              "type": "solid",
+                              "color": "@{chama.form_loan_member_id == item.id ? '#DCFCE7' : '#FFFFFF'}"
+                            }
+                          ],
+                          "border": {
+                            "corner_radius": 12,
+                            "stroke": {
+                              "color": "@{chama.form_loan_member_id == item.id ? '#059669' : '#E2E8F0'}",
+                              "width": 1.5
+                            },
+                            "border": {
+                              "corner_radius": 12
+                            }
+                          },
+                          "content_alignment_vertical": "center",
+                          "items": [
+                            {
+                              "type": "container",
+                              "items": [
+                                {
+                                  "type": "text",
+                                  "font_size": 14,
+                                  "font_weight": "bold",
+                                  "text": "@{item.name}",
+                                  "text_color": "#0F172A"
+                                },
+                                {
+                                  "type": "text",
+                                  "font_size": 11,
+                                  "margins": {
+                                    "top": 2
+                                  },
+                                  "text": "@{item.member_no + (item.phone != '' ? ' • ' + item.phone : '')}",
+                                  "text_color": "#64748B"
+                                }
+                              ],
+                              "orientation": "vertical",
+                              "width": {
+                                "type": "match_parent",
+                                "weight": 1
+                              }
+                            },
+                            {
+                              "type": "image",
+                              "height": {
+                                "type": "fixed",
+                                "value": 18
+                              },
+                              "image_url": "icons://native/check",
+                              "tint_color": "@{chama.form_loan_member_id == item.id ? '#059669' : '#CBD5E1'}",
+                              "width": {
+                                "type": "fixed",
+                                "value": 18
+                              }
+                            }
+                          ],
+                          "orientation": "horizontal",
+                          "paddings": {
+                            "left": 12,
+                            "right": 12,
+                            "top": 10,
+                            "bottom": 10
+                          },
+                          "width": {
+                            "type": "match_parent"
+                          }
+                        },
+                        "item_spacing": 8
+                      }
+                    }
+                  ],
+                  "margins": {
+                    "top": 12
+                  },
+                  "orientation": "vertical",
+                  "width": {
+                    "type": "match_parent"
+                  }
+                },
+                {
+                  "type": "container",
+                  "actions": [
+                    {
+                      "log_id": "loan_member_close",
+                      "typed": {
+                        "type": "set_variable",
+                        "value": {
+                          "type": "string",
+                          "value": "closed"
+                        },
+                        "variable_name": "chama.loan_member_open"
+                      }
+                    }
+                  ],
+                  "background": [
+                    {
+                      "type": "solid",
+                      "color": "#F1F5F9"
+                    }
+                  ],
+                  "border": {
+                    "corner_radius": 10,
+                    "border": {
+                      "corner_radius": 10
+                    }
+                  },
+                  "content_alignment_horizontal": "center",
+                  "content_alignment_vertical": "center",
+                  "height": {
+                    "type": "fixed",
+                    "value": 42
+                  },
+                  "items": [
+                    {
+                      "type": "text",
+                      "font_size": 13,
+                      "font_weight": "bold",
+                      "text": "Close",
+                      "text_alignment_horizontal": "center",
+                      "text_color": "#475569"
+                    }
+                  ],
+                  "margins": {
+                    "top": 14
+                  },
+                  "width": {
+                    "type": "match_parent"
+                  }
+                }
+              ],
+              "orientation": "vertical",
+              "width": {
+                "type": "match_parent"
+              }
+            }
+          ],
+          "orientation": "vertical",
+          "paddings": {
+            "top": 18,
+            "bottom": 18,
+            "left": 16,
+            "right": 16
+          },
+          "width": {
+            "type": "match_parent"
+          }
+        }
+      ],
+      "orientation": "vertical",
+      "paddings": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 20
+      },
+      "visibility": "@{chama.loan_member_open == 'open' ? 'visible' : 'gone'}",
       "width": {
         "type": "match_parent"
       }
