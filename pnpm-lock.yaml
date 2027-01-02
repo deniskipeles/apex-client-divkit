@@ -59,18 +59,12 @@ importers:
       '@apex/workspace-bin':
         specifier: workspace:*
         version: link:../../packages/workspace-bin
-      '@divkitframework/divkit':
-        specifier: ^33.10.0
-        version: 33.11.0
       '@divkitframework/jsonbuilder':
         specifier: ^33.10.0
         version: 33.13.0
       '@fontsource/roboto':
         specifier: ^6.0.1
         version: 6.0.1
-      devices.css:
-        specifier: 0.2.0
-        version: 0.2.0
       h3:
         specifier: ^1.15.0
         version: 1.15.11
@@ -1849,9 +1843,6 @@ packages:
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
-
-  devices.css@0.2.0:
-    resolution: {integrity: sha512-CE59M+4PuH87+A4clpC1xA/lkfCSGFWfeFx5sNadDdy1kXUqJ28SdTp+tBlwkHfI7G+h/Wf4Ddt9QGPLLlky3Q==}
 
   dot-prop@10.2.0:
     resolution: {integrity: sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw==}
@@ -4470,8 +4461,6 @@ snapshots:
   destr@2.0.5: {}
 
   detect-libc@2.1.2: {}
-
-  devices.css@0.2.0: {}
 
   dot-prop@10.2.0:
     dependencies:
