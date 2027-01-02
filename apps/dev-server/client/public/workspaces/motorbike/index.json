@@ -5312,13 +5312,13 @@
                               }
                             },
                             "height": {
-                              "type": "wrap_content"
+                              "type": "match_parent"
                             },
                             "items": [
                               {
                                 "type": "gallery",
                                 "height": {
-                                  "type": "wrap_content"
+                                  "type": "match_parent"
                                 },
                                 "items": [
                                   {
@@ -21095,13 +21095,13 @@
                 }
               },
               "height": {
-                "type": "wrap_content"
+                "type": "match_parent"
               },
               "items": [
                 {
                   "type": "gallery",
                   "height": {
-                    "type": "wrap_content"
+                    "type": "match_parent"
                   },
                   "items": [
                     {

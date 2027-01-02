@@ -41,6 +41,9 @@ export function WorkspaceView() {
   // page is the card at exactly the viewport size — what a pixel comparison against a device
   // screenshot needs.
   const [bareParam] = useHashQueryParam('bare')
+  // `?card=<tool>` opens a tool card (or a nav page) instead of the hub, so a headless
+  // screenshot can reach a modal that lives inside one — most of them do.
+  const [cardParam] = useHashQueryParam('card')
 
   const [index, setIndex] = useState<WorkspaceIndex | null>(null)
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null)
@@ -53,11 +56,20 @@ export function WorkspaceView() {
   const [mode, setMode] = useState<'local' | 'server'>('local')
   const [tab, setTab] = useState<Tab>('about')
   const [zoom, setZoom] = useState(1)
-  const [route, setRoute] = useState<{ cardId: string; depth: number }>({ cardId: 'hub', depth: 1 })
+  const [route, setRoute] = useState<{ cardId: string; depth: number }>(() =>
+    cardParam ? { cardId: cardParam, depth: 2 } : { cardId: 'hub', depth: 1 },
+  )
   const [openRequest, setOpenRequest] = useState<{ cardId: string; nonce: number } | null>(null)
   const [backRequest, setBackRequest] = useState<{ nonce: number } | null>(null)
   const [share, setShare] = useState<WorkspaceShare | null>(null)
   const [shareError, setShareError] = useState<string | null>(null)
+
+  // The bare route is what a headless screenshot drives, and it navigates through the canvas
+  // (not the inspector route state), so `?card=` becomes one push request.
+  const cardOpenRequest = useMemo(
+    () => (cardParam ? { cardId: cardParam, nonce: 1 } : null),
+    [cardParam],
+  )
 
   const device = getDevice(deviceId || 'iphone-14-pro')
   const rotated = rotatedParam === '1'
@@ -164,7 +176,7 @@ export function WorkspaceView() {
             workspace={workspace}
             restartKey={restartKey}
             mode={mode}
-            openRequest={openRequest}
+            openRequest={cardOpenRequest ?? openRequest}
             backRequest={backRequest}
             onEvent={onEvent}
             onVariables={onVariables}

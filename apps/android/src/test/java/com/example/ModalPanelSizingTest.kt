@@ -18,15 +18,18 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * A card modal is a full-screen scrim with a centred panel. The panel must wrap its content — a
- * panel pinned to the scrim's height leaves a band of empty background under a short form — while
- * a form taller than the screen must stay inside the scrim and scroll.
+ * A card modal is a full-screen scrim with a centred panel, and the panel is the only thing that
+ * scrolls. `scrollPanel()` emits two shapes and both are pinned here:
  *
- * The two halves are easy to trade against each other (making either the panel or its gallery
- * `match_parent` fixes overflow and adds the blank band), so both are pinned here on the shape
- * `scrollPanel()` emits: `wrap_content` on the panel and on its vertical gallery. DivKit measures
- * a `wrap_content` box under the parent's AT_MOST height, so the gallery clamps to the scrim and
- * scrolls instead of clipping.
+ *  - a short form wraps (`wrap_content` panel + `wrap_content` gallery): the panel hugs its fields
+ *    and the scrim's padding is the air above and below it;
+ *  - a form whose height is data-driven fills the scrim (`match_parent` panel + `match_parent`
+ *    gallery): the panel stops at the scrim's padding and the gallery scrolls inside it.
+ *
+ * The second shape is not optional for a panel around a list. DivKit does not clamp a
+ * `wrap_content` child to its parent's height — a wrapping gallery reports its whole content — so
+ * a wrapping panel around a long list is laid out taller than the screen and clipped at both
+ * ends, which is how the kinyozi "New Walk-in" sheet shipped.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -83,13 +86,34 @@ class ModalPanelSizingTest {
         )
     }
 
+    @Test
+    fun aFilledPanelStaysInsideTheScrimAndScrolls() {
+        val (panel, gallery) = render(rowCount = 40, filled = true)
+
+        assertTrue(
+            "a filled panel must stop at the scrim's padding (panel ${panel.height}px, " +
+                "scrim $viewportHeight px)",
+            panel.height <= viewportHeight,
+        )
+        assertTrue(
+            "a filled panel must still be worth scrolling (gallery ${gallery.height}px in a " +
+                "${panel.height}px panel)",
+            gallery.height in 1..panel.height,
+        )
+        assertTrue(
+            "the rows must overflow the gallery so it can scroll " +
+                "(content ${scrollRange(gallery)}px, gallery ${gallery.height}px)",
+            scrollRange(gallery) > gallery.height,
+        )
+    }
+
     /** Renders a scrim + panel + vertical gallery and returns `(panel, gallery)`. */
-    private fun render(rowCount: Int): Pair<View, View> {
+    private fun render(rowCount: Int, filled: Boolean = false): Pair<View, View> {
         val renderer = DivKitRenderer(context, activity) { _, _ -> }
         val host = FrameLayout(context)
         host.addView(renderer.view)
         activity.setContentView(host)
-        renderer.setCardJson(cardJson(rowCount))
+        renderer.setCardJson(cardJson(rowCount, filled))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         renderer.view.measure(
             View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
@@ -115,7 +139,9 @@ class ModalPanelSizingTest {
         if (root is ViewGroup) for (index in 0 until root.childCount) addAll(views(root.getChildAt(index)))
     }
 
-    private fun cardJson(rows: Int): String {
+    private fun cardJson(rows: Int, filled: Boolean = false): String {
+        val panelHeight = if (filled) """{"type":"match_parent"}""" else """{"type":"wrap_content"}"""
+        val galleryHeight = panelHeight
         val items = (1..rows).joinToString(",") { index ->
             """{"type":"text","text":"Row $index","font_size":14,"text_color":"#111827"}"""
         }
@@ -139,7 +165,7 @@ class ModalPanelSizingTest {
                     "type": "container",
                     "orientation": "vertical",
                     "width": {"type": "match_parent"},
-                    "height": {"type": "wrap_content"},
+                    "height": $panelHeight,
                     "background": [{"type": "solid","color": "#FFFFFF"}],
                     "paddings": {"left": 14,"right": 14,"top": 16,"bottom": 16},
                     "items": [
@@ -147,7 +173,7 @@ class ModalPanelSizingTest {
                         "type": "gallery",
                         "orientation": "vertical",
                         "width": {"type": "match_parent"},
-                        "height": {"type": "wrap_content"},
+                        "height": $galleryHeight,
                         "items": [$items]
                       }
                     ]

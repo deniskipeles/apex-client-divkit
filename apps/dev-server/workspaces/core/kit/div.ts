@@ -215,25 +215,40 @@ export const separator = (marginTop = space(2), marginBottom = space(2)): DivNod
     margins: { top: marginTop, bottom: marginBottom },
   } as any)
 
+/** A `json_list` row count is data, so the height it needs is not knowable at author time. */
+const holdsList = (nodes: DivNode[]): boolean =>
+  nodes.some((node) => {
+    const candidate = node as { custom_type?: string; items?: DivNode[] }
+    if (candidate.custom_type === 'json_list') return true
+    return Array.isArray(candidate.items) && holdsList(candidate.items)
+  })
+
 /**
- * A modal panel that wraps its content but cannot be clipped.
+ * A modal panel: it hugs a short form and fills the scrim when its height is data-driven.
  *
- * Every card modal is a full-screen scrim with a centred panel, and the panel is what has to
- * scroll: a `match_parent` panel fills the scrim, so a short form leaves a band of empty
- * background under it. `wrap_content` on both the panel and its gallery is the shape that
- * satisfies both halves — DivKit measures a `wrap_content` box under the parent's AT_MOST
- * height, so a short form wraps to its content and a form taller than the scrim stops at the
- * scrim and scrolls inside the gallery (`ModalPanelSizingTest` pins both).
+ * DivKit never clamps a `wrap_content` child to the parent's height — a `wrap_content` gallery
+ * reports its whole content — so a panel that wraps a `json_list` runs past the scrim as soon as
+ * the query returns more rows than fit: the panel ends up centred on a scrim taller than the
+ * screen and both ends are clipped. A panel that holds a list (or asks for `fill`) therefore
+ * emits `match_parent` on itself and its gallery, so it stops at the scrim's padding — the small
+ * gap every modal keeps from the bars — and the gallery scrolls inside it. A short form still
+ * wraps, because a panel pinned to the scrim leaves a band under it.
  *
  *   items: [scrollPanel({ background: [solid('#FFFFFF')], items: [...] })]
  */
-export const scrollPanel = (props: Record<string, unknown> & { items?: DivNode[] }): DivNode => {
-  const { items = [], ...rest } = props
+export const scrollPanel = (props: Record<string, unknown> & { fill?: boolean; items?: DivNode[] }): DivNode => {
+  const { items = [], fill, ...rest } = props
+  const bounded = fill ?? holdsList(items)
   return new DivContainer({
     ...rest,
-    height: wrapContent(),
+    height: bounded ? matchParent() : wrapContent(),
     items: [
-      new DivGallery({ orientation: 'vertical', width: matchParent(), height: wrapContent(), items }),
+      new DivGallery({
+        orientation: 'vertical',
+        width: matchParent(),
+        height: bounded ? matchParent() : wrapContent(),
+        items,
+      }),
     ],
   } as any)
 }

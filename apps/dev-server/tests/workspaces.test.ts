@@ -278,24 +278,36 @@ describe('DivKit-evaluated expressions only use DivKit functions', () => {
 })
 
 /**
- * Every modal is a full-screen scrim (`#990F172A`) with one centred panel. A `wrap_content`
- * panel has nothing to scroll, so a form taller than the screen rendered only its top half — the
- * clipped "New Walk-in" sheet. `scrollPanel()` bounds the panel and puts the items in a vertical
- * gallery; this pins the shape so a new modal cannot regress it.
+ * Every modal is a full-screen scrim (`#990F172A`) with one centred panel, and the panel is the
+ * only thing that scrolls. Two shapes are legal:
+ *
+ *   - a short, statically authored form wraps (`wrap_content` panel + `wrap_content` gallery), so
+ *     the panel hugs its fields and leaves the scrim's own air above and below it;
+ *   - a panel that holds a `json_list` — or one whose author asked for `fill` — fills the scrim
+ *     (`match_parent` on the panel and its gallery), so it stops at the scrim's padding and the
+ *     gallery scrolls inside it.
+ *
+ * DivKit never clamps a `wrap_content` child to its parent's height, so a wrapping panel around a
+ * list runs past the screen as soon as the query returns more rows than fit — the kinyozi
+ * "New Walk-in" sheet was centred on a scrim taller than the screen and clipped at both ends.
+ * `scrollPanel()` picks the second shape by itself when the body holds a list; this pins both.
  */
-describe('modal panels wrap but cannot be clipped', () => {
+describe('a modal panel hugs a short form and fills the scrim around a list', () => {
   const SCRIM = '#990F172A'
   const heightType = (node: Record<string, unknown> | undefined): string | null => {
-    const height = node?.height as { type?: string; weight?: number } | undefined
+    const height = node?.height as { type?: string } | undefined
     return height?.type ?? null
   }
+  const holdsList = (node: unknown): boolean => {
+    if (!node || typeof node !== 'object') return false
+    const candidate = node as { custom_type?: string; items?: unknown[] }
+    if (candidate.custom_type === 'json_list') return true
+    return Array.isArray(candidate.items) && candidate.items.some(holdsList)
+  }
 
-  // The panel and its gallery both wrap: `match_parent` on either one fills the scrim, which
-  // leaves a band of empty panel under a short form. DivKit measures a `wrap_content` box under
-  // the scrim's AT_MOST height, so a long form still stops at the scrim and scrolls in the
-  // gallery (`ModalPanelSizingTest` pins that on a real Div2View).
-  it('wraps the panel and makes its body a vertical gallery', () => {
+  it('bounds a panel that holds a list and wraps one that does not', () => {
     const offenders: string[] = []
+    let bounded = 0
     for (const slug of slugs) {
       for (const { path, document } of cardsOf(slug)) {
         walk(document, (node) => {
@@ -303,22 +315,33 @@ describe('modal panels wrap but cannot be clipped', () => {
           if (!scrim) return
           const where = path.replace(ROOT, '')
           const panel = (node.items as Record<string, unknown>[] | undefined)?.[0]
-          if (heightType(panel) !== 'wrap_content') {
-            offenders.push(`${where}: the scrim's panel does not wrap its content`)
-            return
-          }
           const body = (panel?.items as Record<string, unknown>[] | undefined)?.[0]
           if (body?.type !== 'gallery' || body?.orientation !== 'vertical') {
             offenders.push(`${where}: the panel body is not a vertical gallery`)
             return
           }
-          if (heightType(body) !== 'wrap_content') {
-            offenders.push(`${where}: the gallery body does not wrap its rows`)
+          if (heightType(panel) === 'match_parent' && heightType(body) === 'match_parent') {
+            bounded += 1
+            return
+          }
+          if (heightType(panel) !== 'wrap_content' || heightType(body) !== 'wrap_content') {
+            offenders.push(`${where}: the panel and its gallery must both wrap or both fill the scrim`)
+            return
+          }
+          if (holdsList(body)) {
+            offenders.push(
+              `${where}: a panel holding a json_list must fill the scrim — a wrapping panel runs ` +
+                'past the screen when the query returns more rows than fit (pass `fill: true` for a ' +
+                'tall form with no list)',
+            )
           }
         })
       }
     }
     expect(offenders).toEqual([])
+    // Both shapes ship: a rule that quietly turned every panel into one or the other would pass
+    // the walk above while losing the design the workspaces are authored to.
+    expect(bounded).toBeGreaterThan(0)
   })
 })
 

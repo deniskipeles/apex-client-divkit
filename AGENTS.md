@@ -1428,24 +1428,36 @@ app state instead of authoring defaults:
   `actionListOf` (a lone action object, the kit's `{actions: […]}` wrapper, or a bare array).
 - Robolectric cannot click a Compose-rendered custom button, so `DemoCardRenderTest` asserts the
   payload the card carries plus the DivKit-side variable resolution.
-- **A modal panel must be bounded and scroll.** A card's modal is a full-screen scrim with one
-  centred panel; a `wrap_content` panel has nothing to scroll, so a form taller than the screen
-  rendered only its top half (the clipped "New Walk-in" sheet). `scrollPanel()` in
-  `workspaces/core/kit/div.ts` bounds the panel to the scrim and puts its items in a vertical
-  `DivGallery` (`match_parent` + `weight`), which DivKit and the browser preview scroll;
-  `tests/workspaces.test.ts` fails on a scrim whose panel is not bounded or whose body is not
-  that gallery. DivKit has no `max_height`, so the choice is "bounded and scrolling" or "clipped".
+- **A modal panel hugs a short form and fills the scrim around a list.** A card's modal is a
+  full-screen scrim with one centred panel, and the panel is the only thing that scrolls.
+  `scrollPanel()` in `workspaces/core/kit/div.ts` emits one of two shapes:
 
-- **A card modal panel wraps; only its gallery scrolls.** `scrollPanel()` in
-  `workspaces/core/kit/div.ts` emits `wrap_content` on both the panel and its vertical gallery.
-  DivKit measures a `wrap_content` box under the parent's AT_MOST height, so a short form wraps
-  to its content and a form taller than the scrim stops at the scrim and scrolls inside the
-  gallery. `match_parent` on either one fixes the overflow and adds a band of empty panel under
-  every short form; `ModalPanelSizingTest` pins both halves on a real `Div2View`. The browser
-  preview mirrors the measurement with `fit-content` + `max-height: 100%` (`applyDimension`) and
-  `min-height: 0` on a vertical gallery, because `fit-content` alone never clamps. The iOS host
-  draws galleries as a plain stack and has no scroller, so a modal taller than the screen still
-  clips there.
+  - a statically authored form wraps (`wrap_content` panel + `wrap_content` gallery), so the panel
+    hugs its fields and the scrim's padding is the air above and below it;
+  - a panel that holds a `json_list` — or one whose author passes `fill: true` — emits
+    `match_parent` on the panel and on its gallery, so it stops at the scrim's padding and the
+    gallery scrolls inside it.
+
+  `scrollPanel()` picks the second shape by itself when the body holds a list, because a list's
+  row count is data and its height is not knowable at author time. **DivKit does not clamp a
+  `wrap_content` child to its parent's height** — a wrapping gallery reports its whole content —
+  so a wrapping panel around a list is laid out taller than the screen, centred on a scrim taller
+  than the screen, and clipped at both ends. That is how the kinyozi "New Walk-in" sheet shipped
+  (17 items with two six-row pickers). `tests/workspaces.test.ts` fails on a `wrap_content` panel
+  that holds a `json_list` and on a panel/gallery pair that is half-wrapped, and
+  `ModalPanelSizingTest` pins both shapes on a real `Div2View` (short form wraps, filled panel
+  stays inside the scrim and scrolls). DivKit has no `max_height`, so a tall form with no list
+  must ask for `fill: true` — the alternative is clipping.
+
+  Author-side rules that follow:
+
+  - never put a modal inside a page/scroll body; the scrim belongs at the card root (the root
+    `overlap` container), beside the page it dims, so its `match_parent` resolves to the viewport;
+  - a panel with a picker list (services, barbers, members, catalog rows) is automatically bounded
+    — do not wrap a long form in a bare `container` + gallery to "save space";
+  - the browser preview mirrors both shapes (`applyDimension` maps `match_parent` to `100%` and a
+    vertical gallery keeps `min-height: 0` + `overflow-y: auto`); the iOS host draws galleries as
+    a plain stack with no scroller, so a filled panel still clips there rather than scrolling.
 
 ### A workspace is its own app
 

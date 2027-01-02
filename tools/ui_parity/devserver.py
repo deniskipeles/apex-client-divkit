@@ -69,12 +69,13 @@ def wait_for_server(base: str, timeout: float = 30.0) -> None:
     raise SystemExit(f"the dev-server did not answer at {base} (run `pnpm dev:dev-server`)")
 
 
-def capture(slug: str, out: Path, base: str, budget_ms: int = 25000) -> Path:
+def capture(slug: str, out: Path, base: str, budget_ms: int = 25000, card: str | None = None) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     # A failed page load writes nothing, so a leftover file from an earlier run would be compared
     # as if it were this run's frame.
     out.unlink(missing_ok=True)
-    url = f"{base}/#/workspace?ws={slug}&bare=1"
+    # `card=` opens a tool card directly, which is where most modals live.
+    url = f"{base}/#/workspace?ws={slug}" + (f"&card={card}" if card else "") + "&bare=1"
     command = [
         chromium(),
         "--headless=new",
@@ -138,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tools.ui_parity.devserver")
     parser.add_argument("command", choices=["capture", "compare", "sweep"])
     parser.add_argument("--ws", help="dev-server slug (capture)")
+    parser.add_argument("--card", help="tool card id to open instead of the hub (capture)")
     parser.add_argument("--label", help="baseline label, e.g. 04-hub-owner (compare)")
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--base", default=os.environ.get("APEX_DEVSERVER", "http://127.0.0.1:3000"))
@@ -148,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.ws:
             parser.error("capture needs --ws")
         wait_for_server(args.base)
-        print(capture(args.ws, args.out / f"devserver-{args.ws}.png", args.base))
+        print(capture(args.ws, args.out / f"devserver-{args.ws}.png", args.base, card=args.card))
         return 0
 
     if args.command == "compare":
@@ -158,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
         shot = args.out / f"devserver-{args.label}.png"
         if not shot.exists() and slug:
             wait_for_server(args.base)
-            shot = capture(slug, shot, args.base)
+            shot = capture(slug, shot, args.base, card=args.card)
         result = compare(args.label, shot, args.out)
         print(json.dumps(result))
         return 0
