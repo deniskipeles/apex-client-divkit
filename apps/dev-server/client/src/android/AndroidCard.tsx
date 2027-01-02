@@ -16,6 +16,7 @@ import {
   type RenderAction,
   type RenderNode,
   type SizeSpec,
+  stackStyle,
 } from '@apex/pos-ui/android-runtime'
 import { IconGlyph } from './IconGlyph'
 
@@ -186,12 +187,12 @@ function NodeView({
             } as CSSProperties
           }
         >
-          {node.children.map((child) =>
+          {node.children.map((child, index) =>
             overlap ? (
               <div
                 key={child.key}
                 style={{
-                  gridArea: 'stack',
+                  ...stackStyle(index),
                   display: 'flex',
                   flexDirection: 'column',
                   minWidth: 0,

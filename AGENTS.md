@@ -2516,6 +2516,13 @@ Behaviour that bites:
   browser until `npx vite build` runs in `apps/dev-server`. Card bundles are live (the SPA
   fetches `/api/workspaces/<slug>/…`), which is why only renderer work needs the rebuild. The
   gallery is a hash route: `/#/workspace?ws=<slug>`; a bare `/workspace` is a Nitro 404.
+- **An `overlap` container is a stack, and a positioned descendant escapes one.** DivKit draws an
+  `overlap` parent's children in order, so the last one — a card's modal layer — is on top. A CSS
+  grid stack with no z-index does not: a *positioned* descendant (every `input`/`search_input`
+  wrapper is `position: relative`) paints above its non-positioned siblings whatever the DOM order,
+  so the page's search bar drew over the modal panel it had just opened and hid its title.
+  `stackStyle(index)` (`renderModel.ts`) gives each stacked child its own z-index, which makes it a
+  stacking context and traps those descendants inside it.
 - **A block prop must be unwrapped before the chain runs it.** `searchInput`/`dateInput` always
   pass `{actions: […]}` (`actionList()`), the same wrapper the device's `actionListOf` unwraps
   and `flattenAction` un-types. `renderModel.actionsFrom` had kept the wrapper as the action

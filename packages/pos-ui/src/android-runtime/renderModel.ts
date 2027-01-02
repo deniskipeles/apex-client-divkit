@@ -849,6 +849,19 @@ function size(raw: unknown): SizeSpec | undefined {
 }
 
 /** Card variable declarations, coerced like the device's initial-variable batch. */
+/**
+ * The stacking hint for one child of an `overlap` container.
+ *
+ * DivKit draws an `overlap` parent's children in order, so the last one is on top — which is what
+ * a card relies on when it mounts its modal layers beside the page. A CSS grid stack does not give
+ * that for free: a *positioned* descendant (every `input`/`search_input` wrapper is
+ * `position: relative`) paints above its non-positioned siblings whatever the DOM order, so a
+ * card's search field drew on top of the modal panel it had just opened. A z-index on each stacked
+ * child makes that child a stacking context, which traps those descendants inside it and leaves
+ * the order to the child's own index.
+ */
+export const stackStyle = (index: number) => ({ gridArea: 'stack', zIndex: index + 1 })
+
 export function seedVariables(card: unknown, vars: DivVars): DivVars {
   const root = (card as Record<string, unknown>)?.card as Record<string, unknown> | undefined
   const declarations = root?.variables

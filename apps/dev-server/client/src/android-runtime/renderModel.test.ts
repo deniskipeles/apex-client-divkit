@@ -8,6 +8,7 @@ import {
   parseChart,
   runActions,
   seedVariables,
+  stackStyle,
   validateCardDocument,
   type DivVars,
   type RenderNode,
@@ -552,6 +553,47 @@ describe('render model: owner-pos cards', () => {
     expect(shown).toContain('KES 12.4')
     expect(shown).toContain('KES 7.2')
     expect(shown).toContain('KES 0')
+  })
+})
+
+describe('overlap stacking', () => {
+  it('leaves a card overlay above the page it covers', () => {
+    // A card mounts its modal layers as later children of an `overlap` root. CSS would paint a
+    // positioned descendant (every input wrapper is `position: relative`) above a later
+    // non-positioned sibling, which is how a card's search field drew on top of the panel it had
+    // just opened; each stacked child therefore carries its own index as a z-index.
+    expect(stackStyle(0).gridArea).toBe('stack')
+    expect(stackStyle(1).zIndex).toBeGreaterThan(stackStyle(0).zIndex)
+    expect(stackStyle(3).zIndex).toBeGreaterThan(stackStyle(2).zIndex)
+  })
+
+  it('keeps the page first and the modal layers after it', () => {
+    const model = buildCardModel(
+      card({
+        type: 'container',
+        orientation: 'overlap',
+        items: [
+          {
+            type: 'container',
+            items: [{ type: 'input', variable: 'q', placeholder: 'Search ref or member' }],
+          },
+          { type: 'container', items: [{ type: 'text', text: 'Record Ledger Entry' }] },
+        ],
+      }),
+      seedVariables(
+        card({
+          type: 'container',
+          orientation: 'overlap',
+          items: [{ type: 'text', text: 'x' }],
+        }),
+        {},
+      ),
+    )
+    expect(model?.kind).toBe('container')
+    if (model?.kind !== 'container') return
+    expect(model.layout).toBe('overlap')
+    expect(model.children).toHaveLength(2)
+    expect(model.children[1].kind).toBe('container')
   })
 })
 
