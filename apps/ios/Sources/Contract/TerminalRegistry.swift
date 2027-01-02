@@ -39,6 +39,7 @@ public final class TerminalRegistry: @unchecked Sendable {
         "vision.embed_image@1": [],
         "vision.identify_product@1": ["MobileNetV4-small", "identify_product"],
         "crypto@1": ["crypto", "webcrypto", "crypto.subtle", "web.crypto"],
+        "embedding": ["embeddings"],
         "vectorize": ["vector", "embed", "embed-text", "embed-image"],
         "auth.biometrics@1": ["biometrics", "auth.biometrics", "supervisor_auth"],
         "device.clipboard@1": ["clipboard", "device.clipboard"],
@@ -50,5 +51,7 @@ public final class TerminalRegistry: @unchecked Sendable {
         "vision.generate_code@1": ["code-generate", "code_gen", "generate-code", "barcode-generate", "qr-generate", "vision.generate_code"],
         "device.keep_awake@1": ["keep-awake", "keep_awake", "keepawake", "device.keep_awake", "wakelock"],
         "storage.files@1": ["files", "file", "storage.files", "file-store", "fs"],
+        "data.codec@1": ["codec", "codecs", "encoding", "data.codec", "text.codec", "text.codec@1"],
+        "device.screen@1": ["screen", "device.screen", "screen-capture", "screen-recording"],
     ]
 }

@@ -7,7 +7,7 @@ import type { ToolOutcome } from '../types.ts'
 
 export class CodecTool extends ServerTool {
   readonly id = 'codec'
-  readonly aliases = ['data.codec', 'data.codec@1', 'json']
+  readonly aliases = ['codec', 'codecs', 'encoding', 'data.codec', 'data.codec@1', 'text.codec', 'text.codec@1', 'json']
   readonly operations = [
     'base64',
     'base45',

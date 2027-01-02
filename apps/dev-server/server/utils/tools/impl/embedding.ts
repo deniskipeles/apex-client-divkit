@@ -11,7 +11,7 @@ const MODEL = 'hashed-512'
 
 export class EmbeddingTool extends ServerTool {
   readonly id = 'embedding'
-  readonly aliases = ['vector', 'embed', 'embed-text', 'embed-image', 'vectorize', 'vectorize@1']
+  readonly aliases = ['vector', 'embed', 'embed-text', 'embed-image', 'embedding', 'embeddings', 'vectorize', 'vectorize@1']
   readonly operations = ['text', 'image', 'image_text', 'text_similarity', 'similarity']
 
   invoke(operation: string, payload: Record<string, unknown>): ToolOutcome {

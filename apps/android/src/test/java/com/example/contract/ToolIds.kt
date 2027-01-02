@@ -9,6 +9,7 @@ object ToolIds {
         "vision.capture_photo@1",
         "vision.embed_image@1",
         "vision.identify_product@1",
+        "embedding",
         "vectorize",
         "auth.biometrics@1",
         "device.clipboard@1",
@@ -20,7 +21,9 @@ object ToolIds {
         "vision.generate_code@1",
         "device.keep_awake@1",
         "storage.files@1",
-        "crypto@1"
+        "crypto@1",
+        "data.codec@1",
+        "device.screen@1"
     )
 
     val ALIASES: Map<String, List<String>> = mapOf(
@@ -30,6 +33,7 @@ object ToolIds {
         "vision.capture_photo@1" to listOf("camera", "capture_photo"),
         "vision.embed_image@1" to listOf(),
         "vision.identify_product@1" to listOf("MobileNetV4-small", "identify_product"),
+        "embedding" to listOf("embeddings"),
         "vectorize" to listOf("vector", "embed", "embed-text", "embed-image"),
         "auth.biometrics@1" to listOf("biometrics", "auth.biometrics", "supervisor_auth"),
         "device.clipboard@1" to listOf("clipboard", "device.clipboard"),
@@ -41,6 +45,8 @@ object ToolIds {
         "vision.generate_code@1" to listOf("code-generate", "code_gen", "generate-code", "barcode-generate", "qr-generate", "vision.generate_code"),
         "device.keep_awake@1" to listOf("keep-awake", "keep_awake", "keepawake", "device.keep_awake", "wakelock"),
         "storage.files@1" to listOf("files", "file", "storage.files", "file-store", "fs"),
-        "crypto@1" to listOf("crypto", "webcrypto", "crypto.subtle", "web.crypto")
+        "crypto@1" to listOf("crypto", "webcrypto", "crypto.subtle", "web.crypto"),
+        "data.codec@1" to listOf("codec", "codecs", "encoding", "data.codec", "text.codec", "text.codec@1"),
+        "device.screen@1" to listOf("screen", "device.screen", "screen-capture", "screen-recording")
     )
 }

@@ -133,6 +133,8 @@ object TerminalApp {
                 }
                 "data.codec@1" -> {
                     handlerMap["codec"] = h
+                    handlerMap["codecs"] = h
+                    handlerMap["encoding"] = h
                     handlerMap["data.codec"] = h
                     handlerMap["text.codec"] = h
                     handlerMap["text.codec@1"] = h

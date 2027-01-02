@@ -5,8 +5,10 @@ import {
   isValidVariableName,
   outputMappingOf,
   resolveJsonExpressions,
+  screen,
   type DivValue,
   type DivVars,
+  type ScreenHost,
   type WorkspaceMemoryDb,
 } from '@apex/pos-ui/android-runtime'
 import { dispatchLocalDb } from './localDb'
@@ -75,6 +77,8 @@ export interface ToolRuntimeContext {
   mode?: ToolExecutionMode
   /** Injected by the host so tests can drive server mode without a network. */
   invokeServer?: (invocation: ServerToolInvocation) => Promise<ServerToolResult>
+  /** Injected so a test can hold the display lock without a real Wake Lock API. */
+  screenHost?: ScreenHost
 }
 
 export async function dispatchWorkspaceUrl(
@@ -133,7 +137,15 @@ export async function dispatchWorkspaceUrl(
   return { url, status: 'unavailable', message: 'no handler for this scheme', updates: {} }
 }
 
-const CODEC_ALIASES = new Set(['codec', 'data.codec', 'data.codec@1', 'json'])
+const CODEC_ALIASES = new Set(['codec', 'codecs', 'encoding', 'data.codec', 'data.codec@1', 'text.codec', 'text.codec@1', 'json'])
+const SCREEN_ALIASES = new Set([
+  'screen',
+  'device.screen',
+  'device.screen@1',
+  'screen-capture',
+  'screen-recording',
+  'wake-lock',
+])
 
 async function runTool(
   rawTool: string,
@@ -173,6 +185,11 @@ async function runTool(
 
   if (CODEC_ALIASES.has(tool)) {
     return finish(url, tool, operation, await codec(operation, args), mapping, args)
+  }
+
+  // A page can hold the display awake for real; capture needs a host and answers UNSUPPORTED.
+  if (SCREEN_ALIASES.has(tool)) {
+    return finish(url, tool, operation, await screen(operation, args, context.screenHost), mapping, args)
   }
 
   return withToolError(

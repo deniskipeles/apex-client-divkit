@@ -47,6 +47,12 @@
       ]
     },
     {
+      "id": "embedding",
+      "aliases": [
+        "embeddings"
+      ]
+    },
+    {
       "id": "vectorize",
       "aliases": [
         "vector",
@@ -149,6 +155,26 @@
         "webcrypto",
         "crypto.subtle",
         "web.crypto"
+      ]
+    },
+    {
+      "id": "data.codec@1",
+      "aliases": [
+        "codec",
+        "codecs",
+        "encoding",
+        "data.codec",
+        "text.codec",
+        "text.codec@1"
+      ]
+    },
+    {
+      "id": "device.screen@1",
+      "aliases": [
+        "screen",
+        "device.screen",
+        "screen-capture",
+        "screen-recording"
       ]
     }
   ]

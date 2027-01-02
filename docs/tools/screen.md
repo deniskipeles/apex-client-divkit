@@ -116,3 +116,18 @@ the pure-JVM contract is testable.
   }
 }
 ```
+
+## Platform parity
+
+| runtime | keep-awake | screenshot / recording |
+| --- | --- | --- |
+| Android | `WakeLock` sink (`ScreenTool.keepAwakeSink`) | `MediaProjection` host sinks |
+| iOS | `UIApplication.isIdleTimerDisabled` sink | needs a capture host |
+| Desktop (Tauri) | delegates to the session keep-awake handler | `UNSUPPORTED` with a reason |
+| Dev-server (server mode) | `impl/screen.ts` | `UNSUPPORTED` |
+
+Every runtime reports `status`/`keep-awake` for real and refuses capture it cannot
+perform: `screenshot_supported` and `recording_supported` are `false` on the desktop and in
+the dev-server, so a card renders the capability as unavailable instead of showing a path
+for a file that was never written. The capability is `device.screen@1` on all runtimes;
+`screen`, `device.screen`, `screen-capture` and `screen-recording` are its aliases.

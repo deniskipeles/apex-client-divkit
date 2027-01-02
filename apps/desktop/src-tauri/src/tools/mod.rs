@@ -1,6 +1,7 @@
 pub mod audio;
 pub mod beeper;
 pub mod camera;
+pub mod codec;
 pub mod files;
 pub mod code_generate;
 pub mod crypto;
@@ -8,6 +9,7 @@ pub mod haptics;
 pub mod net;
 pub mod print;
 pub mod scanner;
+pub mod screen;
 pub mod security;
 pub mod session;
 pub mod support;
@@ -42,6 +44,8 @@ pub enum Route {
     Print,
     CodeGenerate,
     KeepAwake,
+    Screen,
+    Codec,
     Files,
     /// Not a capability in the contract.
     Unknown,
@@ -99,6 +103,7 @@ pub fn route(capability: &str) -> Route {
         "crypto@1" | "crypto" | "webcrypto" | "crypto.subtle" | "web.crypto" => Route::Crypto,
         // vectorize
         "vectorize" | "vector" | "embed" | "embed-text" | "embed-image" => Route::Vectorize,
+        "embedding" | "embeddings" => Route::Vectorize,
         // auth.biometrics@1
         "auth.biometrics@1" | "biometrics" | "auth.biometrics" | "supervisor_auth" => {
             Route::Biometrics
@@ -127,6 +132,12 @@ pub fn route(capability: &str) -> Route {
         | "wakelock" => Route::KeepAwake,
         // storage.files@1
         "storage.files@1" | "files" | "file" | "storage.files" | "file-store" | "fs" => Route::Files,
+        // data.codec@1
+        "data.codec@1" | "codec" | "codecs" | "encoding" | "data.codec" | "text.codec"
+        | "text.codec@1" => Route::Codec,
+        // device.screen@1
+        "device.screen@1" | "screen" | "device.screen" | "screen-capture"
+        | "screen-recording" => Route::Screen,
 
         _ => Route::Unknown,
     }
@@ -172,6 +183,8 @@ pub async fn dispatch(app: &AppHandle, capability: &str, args: Value) -> Result<
         Route::Print => print::invoke(app, args).await,
         Route::CodeGenerate => code_generate::invoke(app, args, &workspace).await,
         Route::KeepAwake => session::keep_awake(app, args).await,
+        Route::Screen => screen::invoke(app, args).await,
+        Route::Codec => codec::invoke(args),
         Route::Files => files::invoke(app, args, &workspace).await,
         Route::Unknown => Err(ToolError::Failed {
             tool: capability.into(),
@@ -250,7 +263,7 @@ mod tests {
     fn desktop_mirrors_full_mobile_tool_inventory() {
         let tools: Value = serde_json::from_str(TOOLS_JSON).expect("tools.json parses");
         let capabilities = tools["capabilities"].as_array().expect("capabilities array");
-        assert_eq!(capabilities.len(), 18, "contract capability count changed");
+        assert_eq!(capabilities.len(), 21, "contract capability count changed");
 
         for capability in capabilities {
             let id = capability["id"].as_str().expect("id");

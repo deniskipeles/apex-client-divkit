@@ -188,14 +188,21 @@ dialect is a flex model (`match_parent` + `weight`) Auto Layout cannot express.
   fires `on_search` after `debounce_ms`; `WorkspaceSearchTests` drives the shipped motorbike
   search through the engine, so a query that stops filtering is a test failure, not a device
   surprise.
-- **iOS registers the tool ids Android answers, including the two the contract file omits.**
+- **The contract lists every capability, and every runtime routes all of them.**
   `vision.generate_code@1` (`CodeGenerateTool`), `data.codec@1` (`CodecTool`), `device.screen@1`
-  (`ScreenTool`) and the `embedding` alias resolve through `TerminalApp` + `ToolRegistry` +
-  `NativeToolsSuite`, pinned by `CodeGenerateToolTests`, `CodecAndScreenToolTests` and
-  `NativeToolsSuiteTests`. `packages/contract/tools.json` lists neither `data.codec@1` nor
-  `device.screen@1`, and desktop's `tools::route` has no branch for them: adding them to the
-  contract without a Rust handler fails `every_contract_capability_routes`. Desktop parity for
-  those two families (and the `embedding` alias) is the open gap.
+  (`ScreenTool`) and the `embedding` / `embeddings` aliases of `vectorize` resolve through
+  `TerminalApp` + `ToolRegistry` + `NativeToolsSuite`, pinned by `CodeGenerateToolTests`,
+  `CodecAndScreenToolTests` and `NativeToolsSuiteTests`. All of them are declared in
+  `packages/contract/tools.json` now, so four things move together when a capability changes:
+  the contract entry, `TerminalRegistry.aliases` (iOS), the Android `TerminalApp` alias map and
+  desktop `tools::route` — `ContractTests.testAliasesMatchToolsJson`,
+  `CapabilityContractTest` and `every_contract_capability_routes` each fail when one lags.
+  `ToolIds.kt` is generated (`python3 tools/generate-tool-ids.py`, `--check` in CI-style
+  review), and `apps/web/src/contract/registry.ts` reads the contract instead of restating it,
+  so the dashboard cannot advertise a capability set the handsets do not have.
+  Desktop `codec.rs` and `screen.rs` are the two that used to be missing: the codec is complete
+  (Base64/Base45 and the `C1` chunk envelope, with the mobile limits), and screen answers
+  keep-awake for real while screenshot/recording report `UNSUPPORTED`.
 - **A symbology is decoded, never inferred.** iOS `executeScan` used to map 13 digits to
   `EAN_13`; it now reports a format only from a decoder or an explicit `format`/`symbology`
   argument, and `UNKNOWN` otherwise (`ScanFormat`). `ScanConsensusTests` pins the rule.

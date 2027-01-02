@@ -240,3 +240,84 @@ describe('unimplemented capabilities are reported, never faked', () => {
     expect(report.status).toBe('unavailable')
   })
 })
+
+describe('device.screen@1 in the browser', () => {
+  /** Records every platform call so the test proves the state reached the host. */
+  function fakeScreenHost(supported = true) {
+    const calls: boolean[] = []
+    return {
+      calls,
+      host: {
+        async setKeepAwake(enabled: boolean) {
+          calls.push(enabled)
+          return supported
+        },
+      },
+    }
+  }
+
+  it('holds and releases the display lock through the host', async () => {
+    const { calls, host } = fakeScreenHost()
+    const held = await dispatchWorkspaceUrl(
+      'tools://screen/keep-awake',
+      {
+        options: { action: 'enable' },
+        output: { status: 'user.screen_status', enabled: 'user.screen_keep_awake' },
+      },
+      {},
+      { screenHost: host },
+    )
+    expect(held.status).toBe('ok')
+    expect(held.data?.status).toBe('ENABLED')
+    expect(held.data?.enabled).toBe(true)
+    expect(held.updates['user.screen_status']).toBe('ENABLED')
+    expect(held.updates['user.screen_keep_awake']).toBe(true)
+
+    const released = await dispatchWorkspaceUrl(
+      'tools://device.screen/keep-awake',
+      { options: { action: 'disable' } },
+      {},
+      { screenHost: host },
+    )
+    expect(released.data?.status).toBe('DISABLED')
+    expect(calls).toEqual([true, false])
+  })
+
+  it('reports the capability as unavailable when the browser cannot hold the lock', async () => {
+    const { host } = fakeScreenHost(false)
+    const report = await dispatchWorkspaceUrl(
+      'tools://screen/keep-awake',
+      { options: { action: 'enable' } },
+      {},
+      { screenHost: host },
+    )
+    expect(report.status).toBe('unavailable')
+    expect(report.message).toContain('Screen Wake Lock')
+    expect(report.updates['user.engine_error']).toContain('Screen Wake Lock')
+    // The card must not be told the display is held when the platform refused.
+    expect(report.data?.enabled).toBe(false)
+  })
+
+  it('refuses capture instead of inventing a file', async () => {
+    for (const operation of ['screenshot', 'recording']) {
+      const report = await dispatchWorkspaceUrl(`tools://screen/${operation}`, {}, {}, {})
+      expect(report.status).toBe('unavailable')
+      expect(report.data?.status).toBe('UNSUPPORTED')
+      expect(report.data?.path).toBeUndefined()
+      expect(report.data?.uri).toBeUndefined()
+    }
+  })
+
+  it('answers status with the flags a card branches on', async () => {
+    const report = await dispatchWorkspaceUrl('tools://screen/status', {}, {}, {})
+    expect(report.status).toBe('ok')
+    expect(report.data?.screenshot_supported).toBe(false)
+    expect(report.data?.recording_supported).toBe(false)
+    expect(report.data?.supported_operations).toEqual([
+      'keep-awake',
+      'recording',
+      'screenshot',
+      'status',
+    ])
+  })
+})

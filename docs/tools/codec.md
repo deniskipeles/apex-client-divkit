@@ -184,3 +184,24 @@ Contract: `apps/dev-server/tests/tools/definitions.ts` (`toolId: codec`).
   `json/assemble` accepts them in any order, reports `PARTIAL` with `missing` indices when
   one is absent, and `FAILED` with `checksum_ok: false` when a chunk is corrupt. Duplicate
   indices never complete a set.
+
+## Platform parity
+
+`data.codec@1` is one capability on four runtimes, and the contract
+(`packages/contract/tools.json`) is the list they all agree on:
+
+| runtime | implementation |
+| --- | --- |
+| Android | `engine/tools/impl/CodecTool.kt` |
+| iOS | `Sources/Engine/Tools/CodecTool.swift` |
+| Desktop (Tauri) | `apps/desktop/src-tauri/src/tools/codec.rs` |
+| Browser preview (local mode) | `packages/pos-ui/src/android-runtime/codec.ts` |
+| Dev-server (server mode) | `apps/dev-server/server/utils/tools/impl/codec.ts` |
+
+Aliases: `codec`, `codecs`, `encoding`, `data.codec`, `text.codec`, `text.codec@1`
+(plus the dev-server's `json` shorthand). A codec is pure text and JSON, so it behaves
+identically everywhere — including the `C1` chunk envelope, whose limits
+(`max_bytes` 64–500, `max_chunks` 1–32) and checksum are the same on every runtime.
+`apps/desktop/src-tauri/src/tools/codec.rs` carries the cross-runtime tests: Base45 RFC 9285
+vectors, the `json/extract` value/missing split, a chunk→assemble round trip and a
+checksum-tampered chunk answering `FAILED`.

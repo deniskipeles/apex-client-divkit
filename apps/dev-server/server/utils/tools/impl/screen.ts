@@ -9,7 +9,7 @@ const KEEP_AWAKE = new Map<string, boolean>()
 
 export class ScreenTool extends ServerTool {
   readonly id = 'screen'
-  readonly aliases = ['device.screen', 'device.screen@1', 'wake-lock']
+  readonly aliases = ['screen', 'device.screen', 'device.screen@1', 'screen-capture', 'screen-recording', 'wake-lock']
   readonly operations = ['keep-awake', 'screenshot', 'recording', 'status']
 
   invoke(operation: string, payload: Record<string, unknown>, context: ToolContext): ToolOutcome {
@@ -22,7 +22,14 @@ export class ScreenTool extends ServerTool {
         return this.ok({ status: enabled ? 'ENABLED' : 'DISABLED', enabled, level: text(payload.level) ?? 'screen' })
       }
       case 'status':
-        return this.ok({ status: 'READY', enabled: KEEP_AWAKE.get(key) ?? false, recording: false })
+        return this.ok({
+          status: KEEP_AWAKE.get(key) ? 'ENABLED' : 'READY',
+          enabled: KEEP_AWAKE.get(key) ?? false,
+          recording: false,
+          screenshot_supported: false,
+          recording_supported: false,
+          supported_operations: this.operations,
+        })
       case 'screenshot':
       case 'recording':
         return this.refuse('UNSUPPORTED', 'No screen capture host on the dev-server')
